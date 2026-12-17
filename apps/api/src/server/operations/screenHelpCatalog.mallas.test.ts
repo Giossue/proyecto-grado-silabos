@@ -14,18 +14,18 @@ describe("screen help about seeing one malla at a time", () => {
     expect(catalog[path].content).not.toContain("Todas las mallas")
   })
 
-  it.each(["/coordinacion/proyecto-carrera", "/admin/carreras/:career/proyecto-carrera"] as const)("%s explains the option bank, without mallas or «Llenar un campo»", (path) => {
+  it.each(["/coordinacion/proyecto-carrera/banco-de-opciones", "/admin/carreras/:career/proyecto-carrera"] as const)("%s explains the option bank, without mallas or «Llenar un campo»", (path) => {
     for (const part of ["banco de opciones", "«Nuevo grupo»", "Enter agrega cada una", "«Editar»", "dónde aparecen", "las pega y las puede cambiar"]) expect(catalog[path].content, part).toContain(part)
     expect(catalog[path].content).not.toMatch(/Elija la malla|Llenar un campo/)
   })
 
   it("mentions the support documents only to Coordination", () => {
-    expect(catalog["/coordinacion/documentos-apoyo"].title).toBe("Documentos de apoyo")
-    expect(catalog["/coordinacion/proyecto-carrera"].content).not.toContain("apoyo")
+    expect(catalog["/coordinacion/proyecto-carrera/documentos-apoyo"].title).toBe("Documentos de apoyo")
+    expect(catalog["/coordinacion/proyecto-carrera/banco-de-opciones"].content).not.toContain("apoyo")
     expect(catalog["/admin/carreras/:career/proyecto-carrera"].content).not.toContain("apoyo")
   })
 
-  it.each(["/coordinacion/proyecto-carrera", "/coordinacion/documentos-apoyo", "/admin/carreras/:career/proyecto-carrera"] as const)("%s keeps its help short", (path) => {
+  it.each(["/coordinacion/proyecto-carrera/banco-de-opciones", "/coordinacion/proyecto-carrera/documentos-apoyo", "/admin/carreras/:career/proyecto-carrera"] as const)("%s keeps its help short", (path) => {
     expect(catalog[path].content.length).toBeLessThan(400)
   })
 })

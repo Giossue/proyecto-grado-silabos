@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useParams } from "next/navigation"
 import { AdminCareerStructurePending, CoordinationAcademicStructurePage, type AcademicStructureMode } from "@/app/(shell)/coordinacion/malla/CoordinationAcademicStructurePage"
-import CoordinationCareerProjectPage, { AdminCareerProjectPending } from "@/app/(shell)/coordinacion/proyecto-carrera/CoordinationCareerProjectPage"
+import CoordinationCareerProjectPage, { AdminCareerProjectPending } from "@/app/(shell)/coordinacion/proyecto-carrera/banco-de-opciones/CoordinationCareerProjectPage"
 import { CareerDataPage, CareerDataPending, InactiveCareerNotice } from "@/components/domain/academic/CareerDataPage"
 import { sameCode, useCodeLookup } from "@/composables/useCodeLookup"
 import { queryErrorMessage } from "@/lib/queryClient"

@@ -33,7 +33,7 @@ const mountPage = () => renderWithProviders(<CoordinationTrackingPage />)
 
 describe("CoordinationTrackingPage", () => {
   beforeEach(() => {
-    navigation.reset("/coordinacion/seguimiento")
+    navigation.reset("/coordinacion/revision/seguimiento")
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "coordinador" } } as Awaited<ReturnType<typeof getSession>>)
     vi.mocked(getDashboard).mockResolvedValue(summary("c1"))
     vi.mocked(getConvocation).mockReset().mockResolvedValue({

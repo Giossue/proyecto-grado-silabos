@@ -33,14 +33,14 @@ describe("Configuración: Volver", () => {
   afterEach(() => sessionState.clear())
 
   it("lleva a donde estaba antes de entrar, aunque se haya vuelto a abrir Configuración", async () => {
-    visit("/coordinacion/proyecto-carrera")
+    visit("/coordinacion/proyecto-carrera/banco-de-opciones")
     visit(paths.coordination.settings)
     const user = userEvent.setup()
     renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
 
     await user.click(screen.getByRole("button", { name: "Volver" }))
 
-    expect(navigation.fullPath).toBe("/coordinacion/proyecto-carrera")
+    expect(navigation.fullPath).toBe("/coordinacion/proyecto-carrera/banco-de-opciones")
   })
 
   it("si se abrió Configuración directo, lleva al inicio del rol", async () => {

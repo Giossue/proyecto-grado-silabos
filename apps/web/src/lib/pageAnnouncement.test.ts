@@ -15,7 +15,7 @@ describe('announcePage', () => {
   it('al cambiar de página lleva el foco al contenido y no toca el título', () => {
     const main = content();
     document.title = 'Revisiones · Coordinador · Sílabos UEB';
-    announcePage('/coordinacion/historial', '/coordinacion/revisiones');
+    announcePage('/coordinacion/revision/historial', '/coordinacion/revision/cola');
 
     expect(document.activeElement).toBe(main);
     expect(document.title).toBe('Revisiones · Coordinador · Sílabos UEB');
@@ -23,8 +23,8 @@ describe('announcePage', () => {
 
   it('en la misma página, o al entrar por primera vez, no mueve el foco', () => {
     content();
-    announcePage('/coordinacion/revisiones?pagina=2', '/coordinacion/revisiones');
-    announcePage('/coordinacion/revisiones', null);
+    announcePage('/coordinacion/revision/cola?pagina=2', '/coordinacion/revision/cola');
+    announcePage('/coordinacion/revision/cola', null);
 
     expect(document.activeElement).toBe(document.body);
   });

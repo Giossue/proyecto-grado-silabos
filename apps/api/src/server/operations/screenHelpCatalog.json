@@ -75,7 +75,7 @@
         "title": "Docentes de la carrera",
         "content": "Aquí están los docentes de su carrera.\n\nCree uno o suba varios con un Excel; cada uno recibe un correo para entrar. Si la persona ya tiene cuenta, solo se suma a su carrera; si no, recibe el enlace de registro. Pulse un docente para ver sus datos, reenviarle la invitación si venció sin aceptarla, desactivarlo o reactivarlo; el desactivado sigue en la lista como «Inactivo» y sus paralelos quedan sin docente. Su cuenta (contraseña y datos) la gestiona Administración."
     },
-    "/coordinacion/historial": {
+    "/coordinacion/revision/historial": {
         "title": "Historial",
         "content": "Aquí están los sílabos aprobados de su carrera en períodos que ya terminaron, una tarjeta por período. Solo se pueden ver.\n\nPulse un período para ver sus sílabos; dentro puede buscar por materia o código. «Elaborado por» es el docente que envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera. Pulse una fila para ver el sílabo o el ícono «Ver PDF» para abrir el documento firmado."
     },
@@ -91,27 +91,27 @@
         "title": "Notificaciones",
         "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
     },
-    "/coordinacion/proyecto-carrera": {
+    "/coordinacion/proyecto-carrera/banco-de-opciones": {
         "title": "Banco de opciones",
         "content": "Aquí arma el banco de opciones: textos que el docente pega.\n\n• «Nuevo grupo»: nombre, opciones (Enter agrega cada una), dónde aparecen y para qué materias.\n• «Editar» los cambia.\n• El docente ve las de su materia: las pega y las puede cambiar."
     },
-    "/coordinacion/documentos-apoyo": {
+    "/coordinacion/proyecto-carrera/documentos-apoyo": {
         "title": "Documentos de apoyo",
         "content": "Aquí están los archivos de su carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• «Lo lee la IA» decide si el asistente del docente lo usa."
     },
-    "/coordinacion/seguimiento": {
+    "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",
         "content": "Aquí ve cómo va cada sílabo de su carrera en el proceso abierto.\n\nBusque por materia o filtre por estado. Solo se abren los que el docente ya envió."
     },
-    "/coordinacion/revisiones": {
+    "/coordinacion/revision/cola": {
         "title": "Revisión de sílabos",
         "content": "Arriba ve el aviso con el plazo de entrega. Administración abre el proceso de sílabos en todas las carreras; usted prepara la suya antes o durante.\n\nEl botón de la lista, arriba junto a la campana, abre «Antes de empezar» (o «Pendientes», ya abierto el proceso); lleva un punto rojo mientras falta algo: lo que falta preparar.\n\n«Cola de revisión» tiene los sílabos que enviaron los docentes. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca. En el menú, «Revisión» se despliega: ahí están también «Seguimiento» e «Historial»."
     },
-    "/coordinacion/revisiones/:revision": {
+    "/coordinacion/revision/cola/:revision": {
         "title": "Detalle de la revisión",
         "content": "Aquí ve el sílabo que envió el docente, tal como saldrá. Usted lo revisa primero; después Biblioteca firma la bibliografía.\n\nSi algo falta, pulse «Solicitar corrección» y escriba la nota para el docente. Cuando corrija, vuelve a usted. Si está bien, pulse «Firmar y aprobar» y use su archivo de firma electrónica.\n\nCon «Historial» ve las versiones anteriores; pulse una para ver su PDF."
     },
-    "/coordinacion/revisiones/:revision/documentos": {
+    "/coordinacion/revision/cola/:revision/documentos": {
         "title": "Documentos aprobados",
         "content": "Aquí ve o descarga el PDF del sílabo aprobado, con las tres firmas.\n\nSi el PDF todavía se está preparando, espere un momento. Si falla, pulse «Reintentar»."
     },

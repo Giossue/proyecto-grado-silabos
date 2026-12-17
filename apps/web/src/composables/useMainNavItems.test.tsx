@@ -32,9 +32,9 @@ describe("menú lateral de Coordinación", () => {
   const coordinator = { active_role: { code: "coordinador" } } as unknown as Session
 
   it.each([
-    ["/coordinacion/revisiones", "Cola de revisión"],
-    ["/coordinacion/seguimiento", "Seguimiento"],
-    ["/coordinacion/historial", "Historial"],
+    ["/coordinacion/revision/cola", "Cola de revisión"],
+    ["/coordinacion/revision/seguimiento", "Seguimiento"],
+    ["/coordinacion/revision/historial", "Historial"],
   ])("en %s «Revisión» está desplegado y marca «%s»", (path, current) => {
     navigation.reset(path)
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(coordinator)} /></SidebarProvider>)

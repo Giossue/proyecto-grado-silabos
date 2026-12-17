@@ -41,7 +41,7 @@ const mountPage = async () => {
 
 describe("CoordinationHistoryPage", () => {
   beforeEach(() => {
-    navigation.reset("/coordinacion/historial")
+    navigation.reset("/coordinacion/revision/historial")
     vi.mocked(openRevisionPdf).mockReset().mockResolvedValue(null)
     vi.mocked(getCoordinationHistory).mockReset().mockResolvedValue(history())
   })
@@ -54,10 +54,10 @@ describe("CoordinationHistoryPage", () => {
     expect(container.textContent).toContain("2 sílabos aprobados")
     expect(container.textContent).toContain("1 sílabo aprobado")
     expect(container.querySelector("table")).toBeNull()
-    expect(screen.getByRole("link", { name: "2024-2025" }).getAttribute("href")).toBe("/coordinacion/historial?period=p1")
+    expect(screen.getByRole("link", { name: "2024-2025" }).getAttribute("href")).toBe("/coordinacion/revision/historial?period=p1")
 
     fireEvent.click(screen.getByText("1 sílabo aprobado"))
-    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/historial?period=p1")
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial?period=p1")
   })
 
   it("el buscador de las tarjetas filtra solo por período, sin pedir nada más", async () => {
@@ -74,7 +74,7 @@ describe("CoordinationHistoryPage", () => {
   })
 
   it("al abrir un período muestra su tabla, con el autor, y deja volver a los períodos", async () => {
-    navigation.reset("/coordinacion/historial?period=p2")
+    navigation.reset("/coordinacion/revision/historial?period=p2")
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "p2", page: 1 })
@@ -87,21 +87,21 @@ describe("CoordinationHistoryPage", () => {
     expect(first.textContent).toContain("Docente Anterior")
 
     fireEvent.click(first)
-    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revisiones/revision-1")
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/cola/revision-1")
   })
 
   it("«Volver a los períodos» regresa a las tarjetas", async () => {
-    navigation.reset("/coordinacion/historial?period=p2")
+    navigation.reset("/coordinacion/revision/historial?period=p2")
     await mountPage()
 
     fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
     await flush()
-    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/historial")
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial")
     expect(screen.getByRole("link", { name: "2025-2026" })).toBeTruthy()
   })
 
   it("«Ver PDF» abre el PDF de esa revisión sin abrir la fila", async () => {
-    navigation.reset("/coordinacion/historial?period=p2")
+    navigation.reset("/coordinacion/revision/historial?period=p2")
     const { container } = await mountPage()
 
     const buttons = container.querySelectorAll('button[aria-label="Ver PDF de Bases de Datos"]')
@@ -113,17 +113,17 @@ describe("CoordinationHistoryPage", () => {
   })
 
   it("busca dentro del período que dice la dirección", async () => {
-    navigation.reset("/coordinacion/historial?q=bases&period=p1")
+    navigation.reset("/coordinacion/revision/historial?q=bases&period=p1")
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "bases", period: "p1", page: 1 })
-    expect(navigation.fullPath).toBe("/coordinacion/historial?q=bases&period=p1")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/historial?q=bases&period=p1")
 
     fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "redes" } })
     fireEvent.submit(container.querySelector("form")!)
     await flush()
     expect(getCoordinationHistory).toHaveBeenLastCalledWith({ q: "redes", period: "p1", page: 1 })
-    expect(navigation.fullPath).toBe("/coordinacion/historial?q=redes&period=p1")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/historial?q=redes&period=p1")
   })
 
   it("explica cuando no hay períodos anteriores o la búsqueda no encuentra nada", async () => {
@@ -133,14 +133,14 @@ describe("CoordinationHistoryPage", () => {
     expect(cards.container.textContent).toContain("No hay sílabos aprobados de períodos anteriores")
     cards.unmount()
 
-    navigation.reset("/coordinacion/historial?period=p1&q=nada")
+    navigation.reset("/coordinacion/revision/historial?period=p1&q=nada")
     vi.mocked(getCoordinationHistory).mockResolvedValue(empty)
     const table = await mountPage()
     expect(table.container.textContent).toContain("No hay sílabos aprobados con esta búsqueda")
   })
 
   it("ordena la tabla del período en el servidor y lo guarda en la dirección", async () => {
-    navigation.reset("/coordinacion/historial?period=p1&page=2")
+    navigation.reset("/coordinacion/revision/historial?period=p1&page=2")
     await mountPage()
 
     fireEvent.click(screen.getByRole("button", { name: "Aprobado" }))
@@ -149,6 +149,6 @@ describe("CoordinationHistoryPage", () => {
     expect(getCoordinationHistory).toHaveBeenLastCalledWith({ q: "", period: "p1", sort: "approved", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Aprobado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Aprobado, ascendente, 3 filas")
-    expect(navigation.fullPath).toBe("/coordinacion/historial?period=p1&sort=approved&dir=asc")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/historial?period=p1&sort=approved&dir=asc")
   })
 })

@@ -33,12 +33,12 @@ describe("screen help", () => {
   it("keeps the help texts in code with the screens the Laravel test lists", () => {
     const screens = Object.keys(HELP)
     expect(screens.length).toBeGreaterThanOrEqual(30)
-    for (const screen of ["/admin/periodos", "/admin/configuracion", "/docente/mis-silabos/:syllabus", "/coordinacion/revisiones/:revision", "/biblioteca/historial", "/coordinacion/historial"]) {
+    for (const screen of ["/admin/periodos", "/admin/configuracion", "/docente/mis-silabos/:syllabus", "/coordinacion/revision/cola/:revision", "/biblioteca/historial", "/coordinacion/revision/historial"]) {
       expect(screens).toContain(screen)
     }
-    for (const screen of ["/admin/ayuda", "/docente/panel", "/biblioteca/panel", "/coordinacion/panel", "/coordinacion/revisiones/:revision/historial"]) expect(screens).not.toContain(screen)
-    expect(HELP["/coordinacion/revisiones"].content.startsWith("Arriba ve el aviso con el plazo de entrega")).toBe(true)
-    expect(HELP["/coordinacion/historial"].content).toContain("aunque ya no dicte ese paralelo ni esté en la carrera")
+    for (const screen of ["/admin/ayuda", "/docente/panel", "/biblioteca/panel", "/coordinacion/panel", "/coordinacion/revision/cola/:revision/historial"]) expect(screens).not.toContain(screen)
+    expect(HELP["/coordinacion/revision/cola"].content.startsWith("Arriba ve el aviso con el plazo de entrega")).toBe(true)
+    expect(HELP["/coordinacion/revision/historial"].content).toContain("aunque ya no dicte ese paralelo ni esté en la carrera")
   })
 
   it("lets any role read the help of a screen", async () => {

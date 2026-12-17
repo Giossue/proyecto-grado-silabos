@@ -44,7 +44,7 @@ describe("Seleccionar ámbito de trabajo", () => {
 
     await user.click(screen.getAllByRole("button", { name: "Entrar a la carrera" })[1])
 
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
     expect(selectActiveRole).toHaveBeenCalledWith("role-coordinador")
     expect(sessionState.current.value?.active_role?.code).toBe("coordinador")
   })

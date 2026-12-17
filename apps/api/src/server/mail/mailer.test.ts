@@ -29,7 +29,7 @@ const mails: Array<{ mail: QueuedMail; subject: string; headers: Record<string, 
     headers: {},
   },
   {
-    mail: { mailable: "coordinator", to: "carlos@example.test", data: { name: "Carlos", careers: [{ career: "Derecho", review: 2 }], url: "http://localhost:3000/coordinacion/revisiones" } },
+    mail: { mailable: "coordinator", to: "carlos@example.test", data: { name: "Carlos", careers: [{ career: "Derecho", review: 2 }], url: "http://localhost:3000/coordinacion/revision/cola" } },
     subject: "Resumen del día: sílabos pendientes",
     headers: {},
   },

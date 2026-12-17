@@ -31,7 +31,7 @@ describe('screenTours', () => {
   });
 
   it('la guía del proyecto de carrera explica el banco de opciones, sin «Llenar un campo» ni Excel', () => {
-    for (const screen of ['/coordinacion/proyecto-carrera', '/admin/carreras/:career/proyecto-carrera']) {
+    for (const screen of ['/coordinacion/proyecto-carrera/banco-de-opciones', '/admin/carreras/:career/proyecto-carrera']) {
       expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('las pega en su sílabo y las puede cambiar');
       expect(stepOf(screen, '[data-tour="page-actions"]')?.description, screen).toContain('opciones');
       expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('con «Editar» cambia su nombre');
@@ -94,7 +94,7 @@ describe('screenTours', () => {
   });
 
   it('la guía de la revisión señala las acciones y el PDF, sin comentarios por pregunta, y la del sílabo explica «Cambiado»', () => {
-    const review = screenTours['/coordinacion/revisiones/:revision'] ?? [];
+    const review = screenTours['/coordinacion/revision/cola/:revision'] ?? [];
     expect(review.map((item) => item.selector)).toEqual(['[data-tour="page-actions"]', '[data-review-history]', '[data-review-document]']);
     expect(review[0]?.description).toContain('nota para el docente');
     expect(JSON.stringify(review)).not.toMatch(/«Comentar»|«Agregar»|comparar|previous-comments/i);
@@ -157,7 +157,7 @@ describe('screenTours', () => {
   });
 
   it('las guías siguen el orden de revisión: Coordinación, después Biblioteca y al final la firma del docente', () => {
-    const queue = (screenTours['/coordinacion/revisiones'] ?? []).find((item) => item.title === 'Sílabos')?.description;
+    const queue = (screenTours['/coordinacion/revision/cola'] ?? []).find((item) => item.title === 'Sílabos')?.description;
     const library = (screenTours['/biblioteca/revisiones/:revision'] ?? []).find((item) => item.title === 'Qué puede hacer')?.description;
     const submit = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="syllabus-submit"]')?.description;
     expect(queue).toContain('después pasa a Biblioteca');

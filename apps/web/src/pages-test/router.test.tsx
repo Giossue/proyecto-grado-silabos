@@ -86,7 +86,7 @@ describe("navegación por ámbito activo", () => {
     sessionState.replace(session("coordinador"))
     await push("/panel")
 
-    expect(navigation.fullPath).toBe("/coordinacion/revisiones")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/cola")
   })
 
   it("resuelve la configuración genérica del monolito al área activa", async () => {
@@ -98,10 +98,10 @@ describe("navegación por ámbito activo", () => {
 
   it("conserva el destino hasta que se elige un ámbito", async () => {
     sessionState.replace({ ...session("docente"), active_role: null })
-    await push("/coordinacion/revisiones/revision-1")
+    await push("/coordinacion/revision/cola/revision-1")
 
     expect(navigation.fullPath).toBe("/rol")
-    expect(consumeIntendedRoute()).toBe("/coordinacion/revisiones/revision-1")
+    expect(consumeIntendedRoute()).toBe("/coordinacion/revision/cola/revision-1")
   })
 
   it("recupera una URL administrativa del historial según el rol real", async () => {
@@ -148,7 +148,7 @@ describe("navegación por ámbito activo", () => {
   it.each([
     ["administrador", "/admin/usuarios", "/admin/usuarios"],
     ["coordinador", "/coordinacion/malla", "/coordinacion/malla"],
-    ["coordinador", "/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera"],
+    ["coordinador", "/coordinacion/proyecto-carrera/banco-de-opciones", "/coordinacion/proyecto-carrera/banco-de-opciones"],
     ["docente", "/docente/mis-silabos", "/docente/mis-silabos"],
     ["bibliotecario", "/biblioteca/revisiones", "/biblioteca/revisiones"],
     ["bibliotecario", "/biblioteca/revisiones/revision-1", "/biblioteca/revisiones/revision-1"],
@@ -161,10 +161,10 @@ describe("navegación por ámbito activo", () => {
 
   it.each([
     ["administrador", "/coordinacion/malla", "/admin/periodos"],
-    ["coordinador", "/admin/usuarios", "/coordinacion/revisiones"],
+    ["coordinador", "/admin/usuarios", "/coordinacion/revision/cola"],
     ["docente", "/admin/plantilla-silabo", "/docente/mis-silabos"],
     ["docente", "/biblioteca/revisiones", "/docente/mis-silabos"],
-    ["bibliotecario", "/coordinacion/revisiones", "/biblioteca/revisiones"],
+    ["bibliotecario", "/coordinacion/revision/cola", "/biblioteca/revisiones"],
   ] as const)("redirige una ruta de otro rol al panel de %s", async (code, target, expected) => {
     sessionState.replace(session(code))
     await push(target)

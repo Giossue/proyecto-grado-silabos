@@ -16,7 +16,7 @@ const deadline: DashboardDeadline = {
 
 const current: { deadline: DashboardDeadline | null; noProcess: boolean; audience: string } = { deadline, noProcess: false, audience: "coordinador" }
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/coordinacion/revisiones" }))
+vi.mock("next/navigation", () => ({ usePathname: () => "/coordinacion/revision/cola" }))
 vi.mock("@/state/deadline", () => ({
   deadlineState: { refresh: () => Promise.resolve() },
   useDeadline: () => ({ deadline: current.deadline, audience: current.audience, noProcess: current.noProcess }),

@@ -41,7 +41,7 @@ const mountPage = () => renderWithProviders(<CoordinationReviewsPage />)
 
 describe("CoordinationReviewsPage", () => {
   beforeEach(() => {
-    navigation.reset("/coordinacion/revisiones")
+    navigation.reset("/coordinacion/revision/cola")
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "coordinador" } } as Awaited<ReturnType<typeof getSession>>)
     vi.mocked(getReviews).mockResolvedValue(reviews)
     vi.mocked(getDashboard).mockResolvedValue(summary("c1"))
@@ -74,7 +74,7 @@ describe("CoordinationReviewsPage", () => {
   })
 
   it("ordena la cola desde el encabezado en el servidor, vuelve a la página 1 y lo guarda en la dirección", async () => {
-    navigation.reset("/coordinacion/revisiones?page=2")
+    navigation.reset("/coordinacion/revision/cola?page=2")
     mountPage()
     await flush()
     expect(getReviews).toHaveBeenLastCalledWith({ search: "", page: 2 })
@@ -84,7 +84,7 @@ describe("CoordinationReviewsPage", () => {
     expect(getReviews).toHaveBeenLastCalledWith({ search: "", sort: "submitted", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Enviado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Asignatura" }).hasAttribute("aria-sort")).toBe(false)
-    expect(navigation.fullPath).toBe("/coordinacion/revisiones?sort=submitted&dir=asc")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/cola?sort=submitted&dir=asc")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Enviado, ascendente, 1 fila")
 
     fireEvent.click(screen.getByRole("button", { name: "Enviado" }))

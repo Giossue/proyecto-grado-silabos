@@ -24,7 +24,7 @@ const mountPage = async () => {
 describe("Documentos de apoyo de Coordinación", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    navigation.reset("/coordinacion/documentos-apoyo")
+    navigation.reset("/coordinacion/proyecto-carrera/documentos-apoyo")
     panel.uploadOpen = undefined
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "coordinador", career_id: "carrera-1" } } as never)
   })

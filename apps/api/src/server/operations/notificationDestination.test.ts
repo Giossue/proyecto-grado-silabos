@@ -26,8 +26,8 @@ const pathOf = async (type: string) => (await resolveDestination({ type, resourc
 
 describe("where a review notice opens", () => {
   it("opens the coordination review for a sent or corrected syllabus and the library review once coordination approved it", async () => {
-    expect(await pathOf("silabo.enviado")).toBe(`/coordinacion/revisiones/${REVISION}`)
-    expect(await pathOf("silabo.reenviado_coordinacion")).toBe(`/coordinacion/revisiones/${REVISION}`)
+    expect(await pathOf("silabo.enviado")).toBe(`/coordinacion/revision/cola/${REVISION}`)
+    expect(await pathOf("silabo.reenviado_coordinacion")).toBe(`/coordinacion/revision/cola/${REVISION}`)
     expect(await pathOf("coordinacion.aprobado")).toBe(`/biblioteca/revisiones/${REVISION}`)
   })
 })

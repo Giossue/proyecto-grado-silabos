@@ -19,8 +19,8 @@ vi.mock("@/app/(shell)/coordinacion/malla/CoordinationAcademicStructurePage", as
     <p data-testid="work">{`${mode} ${adminCareer.id} ${adminCareer.code}`}</p>
   ),
 }))
-vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/CoordinationCareerProjectPage", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/app/(shell)/coordinacion/proyecto-carrera/CoordinationCareerProjectPage")>()),
+vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/banco-de-opciones/CoordinationCareerProjectPage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/app/(shell)/coordinacion/proyecto-carrera/banco-de-opciones/CoordinationCareerProjectPage")>()),
   default: ({ adminCareer }: { adminCareer: { id: string; code: string } }) => <p data-testid="work">{`project ${adminCareer.id} ${adminCareer.code}`}</p>,
 }))
 

@@ -77,7 +77,7 @@ async function syllabusOptions(
     eligible,
     COORDINATOR,
     careerId !== null ? [careerId] : [],
-    revision !== null ? `/coordinacion/revisiones/${revision}` : "/coordinacion/revisiones",
+    revision !== null ? `/coordinacion/revision/cola/${revision}` : "/coordinacion/revision/cola",
   )
   return COORDINATION_EVENTS.includes(notice.type) ? [...coordinator, ...teacher] : [...teacher, ...coordinator]
 }
@@ -88,12 +88,12 @@ async function artifactOptions(artifactId: string, userId: string, eligible: Rol
   const careerId = await lookups.syllabusCareerId(target.syllabusId)
   return [
     ...(await teacherOptions(target.syllabusId, userId, eligible, `/docente/revisiones/${target.revisionId}/documentos`, lookups)),
-    ...withRole(eligible, COORDINATOR, careerId !== null ? [careerId] : [], `/coordinacion/revisiones/${target.revisionId}/documentos`),
+    ...withRole(eligible, COORDINATOR, careerId !== null ? [careerId] : [], `/coordinacion/revision/cola/${target.revisionId}/documentos`),
   ]
 }
 
 function careerOptions(careers: string[], eligible: RoleAssignmentRecord[]): Destination[] {
-  return [...withRole(eligible, TEACHER, careers, "/docente/mis-silabos"), ...withRole(eligible, COORDINATOR, careers, "/coordinacion/revisiones")]
+  return [...withRole(eligible, TEACHER, careers, "/docente/mis-silabos"), ...withRole(eligible, COORDINATOR, careers, "/coordinacion/revision/cola")]
 }
 
 async function options(notice: DestinationNotice, userId: string, eligible: RoleAssignmentRecord[], lookups: DestinationLookups): Promise<Destination[]> {
@@ -129,7 +129,7 @@ export async function resolveDestination(
     }
     if (PROCESS_STAFF_EVENTS.includes(notice.type)) {
       return preferActive(
-        [...withRole(eligible, COORDINATOR, careers, "/coordinacion/revisiones"), ...withRole(eligible, LIBRARIAN, null, "/biblioteca/revisiones")],
+        [...withRole(eligible, COORDINATOR, careers, "/coordinacion/revision/cola"), ...withRole(eligible, LIBRARIAN, null, "/biblioteca/revisiones")],
         active,
       )
     }

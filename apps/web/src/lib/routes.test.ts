@@ -19,7 +19,7 @@ describe('contrato de rutas', () => {
     expect(roleSetting('bibliotecario')).toBe('/biblioteca/configuracion');
     expect(roleNotifications('bibliotecario')).toBe('/biblioteca/notificaciones');
     expect(roleDocuments('bibliotecario', 'revision-1')).toBe('/biblioteca/revisiones/revision-1');
-    expect(roleDocuments('coordinador', 'revision-1')).toBe('/coordinacion/revisiones/revision-1/documentos');
+    expect(roleDocuments('coordinador', 'revision-1')).toBe('/coordinacion/revision/cola/revision-1/documentos');
     expect(areaForPath('/biblioteca/configuracion')).toBe('library');
     expect(areaForPath('/configuracion')).toBeNull();
   });
@@ -119,7 +119,7 @@ describe('contrato de rutas', () => {
       `/admin/estructura-academica/carreras/${uuid}/malla`,
       `/admin/estructura-academica/carreras/${uuid}/docentes`,
       `/admin/estructura-academica/carreras/${uuid}/proyecto-carrera/${uuid}`,
-      `/coordinacion/proyecto-carrera/${uuid}`,
+      `/coordinacion/proyecto-carrera/banco-de-opciones/${uuid}`,
     ]) {
       expect(matchRoute(path).record.path, path).toBe(NOT_FOUND_PATH);
       expect(isValidIntendedRoute(path), path).toBe(false);

@@ -163,7 +163,7 @@ describe("AppSidebarLayout", () => {
 
   it("no muestra Panel a Coordinación: entra a Revisión", async () => {
     sessionState.replace({ ...administratorSession, active_role: { id: "role-coordinador", code: "coordinador", career_id: "career-1", career_name: "Software" } })
-    navigation.reset("/coordinacion/revisiones")
+    navigation.reset("/coordinacion/revision/cola")
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
@@ -172,7 +172,7 @@ describe("AppSidebarLayout", () => {
     expect(sidebar.textContent).not.toContain("Fuentes académicas")
     expect(sidebar.querySelector('a[href="/coordinacion/fuentes"]')).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Proyecto de carrera" }))
-    expect([...sidebar.querySelectorAll('a[href="/coordinacion/proyecto-carrera"], a[href="/coordinacion/documentos-apoyo"]')].map((link) => link.textContent)).toEqual(["Banco de opciones", "Documentos de apoyo"])
+    expect([...sidebar.querySelectorAll('a[href="/coordinacion/proyecto-carrera/banco-de-opciones"], a[href="/coordinacion/proyecto-carrera/documentos-apoyo"]')].map((link) => link.textContent)).toEqual(["Banco de opciones", "Documentos de apoyo"])
     expect(document.querySelector('[aria-label="Asistente curricular"]')).toBeNull()
   })
 

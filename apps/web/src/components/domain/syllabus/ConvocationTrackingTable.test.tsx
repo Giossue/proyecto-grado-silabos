@@ -47,6 +47,6 @@ describe("ConvocationTrackingTable", () => {
     await flush()
 
     const links = [...document.body.querySelectorAll<HTMLAnchorElement>("tbody a")].map((link) => [link.textContent, link.getAttribute("href")])
-    expect(links).toEqual([["Álgebra", "/coordinacion/revisiones/rev-2"]])
+    expect(links).toEqual([["Álgebra", "/coordinacion/revision/cola/rev-2"]])
   })
 })

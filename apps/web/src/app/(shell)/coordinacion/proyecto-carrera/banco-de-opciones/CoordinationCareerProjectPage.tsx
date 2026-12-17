@@ -1,7 +1,7 @@
 "use client"
 
 import { Plus } from "lucide-react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
@@ -18,7 +18,6 @@ import { coordinatorCareerQuery, scheduledSubjectsQuery } from "@/queries/career
 const PAGE_TITLE = "Proyecto de carrera"
 const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
 const BANK_TITLE = "Banco de opciones"
-const DOCUMENTS_TAB = "documentos"
 
 const bankSkeleton = <OptionBankSkeleton />
 
@@ -34,7 +33,6 @@ export function AdminCareerProjectPending({ careerCode, error, onRetry }: { care
 
 export default function CoordinationCareerProjectPage({ adminCareer = null }: { adminCareer?: AdminCareer | null }) {
   const router = useRouter()
-  const searchParams = useSearchParams()
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
   const [addOpen, setAddOpen] = useState(false)
@@ -49,11 +47,6 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
   }, [scope.data, router])
 
   const load = (): Promise<void> => Promise.all([scope.refetch(), query.refetch()]).then(() => undefined)
-
-  const oldDocumentsAddress = careerId === null && searchParams.get("tab") === DOCUMENTS_TAB
-  useEffect(() => {
-    if (oldDocumentsAddress) router.replace(paths.coordination.supportDocuments)
-  }, [oldDocumentsAddress, router])
 
   const profileLock = data?.career.profile_lock_reason ?? null
   const loading = !data && !loadError

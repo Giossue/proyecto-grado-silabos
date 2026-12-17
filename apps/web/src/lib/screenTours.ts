@@ -72,14 +72,14 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
     step('[data-tour="settings-teacher-ai"]', 'Asistente del docente', 'Enciéndalo para que los docentes pidan ideas a la IA. Empieza apagado. En «Páginas confiables» elija dónde puede buscar en internet y en «Instrucciones del asistente», cómo responde', 'bottom'),
   ],
-  '/coordinacion/revisiones': [
+  '/coordinacion/revision/cola': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia por nombre o código', 'bottom'),
     step(TABLE, 'Sílabos', 'Llegan cuando el docente los envía. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca', 'top'),
     checklist,
     ...basics,
   ],
-  '/coordinacion/revisiones/:revision': [
+  '/coordinacion/revision/cola/:revision': [
     step(ACTIONS, 'Qué puede hacer', 'Pida una corrección con una nota para el docente o firme y apruebe el sílabo con la «Fecha de revisión»', 'bottom'),
     step('[data-review-history]', 'Historial', 'Abre las versiones del sílabo; pulse una para ver su PDF', 'bottom'),
     step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente', 'top'),
@@ -95,19 +95,19 @@ export const screenTours: Record<string, TourStep[]> = {
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por estado', 'bottom'),
     step(TABLE, 'Docentes', 'Pulse uno para ver sus datos, reenviarle la invitación, desactivarlo o reactivarlo', 'top'),
   ],
-  '/coordinacion/proyecto-carrera': [
+  '/coordinacion/proyecto-carrera/banco-de-opciones': [
     step(ACTIONS, 'Nuevo grupo', 'Se abre un panel a la derecha: póngale nombre, escriba las opciones (Enter agrega cada una) y marque en qué campos y para qué materias las verá el docente', 'left'),
     step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
   ],
-  '/coordinacion/documentos-apoyo': [
+  '/coordinacion/proyecto-carrera/documentos-apoyo': [
     step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
     step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. «Lo lee la IA» decide si el asistente del docente lo usa', 'top'),
   ],
-  '/coordinacion/seguimiento': [
+  '/coordinacion/revision/seguimiento': [
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
     step(TABLE, 'Seguimiento', 'Cómo va cada sílabo de su carrera. Solo se abren los que el docente ya envió', 'top'),
   ],
-  '/coordinacion/historial': [
+  '/coordinacion/revision/historial': [
     step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta es un período que ya terminó. Pulse una para ver sus sílabos aprobados', 'bottom'),
     step(FILTERS, 'Buscar', 'En las tarjetas busca un período; dentro de uno, por materia o código', 'bottom'),
     step(TABLE, 'Sílabos aprobados', 'Pulse uno para verlo o use «Ver PDF» para abrir el documento firmado', 'top'),
@@ -188,6 +188,7 @@ const sharedScreens: Record<string, TourStep[]> = {
 };
 for (const role of ['admin', 'coordinacion', 'docente', 'biblioteca']) {
   for (const [screen, steps] of Object.entries(sharedScreens)) {
-    screenTours[`/${role}/${screen}`] ??= steps;
+    const address = role === 'coordinacion' ? screen.replace(/^revisiones\//, 'revision/cola/') : screen;
+    screenTours[`/${role}/${address}`] ??= steps;
   }
 }

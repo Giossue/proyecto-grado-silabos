@@ -17,6 +17,16 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'self'",
 ].join("; ")
+const coordination = "/coordinacion"
+const movedPages = [
+  { source: `${coordination}/revisiones/:path*`, destination: `${coordination}/revision/cola/:path*` },
+  { source: `${coordination}/revision`, destination: `${coordination}/revision/cola` },
+  { source: `${coordination}/seguimiento`, destination: `${coordination}/revision/seguimiento` },
+  { source: `${coordination}/historial`, destination: `${coordination}/revision/historial` },
+  { source: `${coordination}/documentos-apoyo`, destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
+  { source: `${coordination}/proyecto-carrera`, has: [{ type: "query" as const, key: "tab", value: "documentos" }], destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
+  { source: `${coordination}/proyecto-carrera`, destination: `${coordination}/proyecto-carrera/banco-de-opciones` },
+]
 const fieldsSecurityPolicy = contentSecurityPolicy.replace(/script-src [^;]*/, "script-src 'self' 'unsafe-inline' 'unsafe-eval'")
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -44,6 +54,9 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/onlyoffice-campos/:path*", headers: [{ key: "Content-Security-Policy", value: fieldsSecurityPolicy }] },
     ]
+  },
+  async redirects() {
+    return movedPages.map((page) => ({ ...page, permanent: false }))
   },
   async rewrites() {
     return {

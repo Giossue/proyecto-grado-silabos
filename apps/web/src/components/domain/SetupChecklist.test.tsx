@@ -26,7 +26,7 @@ const dot = () => button()?.querySelector('[data-slot="badge"]') ?? null
 const panelOpen = () => document.querySelector<HTMLElement>(".setup-checklist .driver-checklist-panel")?.hidden === false
 
 const mount = async () => {
-  navigation.reset("/coordinacion/revisiones")
+  navigation.reset("/coordinacion/revision/cola")
   const view = renderWithProviders(<SetupChecklist />)
   await flush()
   return view

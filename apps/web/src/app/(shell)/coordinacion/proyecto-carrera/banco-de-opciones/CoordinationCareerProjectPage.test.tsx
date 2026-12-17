@@ -41,7 +41,7 @@ const mountPage = async () => {
 describe("Proyecto de carrera", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    navigation.reset("/coordinacion/proyecto-carrera")
+    navigation.reset("/coordinacion/proyecto-carrera/banco-de-opciones")
     bank.props = null
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "coordinador", career_id: "carrera-1" } } as never)
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled())
@@ -86,13 +86,6 @@ describe("Proyecto de carrera", () => {
 
     expect(document.querySelector('[data-testid="process-lock"]')).toBeNull()
     expect(pageButton("Nuevo grupo")).not.toBeUndefined()
-  })
-
-  it("la dirección vieja de la pestaña de documentos lleva a su pantalla", async () => {
-    navigation.reset("/coordinacion/proyecto-carrera?tab=documentos")
-    await mountPage()
-
-    expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/documentos-apoyo")
   })
 
   it("si no se puede leer el proyecto ofrece reintentar y después muestra el banco", async () => {

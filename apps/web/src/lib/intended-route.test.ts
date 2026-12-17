@@ -10,9 +10,9 @@ describe('ruta intended', () => {
   beforeEach(() => clearIntendedRoute());
 
   it('conserva rutas internas y las consume una sola vez', () => {
-    rememberIntendedRoute('/coordinacion/revisiones/rev-1?tab=historial');
+    rememberIntendedRoute('/coordinacion/revision/cola/rev-1?tab=historial');
 
-    expect(consumeIntendedRoute()).toBe('/coordinacion/revisiones/rev-1?tab=historial');
+    expect(consumeIntendedRoute()).toBe('/coordinacion/revision/cola/rev-1?tab=historial');
     expect(consumeIntendedRoute()).toBeNull();
   });
 

@@ -106,13 +106,13 @@ describe("CoordinatorSummaryMail", () => {
             { career: "Derecho", review: 0 },
             { career: "Medicina & <Salud>", review: 3 },
           ],
-          url: "http://localhost:3000/coordinacion/revisiones",
+          url: "http://localhost:3000/coordinacion/revision/cola",
         },
       },
       {
         subject: DAILY_SUMMARY_SUBJECT,
         texts: ["Pendientes de hoy", "Hola Carlos Ruiz:", "Ingeniería en Software: 1 sílabo por revisar.", "Medicina & <Salud>: 3 sílabos por revisar."],
-        links: [["Abrir revisión", "http://localhost:3000/coordinacion/revisiones"]],
+        links: [["Abrir revisión", "http://localhost:3000/coordinacion/revision/cola"]],
       },
     )
     expect(rendered.text).not.toContain("Derecho")

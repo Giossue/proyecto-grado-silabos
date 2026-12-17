@@ -174,7 +174,7 @@ describe("CoordinationReviewDetailPage", () => {
     vi.mocked(getReviewPdf).mockResolvedValue(new Blob(["%PDF-"], { type: "application/pdf" }))
     URL.createObjectURL = vi.fn(() => "blob:pdf")
     URL.revokeObjectURL = vi.fn()
-    navigation.reset("/coordinacion/revisiones/revision-1")
+    navigation.reset("/coordinacion/revision/cola/revision-1")
     vi.mocked(getSession).mockResolvedValue({
       user: { id: "coordinator-1", name: "Coordinación Demo", email: "coordinator@example.test", email_verified: true, can_edit_identity: false },
       active_role: { id: "role-1", code: "coordinador", career_id: "career-1", career_name: "Software" },
@@ -231,7 +231,7 @@ describe("CoordinationReviewDetailPage", () => {
   })
 
   it("si se llegó desde el historial de la carrera, el enlace de arriba vuelve al historial", async () => {
-    trackNavigation("/coordinacion/revisiones/revision-1", "/coordinacion/historial?period=p1")
+    trackNavigation("/coordinacion/revision/cola/revision-1", "/coordinacion/revision/historial?period=p1")
     vi.mocked(getReview).mockResolvedValue(detail(false))
     const { container } = await mountPage()
 
@@ -288,7 +288,7 @@ describe("CoordinationReviewDetailPage", () => {
       statement: "silabos-ueb|silabo:syllabus-1|accion:aprobacion_coordinacion|huella:abc",
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
     }, ISO_DATE)
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
     expect(getReview).toHaveBeenCalledTimes(1)
     expect(success).toHaveBeenCalledWith("Sílabo firmado y aprobado.")
     expect(success.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(navigation.replace).mock.invocationCallOrder[0]!)
@@ -314,7 +314,7 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
 
     expect(approveReview).toHaveBeenCalledWith("revision-1", null, ISO_DATE)
-    expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones")
+    expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola")
   })
 
   it("muestra en el diálogo el error de firma del servidor", async () => {
@@ -368,7 +368,7 @@ describe("CoordinationReviewDetailPage", () => {
     expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
       justification: "Debe precisar el resultado observado",
     })
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
   })
 
   it("«Historial» abre y cierra el panel de versiones al lado del PDF", async () => {
@@ -495,7 +495,7 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
 
     expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
   })
 
   it("al cancelar el reinicio no llama a la API ni sale de la revisión", async () => {
@@ -547,7 +547,7 @@ describe("CoordinationReviewDetailPage", () => {
     expect(textarea().value).toBe("Debe precisar el resultado observado")
     expect(navigation.replace).not.toHaveBeenCalled()
     await exit()
-    expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revisiones")
+    expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola")
   })
 
   it("al reiniciar sin borrar el historial, refresca la revisión sin salir de ella", async () => {

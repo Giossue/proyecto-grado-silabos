@@ -49,6 +49,21 @@ describe("next.config", () => {
     ])
   })
 
+  it("sends the old coordinator addresses to the ones that follow the menu", async () => {
+    const redirects = (await nextConfig.redirects?.()) ?? []
+    expect(redirects.every((redirect) => "permanent" in redirect && redirect.permanent === false)).toBe(true)
+    expect(redirects.map((redirect) => [redirect.source, redirect.destination])).toEqual([
+      ["/coordinacion/revisiones/:path*", "/coordinacion/revision/cola/:path*"],
+      ["/coordinacion/revision", "/coordinacion/revision/cola"],
+      ["/coordinacion/seguimiento", "/coordinacion/revision/seguimiento"],
+      ["/coordinacion/historial", "/coordinacion/revision/historial"],
+      ["/coordinacion/documentos-apoyo", "/coordinacion/proyecto-carrera/documentos-apoyo"],
+      ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/documentos-apoyo"],
+      ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/banco-de-opciones"],
+    ])
+    expect(redirects[5]).toHaveProperty("has", [{ type: "query", key: "tab", value: "documentos" }])
+  })
+
   it("publishes ONLYOFFICE under the site itself, keeping the slash its live connection ends with", async () => {
     vi.stubEnv("ONLYOFFICE_INTERNAL_URL", "http://onlyoffice/")
     vi.resetModules()
