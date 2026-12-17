@@ -91,8 +91,8 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
                       <div className="flex items-center justify-between gap-3">
                         <Skeleton className="h-3.5 w-20" />
                         <div className="flex gap-2">
-                          <Skeleton className="h-(--control-height-sm) w-16" />
-                          <Skeleton className="h-(--control-height-sm) w-20" />
+                          <Skeleton className="size-(--control-height-sm)" />
+                          <Skeleton className="size-(--control-height-sm)" />
                         </div>
                       </div>
                     </div>

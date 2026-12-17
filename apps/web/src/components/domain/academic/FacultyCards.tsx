@@ -8,6 +8,7 @@ import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { CATALOG_STATUS_OPTIONS, CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LogoCardBody, logoCardClass } from "@/components/domain/academic/LogoCardBody"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -105,14 +106,16 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
                   inactive={!faculty.activo}
                   actions={
                     <>
-                      <Button type="button" variant="outline" size="sm" aria-label={`Ver las carreras de ${faculty.nombre}`} onClick={() => setViewingId(faculty.id)}>
-                        <Eye data-icon="inline-start" aria-hidden="true" />
-                        Ver
-                      </Button>
-                      <Button type="button" variant="outline" size="sm" aria-label={`Editar la facultad ${faculty.nombre}`} onClick={() => setEditingId(faculty.id)}>
-                        <Pencil data-icon="inline-start" aria-hidden="true" />
-                        Editar
-                      </Button>
+                      <IconTooltip label="Ver carreras">
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Ver las carreras de ${faculty.nombre}`} onClick={() => setViewingId(faculty.id)}>
+                          <Eye aria-hidden="true" />
+                        </Button>
+                      </IconTooltip>
+                      <IconTooltip label="Editar">
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar la facultad ${faculty.nombre}`} onClick={() => setEditingId(faculty.id)}>
+                          <Pencil aria-hidden="true" />
+                        </Button>
+                      </IconTooltip>
                     </>
                   }
                 />

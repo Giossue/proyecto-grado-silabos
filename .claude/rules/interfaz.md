@@ -11,7 +11,7 @@ Reglas que el usuario pidió en las pantallas. Si una pantalla nueva las contrad
 
 - Cada cambio debe hacer la app más fácil para quien la usa. Si cambia una pantalla, actualiza también su guía y su ayuda (`screenTours.ts`, `screenHelpCatalog.json`) y comprueba que sigan diciendo la verdad.
 - Ayudas, guías y avisos emergentes son cortos: pocas frases o viñetas, menos de unos 400 caracteres; un aviso emergente es una sola frase, sin explicar consecuencias. En una guía con pasos solo se muestra el primer párrafo de la ayuda, así que lo importante va en un paso.
-- Una acción visible lleva icono y texto. Solo icono (con tooltip) en la columna de acciones de una tabla, en las tarjetas del constructor de la plantilla y en barras angostas donde el texto no cabe.
+- Una acción visible lleva icono y texto. Solo icono (con tooltip) en la columna de acciones de una tabla, en las tarjetas del constructor de la plantilla, en las tarjetas de facultades (pedido por el usuario) y en barras angostas donde el texto no cabe.
 - Cuando cambies la distribución o los botones de una pantalla, actualiza en el mismo cambio sus esqueletos de carga (contenido, número de botones de la cabecera, líneas de título y descripción), sin esperar a que lo pidan.
 
 ## Letra, espacios y alineación
