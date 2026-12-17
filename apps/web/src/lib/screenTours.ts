@@ -44,7 +44,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/facultades-y-carreras/facultades': [
     step(ACTIONS, 'Crear facultad', 'Cree una facultad con su nombre y su logo', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre o filtre por estado', 'bottom'),
-    step('[aria-label="Facultades"]', 'Facultades', 'Pulse una tarjeta para cambiar el nombre o el logo de la facultad. Nada se borra: lo que ya no se usa se desactiva', 'top'),
+    step('[aria-label="Facultades"]', 'Facultades', '«Ver» muestra las carreras de la facultad; pulse una para abrirla. «Editar» cambia su nombre o su logo. Nada se borra: lo que ya no se usa se desactiva', 'top'),
   ],
   '/admin/facultades-y-carreras/carreras': [
     step(ACTIONS, 'Crear carrera', 'Cree una carrera o suba varias con un Excel. La malla de cada una se crea después, con «Nueva malla»', 'left'),

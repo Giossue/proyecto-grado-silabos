@@ -32,10 +32,32 @@ describe("FacultyCards", () => {
     expect(cards()[1]!.textContent).toContain("Inactiva")
   })
 
-  it("pulsar una tarjeta abre la ficha de esa facultad", async () => {
+  it("«Ver» lista las carreras de la facultad y cada una lleva a la suya", async () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
 
-    fireEvent.click(screen.getByRole("button", { name: "Abrir la facultad Ciencias" }))
+    fireEvent.click(screen.getByRole("button", { name: "Ver las carreras de Ciencias" }))
+    await flush()
+
+    const links = within(screen.getByRole("list", { name: "Carreras de Ciencias" })).getAllByRole("link")
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Redes", "/admin/facultades-y-carreras/carreras/rd/datos"],
+      ["Software", "/admin/facultades-y-carreras/carreras/sw/datos"],
+    ])
+  })
+
+  it("«Ver» en una facultad sin carreras lo dice", async () => {
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver las carreras de Salud" }))
+    await flush()
+
+    expect(screen.getByRole("dialog").textContent).toContain("Esta facultad no tiene carreras")
+  })
+
+  it("«Editar» abre la ficha de esa facultad", async () => {
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar la facultad Ciencias" }))
     await flush()
 
     expect(screen.getAllByRole("dialog")).toHaveLength(1)

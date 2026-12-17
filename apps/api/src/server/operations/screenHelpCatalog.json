@@ -9,7 +9,7 @@
     },
     "/admin/facultades-y-carreras/facultades": {
         "title": "Facultades",
-        "content": "Aquí están las facultades de la universidad, con una tarjeta por cada una. Arriba puede buscar y filtrar por estado.\n\nPulse una facultad para cambiar sus datos. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las facultades de la universidad, con una tarjeta por cada una. Arriba puede buscar y filtrar por estado.\n\nEn cada tarjeta, «Ver» muestra sus carreras (pulse una para abrirla) y «Editar» cambia sus datos. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/facultades-y-carreras/carreras": {
         "title": "Carreras",
