@@ -2,9 +2,11 @@
 
 import { ArrowLeft, BookOpenCheck, Building2, FolderOpen, Info, UsersRound } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
+import { useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { cameFromFaculty, reopenOnReturn } from "@/lib/facultyWindow"
 import { paths } from "@/lib/routes"
 
 /** The career Administration works on: `id` for the API, `code` for page addresses. */
@@ -20,16 +22,16 @@ const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof Boo
   { value: "project", label: "Proyecto de carrera", icon: FolderOpen, href: paths.admin.careerProject },
 ]
 
-const useOriginFaculty = (): string | null => useSearchParams().get("facultad")
+const neverChanges = (): (() => void) => () => undefined
 
 export function AdminCareerBackLink() {
-  const faculty = useOriginFaculty()
+  const fromFaculty = useSyncExternalStore(neverChanges, cameFromFaculty, () => false)
 
   return (
     <Button asChild variant="link" size="sm" className="h-auto px-0">
-      <Link href={faculty ? paths.admin.withFaculty(paths.admin.faculties, faculty) : paths.admin.careers}>
+      <Link href={fromFaculty ? paths.admin.faculties : paths.admin.careers} onClick={fromFaculty ? reopenOnReturn : undefined}>
         <ArrowLeft aria-hidden="true" />
-        {faculty ? "Volver a facultades" : "Volver a carreras"}
+        {fromFaculty ? "Volver a facultades" : "Volver a carreras"}
       </Link>
     </Button>
   )
@@ -37,10 +39,9 @@ export function AdminCareerBackLink() {
 
 export function AdminCareerTabs({ careerCode, current }: { careerCode: string; current: AdminCareerScreen }) {
   const router = useRouter()
-  const faculty = useOriginFaculty()
   const go = (value: string): void => {
     const screen = screens.find((item) => item.value === value)
-    if (screen && screen.value !== current) router.push(paths.admin.withFaculty(screen.href(careerCode), faculty))
+    if (screen && screen.value !== current) router.push(screen.href(careerCode))
   }
 
   return (

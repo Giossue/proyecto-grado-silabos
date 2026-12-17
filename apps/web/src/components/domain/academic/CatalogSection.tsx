@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { CATALOG_STATUS_OPTIONS, CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
+import { forgetCareerOrigin } from "@/lib/facultyWindow"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import type { AcademicStructureProps, CatalogRecord } from "@/types/academic"
@@ -57,6 +58,7 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
   const filter = useClientFilter(items, careerSearch, careerFilters)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const page = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
+  useEffect(() => forgetCareerOrigin(), [])
 
   return (
     <div className="flex flex-col gap-4">

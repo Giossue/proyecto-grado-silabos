@@ -1,6 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AdminCareerBackLink, AdminCareerTabs } from "@/components/domain/academic/AdminCareerNavigation"
+import { facultyWindowToOpen, rememberCareerOrigin } from "@/lib/facultyWindow"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 
@@ -22,19 +23,27 @@ const openCurriculum = async (): Promise<void> => {
 }
 
 describe("navegación de una carrera en Administración", () => {
-  it("abierta desde su facultad, vuelve a su ventana y las pestañas lo recuerdan", async () => {
-    mount("/admin/facultades-y-carreras/carreras/sw/datos?facultad=f1")
-
-    expect(screen.getByRole("link", { name: "Volver a facultades" }).getAttribute("href")).toBe("/admin/facultades-y-carreras/facultades?facultad=f1")
-    await openCurriculum()
-    expect(navigation.push).toHaveBeenLastCalledWith("/admin/facultades-y-carreras/carreras/sw/malla?facultad=f1")
+  beforeEach(() => {
+    window.sessionStorage.clear()
+    window.history.replaceState(null, "")
   })
 
-  it("abierta desde «Carreras», vuelve a la lista", async () => {
+  it("abierta desde su facultad, «Volver» regresa a Facultades y pide abrir su ventana", async () => {
+    rememberCareerOrigin("f1")
+    mount("/admin/facultades-y-carreras/carreras/sw/datos")
+
+    const back = screen.getByRole("link", { name: "Volver a facultades" })
+    expect(back.getAttribute("href")).toBe("/admin/facultades-y-carreras/facultades")
+    await openCurriculum()
+    expect(navigation.push).toHaveBeenLastCalledWith("/admin/facultades-y-carreras/carreras/sw/malla")
+    back.addEventListener("click", (event) => event.preventDefault())
+    fireEvent.click(back)
+    expect(facultyWindowToOpen()).toBe("f1")
+  })
+
+  it("abierta desde «Carreras», vuelve a la lista", () => {
     mount("/admin/facultades-y-carreras/carreras/sw/datos")
 
     expect(screen.getByRole("link", { name: "Volver a carreras" }).getAttribute("href")).toBe("/admin/facultades-y-carreras/carreras")
-    await openCurriculum()
-    expect(navigation.push).toHaveBeenLastCalledWith("/admin/facultades-y-carreras/carreras/sw/malla")
   })
 })

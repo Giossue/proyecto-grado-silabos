@@ -3,7 +3,7 @@
 import { Pencil, Power, PowerOff, Save, X } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { setAcademicRecordStatus, updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
@@ -91,7 +91,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
       const code = String(form.getValues().code ?? "")
       await refresh()
       toast.success(result.message)
-      if (!sameCode(code, career.code)) router.replace(paths.admin.withFaculty(paths.admin.careerData(code), new URLSearchParams(window.location.search).get("facultad")))
+      if (!sameCode(code, career.code)) router.replace(paths.admin.careerData(code))
     } catch (reason) {
       const purgeMessage = reason instanceof ApiError && !confirmPurge ? purgeMessageOf(reason.errors) : undefined
       if (purgeMessage) {
@@ -290,14 +290,12 @@ export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: 
 }
 
 export function InactiveCareerNotice({ career, work }: { career: AdminCareerRecord; work: Exclude<AdminCareerScreen, "data"> }) {
-  const faculty = useSearchParams().get("facultad")
-
   return (
     <PageFrame title={`${WORK_TITLES[work]} de ${career.name}`} size="wide" eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={career.code} current={work} />
       <EmptyState icon={PowerOff} title="La carrera está inactiva" description="Reactívela en «Datos» para trabajar en su malla, sus materias, sus docentes y su proyecto">
         <Button asChild>
-          <Link href={paths.admin.withFaculty(paths.admin.careerData(career.code), faculty)}>
+          <Link href={paths.admin.careerData(career.code)}>
             <Power data-icon="inline-start" aria-hidden="true" />
             Ir a «Datos»
           </Link>

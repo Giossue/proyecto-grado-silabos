@@ -1,11 +1,10 @@
 import { fireEvent, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { FacultyCards } from "@/components/domain/academic/FacultyCards"
-import { navigation } from "@/test/nextNavigation"
+import { cameFromFaculty, facultyWindowToOpen, rememberCareerOrigin, reopenOnReturn } from "@/lib/facultyWindow"
 import { flush, renderWithProviders } from "@/test/render"
 import type { AcademicStructureProps } from "@/types/academic"
 
-vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/academic", () => ({ updateAcademicRecord: vi.fn(), setAcademicRecordStatus: vi.fn(), deleteAcademicRecord: vi.fn() }))
 
 const catalogs = {
@@ -23,7 +22,10 @@ const catalogs = {
 const cards = (): HTMLElement[] => within(screen.getByRole("list", { name: "Facultades" })).getAllByRole("listitem")
 
 describe("FacultyCards", () => {
-  beforeEach(() => navigation.reset("/admin/facultades-y-carreras/facultades"))
+  beforeEach(() => {
+    window.sessionStorage.clear()
+    window.history.replaceState(null, "")
+  })
 
   it("muestra una tarjeta por facultad, por nombre, con su logo, cuántas carreras tiene y si está inactiva", () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
@@ -36,32 +38,50 @@ describe("FacultyCards", () => {
     expect(cards()[1]!.textContent).toContain("Inactiva")
   })
 
-  it("«Ver» lista las carreras de la facultad y cada una lleva a la suya", async () => {
+  const careersOf = (faculty: string): HTMLElement | null => screen.queryByRole("list", { name: `Carreras de ${faculty}` })
+
+  it("«Ver» lista las carreras de la facultad y cada una lleva a la suya, sin identificadores en la dirección", async () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Ver las carreras de Ciencias" }))
     await flush()
 
-    const links = within(screen.getByRole("list", { name: "Carreras de Ciencias" })).getAllByRole("link")
+    const links = within(careersOf("Ciencias")!).getAllByRole("link")
     expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
-      ["Redes", "/admin/facultades-y-carreras/carreras/rd/datos?facultad=f1"],
-      ["Software", "/admin/facultades-y-carreras/carreras/sw/datos?facultad=f1"],
+      ["Redes", "/admin/facultades-y-carreras/carreras/rd/datos"],
+      ["Software", "/admin/facultades-y-carreras/carreras/sw/datos"],
     ])
-    expect(navigation.fullPath).toBe("/admin/facultades-y-carreras/facultades?facultad=f1")
+    links[1]!.addEventListener("click", (event) => event.preventDefault())
+    fireEvent.click(links[1]!)
+    expect(cameFromFaculty()).toBe(true)
   })
 
-  it("al volver desde una carrera la ventana de su facultad sigue abierta, y «Cerrar» la quita de la dirección", async () => {
-    navigation.reset("/admin/facultades-y-carreras/facultades?facultad=f1")
+  it("al volver desde una carrera la ventana de su facultad sigue abierta, y «Cerrar» la olvida", async () => {
+    rememberCareerOrigin("f1")
+    reopenOnReturn()
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
     await flush()
-
-    expect(screen.getByRole("list", { name: "Carreras de Ciencias" })).toBeTruthy()
+    expect(careersOf("Ciencias")).not.toBeNull()
 
     fireEvent.click(screen.getAllByRole("button", { name: "Cerrar" }).at(-1)!)
     await flush()
 
-    expect(navigation.fullPath).toBe("/admin/facultades-y-carreras/facultades")
-    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(careersOf("Ciencias")).toBeNull()
+    expect(facultyWindowToOpen()).toBeNull()
+  })
+
+  it("con la flecha «atrás» del navegador la ventana vuelve a salir; desde el menú, no", async () => {
+    window.history.replaceState({ facultyWindow: "f1" }, "")
+    const back = renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+    await flush()
+    expect(careersOf("Ciencias")).not.toBeNull()
+    back.unmount()
+
+    window.history.replaceState(null, "")
+    rememberCareerOrigin("f1")
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+    await flush()
+    expect(careersOf("Ciencias")).toBeNull()
   })
 
   it("«Ver» en una facultad sin carreras lo dice", async () => {

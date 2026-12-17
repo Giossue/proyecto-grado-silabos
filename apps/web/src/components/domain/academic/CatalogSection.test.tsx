@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { CatalogSection } from "@/components/domain/academic/CatalogSection"
+import { cameFromFaculty, rememberCareerOrigin } from "@/lib/facultyWindow"
 import { flush, renderWithProviders } from "@/test/render"
 import type { AcademicStructureProps } from "@/types/academic"
 
@@ -26,6 +27,13 @@ const rows = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement
 const names = (): string[] => rows().map((row) => row.querySelector("a")!.textContent!)
 
 describe("CatalogSection", () => {
+  it("al abrir la lista se olvida la facultad de la que se venía", () => {
+    rememberCareerOrigin("f1")
+    renderCards()
+
+    expect(cameFromFaculty()).toBe(false)
+  })
+
   it("lista las carreras en una tabla: carrera, facultad y estado, sin logo ni código", () => {
     renderCards()
 
