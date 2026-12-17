@@ -60,6 +60,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   <DropdownMenuGroup>
                     {item.items.map((child) => (
                       <DropdownMenuItem key={child.title} onSelect={() => router.push(toUrl(child.href))}>
+                        {child.icon ? <child.icon aria-hidden="true" /> : null}
                         {child.title}
                       </DropdownMenuItem>
                     ))}
@@ -83,6 +84,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                           render={<Link href={toUrl(child.href)} aria-current={isCurrentUrl(child.href) ? "page" : undefined} />}
                           isActive={isCurrentOrParentUrl(child.href)}
                         >
+                          {child.icon ? <child.icon aria-hidden="true" /> : null}
                           <span>{child.title}</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>

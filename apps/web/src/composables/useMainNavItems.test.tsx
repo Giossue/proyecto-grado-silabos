@@ -27,3 +27,19 @@ describe("menú lateral de Administración", () => {
     expect(screen.getByRole("link", { name: "Facultades y carreras" }).getAttribute("href")).toBe("/admin/estructura-academica")
   })
 })
+
+describe("menú lateral de Coordinación", () => {
+  const coordinator = { active_role: { code: "coordinador" } } as unknown as Session
+
+  it.each([
+    ["/coordinacion/revisiones", "Cola de revisión"],
+    ["/coordinacion/seguimiento", "Seguimiento"],
+    ["/coordinacion/historial", "Historial"],
+  ])("en %s «Revisión» está desplegado y marca «%s»", (path, current) => {
+    navigation.reset(path)
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(coordinator)} /></SidebarProvider>)
+
+    expect(screen.getByRole("button", { name: "Revisión" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual([current])
+  })
+})

@@ -163,10 +163,11 @@ describe("AppSidebarLayout", () => {
 
   it("no muestra Panel a Coordinación: entra a Revisión", async () => {
     sessionState.replace({ ...administratorSession, active_role: { id: "role-coordinador", code: "coordinador", career_id: "career-1", career_name: "Software" } })
+    navigation.reset("/coordinacion/revisiones")
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Revisión", "Materias y asignaciones", "Docentes", "Proyecto de carrera", "Malla"])
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Seguimiento", "Historial", "Materias y asignaciones", "Docentes", "Proyecto de carrera", "Malla"])
     expect(sidebar.textContent).not.toContain("Antes de empezar")
     expect(sidebar.textContent).not.toContain("Fuentes académicas")
     expect(sidebar.querySelector('a[href="/coordinacion/fuentes"]')).toBeNull()

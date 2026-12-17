@@ -1,7 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { getConvocation } from "@/api/convocations"
 import { getDashboard, type Dashboard } from "@/api/dashboard"
 import { getReviews, type ReviewsPage } from "@/api/reviews"
 import { getSession } from "@/api/session"
@@ -13,7 +12,6 @@ vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/api/dashboard", () => ({ getDashboard: vi.fn() }))
 vi.mock("@/api/reviews", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/reviews")>()), getReviews: vi.fn() }))
-vi.mock("@/api/convocations", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/convocations")>()), getConvocation: vi.fn() }))
 vi.mock("@/components/domain/PageFrame", () => ({
   PageFrame: ({ banner, actions, children }: { banner?: ReactNode; actions?: ReactNode; children?: ReactNode }) => (
     <div>
@@ -47,19 +45,14 @@ describe("CoordinationReviewsPage", () => {
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "coordinador" } } as Awaited<ReturnType<typeof getSession>>)
     vi.mocked(getReviews).mockResolvedValue(reviews)
     vi.mocked(getDashboard).mockResolvedValue(summary("c1"))
-    vi.mocked(getConvocation).mockReset().mockResolvedValue({
-      convocation: {
-        id: "c1", name: "Software", state: "abierto", process: { name: "P", state: "abierto" }, period: "2026-2027", template: "Oficial", start_date: null, draft_deadline: null,
-        counts: { total: 2, not_started: 1, draft: 0, in_review: 1, approved: 0 },
-        syllabi: [{ id: "s2", subject: "Programación Orientada a Objetos", code: "SW-B2-006", state: "sin_iniciar", iniciado_en: null, parallels: ["A"], teachers: ["Eduardo Narvaez"] }],
-      },
-    })
   })
 
-  it("con el proceso abierto no muestra «Pausar» ni indicadores", async () => {
+  it("con el proceso abierto muestra solo la cola: sin pestañas, «Pausar» ni indicadores", async () => {
     const { container, unmount } = mountPage()
     await flush()
 
+    expect(container.querySelector('[role="tab"]')).toBeNull()
+    expect(container.textContent).not.toContain("Seguimiento")
     expect(container.textContent).not.toContain("Avance del proceso")
     expect(container.textContent).not.toContain("Pausar proceso de sílabos")
     expect(container.textContent).toContain("Álgebra Lineal")
@@ -70,15 +63,6 @@ describe("CoordinationReviewsPage", () => {
     unmount()
   })
 
-  it("abre en la pestaña que dice la dirección, para que «Volver» regrese a Seguimiento", async () => {
-    navigation.reset("/coordinacion/revisiones?tab=seguimiento")
-    const { container, unmount } = mountPage()
-    await flush()
-
-    expect(container.querySelector('[role="tab"][data-state="active"]')!.textContent).toContain("Seguimiento")
-    unmount()
-  })
-
   it("Coordinación ya no abre el proceso de sílabos: no hay botón para abrirlo", async () => {
     vi.mocked(getDashboard).mockResolvedValue(summary(null))
     const { container, unmount } = mountPage()
@@ -86,64 +70,6 @@ describe("CoordinationReviewsPage", () => {
 
     expect(container.querySelector(".actions")!.textContent).toBe("")
     expect(container.textContent).not.toContain("Abrir proceso de sílabos")
-    unmount()
-  })
-
-  it("muestra el seguimiento en una pestaña, no en un modal", async () => {
-    const { container, unmount } = mountPage()
-    await flush()
-
-    expect(getConvocation).not.toHaveBeenCalled()
-    fireEvent.mouseDown(container.querySelector('[role="tab"][aria-controls]:not([aria-selected="true"])')!, { button: 0 })
-    await flush()
-
-    expect(getConvocation).toHaveBeenCalledWith("c1")
-    expect(container.textContent).toContain("Programación Orientada a Objetos")
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
-    expect(container.querySelector('.overflow-x-auto > div > [data-slot="table-container"]')).toBeNull()
-    unmount()
-  })
-
-  it("sin proceso de sílabos el seguimiento se puede abrir y dice que aún no hay datos", async () => {
-    vi.mocked(getDashboard).mockResolvedValue(summary(null))
-    const first = mountPage()
-    await flush()
-
-    const seguimiento = [...first.container.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Seguimiento")!
-    expect(seguimiento.hasAttribute("data-disabled")).toBe(false)
-    expect(first.container.textContent).not.toContain("Disponible cuando abra el proceso de sílabos")
-    first.unmount()
-
-    navigation.reset("/coordinacion/revisiones?tab=seguimiento")
-    const tracking = mountPage()
-    await flush()
-    expect(tracking.container.querySelector('[role="tab"][data-state="active"]')!.textContent).toContain("Seguimiento")
-    expect(tracking.container.textContent).toContain("Aún no hay proceso de sílabos abierto en su carrera")
-    expect(tracking.container.querySelector("#convocation-syllabi-search-none")).not.toBeNull()
-    expect(tracking.container.querySelector("#convocation-syllabi-search-state-none")).not.toBeNull()
-    expect(tracking.container.querySelector("table")).not.toBeNull()
-    expect(getConvocation).not.toHaveBeenCalled()
-    tracking.unmount()
-  })
-
-  it("con proceso de sílabos la pestaña Seguimiento recibe clics", async () => {
-    const { container, unmount } = mountPage()
-    await flush()
-    const seguimiento = [...container.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Seguimiento")!
-
-    expect(seguimiento.hasAttribute("data-disabled")).toBe(false)
-    expect(container.textContent).not.toContain("Aún no hay proceso de sílabos abierto")
-    unmount()
-  })
-
-  it("muestra un ícono en cada pestaña", async () => {
-    vi.mocked(getDashboard).mockResolvedValue(summary(null))
-    const { container, unmount } = mountPage()
-    await flush()
-
-    const tabs = [...container.querySelectorAll('[role="tab"]')]
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Cola de revisión", "Seguimiento"])
-    expect(tabs.every((tab) => tab.querySelector("svg") !== null)).toBe(true)
     unmount()
   })
 

@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ClipboardCheck, FileStack, FolderOpen, Library, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, FileStack, FolderOpen, History, Inbox, Library, UsersRound } from "lucide-react"
 import type { Session } from '@/api/session';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
@@ -19,7 +19,16 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
             : []),
         ...(code === 'coordinador'
             ? [
-                  { title: 'Revisión', href: paths.coordination.reviews, icon: ClipboardCheck },
+                  {
+                      title: 'Revisión',
+                      href: paths.coordination.reviews,
+                      icon: ClipboardCheck,
+                      items: [
+                          { title: 'Cola de revisión', href: paths.coordination.reviews, icon: Inbox },
+                          { title: 'Seguimiento', href: paths.coordination.tracking, icon: ChartNoAxesColumn },
+                          { title: 'Historial', href: paths.coordination.periodHistory, icon: History },
+                      ],
+                  },
                   { title: 'Materias y asignaciones', href: paths.coordination.scheduledSubjects, icon: Building2 },
                   { title: 'Docentes', href: paths.coordination.teachers, icon: UsersRound },
                   { title: 'Proyecto de carrera', href: paths.coordination.careerProject, icon: FolderOpen },

@@ -65,15 +65,6 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revisiones/revision-1")
   })
 
-  it("ofrece volver a Revisión", async () => {
-    const { container } = await mountPage()
-    const back = [...container.querySelectorAll("button")].find((button) => button.textContent === "Volver a revisión")
-
-    expect(back).toBeDefined()
-    fireEvent.click(back!)
-    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revisiones")
-  })
-
   it("«Ver PDF» abre el PDF de esa revisión sin abrir la fila", async () => {
     const { container } = await mountPage()
 

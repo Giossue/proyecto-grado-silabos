@@ -61,7 +61,8 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/coordinacion/notificaciones', meta: { ...coordinator, title: 'Notificaciones' } },
   { path: '/coordinacion/configuracion', meta: { ...coordinator, title: 'Configuración' } },
 
-  { path: '/coordinacion/revisiones', meta: { ...coordinator, title: 'Revisión' } },
+  { path: '/coordinacion/revisiones', meta: { ...coordinator, title: 'Cola de revisión' } },
+  { path: '/coordinacion/seguimiento', meta: { ...coordinator, title: 'Seguimiento' } },
   { path: '/coordinacion/historial', meta: { ...coordinator, title: 'Historial' } },
   { path: '/coordinacion/revisiones/:revision', meta: { ...coordinator, title: 'Detalle de revisión' } },
   { path: '/coordinacion/proyecto-carrera', meta: { ...coordinator, title: 'Proyecto de carrera' } },

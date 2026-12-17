@@ -48,6 +48,7 @@ export const paths = {
 
     reviews: '/coordinacion/revisiones',
     review: (revision: string): string => `/coordinacion/revisiones/${segment(revision)}`,
+    tracking: '/coordinacion/seguimiento',
     periodHistory: '/coordinacion/historial',
     academic: '/coordinacion/estructura-academica',
     curriculum: '/coordinacion/malla',
@@ -199,7 +200,8 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'coordination-notifications', path: paths.coordination.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...coordinator },
   { name: 'coordination-settings', path: paths.coordination.settings, component: 'SettingsPage', breadcrumb: 'Configuración', ...coordinator },
 
-  { name: 'coordination-reviews', path: paths.coordination.reviews, component: 'CoordinationReviewsPage', breadcrumb: 'Revisión', ...coordinator },
+  { name: 'coordination-reviews', path: paths.coordination.reviews, component: 'CoordinationReviewsPage', breadcrumb: 'Cola de revisión', ...coordinator },
+  { name: 'coordination-tracking', path: paths.coordination.tracking, component: 'CoordinationTrackingPage', breadcrumb: 'Seguimiento', ...coordinator },
   { name: 'coordination-review', path: '/coordinacion/revisiones/:revision', component: 'CoordinationReviewDetailPage', breadcrumb: 'Detalle de revisión', ...coordinator },
   { name: 'coordination-curriculum', path: paths.coordination.curriculum, component: 'CoordinationAcademicStructurePage', states: ['curriculum'], breadcrumb: 'Malla', ...coordinator },
   { name: 'coordination-career-project', path: paths.coordination.careerProject, component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de carrera', ...coordinator },

@@ -74,7 +74,6 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revisiones': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
-    step(TABS, 'Por revisar y seguimiento', '«Cola de revisión» es lo que le toca revisar. «Seguimiento» muestra cómo va cada sílabo', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia por nombre o código', 'bottom'),
     step(TABLE, 'Sílabos', 'Llegan cuando el docente los envía. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca', 'top'),
     checklist,
@@ -101,6 +100,10 @@ export const screenTours: Record<string, TourStep[]> = {
     step(ACTIONS, 'Agregar', 'En el banco, cree un grupo de opciones. En documentos, suba un archivo', 'left'),
     step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
     step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. «Lo lee la IA» decide si el asistente del docente lo usa', 'top'),
+  ],
+  '/coordinacion/seguimiento': [
+    step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
+    step(TABLE, 'Seguimiento', 'Cómo va cada sílabo de su carrera. Solo se abren los que el docente ya envió', 'top'),
   ],
   '/coordinacion/historial': [
     step(FILTERS, 'Buscar', 'Busque por materia o código, o elija un período', 'bottom'),

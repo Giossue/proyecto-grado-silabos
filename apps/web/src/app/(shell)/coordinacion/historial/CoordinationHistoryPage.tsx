@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileText } from "lucide-react"
+import { FileText } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -23,7 +23,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
-import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
@@ -129,12 +128,6 @@ export default function CoordinationHistoryPage() {
       title="Historial"
       size="wide"
       loading={!data && !error}
-      eyebrow={
-        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.coordination.reviews)}>
-          <ArrowLeft aria-hidden="true" />
-          Volver a revisión
-        </Button>
-      }
     >
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
