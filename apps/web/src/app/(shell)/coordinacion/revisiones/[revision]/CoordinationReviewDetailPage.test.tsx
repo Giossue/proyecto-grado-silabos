@@ -210,6 +210,15 @@ describe("CoordinationReviewDetailPage", () => {
     expect(headerButton("Firmar y aprobar")).toBeUndefined()
   })
 
+  it("un sílabo aprobado de un proceso finalizado no lleva el aviso: ya se ve que está aprobado", async () => {
+    const approved = detail(false)
+    vi.mocked(getReview).mockResolvedValue({ ...approved, syllabus: { ...approved.syllabus, state: "aprobado" } })
+    const { container } = await mountPage()
+
+    expect(container.textContent).not.toContain("Proceso de sílabos finalizado")
+    expect(container.textContent).toContain("Volver al historial")
+  })
+
   it("la cabecera muestra el estado y solo el docente, sin dónde está el sílabo ni el periodo", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     const { container } = await mountPage()

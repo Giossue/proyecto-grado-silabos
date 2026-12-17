@@ -37,7 +37,6 @@ import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
 import { changeRequestSchema } from "@silabos/shared/schemas/syllabus"
 import { useDeadline } from "@/state/deadline"
-import { useHiddenDeadlineBanner } from "@/state/deadlineBannerHidden"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
@@ -96,9 +95,9 @@ export default function CoordinationReviewDetailPage() {
   const correctionErrors = errorMessages(correctionForm.formState.errors.justification) ?? []
   const [openingPdf, setOpeningPdf] = useState(false)
   const [approving, setApproving] = useState(false)
-  const fromHistory = cameFrom(area.periodHistory)
   const finished = Boolean(data?.convocation_closed && deadline?.state !== "closed")
-  useHiddenDeadlineBanner(finished)
+  const approved = data?.syllabus.state === "aprobado"
+  const fromHistory = cameFrom(area.periodHistory) || (finished && approved)
 
   const load = (): void => {
     void query.refetch()
@@ -220,7 +219,7 @@ export default function CoordinationReviewDetailPage() {
     </Button>
   )
 
-  const closedBanner = finished ? <ProcessLockAlert banner title="Proceso de sílabos finalizado" message="Este sílabo queda solo para consulta" hideAction /> : null
+  const closedBanner = finished && !approved ? <ProcessLockAlert banner title="Proceso de sílabos finalizado" message="Este sílabo queda solo para consulta" hideAction /> : null
 
   if (data && !loadError) {
     const fallbackPreview = (
