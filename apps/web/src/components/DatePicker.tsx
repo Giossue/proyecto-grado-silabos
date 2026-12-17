@@ -109,7 +109,7 @@ export function DatePicker({
             disabled={disabled}
             aria-invalid={ariaInvalid}
             aria-required={required}
-            className={cn("w-full justify-start font-normal", selected === undefined && "text-muted-foreground")}
+            className={cn("w-full justify-start border-input font-normal", selected === undefined && "text-muted-foreground")}
           >
             <CalendarDays data-icon="inline-start" aria-hidden="true" />
             {label}

@@ -260,7 +260,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
       <FieldLegend variant="label" className="mb-0">
         Opciones
       </FieldLegend>
-      <div className={cn("flex flex-wrap items-start gap-2 rounded-md border bg-background p-2 focus-within:ring-2 focus-within:ring-ring/40", error && "border-destructive")}>
+      <div className={cn("flex flex-wrap items-start gap-2 rounded-md border border-input bg-control p-2 focus-within:ring-2 focus-within:ring-ring/40", error && "border-destructive")}>
         {value.length > 0 ? (
           <ul aria-label="Opciones del grupo" className="contents">
             {value.map((option, index) => (

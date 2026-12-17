@@ -5,16 +5,26 @@ import { describe, expect, it } from "vitest"
 
 const css = readFileSync(path.join(__dirname, "globals.css"), "utf8")
 const teacherForm = readFileSync(path.join(__dirname, "../components/domain/syllabus/SyllabusTeacherForm.tsx"), "utf8")
-const FIELDS = ":is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='native-select'], [data-slot='input-group'], [data-slot='button'][data-variant='outline'])"
+const BUTTONS = "[data-slot='button'][data-variant='outline']"
+const FIELDS = ":is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='native-select'], [data-slot='input-group'])"
 
-describe("campos y botones con borde iguales a las tablas y tarjetas", () => {
-  it("llevan el borde y la sombra de las tablas, y el borde no cambia al pasar el cursor", () => {
-    const rule = css.slice(css.indexOf(`${FIELDS} {`))
-    expect(rule.startsWith(FIELDS)).toBe(true)
-    const body = rule.slice(0, rule.indexOf("}"))
-    expect(body).toContain("--input: var(--surface-ring);")
-    expect(body).toContain("--input-hover: var(--surface-ring);")
-    expect(body).toContain("box-shadow: var(--shadow-surface-value);")
+const body = (selector: string): string => {
+  const rule = css.slice(css.indexOf(`${selector} {`))
+  expect(rule.startsWith(selector)).toBe(true)
+  return rule.slice(0, rule.indexOf("}"))
+}
+
+describe("campos distintos de los botones", () => {
+  it("los botones outline llevan el borde y la sombra de las tablas, sin cambiar al pasar el cursor", () => {
+    expect(body(BUTTONS)).toContain("--input: var(--surface-ring);")
+    expect(body(BUTTONS)).toContain("--input-hover: var(--surface-ring);")
+    expect(body(BUTTONS)).toContain("box-shadow: var(--shadow-surface-value);")
+  })
+
+  it("los campos conservan el borde oscuro, sin sombra y sin cambiar al pasar el cursor", () => {
+    expect(body(FIELDS)).toContain("--input-hover: var(--input);")
+    expect(body(FIELDS)).not.toContain("--surface-ring")
+    expect(body(FIELDS)).not.toContain("box-shadow")
   })
 
   it("con el cursor encima de un campo enfocado sigue el borde del foco", () => {
@@ -24,8 +34,10 @@ describe("campos y botones con borde iguales a las tablas y tarjetas", () => {
     expect(hover).toContain("[aria-expanded='true']")
   })
 
-  it("el formulario del docente conserva su borde propio y sin sombra", () => {
-    expect(teacherForm).toContain("[--input:var(--border)]")
-    expect(teacherForm).toContain("[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:shadow-none")
+  it("el formulario del docente usa el mismo borde en todas las respuestas y sin sombra", () => {
+    const answers = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:"
+    expect(teacherForm).toContain(`${answers}border-input`)
+    expect(teacherForm).toContain(`${answers}shadow-none`)
+    expect(teacherForm).not.toContain("[--input:var(--border)]")
   })
 })

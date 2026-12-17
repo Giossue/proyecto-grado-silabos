@@ -38,8 +38,8 @@ describe("Formulario del docente", () => {
     const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
     await flush()
     const form = container.querySelector("section.teacher-form")!
-    for (const look of ["--control:var(--form-field)", "--input:var(--border)", "--input-hover:var(--border)"]) expect(form.className).toContain(`[data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[${look}]`)
-    expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-border")
+    for (const look of ["[--control:var(--form-field)]", "border-input"]) expect(form.className).toContain(`[data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:${look}`)
+    expect(form.querySelector(".free-text-editor")).toHaveClass("bg-control", "border-input")
   })
 
   it("muestra el nombre del campo aunque sea idéntico al título de la sección o venga marcado como oculto en datos guardados", async () => {

@@ -50,7 +50,7 @@ export function TeacherSelect({ teachers, label, value, onValueChange, id, requi
           aria-controls={listId}
           aria-required={required || undefined}
           aria-invalid={invalid || undefined}
-          className={cn("max-w-60 min-w-40 justify-between", className)}
+          className={cn("max-w-60 min-w-40 justify-between border-input", className)}
         >
           <span className="min-w-0 truncate">{selectedName}</span>
           <ChevronDown data-icon="inline-end" aria-hidden="true" />
