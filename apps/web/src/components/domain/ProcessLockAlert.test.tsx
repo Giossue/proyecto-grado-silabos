@@ -82,6 +82,18 @@ describe("ProcessLockAlert", () => {
     expect(classes).not.toContain("bg-accent")
   })
 
+  it("en barra junta todo en una línea a lo ancho, con los colores de la caja", () => {
+    signIn("administrador")
+    renderWithProviders(<ProcessLockAlert bar lock={{ scope: "process", period: "2026-I", delivery_on: null }} />)
+    const bar = screen.getByRole("link").closest('[data-slot="alert"]')!
+    const classes = bar.className.split(" ")
+
+    expect(classes).toEqual(expect.arrayContaining(["flex", "w-full", "bg-accent"]))
+    expect(classes).not.toContain("w-fit")
+    expect(bar.textContent).toContain("Edición bloqueada")
+    expect(bar.textContent).toContain("¿Por qué?")
+  })
+
   it("mantiene el mensaje genérico cuando el servidor no envía el detalle", () => {
     signIn("coordinador")
     const { container } = renderWithProviders(<ProcessLockAlert />)

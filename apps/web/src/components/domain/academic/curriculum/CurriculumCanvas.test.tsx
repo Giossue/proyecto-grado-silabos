@@ -440,36 +440,8 @@ describe("CurriculumCanvas", () => {
     expect(buttons.every((button) => button.classList.contains("bg-card/90"))).toBe(true)
   })
 
-  it("avisa dónde empieza la malla, también al cambiar el zoom, para alinear con ella el título de la página", async () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private readonly report: ResizeObserverCallback) {}
-        observe(): void {
-          this.report([{ contentRect: { width: 2000 } } as ResizeObserverEntry], this as unknown as ResizeObserver)
-        }
-        unobserve(): void {}
-        disconnect(): void {}
-      },
-    )
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-    })
-    const onBoardInset = vi.fn()
-    renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} onBoardInset={onBoardInset} />)
-    await flush()
-    // Left: 56 px of the button column + (2000 − 1216) / 2 of centring + 48 px of board margin. Right: the same without the buttons
-    expect(onBoardInset).toHaveBeenLastCalledWith({ left: 496, right: 440 })
-
-    fireEvent.click(buttonNamed("Alejar la malla")!)
-    await flush()
-    // At 75 %: 56 + (2000 − 912) / 2 + 36
-    expect(onBoardInset).toHaveBeenLastCalledWith({ left: 636, right: 580 })
-  })
-
   it("mide la malla antes de pintar, sin esperar a que cambie de tamaño", () => {
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(2000)
-    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(2000)
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(608)
     vi.stubGlobal(
       "ResizeObserver",
       class {
@@ -482,46 +454,10 @@ describe("CurriculumCanvas", () => {
       vi.unstubAllGlobals()
       vi.restoreAllMocks()
     })
-    const onBoardInset = vi.fn()
-
-    renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} onBoardInset={onBoardInset} />)
-
-    expect(onBoardInset).toHaveBeenLastCalledWith({ left: 496, right: 440 })
-  })
-
-  it("cuenta la barra de desplazamiento en el margen derecho de la malla", async () => {
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(private readonly report: ResizeObserverCallback) {}
-        observe(target: Element): void {
-          Object.defineProperty(target, "offsetWidth", { configurable: true, value: 2015 })
-          Object.defineProperty(target, "clientWidth", { configurable: true, value: 2000 })
-          this.report([{ contentRect: { width: 2000 } } as ResizeObserverEntry], this as unknown as ResizeObserver)
-        }
-        unobserve(): void {}
-        disconnect(): void {}
-      },
-    )
-    onTestFinished(() => {
-      vi.unstubAllGlobals()
-    })
-    const onBoardInset = vi.fn()
-    renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} onBoardInset={onBoardInset} />)
-    await flush()
-    expect(onBoardInset).toHaveBeenLastCalledWith({ left: 496, right: 455 })
-  })
-
-  it("muestra la cabecera sobre la malla, alineada con su contenido, y sin cabecera no deja nada", () => {
-    const view = renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} header={<span data-testid="malla-header">Malla SW-9</span>} />)
-    const scroll = document.body.querySelector("[data-curriculum-scroll]")!
-    const header = scroll.querySelector<HTMLElement>("[data-curriculum-header]")!
-    expect(header.querySelector('[data-testid="malla-header"]')).not.toBeNull()
-    expect(header.nextElementSibling).toBe(scroll.querySelector("[data-curriculum-board]"))
-    expect(header.style.paddingLeft).not.toBe("")
-    view.unmount()
 
     renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} />)
-    expect(document.body.querySelector("[data-curriculum-header]")).toBeNull()
+
+    // 1216 px of board in 608 px of canvas
+    expect(document.body.querySelector<HTMLElement>("[data-curriculum-board]")!.style.width).toBe("608px")
   })
 })

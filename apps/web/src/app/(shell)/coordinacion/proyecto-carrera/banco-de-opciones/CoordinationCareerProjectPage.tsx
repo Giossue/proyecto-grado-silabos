@@ -68,7 +68,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       size="wide"
       loading={loading}
       actionsSkeleton={loading ? ["w-36"] : []}
-      banner={profileLock ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
+      banner={profileLock && !adminCareer ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
       actions={
         data && !profileLock ? (
           <Button type="button" variant={panelOpen ? "outline" : "default"} onClick={() => setAddOpen(true)}>
@@ -79,6 +79,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       }
     >
       {adminCareer ? <AdminCareerTabs careerCode={adminCareer.code} current="project" /> : null}
+      {profileLock && adminCareer ? <ProcessLockAlert bar message={profileLock} hideAction /> : null}
       {bank}
     </PageFrame>
   )

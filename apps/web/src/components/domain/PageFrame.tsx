@@ -16,12 +16,6 @@ type PageFrameProps = {
   size?: "full" | "wide" | "narrow"
   headerWidth?: number
   headerClass?: string
-  /** Left space, in px, that lines the title up with content that starts further in (large screens only). */
-  titleInset?: number
-  /** Right space, in px, that lines the actions up with content that ends sooner (large screens only). */
-  actionsInset?: number
-  /** Keeps the header's space but hides it (large screens only) while those insets are still unknown, so it never shows out of place. */
-  awaitingInsets?: boolean
   loading?: boolean
   actionsSkeleton?: string[]
   className?: string
@@ -54,9 +48,6 @@ export function PageFrame({
   size = "full",
   headerWidth,
   headerClass,
-  titleInset,
-  actionsInset,
-  awaitingInsets = false,
   loading = false,
   actionsSkeleton = [],
   className,
@@ -103,13 +94,10 @@ export function PageFrame({
       >
         <header
           data-tour="page-header"
-          className={cn("flex flex-col flex-wrap gap-4 sm:flex-row sm:items-center sm:justify-between", tools && "max-sm:flex-row max-sm:items-start", headerWidth && "mx-auto", awaitingInsets && "lg:invisible", headerClass)}
+          className={cn("flex flex-col flex-wrap gap-4 sm:flex-row sm:items-center sm:justify-between", tools && "max-sm:flex-row max-sm:items-start", headerWidth && "mx-auto", headerClass)}
           style={headerStyle}
         >
-          <div
-            className={cn("flex min-w-min flex-1 flex-col gap-2", titleInset !== undefined && "lg:pl-(--page-title-inset)")}
-            style={titleInset !== undefined ? ({ "--page-title-inset": `${titleInset}px` } as CSSProperties) : undefined}
-          >
+          <div className="flex min-w-min flex-1 flex-col gap-2">
             {eyebrow ? <div className="-mt-1">{eyebrow}</div> : null}
 
             <div className="flex items-center gap-3">
@@ -159,9 +147,7 @@ export function PageFrame({
                 "max-sm:right-(--page-mobile-actions-right) max-sm:bottom-(--page-mobile-actions-bottom)",
                 "max-sm:transition-[translate,opacity] max-sm:duration-200 max-sm:ease-out",
                 floatingHidden && "max-sm:pointer-events-none max-sm:translate-y-24 max-sm:opacity-0",
-                actionsInset !== undefined && "lg:pr-(--page-actions-inset)",
               )}
-              style={actionsInset !== undefined ? ({ "--page-actions-inset": `${actionsInset}px` } as CSSProperties) : undefined}
             >
               <div
                 className={cn(

@@ -7,7 +7,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { paths } from "@/lib/routes"
-import { withoutFinalPeriod } from "@/lib/utils"
+import { cn, withoutFinalPeriod } from "@/lib/utils"
 import { useSession } from "@/state/session"
 
 type ProcessLockAlertProps = {
@@ -17,9 +17,12 @@ type ProcessLockAlertProps = {
   hideAction?: boolean
   icon?: LucideIcon
   banner?: boolean
+  bar?: boolean
 }
 
-export function ProcessLockAlert({ lock, title, message, hideAction, icon, banner }: ProcessLockAlertProps) {
+const BOX_COLORS = "border-primary/20 bg-accent text-accent-foreground dark:border-primary/40 dark:bg-primary/20"
+
+export function ProcessLockAlert({ lock, title, message, hideAction, icon, banner, bar }: ProcessLockAlertProps) {
   const isAdministrator = useSession().session?.active_role?.code === "administrador"
   const Icon = icon ?? Lock
   const headline = title ?? "Edición bloqueada"
@@ -70,8 +73,20 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     )
   }
 
+  if (bar) {
+    return (
+      <Alert className={cn(BOX_COLORS, "flex flex-wrap items-center gap-x-3 gap-y-1 [&>svg]:translate-y-0")}>
+        <Icon className="text-primary" aria-hidden="true" />
+        <AlertTitle>{headline}</AlertTitle>
+        <span className="text-accent-foreground/80">{summary}</span>
+        {reasonPopover}
+        {action}
+      </Alert>
+    )
+  }
+
   return (
-    <Alert className="w-fit max-w-full border-primary/20 bg-accent text-accent-foreground dark:border-primary/40 dark:bg-primary/20">
+    <Alert className={cn("w-fit max-w-full", BOX_COLORS)}>
       <Icon className="text-primary" aria-hidden="true" />
       <AlertTitle>{headline}</AlertTitle>
       <AlertDescription className="flex flex-col items-start gap-2 text-accent-foreground/80">

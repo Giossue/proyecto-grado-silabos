@@ -1,5 +1,4 @@
 import { fireEvent } from "@testing-library/react"
-import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getCurriculum, getMallas, getScheduledSubjects, getTeacherAssignments, updateSubjectLayout, type Curriculum } from "@/api/career-academics"
 import { getSession } from "@/api/session"
@@ -22,13 +21,11 @@ vi.mock("@/api/career-academics", async (importOriginal) => ({
   updateSubjectLayout: vi.fn(),
 }))
 vi.mock("@/components/domain/academic/curriculum/CurriculumCanvas", () => ({
-  CurriculumCanvas: ({ editing, onChanged, header, onBoardInset, draft }: { editing: boolean; onChanged: (message: string) => void; header?: ReactNode; onBoardInset?: (inset: { left: number; right: number }) => void; draft: { move: (subjectId: string, index: number) => void } }) => (
+  CurriculumCanvas: ({ editing, onChanged, draft }: { editing: boolean; onChanged: (message: string) => void; draft: { move: (subjectId: string, index: number) => void } }) => (
     <div data-testid="canvas" data-editing={String(editing)}>
-      {header}
       <button type="button" onClick={() => draft.move("a", 1)}>
         mover materia
       </button>
-      <button type="button" data-measure onClick={() => onBoardInset?.({ left: 230, right: 180 })} />
       <button type="button" onClick={() => onChanged("Malla actualizada.")}>
         cambiar malla
       </button>
@@ -77,14 +74,8 @@ const curriculum = (editable = true, malla = MALLAS[0]): Curriculum =>
 
 const canvasEditing = (): string | null => document.querySelector('[data-testid="canvas"]')!.getAttribute("data-editing")
 const editButton = (): HTMLButtonElement => [...document.querySelectorAll("button")].find((button) => /Editar malla|Comprobando/.test(button.textContent ?? ""))!
-const titleColumn = (): HTMLElement => document.querySelector<HTMLElement>('[data-tour="page-header"]')!.firstElementChild as HTMLElement
-const titleInset = (): string => titleColumn().style.getPropertyValue("--page-title-inset")
-const actionsColumn = (): HTMLElement => document.querySelector<HTMLElement>('[data-tour="page-actions"]')!
-const actionsInset = (): string => actionsColumn().style.getPropertyValue("--page-actions-inset")
-const measureBoard = async (): Promise<void> => {
-  fireEvent.click(document.querySelector("[data-measure]")!)
-  await flush()
-}
+const header = (): HTMLElement => document.querySelector<HTMLElement>('[data-tour="page-header"]')!
+const inPageColumn = (element: Element): boolean => element.classList.contains("max-w-276")
 const mountPage = async () => {
   const view = renderWithProviders(<CoordinationAcademicStructurePage mode="curriculum" />)
   await flush()
@@ -285,7 +276,7 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
     await mountPage()
     const pageHeader = document.querySelector('[data-tour="page-header"]')!
     expect([...pageHeader.querySelectorAll("button")].some((button) => button.textContent?.includes("Nueva malla"))).toBe(false)
-    expect(document.querySelector('[data-testid="canvas"] [data-tour="malla-selector"]')).not.toBeNull()
+    expect(document.querySelector('[data-malla-row] [data-tour="malla-selector"]')).not.toBeNull()
     expect(document.querySelector('[data-tour="malla-selector"] button')).toBeNull()
     expect(document.querySelector('[data-tour="curriculum-data"]')).toBeNull()
   })
@@ -342,49 +333,6 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
     expect(document.querySelector('[data-skeleton="page-actions"]')!.children).toHaveLength(2)
   })
 
-  it("oculta la cabecera hasta saber dónde está la malla, para que no aparezca fuera de su sitio", async () => {
-    await mountPage()
-    const header = (): Element => document.querySelector('[data-tour="page-header"]')!
-    expect(header().classList).toContain("lg:invisible")
-
-    await measureBoard()
-    expect(header().classList).not.toContain("lg:invisible")
-  })
-
-  it.each([
-    ["la carrera no tiene mallas", () => vi.mocked(getMallas).mockResolvedValue([])],
-    ["la carga falla", () => vi.mocked(getCurriculum).mockRejectedValue(new Error("sin conexión"))],
-  ])("si %s, la cabecera se ve sin esperar a la malla", async (_case, arrange) => {
-    arrange()
-    await mountPage()
-    expect(document.querySelector('[data-tour="page-header"]')!.classList).not.toContain("lg:invisible")
-  })
-
-  it("alinea los botones con el borde derecho de la malla", async () => {
-    await mountPage()
-    expect(actionsInset()).toBe("")
-    expect(actionsColumn().classList).not.toContain("lg:pr-(--page-actions-inset)")
-
-    await measureBoard()
-    expect(actionsInset()).toBe("180px")
-    expect(actionsColumn().classList).toContain("lg:pr-(--page-actions-inset)")
-  })
-
-  it("alinea el título con el borde de la malla y lo mantiene al cambiar de malla", async () => {
-    await mountPage()
-    expect(titleInset()).toBe("")
-    expect(titleColumn().classList).not.toContain("lg:pl-(--page-title-inset)")
-
-    await measureBoard()
-    expect(titleInset()).toBe("230px")
-    expect(titleColumn().classList).toContain("lg:pl-(--page-title-inset)")
-
-    vi.mocked(getCurriculum).mockImplementation(() => new Promise(() => undefined))
-    fireEvent.click(document.querySelector('[data-tour="malla-selector"] [data-value="malla-8"]')!)
-    await flush()
-    expect(titleInset()).toBe("230px")
-  })
-
   it.each([
     ["sin mallas usa el mismo ancho centrado que las demás pestañas", [], true],
     ["con una malla dibujada usa todo el ancho", null, false],
@@ -394,30 +342,36 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
     expect(document.querySelector('[data-tour="page-header"]')!.closest(".overflow-x-clip")!.classList.contains("max-w-6xl")).toBe(centered)
   })
 
-  const centeredFrame = (): boolean => document.querySelector('[data-tour="page-header"]')!.closest(".overflow-x-clip")!.classList.contains("max-w-6xl")
-
   it.each([
     ["las mallas", () => vi.mocked(getMallas).mockImplementation(() => new Promise(() => undefined))],
     ["la malla", () => vi.mocked(getCurriculum).mockImplementation(() => new Promise(() => undefined))],
-  ])("mientras llegan %s la carga usa el ancho centrado, no todo el ancho", async (_case, arrange) => {
+    ["nada más", () => undefined],
+  ])("mientras falta %s la cabecera está en la columna de las demás pantallas", async (_case, arrange) => {
     arrange()
     await mountPage()
-    expect(centeredFrame()).toBe(true)
-    expect(document.querySelector('[data-tour="page-header"]')!.classList).not.toContain("lg:invisible")
+    expect(inPageColumn(header())).toBe(true)
   })
 
-  it("al cambiar de malla no salta al ancho centrado mientras llega la nueva", async () => {
+  it("el selector de malla va fuera del dibujo, en la columna de la cabecera", async () => {
     await mountPage()
-    await measureBoard()
-    vi.mocked(getCurriculum).mockImplementation(() => new Promise(() => undefined))
-    fireEvent.click(document.querySelector('[data-tour="malla-selector"] [data-value="malla-8"]')!)
-    await flush()
-    expect(centeredFrame()).toBe(false)
+    const row = document.querySelector("[data-malla-row]")!
+    expect(inPageColumn(row)).toBe(true)
+    expect(row.querySelector('[data-tour="malla-selector"]')).not.toBeNull()
+    expect(document.querySelector('[data-testid="canvas"]')!.contains(row)).toBe(false)
   })
 
-  it("la pantalla de Administración que busca la carrera también carga centrada", () => {
+  it("el aviso de bloqueo va debajo del selector, sin empujar la cabecera", async () => {
+    vi.mocked(getCurriculum).mockResolvedValue(curriculum(false))
+    await mountPage()
+    const row = document.querySelector("[data-malla-row]")!
+    expect(row.firstElementChild!.getAttribute("data-tour")).toBe("malla-selector")
+    expect(row.lastElementChild!.textContent).toContain("Pause el periodo académico para editar")
+    expect(header().parentElement!.previousElementSibling).toBeNull()
+  })
+
+  it("la pantalla de Administración que busca la carrera también carga en esa columna", () => {
     renderWithProviders(<AdminCareerStructurePending mode="curriculum" careerCode="sw" error={null} onRetry={() => undefined} />)
-    expect(centeredFrame()).toBe(true)
+    expect(inPageColumn(header())).toBe(true)
   })
 
   it("el selector de malla no lleva etiqueta visible y conserva su nombre accesible", async () => {
@@ -481,7 +435,7 @@ describe("CoordinationAcademicStructurePage, cambiar de malla dentro del editor"
     fireEvent.click(editButton())
     await flush()
     expect(canvasEditing()).toBe("true")
-    expect(document.querySelector('[data-testid="canvas"] [data-tour="malla-selector"]')).not.toBeNull()
+    expect(document.querySelector('[data-malla-row] [data-tour="malla-selector"]')).not.toBeNull()
     expect([...selector()!.querySelectorAll("[data-value]")].map((option) => option.textContent)).toEqual(inView)
     expect(inView).toEqual(["Malla SW-9 · Presencial · Vigente · 3 ciclos", "Malla SW-8 · Presencial · Vigente · 4 ciclos", "Nueva malla"])
   })
@@ -781,33 +735,13 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
     for (const tab of tabs) expect(tab).not.toHaveAttribute("aria-controls")
   })
 
-  it("alinea con la malla la cabecera, los botones y las pestañas", async () => {
-    renderWithProviders(<CoordinationAcademicStructurePage mode="curriculum" adminCareer={{ id: "career-9", code: "RED" }} />)
+  it.each(["curriculum", "schedule", "teachers"] as const)("en la vista %s de la carrera la cabecera y las pestañas quedan en la misma columna", async (mode) => {
+    renderWithProviders(<CoordinationAcademicStructurePage mode={mode} adminCareer={{ id: "career-9", code: "RED" }} />)
     await flush()
-    const tabsRow = (): HTMLElement => document.querySelector<HTMLElement>('[aria-label="Trabajo de la carrera"]')!.closest<HTMLElement>("[data-career-tabs]")!
-    expect(tabsRow().getAttribute("style")).toBeNull()
-    expect(tabsRow().classList).toContain("lg:invisible")
-
-    await measureBoard()
-    expect(tabsRow().classList).not.toContain("lg:invisible")
-    expect(titleInset()).toBe("230px")
-    expect(actionsInset()).toBe("180px")
-    expect(tabsRow().style.getPropertyValue("--page-title-inset")).toBe("230px")
-    expect(tabsRow().style.getPropertyValue("--page-actions-inset")).toBe("180px")
-    expect(tabsRow().classList).toContain("lg:pl-(--page-title-inset)")
-    expect(tabsRow().classList).toContain("lg:pr-(--page-actions-inset)")
-
-    fireEvent.click(editButton())
-    await flush()
-    expect(titleInset()).toBe("230px")
-    expect(actionsInset()).toBe("180px")
-  })
-
-  it("las demás vistas de la carrera muestran cabecera y pestañas sin esperar a ninguna malla", async () => {
-    renderWithProviders(<CoordinationAcademicStructurePage mode="schedule" adminCareer={{ id: "career-9", code: "RED" }} />)
-    await flush()
-    expect(document.querySelector('[data-tour="page-header"]')!.classList).not.toContain("lg:invisible")
-    expect(document.querySelector("[data-career-tabs]")!.classList).not.toContain("lg:invisible")
+    const tabsRow = document.querySelector('[aria-label="Trabajo de la carrera"]')!.closest("[data-career-tabs]")!
+    const frameIsColumn = header().closest(".overflow-x-clip")!.classList.contains("max-w-6xl")
+    expect(frameIsColumn || inPageColumn(header())).toBe(true)
+    expect(frameIsColumn || inPageColumn(tabsRow)).toBe(true)
   })
 
   it("la vista de Coordinación sigue sin ámbito de carrera ni pestañas de Administración", async () => {
