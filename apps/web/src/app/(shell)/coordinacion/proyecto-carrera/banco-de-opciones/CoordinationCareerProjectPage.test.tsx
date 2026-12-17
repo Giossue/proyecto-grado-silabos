@@ -111,7 +111,7 @@ describe("Proyecto de carrera elegido por Administración", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     bank.props = null
-    navigation.reset("/admin/carreras/RED/proyecto-carrera")
+    navigation.reset("/admin/facultades-y-carreras/carreras/RED/proyecto-carrera")
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ name: "Redes" }))
   })
 

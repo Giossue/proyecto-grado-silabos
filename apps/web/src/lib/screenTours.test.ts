@@ -27,11 +27,11 @@ describe('screenTours', () => {
   });
 
   it('en el proyecto de una carrera visto por Administración no se habla de documentos de apoyo', () => {
-    expect(JSON.stringify(screenTours['/admin/carreras/:career/proyecto-carrera'])).not.toContain('apoyo');
+    expect(JSON.stringify(screenTours['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera'])).not.toContain('apoyo');
   });
 
   it('la guía del proyecto de carrera explica el banco de opciones, sin «Llenar un campo» ni Excel', () => {
-    for (const screen of ['/coordinacion/proyecto-carrera/banco-de-opciones', '/admin/carreras/:career/proyecto-carrera']) {
+    for (const screen of ['/coordinacion/proyecto-carrera/banco-de-opciones', '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera']) {
       expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('las pega en su sílabo y las puede cambiar');
       expect(stepOf(screen, '[data-tour="page-actions"]')?.description, screen).toContain('opciones');
       expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('con «Editar» cambia su nombre');

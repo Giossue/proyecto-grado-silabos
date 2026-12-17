@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, FileStack, FileText, FolderOpen, History, Inbox, Library, ListChecks, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, FileStack, FileText, FolderOpen, GraduationCap, History, Inbox, Library, ListChecks, UsersRound } from "lucide-react"
 import type { Session } from '@/api/session';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
@@ -11,7 +11,15 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
     return [
         ...(code === 'administrador'
             ? [
-                  { title: 'Facultades y carreras', href: paths.admin.academic, activeUrls: [paths.admin.careers], icon: Building2 },
+                  {
+                      title: 'Facultades y carreras',
+                      href: paths.admin.faculties,
+                      icon: Building2,
+                      items: [
+                          { title: 'Facultades', href: paths.admin.faculties, icon: Building2 },
+                          { title: 'Carreras', href: paths.admin.careers, icon: GraduationCap },
+                      ],
+                  },
                   { title: 'Usuarios y roles', href: paths.admin.users, icon: UsersRound },
                   { title: 'Plantilla de sílabo', href: paths.admin.template, icon: FileStack },
                   { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },

@@ -15,16 +15,25 @@ describe("menú lateral de Administración", () => {
   beforeEach(() => navigation.reset("/admin/periodos"))
 
   it.each([
-    "/admin/carreras/sw/malla",
-    "/admin/carreras/sw/proyecto-carrera/sw-9/sw-101",
-    "/admin/estructura-academica/carreras",
-  ])("en %s resalta solo «Facultades y carreras»", (path) => {
+    "/admin/facultades-y-carreras/carreras/sw/malla",
+    "/admin/facultades-y-carreras/carreras/sw/proyecto-carrera/sw-9/sw-101",
+    "/admin/facultades-y-carreras/carreras",
+  ])("en %s «Facultades y carreras» está desplegado y marca «Carreras»", (path) => {
     navigation.reset(path)
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(administrator)} /></SidebarProvider>)
 
     const active = [...document.querySelectorAll('[data-sidebar="menu-button"][data-active]')].map((item) => item.textContent)
     expect(active).toEqual(["Facultades y carreras"])
-    expect(screen.getByRole("link", { name: "Facultades y carreras" }).getAttribute("href")).toBe("/admin/estructura-academica")
+    expect(screen.getByRole("button", { name: "Facultades y carreras" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByRole("link", { name: "Facultades" }).getAttribute("href")).toBe("/admin/facultades-y-carreras/facultades")
+    expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual(["Carreras"])
+  })
+
+  it("en la pantalla de Facultades marca «Facultades»", () => {
+    navigation.reset("/admin/facultades-y-carreras/facultades")
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(administrator)} /></SidebarProvider>)
+
+    expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual(["Facultades"])
   })
 })
 

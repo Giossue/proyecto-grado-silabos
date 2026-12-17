@@ -3,10 +3,10 @@ import { paths } from '@/lib/routes';
 /** Pantalla donde se completa cada paso del checklist «Antes de empezar», por rol. */
 export const setupRoutes: Record<string, Record<string, string>> = {
     administrador: {
-        faculties: paths.admin.academic,
-        careers: paths.admin.academicWithSection('carrera'),
+        faculties: paths.admin.faculties,
+        careers: paths.admin.careers,
         accounts: paths.admin.users,
-        coordinators: paths.admin.academicWithSection('carrera'),
+        coordinators: paths.admin.careers,
         template: paths.admin.template,
     },
     coordinador: {

@@ -9,7 +9,6 @@ const TABLE = '[data-slot="table-container"]';
 const FILTERS = '[data-tour="filters"]';
 const ACTIONS = '[data-tour="page-actions"]';
 const TOOLS = '[data-tour="page-tools"]';
-const TABS = '[role="tablist"]';
 const METRICS = '[data-tour="metrics"]';
 const DEADLINE = '[data-tour="deadline"]';
 const SHEET = '[aria-label="Vista previa del sílabo"]';
@@ -42,11 +41,14 @@ export const screenTours: Record<string, TourStep[]> = {
     checklist,
     ...basics,
   ],
-  '/admin/estructura-academica': [
-    step(TABS, 'Pestañas', 'En «Facultades» y en «Carreras» ve una tarjeta por cada una', 'bottom'),
-    step(ACTIONS, 'Crear', 'Cree una facultad o, en «Carreras», una carrera. Las carreras también se pueden subir con un Excel. La malla de cada carrera se crea después, con «Nueva malla»', 'left'),
+  '/admin/facultades-y-carreras/facultades': [
+    step(ACTIONS, 'Crear facultad', 'Cree una facultad con su nombre y su logo', 'left'),
+    step(FILTERS, 'Buscar', 'Busque por nombre o filtre por estado', 'bottom'),
     step('[aria-label="Facultades"]', 'Facultades', 'Pulse una tarjeta para cambiar el nombre o el logo de la facultad. Nada se borra: lo que ya no se usa se desactiva', 'top'),
-    step(FILTERS, 'Buscar', 'Busque por nombre y filtre por estado. En «Carreras», también por facultad', 'bottom'),
+  ],
+  '/admin/facultades-y-carreras/carreras': [
+    step(ACTIONS, 'Crear carrera', 'Cree una carrera o suba varias con un Excel. La malla de cada una se crea después, con «Nueva malla»', 'left'),
+    step(FILTERS, 'Buscar', 'Busque por nombre y filtre por facultad o estado', 'bottom'),
     step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para abrir su malla. Sus datos se cambian en su pestaña «Datos»', 'top'),
   ],
   '/admin/usuarios': [
@@ -163,15 +165,14 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
 };
 
-screenTours['/admin/estructura-academica/:section'] = screenTours['/admin/estructura-academica']!;
 for (const screen of ['malla', 'materias-asignaciones', 'docentes']) {
-  screenTours[`/admin/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
+  screenTours[`/admin/facultades-y-carreras/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
 }
-screenTours['/admin/carreras/:career/datos'] = [
+screenTours['/admin/facultades-y-carreras/carreras/:career/datos'] = [
   step('[data-tour="career-data"]', 'Datos', 'Aquí ve la facultad, el nombre, el código y el estado de la carrera', 'top'),
   step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar carrera» la saca de los procesos de sílabos; su historial se conserva', 'left'),
 ];
-screenTours['/admin/carreras/:career/proyecto-carrera'] = [
+screenTours['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera'] = [
   step(ACTIONS, 'Nuevo grupo', 'Se abre un panel a la derecha: póngale nombre, escriba las opciones (Enter agrega cada una) y marque en qué campos y para qué materias las verá el docente', 'left'),
   step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];

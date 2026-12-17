@@ -17,14 +17,27 @@ const contentSecurityPolicy = [
   "form-action 'self'",
   "frame-ancestors 'self'",
 ].join("; ")
+const faculties = "/admin/facultades-y-carreras/facultades"
+const careers = "/admin/facultades-y-carreras/carreras"
+const oldStructure = "/admin/estructura-academica"
+const query = (key: string, value: string) => [{ type: "query" as const, key, value }]
 const coordination = "/coordinacion"
 const movedPages = [
+  { source: oldStructure, has: query("pestana", "carreras"), destination: careers },
+  { source: oldStructure, has: query("seccion", "carrera"), destination: careers },
+  { source: oldStructure, has: query("seccion", "periodo"), destination: "/admin/periodos" },
+  { source: `${oldStructure}/carreras`, destination: careers },
+  { source: `${oldStructure}/periodos-academicos`, destination: "/admin/periodos" },
+  { source: oldStructure, destination: faculties },
+  { source: `${oldStructure}/:section`, destination: faculties },
+  { source: "/admin/carreras/:path*", destination: `${careers}/:path*` },
+  { source: "/admin/facultades-y-carreras", destination: faculties },
   { source: `${coordination}/revisiones/:path*`, destination: `${coordination}/revision/cola/:path*` },
   { source: `${coordination}/revision`, destination: `${coordination}/revision/cola` },
   { source: `${coordination}/seguimiento`, destination: `${coordination}/revision/seguimiento` },
   { source: `${coordination}/historial`, destination: `${coordination}/revision/historial` },
   { source: `${coordination}/documentos-apoyo`, destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
-  { source: `${coordination}/proyecto-carrera`, has: [{ type: "query" as const, key: "tab", value: "documentos" }], destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
+  { source: `${coordination}/proyecto-carrera`, has: query("tab", "documentos"), destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
   { source: `${coordination}/proyecto-carrera`, destination: `${coordination}/proyecto-carrera/banco-de-opciones` },
 ]
 const fieldsSecurityPolicy = contentSecurityPolicy.replace(/script-src [^;]*/, "script-src 'self' 'unsafe-inline' 'unsafe-eval'")

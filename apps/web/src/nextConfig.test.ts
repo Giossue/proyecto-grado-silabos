@@ -49,10 +49,19 @@ describe("next.config", () => {
     ])
   })
 
-  it("sends the old coordinator addresses to the ones that follow the menu", async () => {
+  it("sends the old addresses to the ones that follow the menu", async () => {
     const redirects = (await nextConfig.redirects?.()) ?? []
     expect(redirects.every((redirect) => "permanent" in redirect && redirect.permanent === false)).toBe(true)
     expect(redirects.map((redirect) => [redirect.source, redirect.destination])).toEqual([
+      ["/admin/estructura-academica", "/admin/facultades-y-carreras/carreras"],
+      ["/admin/estructura-academica", "/admin/facultades-y-carreras/carreras"],
+      ["/admin/estructura-academica", "/admin/periodos"],
+      ["/admin/estructura-academica/carreras", "/admin/facultades-y-carreras/carreras"],
+      ["/admin/estructura-academica/periodos-academicos", "/admin/periodos"],
+      ["/admin/estructura-academica", "/admin/facultades-y-carreras/facultades"],
+      ["/admin/estructura-academica/:section", "/admin/facultades-y-carreras/facultades"],
+      ["/admin/carreras/:path*", "/admin/facultades-y-carreras/carreras/:path*"],
+      ["/admin/facultades-y-carreras", "/admin/facultades-y-carreras/facultades"],
       ["/coordinacion/revisiones/:path*", "/coordinacion/revision/cola/:path*"],
       ["/coordinacion/revision", "/coordinacion/revision/cola"],
       ["/coordinacion/seguimiento", "/coordinacion/revision/seguimiento"],
@@ -61,7 +70,12 @@ describe("next.config", () => {
       ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/documentos-apoyo"],
       ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/banco-de-opciones"],
     ])
-    expect(redirects[5]).toHaveProperty("has", [{ type: "query", key: "tab", value: "documentos" }])
+    expect(redirects.flatMap((redirect) => ("has" in redirect ? (redirect.has ?? []) : []))).toEqual([
+      { type: "query", key: "pestana", value: "carreras" },
+      { type: "query", key: "seccion", value: "carrera" },
+      { type: "query", key: "seccion", value: "periodo" },
+      { type: "query", key: "tab", value: "documentos" },
+    ])
   })
 
   it("publishes ONLYOFFICE under the site itself, keeping the slash its live connection ends with", async () => {

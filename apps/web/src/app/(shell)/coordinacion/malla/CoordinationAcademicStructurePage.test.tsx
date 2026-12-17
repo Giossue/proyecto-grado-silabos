@@ -744,7 +744,7 @@ describe("CoordinationAcademicStructurePage, materias y asignaciones por malla",
 describe("CoordinationAcademicStructurePage para una carrera elegida por Administración", () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    navigation.reset("/admin/carreras/RED/materias-asignaciones")
+    navigation.reset("/admin/facultades-y-carreras/carreras/RED/materias-asignaciones")
     vi.mocked(getMallas).mockResolvedValue([{ ...MALLAS[0], id: "malla-redes" }])
     vi.mocked(getCurriculum).mockResolvedValue({ ...curriculum(), career: { id: "career-9", name: "Redes" } } as unknown as Curriculum)
     vi.mocked(getScheduledSubjects).mockResolvedValue({ career: { id: "career-9", name: "Redes", lock_reason: null }, scheduledSubjects: [], options: { shiftOptions: [], activeSubjects: [] } } as never)
@@ -763,11 +763,11 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
     expect(academicCareerScope()).toBe("career-9")
     const header = document.querySelector('[data-tour="page-header"]')!
     expect(header.textContent).toContain("Malla de Redes")
-    expect(header.querySelector("a")?.getAttribute("href")).toBe("/admin/estructura-academica?seccion=carrera")
+    expect(header.querySelector("a")?.getAttribute("href")).toBe("/admin/facultades-y-carreras/carreras")
     expect([...document.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent)).toEqual(["Datos", "Malla", "Materias y paralelos", "Docentes", "Proyecto de carrera"])
 
     fireEvent.mouseDown([...document.querySelectorAll('[role="tab"]')].find((tab) => tab.textContent === "Materias y paralelos")!, { button: 0 })
-    expect(navigation.push).toHaveBeenLastCalledWith("/admin/carreras/red/materias-asignaciones")
+    expect(navigation.push).toHaveBeenLastCalledWith("/admin/facultades-y-carreras/carreras/red/materias-asignaciones")
     view.unmount()
     expect(academicCareerScope()).toBeNull()
   })

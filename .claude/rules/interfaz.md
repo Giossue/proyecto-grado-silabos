@@ -17,6 +17,7 @@ Reglas que el usuario pidió en las pantallas. Si una pantalla nueva las contrad
 ## Letra, espacios y alineación
 
 - Al arreglar espaciado, columnas o disposición no cambies el tamaño ni el color de la letra. El texto de las tablas se queda en 16 px.
+- Las partes de una sección del menú («Revisión», «Proyecto de carrera», «Facultades y carreras») son opciones que se despliegan en el menú, cada una en su pantalla y sin pestañas. La dirección sigue al menú (`/coordinacion/revision/cola`, `/admin/facultades-y-carreras/carreras`), con las páginas de detalle colgando de su opción, y una dirección que cambia deja su redirección en `next.config.ts`.
 - Las pestañas de una misma pantalla usan la misma escala de letra y los mismos espacios: el contenido no se mueve al cambiar de pestaña. Mide en el navegador familia, tamaño y grosor calculados y compáralos con las pestañas hermanas. Ojo: todo `h1`–`h6` toma la letra de títulos, también dentro de un acordeón. En Configuración, toda sección usa los componentes de sección existentes, nunca un encabezado armado a mano.
 - Cuando el contenido es más angosto que la página (como la malla centrada), todo lo que va encima (enlace de volver, título, pestañas, botones) queda al raz de sus dos bordes, también en la vista de Administración.
 

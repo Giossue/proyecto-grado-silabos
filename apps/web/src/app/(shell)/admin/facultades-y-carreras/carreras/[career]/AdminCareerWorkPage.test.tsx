@@ -61,7 +61,7 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
 
     expect(screen.queryByTestId("work")).toBeNull()
     expect(document.body.textContent).toContain("La carrera está inactiva")
-    expect(screen.getByRole("link", { name: "Ir a «Datos»" }).getAttribute("href")).toBe("/admin/carreras/sw/datos")
+    expect(screen.getByRole("link", { name: "Ir a «Datos»" }).getAttribute("href")).toBe("/admin/facultades-y-carreras/carreras/sw/datos")
   })
 
   it("la dirección en minúsculas abre la carrera aunque su código esté en mayúsculas", async () => {

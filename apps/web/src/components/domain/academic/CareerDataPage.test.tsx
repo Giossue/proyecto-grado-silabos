@@ -30,7 +30,7 @@ const edit = async (): Promise<void> => {
 const sent = (): Record<string, string> => Object.fromEntries([...(vi.mocked(updateAcademicRecord).mock.calls.at(-1)![2] as FormData).entries()].map(([key, value]) => [key, String(value)]))
 
 beforeEach(() => {
-  navigation.reset("/admin/carreras/sw/datos")
+  navigation.reset("/admin/facultades-y-carreras/carreras/sw/datos")
   vi.mocked(updateAcademicRecord).mockReset().mockResolvedValue({ message: "Datos institucionales actualizados." })
   vi.mocked(setAcademicRecordStatus).mockReset().mockResolvedValue({ message: "Registro desactivado sin borrar su historial." })
   vi.mocked(toast.success).mockReset()
@@ -101,7 +101,7 @@ describe("CareerDataPage", () => {
     await flush()
 
     expect(sent().code).toBe("ISW")
-    expect(navigation.replace).toHaveBeenCalledWith("/admin/carreras/isw/datos")
+    expect(navigation.replace).toHaveBeenCalledWith("/admin/facultades-y-carreras/carreras/isw/datos")
   })
 
   it("muestra bajo su campo el error que devuelve el servidor", async () => {
@@ -163,6 +163,6 @@ describe("InactiveCareerNotice", () => {
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Malla de Software")
     expect(document.body.textContent).toContain("La carrera está inactiva")
-    expect(screen.getByRole("link", { name: "Ir a «Datos»" }).getAttribute("href")).toBe("/admin/carreras/sw/datos")
+    expect(screen.getByRole("link", { name: "Ir a «Datos»" }).getAttribute("href")).toBe("/admin/facultades-y-carreras/carreras/sw/datos")
   })
 })

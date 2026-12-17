@@ -16,7 +16,7 @@ function Pantalla({ falta }: { falta: boolean }) {
 const show = (falta: boolean) => render(<Layout><Pantalla falta={falta} /></Layout>)
 
 describe("página no encontrada dentro de la aplicación", () => {
-  beforeEach(() => navigation.reset("/admin/carreras/no-existe/malla"))
+  beforeEach(() => navigation.reset("/admin/facultades-y-carreras/carreras/no-existe/malla"))
 
   it("usa toda la pantalla: sin menú, sin barra y sin el contenido de antes", () => {
     show(true)
@@ -38,7 +38,7 @@ describe("página no encontrada dentro de la aplicación", () => {
 
     view.rerender(<Layout><Pantalla falta={false} /></Layout>)
     expect(screen.getByRole("heading", { name: /Página no encontrada/ })).toBeInTheDocument()
-    act(() => navigation.set("/admin/estructura-academica"))
+    act(() => navigation.set("/admin/facultades-y-carreras/facultades"))
 
     expect(screen.getByTestId("menu-y-barra")).toHaveTextContent("Contenido de la pantalla")
     expect(screen.queryByRole("heading", { name: /Página no encontrada/ })).toBeNull()

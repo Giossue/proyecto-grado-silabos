@@ -23,7 +23,7 @@ const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof Boo
 export function AdminCareerBackLink() {
   return (
     <Button asChild variant="link" size="sm" className="h-auto px-0">
-      <Link href={paths.admin.academicWithSection("carrera")}>
+      <Link href={paths.admin.careers}>
         <ArrowLeft aria-hidden="true" />
         Volver a carreras
       </Link>

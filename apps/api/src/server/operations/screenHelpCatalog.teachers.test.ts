@@ -16,7 +16,7 @@ describe("screen help about career teachers", () => {
 
 const CAREER_PROJECT_SCREENS = [
   "/coordinacion/proyecto-carrera/banco-de-opciones",
-  "/admin/carreras/:career/proyecto-carrera",
+  "/admin/facultades-y-carreras/carreras/:career/proyecto-carrera",
 ] as const
 
 describe("screen help about who fills each field", () => {
