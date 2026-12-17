@@ -32,6 +32,7 @@ type OptionBankPanelProps = {
   careerId: string | null
   lockReason: string | null
   addOpen?: boolean
+  onPanelChange?: (open: boolean) => void
   onAddOpenChange?: (open: boolean) => void
 }
 
@@ -558,7 +559,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   )
 }
 
-export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange }: OptionBankPanelProps) {
+export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange, onPanelChange }: OptionBankPanelProps) {
   const queryClient = useQueryClient()
   const bankQuery = { queryKey: optionBankKeys.bank(careerId), queryFn: () => getOptionBank(careerId) }
   const query = useQuery(bankQuery)
@@ -576,6 +577,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const [removeProcessing, setRemoveProcessing] = useState(false)
   const removingShown = useShownWhileClosing(removing)
   const dialogOpen = isAddOpen || editOpen
+  useEffect(() => onPanelChange?.(dialogOpen), [dialogOpen, onPanelChange])
   const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
   const filter = useClientFilter(entries, searchable)
   const lostGroups = entries.filter((entry) => lostText(entry) !== null).length
@@ -644,7 +646,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
           </EmptyHeader>
           {editable ? (
             <EmptyContent>
-              <Button type="button" onClick={() => setAddOpen(true)}>
+              <Button type="button" variant={dialogOpen ? "outline" : "default"} onClick={() => setAddOpen(true)}>
                 <Plus data-icon="inline-start" aria-hidden="true" />
                 Nuevo grupo
               </Button>
