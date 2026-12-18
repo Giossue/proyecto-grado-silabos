@@ -61,6 +61,13 @@ describe("ManagedUserEditForm", () => {
     expect(onSaved.mock.calls).toEqual([["Cuenta actualizada"]])
   })
 
+  it("a una cuenta sin roles le ofrece agregar un rol, no «otro»", async () => {
+    renderWithProviders(<ManagedUserEditForm user={{ ...user, roles: [] }} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
+    await flush()
+
+    expect(screen.getByRole("combobox", { name: "Agregar rol (opcional)" }).textContent).toBe("No agregar un rol")
+  })
+
   it("muestra el nombre en Nombres y Apellidos, sin el texto de ayuda, y guarda el nombre completo", async () => {
     update.mockResolvedValue({ message: "Cuenta actualizada" })
     renderWithProviders(<ManagedUserEditForm user={{ ...user, nombre: "ANA MARÍA PÉREZ LÓPEZ" }} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)

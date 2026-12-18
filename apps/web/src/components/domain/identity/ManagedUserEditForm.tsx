@@ -176,10 +176,10 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
           ) : null}
           {assignableRoles.length > 0 ? (
             <Field data-invalid={Boolean(errors.role_code)}>
-              <FieldLabel htmlFor={`managed-edit-role-${user.id}`}>Agregar otro rol (opcional)</FieldLabel>
+              <FieldLabel htmlFor={`managed-edit-role-${user.id}`}>{user.roles.length > 0 ? "Agregar otro rol (opcional)" : "Agregar rol (opcional)"}</FieldLabel>
               <Select value={values.role_code} onValueChange={(value) => form.setValue("role_code", value)}>
                 <SelectTrigger id={`managed-edit-role-${user.id}`}>
-                  <SelectValue placeholder="No agregar otro rol" />
+                  <SelectValue placeholder={user.roles.length > 0 ? "No agregar otro rol" : "No agregar un rol"} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
