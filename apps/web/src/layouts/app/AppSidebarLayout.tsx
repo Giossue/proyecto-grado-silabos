@@ -12,7 +12,6 @@ import { AssistantDock } from "@/components/domain/ai/AssistantWindow"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { BreadcrumbsContext, PageTitleContext } from "@/composables/usePageBreadcrumbs"
-import { useShowsSidebar } from "@/composables/useShowsSidebar"
 import { useWideScreen } from "@/hooks/use-wide-screen"
 import { useSignal } from "@/lib/signal"
 import { curriculumEditorState } from "@/state/curriculumEditor"
@@ -34,13 +33,12 @@ const publishBannerHeight = (banner: HTMLDivElement | null) => {
 export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?: BreadcrumbItem[]; children: ReactNode }) {
   const [pageTitle, setPageTitle] = useState("")
   const pageTitleState = useMemo(() => ({ title: pageTitle, setTitle: setPageTitle }), [pageTitle])
-  const showsSidebar = useShowsSidebar()
   const templateEditorOpen = useSignal(templateEditorState.open)
   const pageHidesSidebar = useSignal(sidebarHidden) > 0
   const documentOpen = useSignal(templateEditorState.documentOpen)
   const wide = useWideScreen()
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
-  const sidebarVisible = showsSidebar && !curriculumEditorOpen && !templateEditorOpen && !pageHidesSidebar
+  const sidebarVisible = !curriculumEditorOpen && !templateEditorOpen && !pageHidesSidebar
   const [assistantDock, setAssistantDock] = useState<HTMLDivElement | null>(null)
 
   return (

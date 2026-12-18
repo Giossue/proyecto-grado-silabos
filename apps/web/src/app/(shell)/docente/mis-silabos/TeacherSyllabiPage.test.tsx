@@ -48,14 +48,12 @@ describe("TeacherSyllabiPage", () => {
     vi.mocked(getTeacherSyllabi).mockResolvedValue(syllabi)
   })
 
-  it("deja «Documentos de apoyo» para el sílabo: la lista solo ofrece el historial", async () => {
+  it("deja «Documentos de apoyo» para el sílabo y el historial para el menú lateral", async () => {
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [{ id: "d1", title: "Proyecto de carrera", size: 2048, view: "lista", uploaded_at: "2026-11-02T15:00:00Z", ai_readable: true }] })
     const { container } = await mountPage()
 
     expect(container.querySelector('[aria-label="Documentos de apoyo"]')).toBeNull()
-    expect(container.querySelector('[aria-label="Historial"]')).not.toBeNull()
-    expect(container.querySelector('[aria-label="Historial"]')!.getAttribute("href")).toBe("/docente/historial")
-    expect(container.querySelector('[aria-label="Historial"]')!.textContent).toBe("Historial")
+    expect(container.querySelector('[aria-label="Historial"]')).toBeNull()
     expect(getTeacherSupportDocuments).not.toHaveBeenCalled()
   })
 

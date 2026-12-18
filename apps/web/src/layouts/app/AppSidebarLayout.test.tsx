@@ -176,27 +176,27 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('[aria-label="Asistente curricular"]')).toBeNull()
   })
 
-  it("a Biblioteca no le muestra menú lateral y pone el logo en el encabezado", async () => {
+  it("a Biblioteca le muestra el menú lateral con sus revisiones y el historial", async () => {
     sessionState.replace({ ...administratorSession, active_role: { id: "role-bibliotecario", code: "bibliotecario", career_id: null, career_name: null } })
+    navigation.reset("/biblioteca/revisiones")
     await mountShell()
 
-    expect(document.querySelector('[data-sidebar="sidebar"]')).toBeNull()
-    expect(document.querySelector('[data-sidebar="trigger"]')).toBeNull()
-    expect(document.querySelector("header [data-app-logo] img")).not.toBeNull()
-    expect(document.querySelector("header [data-app-logo]")!.closest("a")).toBeNull()
-    expect(document.querySelector('header [aria-label="Ir al inicio"]')).toBeNull()
-    expect(userMenuButton().textContent).not.toContain("Bibliotecario")
+    const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Revisiones de biblioteca", "Historial"])
+    expect(sidebar.querySelector('a[href="/biblioteca/historial"]')).not.toBeNull()
+    expect(document.querySelector("header [data-app-logo]")).toBeNull()
   })
 
-  it("al docente no le muestra menú lateral y le deja cambiar de rol desde la barra superior", async () => {
+  it("al docente le muestra el menú lateral con sus sílabos y el historial, y le deja cambiar de rol desde la barra superior", async () => {
     sessionState.replace({ ...administratorSession, active_role: { id: "role-docente", code: "docente", career_id: "career-1", career_name: "Software" } })
+    navigation.reset("/docente/mis-silabos")
     const user = userEvent.setup()
     await mountShell()
 
-    expect(document.querySelector('[data-sidebar="sidebar"]')).toBeNull()
-    expect(document.querySelector("header [data-app-logo] img")).not.toBeNull()
-    expect(document.querySelector("header [data-app-logo]")!.closest("a")).toBeNull()
-    expect(document.querySelector('header [aria-label="Ir al inicio"]')).toBeNull()
+    const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Mis sílabos", "Historial"])
+    expect(sidebar.querySelector('a[href="/docente/historial"]')).not.toBeNull()
+    expect(document.querySelector("header [data-app-logo]")).toBeNull()
     expect(document.querySelector('header [role="progressbar"]')).toBeNull()
 
     leaveActiveRole.mockResolvedValue({ ...administratorSession, active_role: null })

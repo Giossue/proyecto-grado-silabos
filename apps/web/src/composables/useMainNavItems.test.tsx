@@ -52,3 +52,18 @@ describe("menú lateral de Coordinación", () => {
     expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual([current])
   })
 })
+
+describe("menú lateral de Docente y Biblioteca", () => {
+  it.each([
+    ["docente", "/docente/mis-silabos", ["Mis sílabos", "Historial"], "Mis sílabos"],
+    ["docente", "/docente/historial/software", ["Mis sílabos", "Historial"], "Historial"],
+    ["bibliotecario", "/biblioteca/revisiones", ["Revisiones de biblioteca", "Historial"], "Revisiones de biblioteca"],
+    ["bibliotecario", "/biblioteca/historial", ["Revisiones de biblioteca", "Historial"], "Historial"],
+  ])("el rol %s en %s ve %j y marca «%s»", (code, path, links, current) => {
+    navigation.reset(path)
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor({ active_role: { code } } as unknown as Session)} /></SidebarProvider>)
+
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(links)
+    expect([...document.querySelectorAll('[data-sidebar="menu-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
+  })
+})

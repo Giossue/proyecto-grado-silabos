@@ -61,7 +61,7 @@
     },
     "/biblioteca/revisiones": {
         "title": "Revisiones de biblioteca",
-        "content": "Aquí llegan, de todas las carreras, los sílabos que Coordinación ya aprobó, para que revise sus libros.\n\nPulse uno para revisarlo. Si los libros están bien, lo firma y el docente lo firma al final. Si algo falla, lo devuelve al docente.\n\nCada sílabo sale una vez. «Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; dice si falta la firma del docente o si está devuelto al docente. «Aprobado»: tiene todas las firmas. Un sílabo que volvió a borrador no sale.\n\nPuede filtrar por facultad si se reparten el trabajo; el sistema recuerda su elección. Lo de periodos académicos anteriores está en «Historial»."
+        "content": "Aquí llegan, de todas las carreras, los sílabos que Coordinación ya aprobó, para que revise sus libros.\n\nPulse uno para revisarlo. Si los libros están bien, lo firma y el docente lo firma al final. Si algo falla, lo devuelve al docente.\n\nCada sílabo sale una vez. «Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; dice si falta la firma del docente o si está devuelto al docente. «Aprobado»: tiene todas las firmas. Un sílabo que volvió a borrador no sale.\n\nPuede filtrar por facultad si se reparten el trabajo; el sistema recuerda su elección. Lo de periodos académicos anteriores está en «Historial», en el menú de la izquierda."
     },
     "/biblioteca/revisiones/:revision": {
         "title": "Revisión de bibliografía",
@@ -129,7 +129,7 @@
     },
     "/docente/mis-silabos": {
         "title": "Mis sílabos",
-        "content": "Arriba ve el aviso con el plazo del proceso de sílabos.\n\nDebajo tiene un sílabo por cada materia que dicta. Pulse uno para empezar o seguir.\n\nCuando lo envía, no se puede cambiar mientras lo revisan. Si le piden correcciones, puede volver a editarlo. Sus sílabos de períodos anteriores están en «Historial». Si Coordinación compartió material de la carrera, el ícono de carpeta «Documentos de apoyo» lo muestra; cada documento se abre en una ventana aparte."
+        "content": "Arriba ve el aviso con el plazo del proceso de sílabos.\n\nDebajo tiene un sílabo por cada materia que dicta. Pulse uno para empezar o seguir.\n\nCuando lo envía, no se puede cambiar mientras lo revisan. Si le piden correcciones, puede volver a editarlo. Sus sílabos de períodos anteriores están en «Historial», en el menú de la izquierda. Si Coordinación compartió material de la carrera, el ícono de carpeta «Documentos de apoyo» lo muestra; cada documento se abre en una ventana aparte."
     },
     "/docente/mis-silabos/:syllabus": {
         "title": "Su sílabo",

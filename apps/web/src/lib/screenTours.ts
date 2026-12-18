@@ -125,7 +125,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="curriculum-save"]', 'Guardar cambios', 'Las materias que mueva y los requisitos que una se guardan solo al pulsar este botón', 'bottom'),
   ],
   '/biblioteca/revisiones': [
-    step(TOOLS, 'Historial', 'Los sílabos de períodos que ya terminaron', 'left'),
+    shell.menu,
     step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
     step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; pase el cursor para ver por qué. «Aprobado»: tiene todas las firmas', 'top'),
     shell.notifications,
@@ -141,7 +141,6 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/docente/mis-silabos': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar. Después solo puede ver sus sílabos', 'bottom'),
-    step(TOOLS, 'Historial', 'Sus sílabos de períodos anteriores', 'left'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
     step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Uno por materia. Pulse uno para empezar o seguir', 'top'),
     ...basics,

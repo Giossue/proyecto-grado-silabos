@@ -1,6 +1,5 @@
 "use client"
 
-import { History } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -15,7 +14,6 @@ import { LibraryStateBadge } from "@/components/domain/library/LibraryStateBadge
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
-import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -128,15 +126,6 @@ export default function LibraryReviewsPage() {
       title={title}
       size="wide"
       loading={firstLoad}
-      actionsSkeleton={firstLoad ? ["w-28"] : []}
-      tools={
-        <Button asChild variant="ghost" data-labeled-tool className="max-sm:size-(--control-height) max-sm:has-[>svg]:px-0">
-          <Link href={paths.library.history} aria-label="Historial">
-            <History aria-hidden="true" />
-            <span className="max-sm:sr-only">Historial</span>
-          </Link>
-        </Button>
-      }
     >
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load(1, filters)} />

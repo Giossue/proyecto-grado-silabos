@@ -167,10 +167,15 @@ describe('screenTours', () => {
     expect(submit).toContain('Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo');
   });
 
-  it('«Historial» y «Marcar todo» señalan las herramientas de la página, donde están esos botones', () => {
+  it('«Marcar todo» señala las herramientas de la página, donde está ese botón', () => {
     const target = (screen: string, title: string) => screenTours[screen]?.find((item) => item.title === title)?.selector;
-    expect(target('/docente/mis-silabos', 'Historial')).toBe('[data-tour="page-tools"]');
-    expect(target('/biblioteca/revisiones', 'Historial')).toBe('[data-tour="page-tools"]');
     expect(target('/docente/notificaciones', 'Marcar todo')).toBe('[data-tour="page-tools"]');
+  });
+
+  it('el historial de Docente y Biblioteca está en el menú lateral, no en un botón de la pantalla', () => {
+    for (const screen of ['/docente/mis-silabos', '/biblioteca/revisiones']) {
+      expect(screenTours[screen]?.some((item) => item.title === 'Historial'), screen).toBe(false);
+      expect(screenTours[screen]?.some((item) => item.selector === '[data-sidebar="sidebar"]'), screen).toBe(true);
+    }
   });
 });
