@@ -51,7 +51,7 @@
         "title": "Configuración",
         "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, pida el cambio a Administración), puede pedir un enlace por correo para crear otra contraseña y activar o apagar el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
     },
-    "/biblioteca/historial": {
+    "/biblioteca/revision/historial": {
         "title": "Historial de biblioteca",
         "content": "Aquí están los sílabos de períodos que ya terminaron. Solo se pueden ver.\n\nFiltre por período o facultad. «Solo los míos» muestra los que usted atendió."
     },
@@ -59,11 +59,11 @@
         "title": "Notificaciones",
         "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
     },
-    "/biblioteca/revisiones": {
+    "/biblioteca/revision/cola": {
         "title": "Revisiones de biblioteca",
         "content": "Aquí llegan, de todas las carreras, los sílabos que Coordinación ya aprobó, para que revise sus libros.\n\nPulse uno para revisarlo. Si los libros están bien, lo firma y el docente lo firma al final. Si algo falla, lo devuelve al docente.\n\nCada sílabo sale una vez. «Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; dice si falta la firma del docente o si está devuelto al docente. «Aprobado»: tiene todas las firmas. Un sílabo que volvió a borrador no sale.\n\nPuede filtrar por facultad si se reparten el trabajo; el sistema recuerda su elección. Lo de periodos académicos anteriores está en «Historial», en el menú de la izquierda."
     },
-    "/biblioteca/revisiones/:revision": {
+    "/biblioteca/revision/cola/:revision": {
         "title": "Revisión de bibliografía",
         "content": "Revise que los libros del sílabo estén en la biblioteca y que sus datos estén completos y bien escritos.\n\nSi todo está bien, pulse «Firmar bibliografía» y use su archivo de firma electrónica; después firma el docente. Si hay un problema, pulse «Devolver al docente», marque el libro que está mal y sus motivos. Cuando el docente lo corrija, pasa otra vez por Coordinación y vuelve a usted."
     },

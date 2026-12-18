@@ -71,9 +71,9 @@ export const paths = {
     root: '/biblioteca',
     notifications: '/biblioteca/notificaciones',
     settings: '/biblioteca/configuracion',
-    reviews: '/biblioteca/revisiones',
-    history: '/biblioteca/historial',
-    review: (revision: string): string => `/biblioteca/revisiones/${segment(revision)}`,
+    reviews: '/biblioteca/revision/cola',
+    history: '/biblioteca/revision/historial',
+    review: (revision: string): string => `/biblioteca/revision/cola/${segment(revision)}`,
   },
 } as const;
 
@@ -220,7 +220,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'library-settings', path: paths.library.settings, component: 'SettingsPage', breadcrumb: 'Configuración', ...librarian },
   { name: 'library-reviews', path: paths.library.reviews, component: 'LibraryReviewsPage', breadcrumb: 'Revisiones de biblioteca', ...librarian },
   { name: 'library-history', path: paths.library.history, component: 'LibraryHistoryPage', breadcrumb: 'Historial', ...librarian },
-  { name: 'library-review', path: '/biblioteca/revisiones/:revision', component: 'LibraryReviewDetailPage', breadcrumb: 'Revisión de bibliografía', ...librarian },
+  { name: 'library-review', path: '/biblioteca/revision/cola/:revision', component: 'LibraryReviewDetailPage', breadcrumb: 'Revisión de bibliografía', ...librarian },
 
 
 ];

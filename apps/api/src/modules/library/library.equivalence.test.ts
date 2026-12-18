@@ -311,7 +311,7 @@ const limiter: RateLimiter = {
 function headersOf(call: Call): Record<string, string> {
   return {
     accept: "application/json",
-    referer: "http://localhost:3000/biblioteca/revisiones",
+    referer: "http://localhost:3000/biblioteca/revision/cola",
     "x-csrf-token": golden.csrfToken,
     ...(call.cookie === false ? {} : { cookie: COOKIE }),
     ...(call.body === undefined && call.raw === undefined ? {} : { "content-type": "application/json" }),

@@ -51,7 +51,7 @@ const mountPage = async () => {
 
 describe("LibraryReviewsPage", () => {
   beforeEach(() => {
-    navigation.reset("/biblioteca/revisiones?state=pendiente")
+    navigation.reset("/biblioteca/revision/cola?state=pendiente")
     vi.mocked(getLibraryReviews).mockReset()
     vi.mocked(getDashboard).mockReset()
     vi.mocked(getDashboard).mockResolvedValue({
@@ -94,7 +94,7 @@ describe("LibraryReviewsPage", () => {
     const { container } = await mountPage()
 
     expect(getLibraryReviews).toHaveBeenCalledWith({ q: "", state: "pendiente", faculty: "all", page: 1 })
-    expect(navigation.fullPath).toBe("/biblioteca/revisiones?state=pendiente")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?state=pendiente")
     const row = container.querySelectorAll("tbody tr")[0]!
     const headers = [...container.querySelectorAll("thead th")].map((header) => header.textContent)
     expect(container.querySelector("#library-search")!.getAttribute("placeholder")).toBe("Buscar por asignatura, código, carrera o docente")
@@ -114,7 +114,7 @@ describe("LibraryReviewsPage", () => {
     expect(container.querySelector('[aria-label="Historial"]')).toBeNull()
 
     fireEvent.click(row)
-    expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revisiones/revision-2")
+    expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revision/cola/revision-2")
   })
 
   it("la tabla y el filtro de estado solo dicen «Pendiente», «Revisado» o «Aprobado»", async () => {
@@ -163,7 +163,7 @@ describe("LibraryReviewsPage", () => {
     const { container } = await mountPage()
 
     expect(getLibraryReviews).toHaveBeenCalledWith({ q: "", state: "pendiente", faculty: "f2", page: 1 })
-    expect(navigation.fullPath).toBe("/biblioteca/revisiones?state=pendiente&faculty=f2")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?state=pendiente&faculty=f2")
     expect(container.textContent).toContain("Ciencias de la Salud")
   })
 
@@ -186,11 +186,11 @@ describe("LibraryReviewsPage", () => {
 
     expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "pendiente", faculty: "all", sort: "state", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Estado" }).getAttribute("aria-sort")).toBe("ascending")
-    expect(navigation.fullPath).toBe("/biblioteca/revisiones?state=pendiente&sort=state&dir=asc")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?state=pendiente&sort=state&dir=asc")
 
     fireEvent.click([...document.body.querySelectorAll("button")].find((button) => button.textContent === "Quitar filtros")!)
     await flush()
     expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "all", faculty: "all", sort: "state", dir: "asc", page: 1 })
-    expect(navigation.fullPath).toBe("/biblioteca/revisiones?sort=state&dir=asc")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?sort=state&dir=asc")
   })
 })

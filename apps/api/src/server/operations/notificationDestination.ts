@@ -70,7 +70,7 @@ async function syllabusOptions(
   const careerId = await lookups.syllabusCareerId(syllabusId)
   const revision = await lookups.latestRevisionId(syllabusId)
   if (LIBRARY_EVENTS.includes(notice.type)) {
-    return withRole(eligible, LIBRARIAN, null, revision !== null ? `/biblioteca/revisiones/${revision}` : "/biblioteca/revisiones")
+    return withRole(eligible, LIBRARIAN, null, revision !== null ? `/biblioteca/revision/cola/${revision}` : "/biblioteca/revision/cola")
   }
   const teacher = await teacherOptions(syllabusId, userId, eligible, `/docente/mis-silabos/${syllabusId}`, lookups)
   const coordinator = withRole(
@@ -129,7 +129,7 @@ export async function resolveDestination(
     }
     if (PROCESS_STAFF_EVENTS.includes(notice.type)) {
       return preferActive(
-        [...withRole(eligible, COORDINATOR, careers, "/coordinacion/revision/cola"), ...withRole(eligible, LIBRARIAN, null, "/biblioteca/revisiones")],
+        [...withRole(eligible, COORDINATOR, careers, "/coordinacion/revision/cola"), ...withRole(eligible, LIBRARIAN, null, "/biblioteca/revision/cola")],
         active,
       )
     }

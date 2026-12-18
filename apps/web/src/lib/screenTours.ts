@@ -124,18 +124,18 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="curriculum-add"]', 'Agregar materia', 'Agrega una materia en ese ciclo. Arrastre de una materia a otra para unirlas como requisito', 'top'),
     step('[data-tour="curriculum-save"]', 'Guardar cambios', 'Las materias que mueva y los requisitos que una se guardan solo al pulsar este botón', 'bottom'),
   ],
-  '/biblioteca/revisiones': [
+  '/biblioteca/revision/cola': [
     shell.menu,
     step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
     step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; pase el cursor para ver por qué. «Aprobado»: tiene todas las firmas', 'top'),
     shell.notifications,
     shell.user,
   ],
-  '/biblioteca/revisiones/:revision': [
+  '/biblioteca/revision/cola/:revision': [
     step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía: el docente firma al final. Si algo falla, devuélvalo al docente diciendo qué corregir', 'bottom'),
     step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Revise que cada libro esté en la biblioteca y que sus datos sean correctos', 'top'),
   ],
-  '/biblioteca/historial': [
+  '/biblioteca/revision/historial': [
     step(FILTERS, 'Buscar', 'Busque o filtre por período o facultad. «Solo los míos» muestra los que usted atendió', 'bottom'),
     step(TABLE, 'Sílabos', 'Pulse uno para verlo. En los aprobados puede abrir el PDF', 'top'),
   ],

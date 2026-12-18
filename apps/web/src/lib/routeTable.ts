@@ -82,9 +82,9 @@ export const routeTable: readonly RouteRecord[] = [
 
   { path: '/biblioteca/notificaciones', meta: { ...librarian, title: 'Notificaciones' } },
   { path: '/biblioteca/configuracion', meta: { ...librarian, title: 'Configuración' } },
-  { path: '/biblioteca/revisiones', meta: { ...librarian, title: 'Revisiones de biblioteca' } },
-  { path: '/biblioteca/historial', meta: { ...librarian, title: 'Historial' } },
-  { path: '/biblioteca/revisiones/:revision', meta: { ...librarian, title: 'Revisión de bibliografía' } },
+  { path: '/biblioteca/revision/cola', meta: { ...librarian, title: 'Revisiones de biblioteca' } },
+  { path: '/biblioteca/revision/historial', meta: { ...librarian, title: 'Historial' } },
+  { path: '/biblioteca/revision/cola/:revision', meta: { ...librarian, title: 'Revisión de bibliografía' } },
 
   { path: NOT_FOUND_PATH, meta: { title: 'Página no encontrada' } },
 ];

@@ -15,10 +15,10 @@ describe('contrato de rutas', () => {
     expect(roleHome('coordinador')).toBe(paths.coordination.reviews);
     expect(roleHome('docente')).toBe(paths.teacher.syllabi);
     expect(roleSetting('docente')).toBe(paths.teacher.settings);
-    expect(roleHome('bibliotecario')).toBe('/biblioteca/revisiones');
+    expect(roleHome('bibliotecario')).toBe('/biblioteca/revision/cola');
     expect(roleSetting('bibliotecario')).toBe('/biblioteca/configuracion');
     expect(roleNotifications('bibliotecario')).toBe('/biblioteca/notificaciones');
-    expect(roleDocuments('bibliotecario', 'revision-1')).toBe('/biblioteca/revisiones/revision-1');
+    expect(roleDocuments('bibliotecario', 'revision-1')).toBe('/biblioteca/revision/cola/revision-1');
     expect(roleDocuments('coordinador', 'revision-1')).toBe('/coordinacion/revision/cola/revision-1/documentos');
     expect(areaForPath('/biblioteca/configuracion')).toBe('library');
     expect(areaForPath('/configuracion')).toBeNull();
@@ -66,7 +66,7 @@ describe('contrato de rutas', () => {
     expect(routeRegistry.find((route) => route.name === 'teacher-syllabus')?.layout).toBeUndefined();
     expect(routeRegistry.find((route) => route.name === 'coordination-review')?.layout).toBeUndefined();
     expect(routeRegistry.find((route) => route.name === 'library-review')).toMatchObject({
-      path: '/biblioteca/revisiones/:revision',
+      path: '/biblioteca/revision/cola/:revision',
       component: 'LibraryReviewDetailPage',
       roles: ['bibliotecario'],
       requiresAuth: true,

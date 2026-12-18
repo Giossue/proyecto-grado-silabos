@@ -13,7 +13,7 @@ const CATALOG_UNAVAILABLE = [/^http 503: GET \S+\/api\/v1\/teacher\/library-cata
 
 /** Opens the submission Biblioteca still has to review; approved parallels of the same subject stay in the list. */
 async function openPendingLibraryReview(page: Page): Promise<void> {
-  await page.goto("/biblioteca/revisiones")
+  await page.goto("/biblioteca/revision/cola")
   await expect(page.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
   await rowNamed(page, subject).filter({ hasText: "Pendiente" }).getByRole("link", { name: subject, exact: true }).click()
 }
@@ -169,7 +169,7 @@ test.describe.serial("syllabus lifecycle", () => {
 
   test("the resubmission starts again at coordination, which compares and approves it", async ({ actor }) => {
     const librarian = await actor("librarian")
-    await librarian.goto("/biblioteca/revisiones")
+    await librarian.goto("/biblioteca/revision/cola")
     await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
     await expect(rowNamed(librarian, subject).filter({ hasText: "Revisado" }).first()).toBeVisible()
 
@@ -260,9 +260,9 @@ test.describe.serial("syllabus lifecycle", () => {
 
     const librarian = await actor("librarian")
     const librarianHealth = watchPage(librarian)
-    await librarian.goto("/biblioteca/historial")
+    await librarian.goto("/biblioteca/revision/historial")
     await expect(librarian.getByRole("heading", { level: 1, name: "Historial" })).toBeVisible()
-    await librarian.goto("/biblioteca/revisiones")
+    await librarian.goto("/biblioteca/revision/cola")
     await librarian.getByRole("button", { name: "Filtros", exact: true }).click()
     await librarian.getByRole("group", { name: "Filtros de la tabla" }).getByRole("combobox", { name: "Estado" }).click()
     await librarian.getByRole("option", { name: "Aprobado", exact: true }).click()
@@ -270,7 +270,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await rowNamed(librarian, subject).first().getByRole("link", { name: subject, exact: true }).click()
     await expect(librarian.getByRole("heading", { level: 1, name: subject })).toBeVisible()
     await librarian.goto(`/revisiones/${revision}/documentos`)
-    await expect(librarian).toHaveURL(new RegExp(`/biblioteca/revisiones/${revision}$`))
+    await expect(librarian).toHaveURL(new RegExp(`/biblioteca/revision/cola/${revision}$`))
     await expect(librarian.getByRole("heading", { level: 1, name: subject })).toBeVisible()
     const libraryPdf = librarian.waitForEvent("popup")
     await librarian.getByRole("button", { name: "Ver PDF" }).click()
@@ -317,7 +317,7 @@ test.describe.serial("syllabus lifecycle", () => {
     }
 
     const librarian = await actor("librarian")
-    await librarian.goto("/biblioteca/revisiones")
+    await librarian.goto("/biblioteca/revision/cola")
     await expect(librarian.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
     const libraryRow = rowNamed(librarian, subject).filter({ hasText: "Pendiente" }).first()
     if (await libraryRow.isVisible()) {

@@ -59,8 +59,15 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
             : []),
         ...(code === 'bibliotecario'
             ? [
-                  { title: 'Revisiones de biblioteca', href: paths.library.reviews, icon: Library },
-                  { title: 'Historial', href: paths.library.history, icon: History },
+                  {
+                      title: 'Revisiones',
+                      href: paths.library.reviews,
+                      icon: Library,
+                      items: [
+                          { title: 'Cola de revisión', href: paths.library.reviews, icon: Inbox },
+                          { title: 'Historial', href: paths.library.history, icon: History },
+                      ],
+                  },
               ]
             : []),
     ];

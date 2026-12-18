@@ -53,17 +53,34 @@ describe("menú lateral de Coordinación", () => {
   })
 })
 
-describe("menú lateral de Docente y Biblioteca", () => {
+describe("menú lateral de Docente", () => {
   it.each([
-    ["docente", "/docente/mis-silabos", ["Mis sílabos", "Historial"], "Mis sílabos"],
-    ["docente", "/docente/historial/software", ["Mis sílabos", "Historial"], "Historial"],
-    ["bibliotecario", "/biblioteca/revisiones", ["Revisiones de biblioteca", "Historial"], "Revisiones de biblioteca"],
-    ["bibliotecario", "/biblioteca/historial", ["Revisiones de biblioteca", "Historial"], "Historial"],
-  ])("el rol %s en %s ve %j y marca «%s»", (code, path, links, current) => {
+    ["/docente/mis-silabos", "Mis sílabos"],
+    ["/docente/mis-silabos/silabo-1", "Mis sílabos"],
+    ["/docente/historial", "Historial"],
+    ["/docente/historial/software", "Historial"],
+  ])("en %s ve «Mis sílabos» e «Historial» y marca «%s»", (path, current) => {
     navigation.reset(path)
-    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor({ active_role: { code } } as unknown as Session)} /></SidebarProvider>)
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor({ active_role: { code: "docente" } } as unknown as Session)} /></SidebarProvider>)
 
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(links)
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Mis sílabos", "Historial"])
     expect([...document.querySelectorAll('[data-sidebar="menu-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
+  })
+})
+
+describe("menú lateral de Biblioteca", () => {
+  const librarian = { active_role: { code: "bibliotecario" } } as unknown as Session
+
+  it.each([
+    ["/biblioteca/revision/cola", "Cola de revisión"],
+    ["/biblioteca/revision/cola/revision-1", "Cola de revisión"],
+    ["/biblioteca/revision/historial", "Historial"],
+  ])("en %s «Revisiones» está desplegado y marca «%s»", (path, current) => {
+    navigation.reset(path)
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(librarian)} /></SidebarProvider>)
+
+    expect(screen.getByRole("button", { name: "Revisiones" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Cola de revisión", "Historial"])
+    expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
   })
 })

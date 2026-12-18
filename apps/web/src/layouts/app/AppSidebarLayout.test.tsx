@@ -176,14 +176,14 @@ describe("AppSidebarLayout", () => {
     expect(document.querySelector('[aria-label="Asistente curricular"]')).toBeNull()
   })
 
-  it("a Biblioteca le muestra el menú lateral con sus revisiones y el historial", async () => {
+  it("a Biblioteca le muestra el menú lateral con la cola de revisión y el historial", async () => {
     sessionState.replace({ ...administratorSession, active_role: { id: "role-bibliotecario", code: "bibliotecario", career_id: null, career_name: null } })
-    navigation.reset("/biblioteca/revisiones")
+    navigation.reset("/biblioteca/revision/cola")
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Revisiones de biblioteca", "Historial"])
-    expect(sidebar.querySelector('a[href="/biblioteca/historial"]')).not.toBeNull()
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Historial"])
+    expect(sidebar.querySelector('a[href="/biblioteca/revision/historial"]')).not.toBeNull()
     expect(document.querySelector("header [data-app-logo]")).toBeNull()
   })
 

@@ -75,7 +75,7 @@ test.describe("route guards", () => {
     test("a teacher cannot open other roles' screens and skips the login page", async ({ page }) => {
       await page.goto("/ingresar")
       await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
-      for (const path of ["/admin/usuarios", "/coordinacion/malla", "/biblioteca/revisiones"]) {
+      for (const path of ["/admin/usuarios", "/coordinacion/malla", "/biblioteca/revision/cola"]) {
         await page.goto(path)
         await expect(page).not.toHaveURL(new RegExp(`${path}$`))
       }

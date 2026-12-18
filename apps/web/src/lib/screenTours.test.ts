@@ -158,7 +158,7 @@ describe('screenTours', () => {
 
   it('las guías siguen el orden de revisión: Coordinación, después Biblioteca y al final la firma del docente', () => {
     const queue = (screenTours['/coordinacion/revision/cola'] ?? []).find((item) => item.title === 'Sílabos')?.description;
-    const library = (screenTours['/biblioteca/revisiones/:revision'] ?? []).find((item) => item.title === 'Qué puede hacer')?.description;
+    const library = (screenTours['/biblioteca/revision/cola/:revision'] ?? []).find((item) => item.title === 'Qué puede hacer')?.description;
     const submit = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="syllabus-submit"]')?.description;
     expect(queue).toContain('después pasa a Biblioteca');
     expect(queue).not.toContain('ya verificada por Biblioteca');
@@ -173,7 +173,7 @@ describe('screenTours', () => {
   });
 
   it('el historial de Docente y Biblioteca está en el menú lateral, no en un botón de la pantalla', () => {
-    for (const screen of ['/docente/mis-silabos', '/biblioteca/revisiones']) {
+    for (const screen of ['/docente/mis-silabos', '/biblioteca/revision/cola']) {
       expect(screenTours[screen]?.some((item) => item.title === 'Historial'), screen).toBe(false);
       expect(screenTours[screen]?.some((item) => item.selector === '[data-sidebar="sidebar"]'), screen).toBe(true);
     }

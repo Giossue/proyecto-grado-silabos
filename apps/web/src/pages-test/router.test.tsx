@@ -150,8 +150,8 @@ describe("navegación por ámbito activo", () => {
     ["coordinador", "/coordinacion/malla", "/coordinacion/malla"],
     ["coordinador", "/coordinacion/proyecto-carrera/banco-de-opciones", "/coordinacion/proyecto-carrera/banco-de-opciones"],
     ["docente", "/docente/mis-silabos", "/docente/mis-silabos"],
-    ["bibliotecario", "/biblioteca/revisiones", "/biblioteca/revisiones"],
-    ["bibliotecario", "/biblioteca/revisiones/revision-1", "/biblioteca/revisiones/revision-1"],
+    ["bibliotecario", "/biblioteca/revision/cola", "/biblioteca/revision/cola"],
+    ["bibliotecario", "/biblioteca/revision/cola/revision-1", "/biblioteca/revision/cola/revision-1"],
   ] as const)("permite la ruta propia de %s y conserva sus parámetros", async (code, target, expected) => {
     sessionState.replace(session(code))
     await push(`${target}?pagina=2&orden=asc`)
@@ -163,8 +163,8 @@ describe("navegación por ámbito activo", () => {
     ["administrador", "/coordinacion/malla", "/admin/periodos"],
     ["coordinador", "/admin/usuarios", "/coordinacion/revision/cola"],
     ["docente", "/admin/plantilla-silabo", "/docente/mis-silabos"],
-    ["docente", "/biblioteca/revisiones", "/docente/mis-silabos"],
-    ["bibliotecario", "/coordinacion/revision/cola", "/biblioteca/revisiones"],
+    ["docente", "/biblioteca/revision/cola", "/docente/mis-silabos"],
+    ["bibliotecario", "/coordinacion/revision/cola", "/biblioteca/revision/cola"],
   ] as const)("redirige una ruta de otro rol al panel de %s", async (code, target, expected) => {
     sessionState.replace(session(code))
     await push(target)
@@ -173,10 +173,10 @@ describe("navegación por ámbito activo", () => {
   })
 
   it.each([
-    ["/panel", "/biblioteca/revisiones"],
+    ["/panel", "/biblioteca/revision/cola"],
     ["/notificaciones", "/biblioteca/notificaciones"],
     ["/configuracion", "/biblioteca/configuracion"],
-    ["/revisiones/revision-1/documentos", "/biblioteca/revisiones/revision-1"],
+    ["/revisiones/revision-1/documentos", "/biblioteca/revision/cola/revision-1"],
   ])("resuelve el atajo %s al área de Biblioteca", async (target, expected) => {
     sessionState.replace(session("bibliotecario"))
     await push(target)
@@ -189,7 +189,7 @@ describe("navegación por ámbito activo", () => {
     await push("/rol")
     await push("/ingresar")
 
-    expect(navigation.fullPath).toBe("/biblioteca/revisiones")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola")
   })
 
   it("no entra en bucle con un rol que la SPA aún no conoce", async () => {

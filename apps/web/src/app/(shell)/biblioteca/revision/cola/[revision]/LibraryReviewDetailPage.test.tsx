@@ -96,7 +96,7 @@ const simulateExitAnimation = (): void => {
 describe("LibraryReviewDetailPage", () => {
   beforeEach(() => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
-    navigation.reset("/biblioteca/revisiones/revision-2")
+    navigation.reset("/biblioteca/revision/cola/revision-2")
     vi.mocked(getLibraryReview).mockReset()
     vi.mocked(commentLibraryReview).mockReset()
     vi.mocked(verifyLibraryReview).mockReset()
@@ -166,7 +166,7 @@ describe("LibraryReviewDetailPage", () => {
       statement: "silabos-ueb|silabo:syllabus-1|accion:aprobacion_biblioteca|huella:abc",
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
     })
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola"))
     expect(toastSuccess).toHaveBeenCalledWith("Bibliografía firmada. Queda pendiente la firma del docente.")
     expect(toastSuccess.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(navigation.replace).mock.invocationCallOrder[0]!)
   })
@@ -182,7 +182,7 @@ describe("LibraryReviewDetailPage", () => {
 
     expect(verifyLibraryReview).toHaveBeenCalledWith("revision-2", null)
     expect(toastSuccess).toHaveBeenCalledWith("Bibliografía firmada. Queda pendiente la firma del docente.")
-    expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones")
+    expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola")
   })
 
   it("con «Otro motivo» pide escribirlo y lo envía junto a los motivos marcados", async () => {
@@ -225,7 +225,7 @@ describe("LibraryReviewDetailPage", () => {
     expect(commentLibraryReview).toHaveBeenCalledWith("revision-2", {
       reasons: ["libro_no_disponible", "codigo_incorrecto"],
     })
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola"))
     expect(toastSuccess).toHaveBeenCalledWith("Sílabo devuelto al docente")
   })
 
@@ -316,7 +316,7 @@ describe("LibraryReviewDetailPage", () => {
       reasons: [],
       books: [{ field: "bibliografia", index: 1, reasons: ["isbn_incorrecto", "otro"], other: "Falta la editorial" }],
     })
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola"))
   })
 
   it("con libros en la bibliografía pide marcar al menos uno", async () => {
@@ -403,7 +403,7 @@ describe("LibraryReviewDetailPage", () => {
   })
 
   it("si se llegó desde el historial, el enlace de arriba vuelve al historial", async () => {
-    trackNavigation("/biblioteca/revisiones/revision-2", "/biblioteca/historial?period=all")
+    trackNavigation("/biblioteca/revision/cola/revision-2", "/biblioteca/revision/historial?period=all")
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     const { container } = await mountPage()
 
@@ -428,7 +428,7 @@ describe("LibraryReviewDetailPage", () => {
     expect(toastSuccess).not.toHaveBeenCalled()
     await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS))
     await flush()
-    expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revisiones")
+    expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola")
     expect(toastSuccess).toHaveBeenCalledWith("Sílabo devuelto al docente")
   })
 

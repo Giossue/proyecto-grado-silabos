@@ -69,6 +69,9 @@ describe("next.config", () => {
       ["/coordinacion/documentos-apoyo", "/coordinacion/proyecto-carrera/documentos-apoyo"],
       ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/documentos-apoyo"],
       ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/banco-de-opciones"],
+      ["/biblioteca/revisiones/:path*", "/biblioteca/revision/cola/:path*"],
+      ["/biblioteca/revision", "/biblioteca/revision/cola"],
+      ["/biblioteca/historial", "/biblioteca/revision/historial"],
     ])
     expect(redirects.flatMap((redirect) => ("has" in redirect ? (redirect.has ?? []) : []))).toEqual([
       { type: "query", key: "pestana", value: "carreras" },

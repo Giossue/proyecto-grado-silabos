@@ -22,6 +22,7 @@ const careers = "/admin/facultades-y-carreras/carreras"
 const oldStructure = "/admin/estructura-academica"
 const query = (key: string, value: string) => [{ type: "query" as const, key, value }]
 const coordination = "/coordinacion"
+const library = "/biblioteca"
 const movedPages = [
   { source: oldStructure, has: query("pestana", "carreras"), destination: careers },
   { source: oldStructure, has: query("seccion", "carrera"), destination: careers },
@@ -39,6 +40,9 @@ const movedPages = [
   { source: `${coordination}/documentos-apoyo`, destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
   { source: `${coordination}/proyecto-carrera`, has: query("tab", "documentos"), destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
   { source: `${coordination}/proyecto-carrera`, destination: `${coordination}/proyecto-carrera/banco-de-opciones` },
+  { source: `${library}/revisiones/:path*`, destination: `${library}/revision/cola/:path*` },
+  { source: `${library}/revision`, destination: `${library}/revision/cola` },
+  { source: `${library}/historial`, destination: `${library}/revision/historial` },
 ]
 const fieldsSecurityPolicy = contentSecurityPolicy.replace(/script-src [^;]*/, "script-src 'self' 'unsafe-inline' 'unsafe-eval'")
 const securityHeaders = [

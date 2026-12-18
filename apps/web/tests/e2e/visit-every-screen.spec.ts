@@ -161,7 +161,7 @@ test.describe("screens reached from data", () => {
 
     test("review detail loads", async ({ page }) => {
       const issues = watchPage(page)
-      await page.goto("/biblioteca/revisiones")
+      await page.goto("/biblioteca/revision/cola")
       await expect(page.getByRole("table", { name: "Revisiones de biblioteca" })).toBeVisible()
       await page.waitForLoadState("networkidle")
       const rows = page.getByRole("table", { name: "Revisiones de biblioteca" }).getByRole("row").getByRole("link")
@@ -171,7 +171,7 @@ test.describe("screens reached from data", () => {
         test.skip(!submitted, NO_SUBMISSION)
         const revision = await latestLibraryRevision()
         expect(revision).not.toBeNull()
-        await page.goto(`/biblioteca/revisiones/${revision}`)
+        await page.goto(`/biblioteca/revision/cola/${revision}`)
       }
       await expect(page).toHaveURL(/\/biblioteca\/revisiones\/[0-9a-f-]{36}$/)
       // A pending review shows the bibliography to check; an approved one shows the whole approved syllabus.

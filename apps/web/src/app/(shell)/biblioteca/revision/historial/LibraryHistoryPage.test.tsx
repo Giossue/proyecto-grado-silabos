@@ -32,7 +32,7 @@ const mountPage = async () => {
 
 describe("LibraryHistoryPage", () => {
   beforeEach(() => {
-    navigation.reset("/biblioteca/historial?mine=1")
+    navigation.reset("/biblioteca/revision/historial?mine=1")
     localStorage.clear()
     vi.mocked(getLibraryHistory).mockReset().mockResolvedValue(history())
   })
@@ -41,13 +41,13 @@ describe("LibraryHistoryPage", () => {
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, page: 1 })
-    expect(navigation.fullPath).toBe("/biblioteca/historial?mine=1")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Período", "Carrera", "Docente", "Firmado por"])
     const row = container.querySelector("tbody tr")!
     expect(row.textContent).toContain("2025-2026")
     expect(row.textContent).toContain("Bibliotecaria Demo")
     fireEvent.click(row)
-    expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revisiones/revision-1")
+    expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revision/cola/revision-1")
   })
 
   it("explica cuando el bibliotecario no revisó nada con esos filtros", async () => {
@@ -63,12 +63,12 @@ describe("LibraryHistoryPage", () => {
     fireEvent.click(getByRole("button", { name: "Quitar filtros" }))
     await flush()
     expect(getLibraryHistory).toHaveBeenLastCalledWith({ q: "", faculty: "all", period: "all", mine: false, page: 1 })
-    expect(navigation.fullPath).toBe("/biblioteca/historial")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/historial")
     expect(container.textContent).not.toContain("Quitar filtros")
   })
 
   it("ordena el historial completo desde el encabezado y lo conserva al recargar", async () => {
-    navigation.reset("/biblioteca/historial?mine=1&sort=signed&dir=desc")
+    navigation.reset("/biblioteca/revision/historial?mine=1&sort=signed&dir=desc")
     await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, sort: "signed", dir: "desc", page: 1 })
@@ -80,6 +80,6 @@ describe("LibraryHistoryPage", () => {
     expect(getLibraryHistory).toHaveBeenLastCalledWith({ q: "", faculty: "all", period: "all", mine: true, sort: "period", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Período" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Firmado por" }).hasAttribute("aria-sort")).toBe(false)
-    expect(navigation.fullPath).toBe("/biblioteca/historial?mine=1&sort=period&dir=asc")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1&sort=period&dir=asc")
   })
 })
