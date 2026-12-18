@@ -53,6 +53,17 @@ describe("SetupChecklist", () => {
     view.unmount()
   })
 
+  it("anuncia en español los pasos cumplidos", async () => {
+    checklist.stepDone = true
+    const view = await mount()
+    button()!.click()
+    await flush()
+
+    expect(card()?.textContent).toContain("(completado)")
+    expect(card()?.textContent).not.toContain("(done)")
+    view.unmount()
+  })
+
   it("es un botón de la barra superior con punto rojo mientras hay pasos pendientes, como Notificaciones", async () => {
     localStorage.setItem("setup-checklist-seen:undefined:undefined", "1")
     const view = await mount()

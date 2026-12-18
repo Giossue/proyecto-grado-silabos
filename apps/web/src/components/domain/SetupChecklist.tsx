@@ -68,11 +68,13 @@ export function SetupChecklist() {
       })),
     })
     panel.current.show()
-    // The library names its close button in English and has no option to change it.
-    document.querySelector(".setup-checklist .driver-checklist-close-btn")?.setAttribute("aria-label", "Cerrar la lista")
     const firstTime = pending && !localStorage.getItem(seenKey())
     if (firstTime) localStorage.setItem(seenKey(), "1")
     if (firstTime || wasOpen) panel.current.open()
+    document.querySelector(".setup-checklist .driver-checklist-close-btn")?.setAttribute("aria-label", "Cerrar la lista")
+    for (const mark of document.querySelectorAll(".setup-checklist .driver-checklist-sr-only")) {
+      if (mark.textContent) mark.textContent = " (completado)"
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature])
 
