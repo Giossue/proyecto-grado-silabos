@@ -1,12 +1,12 @@
 "use client"
 
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionSubject, type OptionTarget } from "@/api/option-bank"
-import { CheckboxGroup } from "@/components/domain/CheckboxGroup"
+import { CheckboxGroup, CheckRow } from "@/components/domain/CheckboxGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogFooter } from "@/components/domain/FormDialogActions"
@@ -332,45 +332,33 @@ type SubjectChecksProps = {
   cycles: readonly number[]
   chosen: readonly string[]
   disabled: boolean
-  onCycles: (cycles: number[]) => void
-  onSubject: (id: string, value: boolean) => void
+  onAll: (on: boolean) => void
+  onGroup: (cycle: number | null, ids: string[]) => void
 }
 
-function SubjectChecks({ subjects, cycles, chosen, disabled, onCycles, onSubject }: SubjectChecksProps) {
-  const [picking, setPicking] = useState(chosen.length > 0)
+function SubjectChecks({ subjects, cycles, chosen, disabled, onAll, onGroup }: SubjectChecksProps) {
   const groups = cycleGroupsOf(subjects)
   const showMalla = new Set(subjects.map((subject) => subject.malla)).size > 1
-  const open = groups.filter((group) => group.cycle === null || !cycles.includes(group.cycle))
+  const selectedIn = (group: CycleGroup): string[] => group.subjects.filter((subject) => (group.cycle !== null && cycles.includes(group.cycle)) || chosen.includes(subject.id)).map((subject) => subject.id)
+  const marked = groups.reduce((total, group) => total + selectedIn(group).length, 0)
   return (
     <div className="flex flex-col gap-3">
-      <CheckboxGroup
-        title="Ciclos"
-        allLabel="Todas"
-        items={groups.flatMap((group) => (group.cycle === null ? [] : [{ id: String(group.cycle), label: cycleName(group.cycle) }]))}
-        selected={cycles.map(String)}
-        disabled={disabled}
-        onChange={(ids) => onCycles(ids.map(Number).sort((a, b) => a - b))}
-      />
-      <Button type="button" variant="ghost" size="sm" className="w-fit" aria-expanded={picking} disabled={disabled} onClick={() => setPicking(!picking)}>
-        {picking ? <ChevronUp data-icon="inline-start" aria-hidden="true" /> : <ChevronDown data-icon="inline-start" aria-hidden="true" />}
-        {chosen.length > 0 ? `Materias elegidas: ${chosen.length}` : "Elegir materias sueltas"}
-      </Button>
-      {picking ? (
-        <div className="flex flex-col gap-3">
-          {open.map((group) => (
-            <CheckboxGroup
-              key={group.cycle ?? "sin-ciclo"}
-              title={cycleName(group.cycle)}
-              showAll={false}
-              items={group.subjects.map((subject) => ({ id: subject.id, label: showMalla ? `${subject.name} (${subject.malla})` : subject.name }))}
-              selected={chosen}
-              disabled={disabled}
-              onChange={(ids) => group.subjects.forEach((subject) => ids.includes(subject.id) !== chosen.includes(subject.id) && onSubject(subject.id, ids.includes(subject.id)))}
-            />
-          ))}
-          {open.length === 0 ? <p className="text-sm text-muted-foreground">Ya marcó todos los ciclos</p> : null}
-        </div>
-      ) : null}
+      <CheckRow checked={marked === subjects.length ? true : marked > 0 ? "indeterminate" : false} disabled={disabled} onCheckedChange={onAll}>
+        <span className="font-medium">Todas las materias</span>
+      </CheckRow>
+      {groups.map((group) => (
+        <CheckboxGroup
+          key={group.cycle ?? "sin-ciclo"}
+          title={cycleName(group.cycle)}
+          allLabel="Todas"
+          collapsible
+          showAll
+          items={group.subjects.map((subject) => ({ id: subject.id, label: showMalla ? `${subject.name} (${subject.malla})` : subject.name }))}
+          selected={selectedIn(group)}
+          disabled={disabled}
+          onChange={(ids) => onGroup(group.cycle, ids)}
+        />
+      ))}
     </div>
   )
 }
@@ -424,15 +412,16 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
     )
     form.clearErrors("targets")
   }
-  const setCycles = (next: number[]): void => {
-    const added = next.filter((cycle) => !cycles.includes(cycle))
-    const covered = subjects.filter((subject) => subject.cycle !== null && added.includes(subject.cycle)).map((subject) => subject.id)
-    form.setValue("cycles", next)
-    form.setValue("subjects", chosen.filter((id) => !covered.includes(id)))
+  const setAllSubjects = (on: boolean): void => {
+    form.setValue("cycles", on ? everyCycle : [])
+    form.setValue("subjects", [])
     form.clearErrors(["cycles", "subjects"])
   }
-  const setSubject = (id: string, value: boolean): void => {
-    form.setValue("subjects", value ? [...chosen, id] : chosen.filter((item) => item !== id))
+  const setGroup = (cycle: number | null, ids: string[]): void => {
+    const inGroup = subjects.filter((subject) => subject.cycle === cycle).map((subject) => subject.id)
+    const whole = cycle !== null && ids.length === inGroup.length
+    form.setValue("cycles", cycle === null ? cycles : whole ? [...new Set([...cycles, cycle])].sort((a, b) => a - b) : cycles.filter((item) => item !== cycle))
+    form.setValue("subjects", [...chosen.filter((id) => !inGroup.includes(id)), ...(whole ? [] : ids)])
     form.clearErrors(["cycles", "subjects"])
   }
 
@@ -488,7 +477,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
       {({ close: closeModal }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <StepProgress steps={stepNames} current={step + 1} label="Pasos del grupo" />
-          <div className="mt-5 flex h-[min(55dvh,26rem)] flex-col gap-5">
+          <div className="mt-5 -mb-10 flex h-[min(55dvh,26rem)] flex-col gap-5">
             {step === 0 ? (
               <>
                 <Field data-invalid={Boolean(nameError)} className="shrink-0">
@@ -532,7 +521,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
                   <>
                     {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
                     <div className="min-h-0 flex-1 overflow-y-auto pr-2">
-                      <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
+                      <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onAll={setAllSubjects} onGroup={setGroup} />
                     </div>
                   </>
                 )}
