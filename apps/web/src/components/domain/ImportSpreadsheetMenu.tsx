@@ -32,7 +32,7 @@ export function ImportSpreadsheetMenu(props: ImportSpreadsheetMenuProps) {
             <DropdownMenuGroup>
               <DropdownMenuItem onSelect={() => setOpen(true)}>
                 <FileSpreadsheet data-icon="inline-start" aria-hidden="true" />
-                Importar desde Excel
+                Importación masiva
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

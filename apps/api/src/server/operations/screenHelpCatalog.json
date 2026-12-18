@@ -45,7 +45,7 @@
     },
     "/admin/usuarios": {
         "title": "Usuarios y roles",
-        "content": "Aquí crea las cuentas de coordinación, docentes y biblioteca, una por una o, desde los tres puntos, con un Excel. Cada persona recibe un correo para entrar por primera vez.\n\nPulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso. Una persona puede tener más de un rol."
+        "content": "Aquí crea las cuentas de coordinación, docentes y biblioteca, una por una o, con «Importación masiva» en los tres puntos, con un Excel. Cada persona recibe un correo para entrar por primera vez.\n\nPulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso. Una persona puede tener más de un rol."
     },
     "/biblioteca/configuracion": {
         "title": "Configuración",

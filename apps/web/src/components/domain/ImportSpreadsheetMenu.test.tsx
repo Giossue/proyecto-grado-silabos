@@ -22,21 +22,21 @@ describe("ImportSpreadsheetMenu", () => {
     renderMenu()
     await flush()
 
-    expect(screen.queryByRole("button", { name: "Importar desde Excel" })).toBeNull()
+    expect(screen.queryByRole("menuitem", { name: "Importación masiva" })).toBeNull()
     expect(screen.queryByRole("dialog")).toBeNull()
     await openMenu()
-    expect(screen.getByRole("menuitem", { name: "Importar desde Excel" })).toBeInTheDocument()
+    expect(screen.getByRole("menuitem", { name: "Importación masiva" })).toBeInTheDocument()
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("al elegir «Importar desde Excel» abre la ventana, y al cancelar devuelve el foco a los tres puntos", async () => {
+  it("al elegir «Importación masiva» abre la ventana, y al cancelar devuelve el foco a los tres puntos", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     renderMenu()
     await flush()
     const trigger = await openMenu()
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("menuitem", { name: "Importar desde Excel" }))
+      fireEvent.click(screen.getByRole("menuitem", { name: "Importación masiva" }))
     })
     const dialog = await screen.findByRole("dialog", { name: "Importar cuentas" })
     expect(dialog.querySelector("#import-spreadsheet-file")).not.toBeNull()

@@ -167,7 +167,7 @@ test.describe.serial("administration: faculties and careers", () => {
   test("admin downloads the users template and imports one account", async ({ page, issues }, testInfo) => {
     await page.goto("/admin/usuarios")
     await page.getByRole("button", { name: "Más acciones" }).click()
-    await page.getByRole("menuitem", { name: "Importar desde Excel" }).click()
+    await page.getByRole("menuitem", { name: "Importación masiva" }).click()
     const dialog = page.getByRole("dialog").filter({ has: page.locator("#import-spreadsheet-file") })
     const download = page.waitForEvent("download")
     await dialog.getByRole("button", { name: /Descargar/ }).click()

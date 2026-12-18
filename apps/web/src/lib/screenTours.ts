@@ -52,7 +52,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para ver sus datos. Su malla y sus docentes están en las otras pestañas', 'top'),
   ],
   '/admin/usuarios': [
-    step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o, desde los tres puntos, suba varias con un Excel. Cada persona recibe un correo para entrar', 'left'),
+    step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o, desde los tres puntos, use «Importación masiva» para subir varias con un Excel. Cada persona recibe un correo para entrar', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por rol, carrera o estado', 'bottom'),
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
