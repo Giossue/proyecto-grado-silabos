@@ -63,7 +63,7 @@ export function DockedPanel({ id, title, open, avatar, actions, onClose, onEscap
       inert={closing || undefined}
       style={shown ? undefined : { display: "none" }}
       className={cn(
-        "fixed inset-0 scroll-lock-offset z-50 flex min-h-0 min-w-0 flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-card-foreground outline-hidden xl:static xl:z-auto xl:w-(--layout-assistant-width) xl:shrink-0 xl:border-l xl:pt-0 xl:pb-0 duration-(--motion-duration-slow)",
+        "fixed inset-0 scroll-lock-offset z-50 flex min-h-0 min-w-0 flex-col bg-card pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-card-foreground outline-hidden sm:max-xl:pb-20 xl:static xl:z-auto xl:w-(--layout-assistant-width) xl:shrink-0 xl:border-l xl:pt-0 xl:pb-0 duration-(--motion-duration-slow)",
         closing ? "animate-out fade-out-0 slide-out-to-right-8 ease-in" : "animate-in fade-in-0 slide-in-from-right-8 ease-out",
       )}
       onKeyDown={(event) => {

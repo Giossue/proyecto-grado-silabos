@@ -125,7 +125,7 @@ export function AccessibilityToolbar({ floating = false }: { floating?: boolean 
   )
 
   return floating ? (
-    <div data-slot="accessibility-toolbar" className="scroll-lock-offset fixed right-4 bottom-4 z-50">
+    <div data-slot="accessibility-toolbar" className="scroll-lock-offset fixed right-4 bottom-4 z-50 [body:has([data-assistant-window])_&]:xl:right-[calc(var(--layout-assistant-width)+1rem)]">
       {panel}
     </div>
   ) : (

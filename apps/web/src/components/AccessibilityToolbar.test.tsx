@@ -37,6 +37,14 @@ describe("panel de accesibilidad", () => {
     expect(trigger()).toHaveAttribute("aria-keyshortcuts", "Alt+J")
   })
 
+  it("el botón flotante se corre a la izquierda del panel lateral para no tapar sus botones", () => {
+    renderWithProviders(<AccessibilityToolbar floating />)
+
+    expect(document.querySelector('[data-slot="accessibility-toolbar"]')).toHaveClass(
+      "[body:has([data-assistant-window])_&]:xl:right-[calc(var(--layout-assistant-width)+1rem)]",
+    )
+  })
+
   it("muestra las secciones, las opciones y los atajos de la plantilla en orden", async () => {
     await openPanel()
     const menu = screen.getByRole("menu", { name: "Preferencias de accesibilidad" })

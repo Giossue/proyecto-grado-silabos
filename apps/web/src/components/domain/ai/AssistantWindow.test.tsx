@@ -12,7 +12,7 @@ describe("ventana del asistente", () => {
     const view = render(<AssistantWindow id="assistant" open onClose={vi.fn()}>Conversación</AssistantWindow>)
     const aside = assistantWindow()!
 
-    expect(aside.className.split(" ")).toEqual(expect.arrayContaining(["fixed", "inset-0", "xl:static", "xl:w-(--layout-assistant-width)", "xl:shrink-0", "xl:border-l"]))
+    expect(aside.className.split(" ")).toEqual(expect.arrayContaining(["fixed", "inset-0", "xl:static", "xl:w-(--layout-assistant-width)", "xl:shrink-0", "xl:border-l", "sm:max-xl:pb-20"]))
     expect(aside.className).not.toMatch(/rounded|shadow|bottom-24|right-6/)
     expect(aside).toHaveAttribute("data-assistant-window")
     expect(aside.querySelector("h2")?.textContent).toBe("Asistente IA")
