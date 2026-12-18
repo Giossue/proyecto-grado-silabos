@@ -53,8 +53,15 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
             : []),
         ...(code === 'docente'
             ? [
-                  { title: 'Mis sílabos', href: paths.teacher.syllabi, icon: BookOpenCheck },
-                  { title: 'Historial', href: paths.teacher.history, icon: History },
+                  {
+                      title: 'Mis sílabos',
+                      href: paths.teacher.syllabi,
+                      icon: BookOpenCheck,
+                      items: [
+                          { title: 'Período actual', href: paths.teacher.syllabi, icon: CalendarRange },
+                          { title: 'Historial', href: paths.teacher.history, icon: History },
+                      ],
+                  },
               ]
             : []),
         ...(code === 'bibliotecario'

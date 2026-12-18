@@ -194,7 +194,7 @@ describe("AppSidebarLayout", () => {
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Mis sílabos", "Historial"])
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Período actual", "Historial"])
     expect(sidebar.querySelector('a[href="/docente/historial"]')).not.toBeNull()
     expect(document.querySelector("header [data-app-logo]")).toBeNull()
     expect(document.querySelector('header [role="progressbar"]')).toBeNull()
