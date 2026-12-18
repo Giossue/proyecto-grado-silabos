@@ -2,10 +2,11 @@
 
 import { ChevronDown, ChevronUp, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionSubject, type OptionTarget } from "@/api/option-bank"
+import { CheckboxGroup } from "@/components/domain/CheckboxGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -13,7 +14,6 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
@@ -185,22 +185,6 @@ const PANEL_ID = "option-group-panel"
 const PANEL_CLASS =
   "top-0 right-0 left-auto flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 duration-(--motion-duration-normal) data-[state=open]:slide-in-from-right-8 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-right-8 data-[state=closed]:zoom-out-100 sm:w-(--layout-assistant-width) sm:max-w-none"
 
-type CheckRowProps = { checked: boolean; disabled: boolean; children: ReactNode; onCheckedChange: (checked: boolean) => void }
-
-function CheckRow({ checked, disabled, children, onCheckedChange }: CheckRowProps) {
-  const id = useId()
-  return (
-    <div className="flex min-w-0 items-start gap-2 text-sm">
-      <Checkbox id={id} className="mt-0.5" checked={checked} disabled={disabled} onCheckedChange={(value) => onCheckedChange(value === true)} />
-      <label htmlFor={id} className="min-w-0 cursor-pointer break-words">
-        {children}
-      </label>
-    </div>
-  )
-}
-
-const BOX = "flex flex-col gap-2 rounded-md border bg-card p-3"
-
 const CHIP_FIELD = "min-w-0 resize-none bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50"
 
 type OptionChipsProps = {
@@ -259,7 +243,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
       </FieldLegend>
       <div className={cn("flex flex-col gap-2 rounded-md border border-input bg-control p-2 focus-within:ring-2 focus-within:ring-ring/40", error && "border-destructive")}>
         {value.length > 0 ? (
-          <ul aria-label="Opciones del grupo" className="flex flex-col gap-1.5">
+          <ul aria-label="Opciones del grupo" className="flex flex-col divide-y">
             {value.map((option, index) => (
               <li key={`${index}-${option}`} className="min-w-0">
                 {editing?.index === index ? (
@@ -275,7 +259,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
                     onBlur={commit}
                   />
                 ) : (
-                  <div className="flex items-start gap-1 rounded-md bg-secondary py-1.5 pr-1 pl-3 text-sm">
+                  <div className="flex items-start gap-1 py-1.5 pr-1 pl-1 text-sm">
                     <button
                       type="button"
                       disabled={disabled}
@@ -304,7 +288,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
           maxLength={OPTION_TEXT_MAX}
           disabled={disabled || full}
           placeholder={value.length === 0 ? "Escriba una opción y presione Enter" : "Escriba otra y presione Enter"}
-          className={cn(CHIP_FIELD, "field-sizing-content w-full")}
+          className={cn(CHIP_FIELD, "field-sizing-content w-full", value.length > 0 && "border-t pt-2")}
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={draftKeyDown}
           onPaste={paste}
@@ -324,43 +308,21 @@ const withoutNumber = (text: string): string => text.replace(/^\s*\d+(\.\d+)*\.?
 type PlaceChecksProps = { targets: readonly OptionTarget[]; marked: readonly string[]; disabled: boolean; onChange: (next: string[]) => void }
 
 function PlaceChecks({ targets, marked, disabled, onChange }: PlaceChecksProps) {
-  const id = useId()
-  const toggle = (ids: readonly string[], value: boolean): void => onChange(value ? [...new Set([...marked, ...ids])] : marked.filter((item) => !ids.includes(item)))
   return (
     <div className="flex flex-col gap-3">
-      {groupsOf(targets).map((group, position) => {
+      {groupsOf(targets).map((group) => {
         const [first] = group.targets
         const single = group.targets.length === 1 && first !== undefined && withoutNumber(first.label) === withoutNumber(group.title)
-        const ids = group.targets.map((target) => target.id)
-        const count = ids.filter((item) => marked.includes(item)).length
         return (
-          <div key={group.title} role="group" aria-labelledby={single ? undefined : `${id}-${position}`} aria-label={single ? group.title : undefined} className={BOX}>
-            {single ? null : (
-              <div className="flex min-h-7 items-center justify-between gap-2">
-                <span id={`${id}-${position}`} className="text-sm font-medium">
-                  {group.title}
-                </span>
-                {group.targets.length > 1 ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      id={`${id}-${position}-all`}
-                      checked={count === ids.length ? true : count > 0 ? "indeterminate" : false}
-                      disabled={disabled}
-                      onCheckedChange={(value) => toggle(ids, value === true)}
-                    />
-                    <label htmlFor={`${id}-${position}-all`} className="cursor-pointer">
-                      Todos
-                    </label>
-                  </div>
-                ) : null}
-              </div>
-            )}
-            {group.targets.map((target) => (
-              <CheckRow key={target.id} checked={marked.includes(target.id)} disabled={disabled} onCheckedChange={(value) => toggle([target.id], value)}>
-                {single ? group.title : target.label}
-              </CheckRow>
-            ))}
-          </div>
+          <CheckboxGroup
+            key={group.title}
+            title={group.title}
+            showTitle={!single}
+            items={group.targets.map((target) => ({ id: target.id, label: single ? group.title : target.label }))}
+            selected={marked}
+            disabled={disabled}
+            onChange={(ids) => onChange([...marked.filter((item) => !group.targets.some((target) => target.id === item)), ...ids.filter((item) => group.targets.some((target) => target.id === item))])}
+          />
         )
       })}
     </div>
@@ -372,48 +334,41 @@ type SubjectChecksProps = {
   cycles: readonly number[]
   chosen: readonly string[]
   disabled: boolean
-  onAll: () => void
-  onCycle: (cycle: number, value: boolean) => void
+  onCycles: (cycles: number[]) => void
   onSubject: (id: string, value: boolean) => void
 }
 
-function SubjectChecks({ subjects, cycles, chosen, disabled, onAll, onCycle, onSubject }: SubjectChecksProps) {
-  const id = useId()
+function SubjectChecks({ subjects, cycles, chosen, disabled, onCycles, onSubject }: SubjectChecksProps) {
   const [picking, setPicking] = useState(chosen.length > 0)
   const groups = cycleGroupsOf(subjects)
   const showMalla = new Set(subjects.map((subject) => subject.malla)).size > 1
   const open = groups.filter((group) => group.cycle === null || !cycles.includes(group.cycle))
   return (
     <div className="flex flex-col gap-3">
-      <div role="group" aria-label="Ciclos" className={BOX}>
-        <CheckRow checked={cycles.length === 0 && chosen.length === 0} disabled={disabled} onCheckedChange={() => onAll()}>
-          Todas
-        </CheckRow>
-        {groups.map((group) =>
-          group.cycle === null ? null : (
-            <CheckRow key={group.cycle} checked={cycles.includes(group.cycle)} disabled={disabled} onCheckedChange={(value) => onCycle(group.cycle as number, value)}>
-              {cycleName(group.cycle)}
-            </CheckRow>
-          ),
-        )}
-      </div>
+      <CheckboxGroup
+        title="Ciclos"
+        allLabel="Todas"
+        items={groups.flatMap((group) => (group.cycle === null ? [] : [{ id: String(group.cycle), label: cycleName(group.cycle) }]))}
+        selected={cycles.map(String)}
+        disabled={disabled}
+        onChange={(ids) => onCycles(ids.map(Number).sort((a, b) => a - b))}
+      />
       <Button type="button" variant="ghost" size="sm" className="w-fit" aria-expanded={picking} disabled={disabled} onClick={() => setPicking(!picking)}>
         {picking ? <ChevronUp data-icon="inline-start" aria-hidden="true" /> : <ChevronDown data-icon="inline-start" aria-hidden="true" />}
         {chosen.length > 0 ? `Materias elegidas: ${chosen.length}` : "Elegir materias sueltas"}
       </Button>
       {picking ? (
         <div className="flex flex-col gap-3">
-          {open.map((group, position) => (
-            <div key={group.cycle ?? "sin-ciclo"} role="group" aria-labelledby={`${id}-${position}`} className={BOX}>
-              <span id={`${id}-${position}`} className="text-sm font-medium">
-                {cycleName(group.cycle)}
-              </span>
-              {group.subjects.map((subject) => (
-                <CheckRow key={subject.id} checked={chosen.includes(subject.id)} disabled={disabled} onCheckedChange={(value) => onSubject(subject.id, value)}>
-                  {showMalla ? `${subject.name} (${subject.malla})` : subject.name}
-                </CheckRow>
-              ))}
-            </div>
+          {open.map((group) => (
+            <CheckboxGroup
+              key={group.cycle ?? "sin-ciclo"}
+              title={cycleName(group.cycle)}
+              showAll={false}
+              items={group.subjects.map((subject) => ({ id: subject.id, label: showMalla ? `${subject.name} (${subject.malla})` : subject.name }))}
+              selected={chosen}
+              disabled={disabled}
+              onChange={(ids) => group.subjects.forEach((subject) => ids.includes(subject.id) !== chosen.includes(subject.id) && onSubject(subject.id, ids.includes(subject.id)))}
+            />
           ))}
           {open.length === 0 ? <p className="text-sm text-muted-foreground">Ya marcó todos los ciclos</p> : null}
         </div>
@@ -435,8 +390,10 @@ type EntryPanelProps = {
 
 function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, onSaved, onRemove }: EntryPanelProps) {
   const nameId = useId()
+  const everyCycle = [...new Set(subjects.flatMap((subject) => (subject.cycle === null ? [] : [subject.cycle])))].sort((a, b) => a - b)
+  const wholeCareer = editing === null || (editing.cycles.length === 0 && editing.subjects.length === 0)
   const form = useSchemaForm(entrySchema, {
-    defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [], targets: editing?.targets ?? [], cycles: editing?.cycles ?? [], subjects: editing?.subjects ?? [] },
+    defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [], targets: editing?.targets ?? [], cycles: wholeCareer ? everyCycle : (editing?.cycles ?? []), subjects: editing?.subjects ?? [] },
   })
   const [draft, setDraft] = useState("")
   const options = form.watch("options") ?? []
@@ -449,7 +406,8 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   const scopeError = fieldMessage(form.formState.errors, "cycles") ?? fieldMessage(form.formState.errors, "subjects")
   const formError = serverMessage(form.formState.errors)
   const saving = form.formState.isSubmitting
-  const lostAll = editing !== null && editing.cycles.length === 0 && editing.subjects.length === 0 && (editing.lost_subjects ?? 0) > 0 && cycles.length === 0 && chosen.length === 0
+  const everySubject = everyCycle.length > 0 && chosen.length === 0 && everyCycle.every((cycle) => cycles.includes(cycle))
+  const lostAll = editing !== null && editing.cycles.length === 0 && editing.subjects.length === 0 && (editing.lost_subjects ?? 0) > 0 && everySubject
 
   useEffect(() => {
     if (open && !editing) document.getElementById(nameId)?.focus()
@@ -468,15 +426,11 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
     )
     form.clearErrors("targets")
   }
-  const setAll = (): void => {
-    form.setValue("cycles", [])
-    form.setValue("subjects", [])
-    form.clearErrors(["cycles", "subjects"])
-  }
-  const setCycle = (cycle: number, value: boolean): void => {
-    const inCycle = subjects.filter((subject) => subject.cycle === cycle).map((subject) => subject.id)
-    form.setValue("cycles", value ? [...new Set([...cycles, cycle])].sort((a, b) => a - b) : cycles.filter((item) => item !== cycle))
-    if (value) form.setValue("subjects", chosen.filter((id) => !inCycle.includes(id)))
+  const setCycles = (next: number[]): void => {
+    const added = next.filter((cycle) => !cycles.includes(cycle))
+    const covered = subjects.filter((subject) => subject.cycle !== null && added.includes(subject.cycle)).map((subject) => subject.id)
+    form.setValue("cycles", next)
+    form.setValue("subjects", chosen.filter((id) => !covered.includes(id)))
     form.clearErrors(["cycles", "subjects"])
   }
   const setSubject = (id: string, value: boolean): void => {
@@ -485,7 +439,11 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   }
 
   const save = form.handleSubmit(async (values) => {
-    const input = subjects.length === 0 ? { ...values, cycles: [], subjects: [] } : values
+    if (subjects.length > 0 && cycles.length === 0 && chosen.length === 0) {
+      form.setError("cycles", { type: "manual", message: "Elija al menos un ciclo o una materia" })
+      return
+    }
+    const input = subjects.length === 0 || everySubject ? { ...values, cycles: [], subjects: [] } : values
     try {
       const { message, entry } = editing ? await updateOptionEntry(editing.id, input, careerId) : await createOptionEntry(input, careerId)
       toast.success(message)
@@ -535,7 +493,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
               ) : (
                 <>
                   {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
-                  <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onAll={setAll} onCycle={setCycle} onSubject={setSubject} />
+                  <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
                 </>
               )}
               {scopeError ? <FieldError errors={[scopeError]} /> : null}

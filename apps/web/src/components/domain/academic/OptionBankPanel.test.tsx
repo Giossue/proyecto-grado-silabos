@@ -264,7 +264,7 @@ describe("Banco de opciones", () => {
     expect(nameBox().value).toBe("Metodologías")
     expect(chips()).toEqual(["Aprendizaje basado en problemas"])
     expect(pressed("7.1 Metodología")).toBe("true")
-    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["false", "true"])
+    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["mixed", "true"])
     expect(pressed("Calidad de Software")).toBe("true")
     fireEvent.change(nameBox(), { target: { value: "Métodos" } })
     await type("Estudio de casos")
@@ -343,9 +343,10 @@ describe("Banco de opciones", () => {
     await openAdd()
     await write("Nuevas", ["Una"])
 
+    expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["true", "true", "true"])
     expect(within(panel()).queryByRole("group", { name: "Ciclo 8" })).toBeNull()
-    await press(pill("Ciclo 1"))
-    expect(pressed("Todas")).toBe("false")
+    await press(pill("Ciclo 8"))
+    expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["mixed", "true", "false"])
     await press(button("Elegir materias sueltas", panel()))
     expect(within(panel()).queryByRole("group", { name: "Ciclo 1" })).toBeNull()
     await press(pill("Calidad de Software", group("Ciclo 8")))
@@ -367,10 +368,40 @@ describe("Banco de opciones", () => {
     expect(within(panel()).queryByRole("group", { name: "Ciclo 1" })).toBeNull()
     expect(panel().textContent).toContain("Materias elegidas: 1")
     await press(pill("Todas"))
-    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["true", "false"])
+    expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["true", "true", "true"])
     await save()
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
+  })
+
+  it("«Todas» marca todos los ciclos y al pulsarla otra vez los quita, igual que «Todos» en los campos", async () => {
+    await mount()
+    await openAdd()
+    await write("Nuevas", ["Una"])
+
+    expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["true", "true", "true"])
+    await press(pill("Todas"))
+    expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["false", "false", "false"])
+    await press(pill("Ciclo 1"))
+    expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["mixed", "true", "false"])
+    await press(pill("Ciclo 8"))
+    expect(pressed("Todas")).toBe("true")
+    await create()
+
+    expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una"], targets: [], cycles: [], subjects: [] }, null)
+  })
+
+  it("no deja guardar sin ningún ciclo ni materia y lo dice", async () => {
+    await mount()
+    await openAdd()
+    await write("Nuevas", ["Una"])
+    await press(pill("Todas"))
+    await create()
+
+    expect(createOptionEntry).not.toHaveBeenCalled()
+    expect(panel().textContent).toContain("Elija al menos un ciclo o una materia")
+    await press(pill("Ciclo 1"))
+    expect(panel().textContent).not.toContain("Elija al menos un ciclo o una materia")
   })
 
   it("muestra junto al nombre el error que devuelve el servidor", async () => {
