@@ -176,7 +176,7 @@ describe("Banco de opciones", () => {
     expect(pressed("Todas")).toBe("true")
     await write("  Nuevas  ", ["  Una  ", "", "Otra", "Una"])
     expect(chips()).toEqual(["Una", "Otra"])
-    expect(panel().textContent).toContain("2 opciones")
+    expect(panel().textContent).not.toContain("2 opciones")
     await press(pill("7.1 Metodología"))
     await press(pill("Contenidos temáticos"))
     await create()
@@ -325,7 +325,6 @@ describe("Banco de opciones", () => {
     await flush()
 
     expect(chips()).toEqual(["Uno", "Dos", "Tres"])
-    expect(panel().textContent).toContain("3 opciones")
   })
 
   it("muestra el contador solo cuando la opción que escribe es larga", async () => {

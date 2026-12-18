@@ -295,7 +295,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
         />
       </div>
       <p className="text-sm text-muted-foreground empty:hidden" aria-live="polite">
-        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : value.length === 0 ? null : optionCount(value.length)}
+        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : null}
         {[...draft].length > LONG_OPTION ? ` · ${[...draft].length}/${OPTION_TEXT_MAX}` : ""}
       </p>
       {error ? <FieldError errors={[error]} /> : null}
