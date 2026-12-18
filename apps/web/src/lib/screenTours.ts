@@ -49,7 +49,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/facultades-y-carreras/carreras': [
     step(ACTIONS, 'Crear carrera', 'Cree una carrera o suba varias con un Excel. La malla de cada una se crea después, con «Nueva malla»', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre y filtre por facultad o estado', 'bottom'),
-    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para abrir su malla. Sus datos se cambian en su pestaña «Datos»', 'top'),
+    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para ver sus datos. Su malla y sus docentes están en las otras pestañas', 'top'),
   ],
   '/admin/usuarios': [
     step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o suba varias con un Excel. Cada persona recibe un correo para entrar', 'left'),

@@ -13,7 +13,7 @@
     },
     "/admin/facultades-y-carreras/carreras": {
         "title": "Carreras",
-        "content": "Aquí están las carreras de la universidad. Arriba puede buscar y filtrar por facultad y estado.\n\nPulse una carrera para abrir su malla; sus datos se cambian en su pestaña «Datos». Las carreras también se pueden subir con un Excel. Nada se borra: lo que ya no se usa se desactiva.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las carreras de la universidad. Arriba puede buscar y filtrar por facultad y estado.\n\nPulse una carrera para ver y cambiar sus datos; su malla, sus materias y sus docentes están en las otras pestañas. Las carreras también se pueden subir con un Excel. Nada se borra: lo que ya no se usa se desactiva.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/facultades-y-carreras/carreras/:career/malla": {
         "title": "Malla de la carrera",
