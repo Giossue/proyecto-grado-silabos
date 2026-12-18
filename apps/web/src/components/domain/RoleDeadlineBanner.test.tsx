@@ -46,6 +46,14 @@ describe("RoleDeadlineBanner", () => {
     expect(container.textContent).toContain("Venció el plazo de entrega de los sílabos")
   })
 
+  it("si el docente ya no tiene sílabos pendientes en el proceso abierto, no muestra franja", () => {
+    current.audience = "docente"
+    current.deadline = { ...deadline, state: "done" }
+    const { container } = render(<RoleDeadlineBanner />)
+
+    expect(container.textContent).toBe("")
+  })
+
   it("sin plazo no muestra nada", () => {
     current.deadline = null
     const { container } = render(<RoleDeadlineBanner />)

@@ -196,7 +196,7 @@ describe("dashboard deadline", () => {
       deadline: deadline({ state: "paused", convocation_id: CONVOCATION }),
     })
     inProgress = process()
-    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json).toEqual({ deadline: null })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json?.deadline).toMatchObject({ state: "done", convocation_id: CONVOCATION })
     inProgress = null
     latest = process({ state: "cerrado" })
     finalized = { id: CONVOCATION, state: "cerrado" }
@@ -245,7 +245,7 @@ describe("dashboard", () => {
   })
 
   it("serves the teacher dashboard without metrics", async () => {
-    expect((await call(dashboardIndex, "/api/v1/dashboard")).json).toEqual({ metrics: [], setup: null, deadline: null, coordination_convocation: null })
+    expect((await call(dashboardIndex, "/api/v1/dashboard")).json).toEqual({ metrics: [], setup: null, deadline: deadline({ state: "done" }), coordination_convocation: null })
   })
 
   it("gives Administration the process metrics and its checklist, without a deadline", async () => {

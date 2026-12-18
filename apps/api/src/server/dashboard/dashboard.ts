@@ -76,9 +76,10 @@ async function teacherDeadline(session: AppSession, deps: DashboardCoreDeps, tod
   if (nearest) return deadlinePayload(nearest.process, nearest.convocation, today)
 
   const inProgress = await deps.dashboard.inProgressProcess()
-  if (inProgress !== null && inProgress.state === PROCESS_PAUSED) {
+  if (inProgress !== null) {
     const convocation = careerId === null ? null : await deps.dashboard.convocation(careerId, inProgress.id)
-    return deadlinePayload(inProgress, convocation, today)
+    const payload = deadlinePayload(inProgress, convocation, today)
+    return payload.state === "paused" ? payload : { ...payload, state: "done" }
   }
 
   const latest = await deps.dashboard.latestProcess()

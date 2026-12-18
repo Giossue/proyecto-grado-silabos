@@ -29,7 +29,7 @@ export type DashboardDeadline = {
   period: string;
   starts_at: string;
   due_at: string;
-  state: 'upcoming' | 'active' | 'paused' | 'overdue' | 'closed';
+  state: 'upcoming' | 'active' | 'paused' | 'overdue' | 'closed' | 'done';
   days_until_start: number;
   days_until_due: number;
   convocation_id: string | null;
