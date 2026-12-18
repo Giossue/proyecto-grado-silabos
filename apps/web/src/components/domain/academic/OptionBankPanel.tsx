@@ -183,7 +183,7 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
 
 const PANEL_ID = "option-group-panel"
 const PANEL_CLASS =
-  "top-0 right-0 left-auto flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 duration-(--motion-duration-normal) data-[state=open]:slide-in-from-right-8 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-right-8 data-[state=closed]:zoom-out-100 sm:w-(--layout-assistant-width) sm:max-w-none"
+  "top-0 right-0 left-auto flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 duration-(--motion-duration-normal) data-[state=open]:slide-in-from-right-8 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-right-8 data-[state=closed]:zoom-out-100 sm:w-lg sm:max-w-none"
 
 type OptionChipsProps = {
   value: string[]
@@ -206,14 +206,14 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
     onChange(cleanOptions(text === "" ? value.filter((_, position) => position !== editing.index) : value.map((option, position) => (position === editing.index ? text : option))))
     setEditing(null)
   }
-  const enter = (event: KeyboardEvent<HTMLTextAreaElement>): boolean => event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing
-  const draftKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
+  const enter = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing
+  const draftKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (!enter(event)) return
     event.preventDefault()
     if (draft.trim() !== "") add([draft])
     onDraftChange("")
   }
-  const paste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
+  const paste = (event: ClipboardEvent<HTMLInputElement>): void => {
     const text = event.clipboardData.getData("text")
     if (!/\r?\n/u.test(text)) return
     const lines = pastedLines(text)
@@ -239,29 +239,8 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
       <FieldLegend variant="label" className="mb-0">
         Opciones
       </FieldLegend>
-      <label htmlFor={draftId} className="sr-only">
-        Nueva opción
-      </label>
-      <Textarea
-        id={draftId}
-        value={draft}
-        rows={1}
-        maxLength={OPTION_TEXT_MAX}
-        disabled={disabled || full}
-        aria-invalid={Boolean(error)}
-        placeholder={value.length === 0 ? "Escriba una opción y presione Enter" : "Escriba otra y presione Enter"}
-        className="min-h-(--control-height) resize-none py-1.5"
-        onChange={(event) => onDraftChange(event.target.value)}
-        onKeyDown={draftKeyDown}
-        onPaste={paste}
-      />
-      <p className="text-sm text-muted-foreground empty:hidden" aria-live="polite">
-        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : null}
-        {[...draft].length > LONG_OPTION ? ` · ${[...draft].length}/${OPTION_TEXT_MAX}` : ""}
-      </p>
-      {error ? <FieldError errors={[error]} /> : null}
       {value.length > 0 ? (
-        <ul aria-label="Opciones del grupo" className="flex flex-col gap-2 rounded-md border bg-card p-3">
+        <ul aria-label="Opciones del grupo" className="flex flex-col gap-2 px-1">
           {value.map((option, index) => (
             <li key={`${index}-${option}`} className="min-w-0">
               {editing?.index === index ? (
@@ -296,6 +275,26 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
           ))}
         </ul>
       ) : null}
+      <label htmlFor={draftId} className="sr-only">
+        Nueva opción
+      </label>
+      <Input
+        id={draftId}
+        type="text"
+        value={draft}
+        maxLength={OPTION_TEXT_MAX}
+        disabled={disabled || full}
+        aria-invalid={Boolean(error)}
+        placeholder={value.length === 0 ? "Escriba una opción y presione Enter" : "Escriba otra y presione Enter"}
+        onChange={(event) => onDraftChange(event.target.value)}
+        onKeyDown={draftKeyDown}
+        onPaste={paste}
+      />
+      <p className="text-sm text-muted-foreground empty:hidden" aria-live="polite">
+        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : null}
+        {[...draft].length > LONG_OPTION ? ` · ${[...draft].length}/${OPTION_TEXT_MAX}` : ""}
+      </p>
+      {error ? <FieldError errors={[error]} /> : null}
     </FieldSet>
   )
 }
