@@ -23,7 +23,7 @@ export type ReviewQueueItem = {
   submitted_at: string;
 };
 export type ReviewsPage = {
-  filters: { search: string };
+  filters: { search: string; malla: string | null };
   syllabi: {
     data: ReviewQueueItem[];
     current_page: number;
@@ -99,10 +99,11 @@ export type ReviewTimelineEvent = {
   previous_id: string | null;
 };
 export const getReviews = (
-  filters: { search?: string; sort?: string; dir?: string; page?: number } = {},
+  filters: { search?: string; malla?: string; sort?: string; dir?: string; page?: number } = {},
 ) => {
   const query = new URLSearchParams();
   if (filters.search) query.set("search", filters.search);
+  if (filters.malla) query.set("malla", filters.malla);
   if (filters.sort) query.set("sort", filters.sort);
   if (filters.sort && filters.dir) query.set("dir", filters.dir);
   if (filters.page && filters.page > 1) query.set("page", String(filters.page));

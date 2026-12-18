@@ -11,7 +11,7 @@ const REVISION_EXISTS = Prisma.sql`exists (select 1 from silabos silabo_revision
   and exists (select 1 from convocatorias_carreras convocatoria_revision where convocatoria_revision.convocatoria_carrera_id = silabo_revision.convocatoria_carrera_id
     and exists (select 1 from convocatorias_universidad proceso_revision where proceso_revision.convocatoria_universidad_id = convocatoria_revision.convocatoria_universidad_id)))`
 
-export function reviewConditions(filters: { careerId: string | null; search: string }): Prisma.Sql {
+export function reviewConditions(filters: { careerId: string | null; search: string; mallaId?: string | null }): Prisma.Sql {
   const conditions: Prisma.Sql[] = [
     convocationWhere(careerIs(Prisma.raw("convocatoria_filtro.carrera_id"), filters.careerId)),
     Prisma.sql`exists (select 1 from revisiones_silabo where silabos.silabo_id = revisiones_silabo.silabo_id and ${REVISION_EXISTS})`,
@@ -24,6 +24,10 @@ export function reviewConditions(filters: { careerId: string | null; search: str
       and ${REVISION_EXISTS})`,
   ]
   if (filters.search !== "") conditions.push(subjectSearch(filters.search))
+  if (filters.mallaId) {
+    conditions.push(Prisma.sql`exists (select 1 from paralelos paralelo_malla inner join asignaturas asignatura_malla on asignatura_malla.asignatura_id = paralelo_malla.asignatura_id
+      where paralelo_malla.paralelo_id = silabos.paralelo_id and asignatura_malla.malla_id = ${filters.mallaId}::uuid)`)
+  }
   return Prisma.join(conditions, " and ")
 }
 

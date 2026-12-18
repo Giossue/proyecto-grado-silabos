@@ -52,6 +52,7 @@ const syllabus = (overrides: Partial<ConvocationSyllabus> = {}): ConvocationSyll
   subject: "Redes",
   code: "SW-501",
   liveSubject: "Redes",
+  mallaId: "60000000-0000-4000-8000-000000000001",
   state: "sin_iniciar",
   parallel: "A",
   startedAt: null,
@@ -124,9 +125,9 @@ describe("GET /api/v1/coordination/convocations/{convocation}", () => {
       counts: { total: 3, not_started: 0, draft: 1, in_review: 1, approved: 0 },
     })
     expect(json.convocation.syllabi).toEqual([
-      { id: "50000000-0000-4000-8000-000000000001", subject: "Redes", code: "SW-501", state: "borrador", stage: null, revision_id: null, returned_by: null, iniciado_en: "2026-11-11T10:00:00+00:00", parallels: ["A"], teachers: ["Ana", "Luis"] },
-      { id: "50000000-0000-4000-8000-000000000002", subject: "Redes", code: "SW-501", state: "en_revision", stage: "coordinacion", revision_id: "r2", returned_by: null, iniciado_en: null, parallels: ["B"], teachers: ["Ana", "Luis"] },
-      { id: "50000000-0000-4000-8000-000000000003", subject: "Algebra lineal", code: "SW-501", state: "correccion_solicitada", stage: null, revision_id: "r3", returned_by: "biblioteca", iniciado_en: null, parallels: ["A"], teachers: ["Ana", "Luis"] },
+      { id: "50000000-0000-4000-8000-000000000001", subject: "Redes", code: "SW-501", state: "borrador", stage: null, revision_id: null, returned_by: null, malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: "2026-11-11T10:00:00+00:00", parallels: ["A"], teachers: ["Ana", "Luis"] },
+      { id: "50000000-0000-4000-8000-000000000002", subject: "Redes", code: "SW-501", state: "en_revision", stage: "coordinacion", revision_id: "r2", returned_by: null, malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: null, parallels: ["B"], teachers: ["Ana", "Luis"] },
+      { id: "50000000-0000-4000-8000-000000000003", subject: "Algebra lineal", code: "SW-501", state: "correccion_solicitada", stage: null, revision_id: "r3", returned_by: "biblioteca", malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: null, parallels: ["A"], teachers: ["Ana", "Luis"] },
     ])
   })
 

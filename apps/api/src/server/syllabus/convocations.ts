@@ -28,6 +28,7 @@ export type ConvocationSyllabus = {
   subject: string
   code: string
   liveSubject: string
+  mallaId: string
   state: string
   parallel: string
   startedAt: string | null
@@ -142,6 +143,7 @@ export async function convocationDetailFor(session: AppSession, convocation: Con
         stage: revisionStage(item.state, item.latestRevision),
         revision_id: item.latestRevision?.id ?? null,
         returned_by: item.state === "correccion_solicitada" ? (item.latestRevision?.returnedBy ?? null) : null,
+        malla_id: item.mallaId,
         iniciado_en: item.startedAt,
         parallels: [item.parallel],
         teachers: [...new Set(item.teachers)],

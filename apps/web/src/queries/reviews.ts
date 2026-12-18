@@ -6,19 +6,19 @@ export type CoordinationHistoryFilters = { q: string; period: string; sort: stri
 
 export const reviewKeys = {
   all: ["reviews"] as const,
-  queue: (page: number, search: string, sort: ServerSortState = NO_SORT) => ["reviews", "queue", page, search, sort] as const,
+  queue: (page: number, search: string, sort: ServerSortState = NO_SORT, malla = "all") => ["reviews", "queue", page, search, sort, malla] as const,
   history: (page: number, filters: CoordinationHistoryFilters) => ["reviews", "history", page, filters] as const,
   detail: (revisionId: string) => ["reviews", "detail", revisionId] as const,
   comparison: (previousId: string, currentId: string) => ["reviews", "comparison", previousId, currentId] as const,
 }
 
-export const coordinationQueueQuery = (page: number, search: string, sort: ServerSortState = NO_SORT) => ({
-  queryKey: reviewKeys.queue(page, search, sort),
+export const coordinationQueueQuery = (page: number, search: string, sort: ServerSortState = NO_SORT, malla = "all") => ({
+  queryKey: reviewKeys.queue(page, search, sort, malla),
   queryFn: async () => {
     const session = await getSession()
     if (session.active_role?.code !== "coordinador") return null
 
-    return getReviews({ search, ...sortParams(sort), page })
+    return getReviews({ search, ...(malla === "all" ? {} : { malla }), ...sortParams(sort), page })
   },
 })
 

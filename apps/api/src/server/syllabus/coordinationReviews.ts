@@ -48,7 +48,7 @@ export type RevisionRecord = { id: string; syllabusId: string; number: number; s
 export type SyllabusSummary = { id: string; subject: string; code: string; period: string; revisions: { id: string; number: number; submittedAt: string }[] }
 
 export interface CoordinationReviewRepository {
-  reviewPage(filters: { careerId: string | null; search: string }, page: number, perPage: number, sort?: ListSort<CoordinationReviewSort>): Promise<{ total: number; items: ReviewListRow[] }>
+  reviewPage(filters: { careerId: string | null; search: string; mallaId: string | null }, page: number, perPage: number, sort?: ListSort<CoordinationReviewSort>): Promise<{ total: number; items: ReviewListRow[] }>
   teacherNames(syllabusIds: string[]): Promise<Map<string, string[]>>
   historyPage(filters: HistoryFilters, page: number, perPage: number, sort?: ListSort<CoordinationHistorySort>): Promise<{ total: number; items: HistoryRow[] }>
   historyPeriods(careerId: string): Promise<{ id: string; code: string; syllabi_count: number }[]>
@@ -99,9 +99,10 @@ export async function coordinationReviewsFor(request: Request, authenticated: Ap
   const { errors } = await validateSchema(reviewSearchSchema, input)
   if (errors !== null) return validationError(errors)
   const search = (typeof input.search === "string" ? input.search : "").replace(PHP_TRIM, "")
+  const mallaId = typeof input.malla === "string" && input.malla !== "" ? input.malla : null
   const page = currentPage(request)
   const sort = listSortOf(COORDINATION_REVIEW_SORTS, input.sort, input.dir)
-  const { total, items } = await deps.reviews.reviewPage({ careerId: session.activeRole?.careerId ?? null, search }, page, PER_PAGE, sort)
+  const { total, items } = await deps.reviews.reviewPage({ careerId: session.activeRole?.careerId ?? null, search, mallaId }, page, PER_PAGE, sort)
   const teachers = await deps.reviews.teacherNames(items.map((item) => item.id))
   const data = items.map((item) => ({
     id: item.id,
@@ -115,7 +116,7 @@ export async function coordinationReviewsFor(request: Request, authenticated: Ap
     teachers: teachers.get(item.id) ?? [],
     submitted_at: item.submittedAt,
   }))
-  return apiJson({ filters: { search }, syllabi: paginate(request, data, total, page) })
+  return apiJson({ filters: { search, malla: mallaId }, syllabi: paginate(request, data, total, page) })
 }
 
 export async function coordinationHistory(request: Request, deps: CoordinationReviewDeps): Promise<Response> {

@@ -10,6 +10,7 @@ import { reviewStageLabel } from "@/api/reviews"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { MallaFilter, useMallaOptions } from "@/components/domain/MallaFilter"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -34,6 +35,7 @@ const searchable = (item: TrackedSyllabus): string[] => [item.subject, item.code
 
 const FILTERS: Record<string, ClientFilterDefinition<TrackedSyllabus>> = {
   estado: { matches: (item, value) => item.state === value },
+  malla: { matches: (item, value) => item.malla_id === value },
 }
 
 const SORT_COLUMNS = {
@@ -54,6 +56,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
 
   const source = useMemo(() => data?.convocation.syllabi ?? NO_SYLLABI, [data])
   const filter = useClientFilter(source, searchable, FILTERS)
+  const mallaOptions = useMallaOptions()
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
 
@@ -74,8 +77,10 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         label="Buscar expediente"
         placeholder="Buscar por asignatura o código"
         sort={sort}
-        applied={appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"))}
+        applied={[...appliedFilter(filter.values.malla, mallaOptions, () => filter.setValue("malla", "all")), ...appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"))]}
         filters={
+          <>
+          <MallaFilter value={filter.values.malla} options={mallaOptions} inputId={`convocation-syllabi-malla-${scope}`} onChange={(value) => filter.setValue("malla", value)} />
           <Field>
             <FieldLabel htmlFor={`convocation-syllabi-search-state-${scope}`} className="sr-only">
               Estado
@@ -96,6 +101,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
               </SelectContent>
             </Select>
           </Field>
+          </>
         }
       />
 

@@ -140,8 +140,8 @@ describe("GET /api/v1/coordination/reviews", () => {
   it("lists the syllabi waiting for Coordination with the exact payload", async () => {
     const { status, text, json } = await call((request) => coordinationReviews(request, deps()), "/api/v1/coordination/reviews?search=%20redes%20")
     expect(status).toBe(200)
-    expect(reviewCalls).toEqual([{ filters: { careerId: CAREER, search: "redes" }, page: 1, perPage: 20 }])
-    expect(json?.filters).toEqual({ search: "redes" })
+    expect(reviewCalls).toEqual([{ filters: { careerId: CAREER, search: "redes", mallaId: null }, page: 1, perPage: 20 }])
+    expect(json?.filters).toEqual({ search: "redes", malla: null })
     expect((json?.syllabi as { data: unknown }).data).toEqual([
       {
         id: SYLLABUS,
@@ -168,8 +168,16 @@ describe("GET /api/v1/coordination/reviews", () => {
       reviewRow({ revisionId: null, revisionNumber: null, submittedAt: null }),
     ]
     const { json } = await call((request) => coordinationReviews(request, deps()), "/api/v1/coordination/reviews")
-    expect(json?.filters).toEqual({ search: "" })
+    expect(json?.filters).toEqual({ search: "", malla: null })
     expect((json?.syllabi as { data: { stage: unknown }[] }).data.map((item) => item.stage)).toEqual(["coordinacion", "biblioteca", "docente", null, null])
+  })
+
+  it("filters the queue by malla and rejects a malla that is not an id", async () => {
+    const malla = "60000000-0000-4000-8000-000000000001"
+    const { json } = await call((request) => coordinationReviews(request, deps()), `/api/v1/coordination/reviews?malla=${malla}`)
+    expect(reviewCalls.at(-1)).toEqual({ filters: { careerId: CAREER, search: "", mallaId: malla }, page: 1, perPage: 20 })
+    expect(json?.filters).toEqual({ search: "", malla })
+    expect((await call((request) => coordinationReviews(request, deps()), "/api/v1/coordination/reviews?malla=SW-2024")).status).toBe(422)
   })
 
   it("forbids a teacher and validates the search", async () => {

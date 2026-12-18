@@ -11,6 +11,8 @@ import CoordinationReviewsPage from "./CoordinationReviewsPage"
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/api/dashboard", () => ({ getDashboard: vi.fn() }))
+vi.mock("@/api/career-academics", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/career-academics")>()), getMallas: vi.fn().mockResolvedValue([{ id: "m1", code: "SW-2024", modality: "presencial", cycle_count: 8, state: "vigente", subject_count: 40 }]) }))
+vi.mock("@/components/ui/select", async () => (await import("@/components/domain/academic/curriculum/curriculumTestUtils")).selectStub)
 vi.mock("@/api/reviews", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/reviews")>()), getReviews: vi.fn() }))
 vi.mock("@/components/domain/PageFrame", () => ({
   PageFrame: ({ banner, actions, children }: { banner?: ReactNode; actions?: ReactNode; children?: ReactNode }) => (
@@ -23,7 +25,7 @@ vi.mock("@/components/domain/PageFrame", () => ({
 }))
 
 const reviews: ReviewsPage = {
-  filters: { search: "" },
+  filters: { search: "", malla: null },
   syllabi: {
     data: [{ id: "s1", revision_id: "r1", revision_number: 1, subject: "Álgebra Lineal", code: "SW-B1-002", period: "2026-2027", state: "en_revision", stage: "coordinacion", teachers: ["Domenica Arias"], submitted_at: "2026-10-27T10:00:00Z" }],
     current_page: 1, last_page: 1, per_page: 20, from: 1, to: 1, total: 1,
@@ -91,5 +93,21 @@ describe("CoordinationReviewsPage", () => {
     await flush()
     expect(getReviews).toHaveBeenLastCalledWith({ search: "", sort: "submitted", dir: "desc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Enviado" }).getAttribute("aria-sort")).toBe("descending")
+  })
+
+  it("deja elegir una malla: la pide al servidor desde la página 1, la guarda en la dirección y se quita con su etiqueta", async () => {
+    navigation.reset("/coordinacion/revision/cola?page=2")
+    mountPage()
+    await flush()
+
+    expect(screen.getByText("Todas las mallas")).not.toBeNull()
+    fireEvent.click(screen.getByText("Malla SW-2024"))
+    await flush()
+    expect(getReviews).toHaveBeenLastCalledWith({ search: "", malla: "m1", page: 1 })
+    expect(navigation.fullPath).toBe("/coordinacion/revision/cola?malla=m1")
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Malla SW-2024" }))
+    await flush()
+    expect(getReviews).toHaveBeenLastCalledWith({ search: "", page: 1 })
+    expect(navigation.fullPath).toBe("/coordinacion/revision/cola")
   })
 })

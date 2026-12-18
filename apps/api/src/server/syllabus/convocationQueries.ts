@@ -114,6 +114,7 @@ export function convocationRepositoryOn(executor: Db): ConvocationRepository {
           subject: row.subject,
           code: row.code,
           liveSubject: row.live_subject,
+          mallaId: row.malla_id,
           state: row.state,
           parallel: row.parallel,
           startedAt: row.started_at,

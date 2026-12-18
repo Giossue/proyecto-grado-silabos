@@ -4,9 +4,11 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { MallaFilter, useMallaOptions } from "@/components/domain/MallaFilter"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -42,19 +44,22 @@ export default function CoordinationReviewsPage() {
     return {
       page: queryPage(query.page),
       search: queryText(query.search),
+      malla: queryText(query.malla) || "all",
       sort: serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)),
     }
   })
-  const [applied, setApplied] = useState({ page: initial.page, search: initial.search, sort: initial.sort })
+  const [applied, setApplied] = useState({ page: initial.page, search: initial.search, malla: initial.malla, sort: initial.sort })
   const [sorting, setSorting] = useState<ServerSortState>(initial.sort)
-  const reviews = useQuery({ ...coordinationQueueQuery(applied.page, applied.search, applied.sort), placeholderData: keepPreviousData })
+  const reviews = useQuery({ ...coordinationQueueQuery(applied.page, applied.search, applied.sort, applied.malla), placeholderData: keepPreviousData })
   const summaryQuery = useQuery(dashboardSummaryQuery())
   const data = reviews.data ?? null
   const summary = summaryQuery.data ?? null
   const loading = reviews.isFetching
   const error = queryErrorMessage(reviews, "No se pudo cargar la cola de revisión")
   const [search, setSearch] = useState(initial.search)
-  const filtersActive = search !== ""
+  const [malla, setMalla] = useState(initial.malla)
+  const mallaOptions = useMallaOptions()
+  const filtersActive = search !== "" || malla !== "all"
   const area = reviewAreaPaths()
 
   useEffect(() => {
@@ -67,12 +72,12 @@ export default function CoordinationReviewsPage() {
       router.replace(paths.dashboard)
       return
     }
-    syncFilters(router, { search: applied.search, ...applied.sort }, applied.page)
+    syncFilters(router, { search: applied.search, malla: applied.malla, ...applied.sort }, applied.page)
   }, [applied, reviews.data, reviews.isPlaceholderData, router])
 
-  const load = (page = 1, withSummary = false, currentSearch = search, currentSort = sorting): Promise<void> => {
+  const load = (page = 1, withSummary = false, currentSearch = search, currentSort = sorting, currentMalla = malla): Promise<void> => {
     if (withSummary) void summaryQuery.refetch()
-    const next = { page, search: currentSearch, sort: currentSort }
+    const next = { page, search: currentSearch, malla: currentMalla, sort: currentSort }
     if (sameKey(next, applied)) return reviews.refetch().then(() => undefined)
     setApplied(next)
     return Promise.resolve()
@@ -85,7 +90,13 @@ export default function CoordinationReviewsPage() {
 
   const clearFilters = (): void => {
     setSearch("")
-    void load(1, false, "")
+    setMalla("all")
+    void load(1, false, "", sorting, "all")
+  }
+
+  const chooseMalla = (value: string): void => {
+    setMalla(value)
+    void load(1, false, search, sorting, value)
   }
 
   const sort = useServerSort({
@@ -118,6 +129,7 @@ export default function CoordinationReviewsPage() {
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
+              applied={appliedFilter(malla, mallaOptions, () => chooseMalla("all"))}
               search={
                 <Field>
                   <FieldLabel htmlFor="review-search" className="sr-only">
@@ -126,7 +138,12 @@ export default function CoordinationReviewsPage() {
                   <Input id="review-search" value={search} type="search" maxLength={120} placeholder="Buscar por asignatura o código" onChange={(event) => setSearch(event.target.value)} />
                 </Field>
               }
-              filters={<SortSelect sort={sort} inputId="review-sort" />}
+              filters={
+                <>
+                  <MallaFilter value={malla} options={mallaOptions} inputId="review-malla" onChange={chooseMalla} />
+                  <SortSelect sort={sort} inputId="review-sort" />
+                </>
+              }
             />
           </form>
           <SortStatus sort={sort} />

@@ -15,7 +15,7 @@ export function listingFiltersSchema(states: readonly string[]) {
   })
 }
 
-export const reviewSearchSchema = z.object({ search: nullableField("búsqueda", [is.string(), is.max(SEARCH_MAX)]), ...sortFields(COORDINATION_REVIEW_SORTS) })
+export const reviewSearchSchema = z.object({ search: nullableField("búsqueda", [is.string(), is.max(SEARCH_MAX)]), malla: nullableField("malla", [is.uuid()]), ...sortFields(COORDINATION_REVIEW_SORTS) })
 
 export function reviewHistorySchema(periodExists?: Exists) {
   return z.object({
