@@ -199,5 +199,21 @@ describe("encabezado fijo", () => {
     expect(container(false).className).not.toContain("sticky")
     expect(container(false).className).toContain("overflow-x-auto")
   })
-})
 
+  it("las filas de una tabla de lista alternan el fondo y las del formulario no", () => {
+    const rows = (cards: boolean) =>
+      render(
+        <Table label="Filas" cards={cards}>
+          <TableBody>
+            <TableRow>
+              <TableCell>Uno</TableCell>
+            </TableRow>
+          </TableBody>
+        </Table>,
+      ).container.querySelector("tbody tr")!.className
+
+    expect(rows(true)).toContain("sm:even:bg-muted")
+    cleanup()
+    expect(rows(false)).not.toContain("even:")
+  })
+})

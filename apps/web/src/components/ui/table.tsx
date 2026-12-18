@@ -162,6 +162,7 @@ function TableRow({
   ...props
 }: React.ComponentProps<"tr">) {
   const section = React.useContext(TableSectionContext)
+  const list = React.useContext(TableListContext)
   const row = React.useRef<HTMLTableRowElement | null>(null)
   const composedRef = React.useCallback(
     (node: HTMLTableRowElement | null) => {
@@ -184,7 +185,7 @@ function TableRow({
       className={cn(
         "border-b transition-interactive",
         section === "body"
-          ? "hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted"
+          ? cn("hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted", list && "sm:even:bg-muted sm:even:hover:bg-muted-foreground/10")
           : "data-[state=selected]:bg-muted",
         className
       )}

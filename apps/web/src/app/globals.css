@@ -1396,8 +1396,18 @@ thead [data-sticky-end],
 tbody tr > [data-sticky-end] {
     background-color: var(--card);
 }
+@media (width >= 40rem) {
+    table[data-cards='true'] > tbody > tr:nth-child(even) > [data-sticky-end] {
+        background-color: var(--muted);
+    }
+}
 tbody tr:hover > [data-sticky-end] {
     background-color: color-mix(in oklab, var(--muted) 50%, var(--card));
+}
+@media (width >= 40rem) {
+    table[data-cards='true'] > tbody > tr:nth-child(even):hover > [data-sticky-end] {
+        background-color: color-mix(in oklab, var(--muted-foreground) 10%, var(--muted));
+    }
 }
 
 @media (hover: none) and (pointer: coarse) {
