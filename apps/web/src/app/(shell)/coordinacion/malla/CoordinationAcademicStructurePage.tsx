@@ -14,7 +14,7 @@ import { useCurriculumDraft } from "@/components/domain/academic/curriculum/useC
 import { ScheduledSubjectsTab } from "@/components/domain/academic/ScheduledSubjectsTab"
 import { TeacherAssignmentsPanel } from "@/components/domain/academic/TeacherAssignmentsPanel"
 import { ManagedUserDialog } from "@/components/domain/identity/ManagedUserDialog"
-import { ImportSpreadsheetDialog } from "@/components/domain/ImportSpreadsheetDialog"
+import { ImportSpreadsheetMenu } from "@/components/domain/ImportSpreadsheetMenu"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -38,7 +38,7 @@ import { coordinatorCareerQuery, curriculumQuery, mallasQuery, scheduledSubjects
 export type AcademicStructureMode = "curriculum" | "schedule" | "teachers"
 
 const pageTitles: Record<AcademicStructureMode, string> = { curriculum: "Malla", schedule: "Materias y asignaciones", teachers: "Docentes" }
-const actionSkeletons: Record<AcademicStructureMode, string[]> = { teachers: ["w-44", "w-36"], curriculum: ["w-48", "w-32"], schedule: [] }
+const actionSkeletons: Record<AcademicStructureMode, string[]> = { teachers: ["w-(--control-height)", "w-36"], curriculum: ["w-(--control-height)", "w-32"], schedule: [] }
 const teacherColumns = [
   { key: "nombre", label: "Nombre" },
   { key: "correo", label: "Correo" },
@@ -280,7 +280,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
             </Button>
           ) : null}
           {mode === "teachers" && assignments?.canCreateTeacher ? (
-            <ImportSpreadsheetDialog title="Importar docentes" kind="teachers" templateName="plantilla-docentes.xlsx" columns={teacherColumns} onImported={(message) => void handleAssignmentChanged(message)} />
+            <ImportSpreadsheetMenu title="Importar docentes" kind="teachers" templateName="plantilla-docentes.xlsx" columns={teacherColumns} onImported={(message) => void handleAssignmentChanged(message)} />
           ) : null}
           {mode === "teachers" && assignments?.canCreateTeacher ? (
             <Button onClick={() => setTeacherOpen(true)}>
@@ -289,7 +289,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
             </Button>
           ) : null}
           {mode === "curriculum" && !editingCurriculum && curriculum && !curriculumLocked ? (
-            <ImportSpreadsheetDialog
+            <ImportSpreadsheetMenu
               title={`Importar materias a ${mallaLabel(curriculum.malla)}`}
               kind="curriculum"
               templateName="plantilla-malla.xlsx"

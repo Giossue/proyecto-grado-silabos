@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, FileSearch, FileSpreadsheet, Upload } from "lucide-react"
+import { Download, FileSearch, Upload } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { downloadImportTemplate, sendImport, type ImportKind, type ImportResult, type ImportRow } from "@/api/spreadsheet-import"
@@ -8,12 +8,12 @@ import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientPagination } from "@/composables/useClientPagination"
-import { useModelOpen, useOpened } from "@/composables/useModelOpen"
+import { useOpened } from "@/composables/useModelOpen"
 import { cn } from "@/lib/utils"
 
 type ImportSpreadsheetDialogProps = {
@@ -22,16 +22,14 @@ type ImportSpreadsheetDialogProps = {
   templateName: string
   columns: { key: string; label: string }[]
   extra?: Record<string, string>
-  showTrigger?: boolean
-  open?: boolean
-  onOpenChange?: (open: boolean) => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
   onImported?: (message: string) => void
 }
 
 const NO_ROWS: ImportRow[] = []
 
-export function ImportSpreadsheetDialog({ title, kind, templateName, columns, extra, showTrigger = true, open, onOpenChange, onImported }: ImportSpreadsheetDialogProps) {
-  const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
+export function ImportSpreadsheetDialog({ title, kind, templateName, columns, extra, open, onOpenChange, onImported }: ImportSpreadsheetDialogProps) {
   const [file, setFile] = useState<File | null>(null)
   const [result, setResult] = useState<ImportResult | null>(null)
   const [processing, setProcessing] = useState(false)
@@ -39,7 +37,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
   const { items: pagedRows, meta, setPage } = useClientPagination(result?.rows ?? NO_ROWS, 20, result)
   const failedRows = result?.rows.filter((row) => row.errors.length > 0).length ?? 0
 
-  useOpened(isOpen, () => {
+  useOpened(open, () => {
     setFile(null)
     setResult(null)
     setError(null)
@@ -53,7 +51,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
       const next = await sendImport(kind, file, confirm, extra)
       setResult(next)
       if (confirm && next.valid) {
-        setOpen(false)
+        onOpenChange(false)
         onImported?.(`${next.created} registros importados`)
       }
     } catch (reason) {
@@ -78,15 +76,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setOpen}>
-      {showTrigger ? (
-        <DialogTrigger asChild>
-          <Button type="button" variant="success">
-            <FileSpreadsheet data-icon="inline-start" aria-hidden="true" />
-            Importar desde Excel
-          </Button>
-        </DialogTrigger>
-      ) : null}
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("flex max-h-(--overlay-max-height) flex-col gap-0 overflow-hidden p-0", result ? "sm:max-w-5xl" : "sm:max-w-md")}>
         <ScrollArea className="min-h-0 flex-1 [&>[data-slot=scroll-area-viewport]]:max-h-[calc(100dvh-2rem)]">
           <div className="grid gap-4 p-4">
@@ -147,7 +137,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
                 </>
               ) : null}
               <DialogFooter>
-                <Button type="button" variant="outline" disabled={processing} onClick={() => setOpen(false)}>
+                <Button type="button" variant="outline" disabled={processing} onClick={() => onOpenChange(false)}>
                   Cancelar
                 </Button>
                 {result?.valid ? (

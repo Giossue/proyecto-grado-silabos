@@ -7,7 +7,7 @@ import { useEffect, useState } from "react"
 import { CatalogRecordDialog } from "@/components/domain/academic/CatalogRecordDialog"
 import { CatalogSection } from "@/components/domain/academic/CatalogSection"
 import { FacultyCards } from "@/components/domain/academic/FacultyCards"
-import { ImportSpreadsheetDialog } from "@/components/domain/ImportSpreadsheetDialog"
+import { ImportSpreadsheetMenu } from "@/components/domain/ImportSpreadsheetMenu"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -54,11 +54,11 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
         title={title}
         size="wide"
         loading={!data && !error}
-        actionsSkeleton={loading && !data ? (careers ? ["w-44", "w-34"] : ["w-36"]) : []}
+        actionsSkeleton={loading && !data ? (careers ? ["w-(--control-height)", "w-34"] : ["w-36"]) : []}
         actions={
           <>
             {data && careers ? (
-              <ImportSpreadsheetDialog title="Importar carreras" kind="careers" templateName="plantilla-carreras.xlsx" columns={careerColumns} onImported={(message) => void changed(message)} />
+              <ImportSpreadsheetMenu title="Importar carreras" kind="careers" templateName="plantilla-carreras.xlsx" columns={careerColumns} onImported={(message) => void changed(message)} />
             ) : null}
             {data ? (
               <Button type="button" className="w-full max-sm:size-14 max-sm:rounded-full max-sm:p-0 sm:w-auto" aria-label={createLabel} onClick={() => (careers ? setCareerOpen(true) : setFacultyOpen(true))}>

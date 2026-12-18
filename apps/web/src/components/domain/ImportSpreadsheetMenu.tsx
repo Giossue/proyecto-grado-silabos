@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { restoreFocus } from "@/lib/focusReturn"
 
-type ImportSpreadsheetMenuProps = Omit<ComponentProps<typeof ImportSpreadsheetDialog>, "showTrigger" | "open" | "onOpenChange">
+type ImportSpreadsheetMenuProps = Omit<ComponentProps<typeof ImportSpreadsheetDialog>, "open" | "onOpenChange">
 
 export function ImportSpreadsheetMenu(props: ImportSpreadsheetMenuProps) {
   const [open, setOpen] = useState(false)
@@ -38,7 +38,7 @@ export function ImportSpreadsheetMenu(props: ImportSpreadsheetMenuProps) {
           </DropdownMenuContent>
         </DropdownMenu>
       </MenuTooltip>
-      <ImportSpreadsheetDialog {...props} showTrigger={false} open={open} onOpenChange={changeOpen} />
+      <ImportSpreadsheetDialog {...props} open={open} onOpenChange={changeOpen} />
     </>
   )
 }

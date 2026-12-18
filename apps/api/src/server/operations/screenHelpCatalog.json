@@ -13,11 +13,11 @@
     },
     "/admin/facultades-y-carreras/carreras": {
         "title": "Carreras",
-        "content": "Aquí están las carreras de la universidad. Arriba puede buscar y filtrar por facultad y estado.\n\nPulse una carrera para ver y cambiar sus datos; su malla, sus materias y sus docentes están en las otras pestañas. Las carreras también se pueden subir con un Excel. Nada se borra: lo que ya no se usa se desactiva.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Aquí están las carreras de la universidad. Arriba puede buscar y filtrar por facultad y estado.\n\nPulse una carrera para ver y cambiar sus datos; su malla, sus materias y sus docentes están en las otras pestañas. Las carreras también se pueden subir con un Excel, en los tres puntos («Importación masiva»). Nada se borra: lo que ya no se usa se desactiva.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
     },
     "/admin/facultades-y-carreras/carreras/:career/malla": {
         "title": "Malla de la carrera",
-        "content": "Aquí cambia la malla de la carrera que eligió en «Carreras», igual que lo haría su coordinación.\n\nSe ve una malla a la vez: elíjala en la lista que está sobre la malla; al final de la lista, «Nueva malla» crea otra. La lista sigue ahí mientras edita: si tiene cambios sin guardar, el sistema le pregunta antes de pasar a otra.\n\nPulse «Editar malla» para cambiarla o súbala con un Excel. Arriba pasa a sus paralelos, sus docentes o su proyecto de carrera.\n\nSi hay un proceso de sílabos abierto, la malla no se puede cambiar."
+        "content": "Aquí cambia la malla de la carrera que eligió en «Carreras», igual que lo haría su coordinación.\n\nSe ve una malla a la vez: elíjala en la lista que está sobre la malla; al final de la lista, «Nueva malla» crea otra. La lista sigue ahí mientras edita: si tiene cambios sin guardar, el sistema le pregunta antes de pasar a otra.\n\nPulse «Editar malla» para cambiarla o, en los tres puntos, «Importación masiva» para subirla con un Excel. Arriba pasa a sus paralelos, sus docentes o su proyecto de carrera.\n\nSi hay un proceso de sílabos abierto, la malla no se puede cambiar."
     },
     "/admin/facultades-y-carreras/carreras/:career/materias-asignaciones": {
         "title": "Materias y paralelos de la carrera",
@@ -25,7 +25,7 @@
     },
     "/admin/facultades-y-carreras/carreras/:career/docentes": {
         "title": "Docentes de la carrera",
-        "content": "Aquí están los docentes de la carrera que eligió.\n\nCree uno o suba varios con un Excel; cada uno recibe un correo para entrar. Pulse un docente para reenviarle la invitación, desactivarlo o reactivarlo. El desactivado sigue en la lista como «Inactivo»."
+        "content": "Aquí están los docentes de la carrera que eligió.\n\nCree uno o, en los tres puntos, use «Importación masiva» para subir varios con un Excel; cada uno recibe un correo para entrar. Pulse un docente para reenviarle la invitación, desactivarlo o reactivarlo. El desactivado sigue en la lista como «Inactivo»."
     },
     "/admin/facultades-y-carreras/carreras/:career/datos": {
         "title": "Datos de la carrera",
@@ -73,7 +73,7 @@
     },
     "/coordinacion/docentes": {
         "title": "Docentes de la carrera",
-        "content": "Aquí están los docentes de su carrera.\n\nCree uno o suba varios con un Excel; cada uno recibe un correo para entrar. Si la persona ya tiene cuenta, solo se suma a su carrera; si no, recibe el enlace de registro. Pulse un docente para ver sus datos, reenviarle la invitación si venció sin aceptarla, desactivarlo o reactivarlo; el desactivado sigue en la lista como «Inactivo» y sus paralelos quedan sin docente. Su cuenta (contraseña y datos) la gestiona Administración."
+        "content": "Aquí están los docentes de su carrera.\n\nCree uno o, en los tres puntos, use «Importación masiva» para subir varios con un Excel; cada uno recibe un correo para entrar. Si la persona ya tiene cuenta, solo se suma a su carrera; si no, recibe el enlace de registro. Pulse un docente para ver sus datos, reenviarle la invitación si venció sin aceptarla, desactivarlo o reactivarlo; el desactivado sigue en la lista como «Inactivo» y sus paralelos quedan sin docente. Su cuenta (contraseña y datos) la gestiona Administración."
     },
     "/coordinacion/revision/historial": {
         "title": "Historial",

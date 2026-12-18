@@ -34,8 +34,8 @@ vi.mock("@/components/domain/academic/curriculum/CurriculumCanvas", () => ({
 }))
 vi.mock("@/components/domain/ProcessLockAlert", () => ({ ProcessLockAlert: () => <div>Pause el periodo académico para editar</div> }))
 vi.mock("@/components/ui/select", async () => (await import("@/components/domain/academic/curriculum/curriculumTestUtils")).selectStub)
-vi.mock("@/components/domain/ImportSpreadsheetDialog", () => ({
-  ImportSpreadsheetDialog: ({ extra, title }: { extra?: Record<string, string>; title: string }) => <div data-testid="import" data-malla={extra?.malla_id ?? ""} data-title={title} />,
+vi.mock("@/components/domain/ImportSpreadsheetMenu", () => ({
+  ImportSpreadsheetMenu: ({ extra, title }: { extra?: Record<string, string>; title: string }) => <div data-testid="import" data-malla={extra?.malla_id ?? ""} data-title={title} />,
 }))
 vi.mock("@/components/domain/academic/curriculum/MallaDialog", () => ({
   MallaDialog: ({ open, onOpenChange, malla, onSaved }: { open: boolean; onOpenChange: (open: boolean) => void; malla: { id: string; code: string } | null; onSaved: (message: string, mallaId: string) => void }) => (

@@ -47,7 +47,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[aria-label="Facultades"]', 'Facultades', 'El ojo muestra las carreras de la facultad; pulse una para abrirla. El lápiz cambia su nombre o su logo. Nada se borra: lo que ya no se usa se desactiva', 'top'),
   ],
   '/admin/facultades-y-carreras/carreras': [
-    step(ACTIONS, 'Crear carrera', 'Cree una carrera o suba varias con un Excel. La malla de cada una se crea después, con «Nueva malla»', 'left'),
+    step(ACTIONS, 'Crear carrera', 'Cree una carrera o, desde los tres puntos, use «Importación masiva» para subir varias con un Excel. La malla de cada una se crea después, con «Nueva malla»', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre y filtre por facultad o estado', 'bottom'),
     step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para ver sus datos. Su malla y sus docentes están en las otras pestañas', 'top'),
   ],
@@ -93,7 +93,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[aria-label="Acciones masivas de materias"]', 'Para lo marcado', 'Agregue un paralelo o asigne jornada y docente a todo lo que marcó', 'bottom'),
   ],
   '/coordinacion/docentes': [
-    step(ACTIONS, 'Crear docente', 'Cree un docente o suba varios con un Excel. Cada uno recibe un correo para entrar', 'left'),
+    step(ACTIONS, 'Crear docente', 'Cree un docente o, desde los tres puntos, use «Importación masiva» para subir varios con un Excel. Cada uno recibe un correo para entrar', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por estado', 'bottom'),
     step(TABLE, 'Docentes', 'Pulse uno para ver sus datos, reenviarle la invitación, desactivarlo o reactivarlo', 'top'),
   ],
@@ -115,7 +115,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Sílabos aprobados', 'Pulse uno para verlo o use «Ver PDF» para abrir el documento firmado', 'top'),
   ],
   '/coordinacion/malla': [
-    step(ACTIONS, 'Editar malla', 'Cambie ciclos, materias y requisitos. También puede subir la malla con un Excel', 'left'),
+    step(ACTIONS, 'Editar malla', 'Cambie ciclos, materias y requisitos. Con los tres puntos, «Importación masiva», también puede subir la malla con un Excel', 'left'),
     step(MALLA, 'Malla', 'Elija qué malla ver o cambiar. Al final de la lista puede crear otra', 'bottom'),
     step('[aria-label="Zoom de la malla"]', 'Tamaño de la malla', 'Ajústela al ancho o elija 50 %, 75 % o 100 %. Se mueve con la rueda o las barras', 'right'),
     // Pasos del editor: solo aparecen mientras se edita.

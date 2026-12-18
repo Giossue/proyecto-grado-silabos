@@ -36,10 +36,10 @@ describe("AcademicGovernancePage", () => {
     expect(document.body.textContent).not.toContain("Tabla de carreras")
     expect(labels()).toContain("Crear facultad")
     expect(labels()).not.toContain("Crear carrera")
-    expect(labels()).not.toContain("Importar desde Excel")
+    expect(labels()).not.toContain("Más acciones")
   })
 
-  it("Carreras muestra la tabla, «Importar desde Excel» y «Crear carrera», sin pestañas", async () => {
+  it("Carreras muestra la tabla, el menú de tres puntos con «Importación masiva» y «Crear carrera», sin pestañas", async () => {
     await open("carreras")
 
     expect(document.querySelector("h1")?.textContent).toBe("Carreras")
@@ -48,7 +48,8 @@ describe("AcademicGovernancePage", () => {
     expect(document.body.textContent).not.toContain("Tarjetas de facultades")
     expect(labels()).toContain("Crear carrera")
     expect(labels()).not.toContain("Crear facultad")
-    expect(document.body.textContent).toContain("Importar desde Excel")
+    expect(labels()).toContain("Más acciones")
+    expect(labels()).not.toContain("Importar desde Excel")
   })
 
   it("mientras carga muestra la espera de cada pantalla", async () => {

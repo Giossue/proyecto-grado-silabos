@@ -198,7 +198,8 @@ test.describe("administration: careers import", () => {
 
   test("admin downloads the careers template and imports one career", async ({ page, issues }, testInfo) => {
     await page.goto("/admin/facultades-y-carreras/carreras")
-    await page.getByRole("button", { name: "Importar desde Excel" }).click()
+    await page.getByRole("button", { name: "Más acciones" }).click()
+    await page.getByRole("menuitem", { name: "Importación masiva" }).click()
     const dialog = page.getByRole("dialog").filter({ has: page.locator("#import-spreadsheet-file") })
     const download = page.waitForEvent("download")
     await dialog.getByRole("button", { name: /Descargar/ }).click()
