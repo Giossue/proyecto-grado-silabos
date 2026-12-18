@@ -233,12 +233,12 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
   }
 
   return (
-    <FieldSet className="gap-2" data-invalid={Boolean(error)}>
+    <FieldSet className="gap-4" data-invalid={Boolean(error)}>
       <FieldLegend variant="label" className="mb-0">
         Opciones
       </FieldLegend>
       {value.length > 0 ? (
-        <ul aria-label="Opciones del grupo" className="flex flex-col gap-2 px-1">
+        <ul aria-label="Opciones del grupo" className="flex flex-col gap-4 px-1 py-1">
           {value.map((option, index) => (
             <li key={`${index}-${option}`} className="min-w-0">
               {editing?.index === index ? (
