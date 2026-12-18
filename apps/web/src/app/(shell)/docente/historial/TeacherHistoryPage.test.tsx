@@ -50,11 +50,10 @@ describe("TeacherHistoryPage", () => {
     expect(container.textContent).toContain("0–0 de 0")
   })
 
-  it("vuelve a mis sílabos", async () => {
+  it("no ofrece «Volver a mis sílabos»: el menú lateral ya separa los dos", async () => {
     vi.mocked(getTeacherHistory).mockResolvedValue({ careers: [] })
-    const { getByRole } = await mountPage()
+    const { container } = await mountPage()
 
-    fireEvent.click(getByRole("button", { name: "Volver a mis sílabos" }))
-    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos")
+    expect(container.textContent).not.toContain("Volver")
   })
 })

@@ -1,6 +1,5 @@
 "use client"
 
-import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -12,11 +11,9 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
-import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
-import { goBack } from "@/lib/goBack"
 import { failedQuery, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { teacherHistoryQuery } from "@/queries/teacher"
@@ -55,12 +52,6 @@ export default function TeacherHistoryPage() {
       title="Historial"
       size="wide"
       loading={loading}
-      eyebrow={
-        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.teacher.syllabi)}>
-          <ArrowLeft aria-hidden="true" />
-          Volver a mis sílabos
-        </Button>
-      }
     >
       {error ? (
         <LoadErrorState message={error} onRetry={load} />

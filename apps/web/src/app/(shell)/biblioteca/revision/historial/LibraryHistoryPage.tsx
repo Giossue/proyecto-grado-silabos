@@ -1,6 +1,5 @@
 "use client"
 
-import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -14,13 +13,11 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
-import { Button } from "@/components/ui/button"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
-import { goBack } from "@/lib/goBack"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { libraryHistoryQuery } from "@/queries/library"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
@@ -124,12 +121,6 @@ export default function LibraryHistoryPage() {
       title="Historial"
       size="wide"
       loading={!data && !error}
-      eyebrow={
-        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.library.reviews)}>
-          <ArrowLeft aria-hidden="true" />
-          Volver a revisiones
-        </Button>
-      }
     >
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
