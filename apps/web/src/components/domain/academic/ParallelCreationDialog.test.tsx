@@ -84,6 +84,12 @@ const lettersBut = (...taken: string[]): string[] => ALPHABET.filter((letter) =>
 const withCodes = (...codes: string[]) => codes.map((code, index) => ({ id: `p-${index}`, code, shift: "matutina", editable: true, deletable: true }))
 
 describe("ParallelCreationDialog", () => {
+  it("dice de qué materia son los paralelos", async () => {
+    await mountDialog()
+
+    expect(screen.getByRole("dialog").textContent).toContain("SW-1 · Materia")
+  })
+
   it("propone la jornada matutina y la envía siempre al crear", async () => {
     api.createParallels.mockResolvedValue({ message: "Creado" })
     await mountDialog()

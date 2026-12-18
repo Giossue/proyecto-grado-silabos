@@ -41,7 +41,7 @@ const NO_TEACHER = "none"
 const TEACHER_SELECT = "w-full max-w-80"
 const destructiveIcon = "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text"
 
-export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, teacherUsers, assignments, open, onOpenChange, onSaved, onChanged }: ParallelCreationDialogProps) {
+export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, parallels, teacherUsers, assignments, open, onOpenChange, onSaved, onChanged }: ParallelCreationDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
   const defaultShift = shiftOptions[0]?.value ?? ""
   const [code, setCode] = useState("")
@@ -234,7 +234,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, parallels, tea
       showTrigger={false}
       triggerLabel="Agregar paralelo"
       title="Paralelos y docentes de la materia"
-      description="Agregue paralelos y asigne el docente de cada uno"
+      description={subjectLabel}
     >
       {({ close }) => (
         <FieldGroup>
