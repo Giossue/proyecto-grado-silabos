@@ -168,7 +168,7 @@ test.describe.serial("coordination", () => {
     const card = page.locator("[data-option-entry]").filter({ has: page.getByRole("heading", { name: group, exact: true }) })
 
     await page.getByRole("button", { name: "Nuevo grupo" }).first().click()
-    const create = page.getByRole("complementary", { name: "Nuevo grupo" })
+    const create = page.getByRole("dialog", { name: "Nuevo grupo" })
     await create.getByRole("textbox", { name: "Nombre del grupo" }).fill(group)
     await create.getByRole("textbox", { name: "Nueva opción" }).fill(option)
     await create.getByRole("textbox", { name: "Nueva opción" }).press("Enter")
@@ -182,7 +182,7 @@ test.describe.serial("coordination", () => {
     expect(created!.targets).toHaveLength(1)
 
     await card.getByRole("button", { name: `Editar ${group}`, exact: true }).click()
-    const edit = page.getByRole("complementary", { name: "Editar grupo" })
+    const edit = page.getByRole("dialog", { name: "Editar grupo" })
     await expect(edit.getByRole("list", { name: "Opciones del grupo" })).toContainText(option)
     await edit.getByRole("textbox", { name: "Nueva opción" }).fill(another)
     await edit.getByRole("textbox", { name: "Nueva opción" }).press("Enter")

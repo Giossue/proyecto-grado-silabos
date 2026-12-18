@@ -161,11 +161,14 @@ describe("Banco de opciones", () => {
     expect(heading()).toBe("Nuevo grupo")
   })
 
-  it("crea un grupo en el panel lateral, con todo a la vista: nombre, opciones, dónde aparece y para qué materias", async () => {
+  it("crea un grupo en una hoja a la derecha que no mueve la página y la cubre con el fondo de las ventanas, con todo a la vista: nombre, opciones, dónde aparece y para qué materias", async () => {
     await mount()
     await openAdd()
 
-    expect(panel().tagName).toBe("ASIDE")
+    expect(panel().getAttribute("role")).toBe("dialog")
+    expect(panel().className).toContain("right-0")
+    expect(document.querySelector('[data-slot="dialog-overlay"]')).not.toBeNull()
+    expect(document.querySelector("[data-assistant-window]")).toBeNull()
     expect(heading()).toBe("Nuevo grupo")
     expect(document.activeElement).toBe(nameBox())
     expect(chips()).toEqual([])

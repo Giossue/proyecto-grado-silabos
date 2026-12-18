@@ -36,7 +36,6 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
   const [addOpen, setAddOpen] = useState(false)
-  const [panelOpen, setPanelOpen] = useState(false)
   const scope = useQuery(coordinatorCareerQuery(careerId))
   const query = useQuery({ ...scheduledSubjectsQuery(careerId), enabled: typeof scope.data === "string" })
   const data = query.data ?? null
@@ -55,7 +54,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
     <LoadErrorState message={loadError} onRetry={() => void load()} />
   ) : data ? (
     <div data-tour="option-bank">
-      <OptionBankPanel careerId={careerId} lockReason={profileLock} addOpen={addOpen} onAddOpenChange={setAddOpen} onPanelChange={setPanelOpen} />
+      <OptionBankPanel careerId={careerId} lockReason={profileLock} addOpen={addOpen} onAddOpenChange={setAddOpen} />
     </div>
   ) : (
     bankSkeleton
@@ -71,7 +70,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       banner={profileLock && !adminCareer ? <ProcessLockAlert banner message={profileLock} hideAction /> : null}
       actions={
         data && !profileLock ? (
-          <Button type="button" variant={panelOpen ? "outline" : "default"} onClick={() => setAddOpen(true)}>
+          <Button type="button" onClick={() => setAddOpen(true)}>
             <Plus data-icon="inline-start" aria-hidden="true" />
             Nuevo grupo
           </Button>
