@@ -17,7 +17,6 @@ type FormModalProps = {
   disabled?: boolean
   fullScreen?: boolean
   wide?: boolean
-  extraWide?: boolean
   medium?: boolean
   narrow?: boolean
   open?: boolean
@@ -34,7 +33,6 @@ export function FormModal({
   disabled = false,
   fullScreen = false,
   wide = false,
-  extraWide = false,
   medium = false,
   narrow = false,
   open,
@@ -63,11 +61,10 @@ export function FormModal({
         aria-label={title ? undefined : triggerLabel}
         className={cn("flex flex-col gap-0 overflow-hidden p-0", {
           "top-0 left-0 h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none border-0 sm:max-w-none": fullScreen,
-          "sm:max-w-6xl": extraWide && !fullScreen,
-          "sm:max-w-4xl": wide && !extraWide && !fullScreen,
-          "sm:max-w-2xl": medium && !wide && !extraWide && !fullScreen,
-          "sm:max-w-sm": narrow && !medium && !wide && !extraWide && !fullScreen,
-          "sm:max-w-lg": !narrow && !medium && !wide && !extraWide && !fullScreen,
+          "sm:max-w-4xl": wide && !fullScreen,
+          "sm:max-w-2xl": medium && !wide && !fullScreen,
+          "sm:max-w-sm": narrow && !medium && !wide && !fullScreen,
+          "sm:max-w-lg": !narrow && !medium && !wide && !fullScreen,
         })}
       >
         {title ? (

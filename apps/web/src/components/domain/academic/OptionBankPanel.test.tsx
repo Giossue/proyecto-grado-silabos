@@ -80,8 +80,22 @@ const group = (name: string) => within(panel()).getByRole("group", { name })
 const cards = () => [...document.querySelectorAll("[data-option-entry]")] as HTMLElement[]
 const titles = () => cards().map((card) => card.querySelector("h2")?.textContent)
 const edit = (name: string) => press(button(`Editar ${name}`))
-const create = () => press(button("Crear grupo", panel()))
-const save = () => press(button("Guardar", panel()))
+const toStep = async (steps: number): Promise<void> => {
+  for (let index = 0; index < steps; index += 1) await press(button("Siguiente", panel()))
+}
+const walk = async (): Promise<void> => {
+  for (let index = 0; index < 3 && within(panel()).queryByRole("button", { name: "Siguiente" }); index += 1) await press(button("Siguiente", panel()))
+}
+const create = async (): Promise<void> => {
+  await walk()
+  const last = within(panel()).queryByRole("button", { name: "Crear grupo" })
+  if (last) await press(last)
+}
+const save = async (): Promise<void> => {
+  await walk()
+  const last = within(panel()).queryByRole("button", { name: "Guardar" })
+  if (last) await press(last)
+}
 const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Buscar opciones" }), { target: { value } })
 
 describe("Banco de opciones", () => {
@@ -129,6 +143,7 @@ describe("Banco de opciones", () => {
     expect(cards()[1]!.textContent).toContain("Ninguna materia")
 
     await edit("Herramientas")
+    await toStep(2)
     expect(panel().textContent).toContain("Las materias de este grupo ya no están en la malla")
     expect(pressed("Todas")).toBe("true")
     await save()
@@ -162,27 +177,31 @@ describe("Banco de opciones", () => {
     expect(heading()).toBe("Nuevo grupo")
   })
 
-  it("crea un grupo en una ventana ancha, con lo que se escribe a la izquierda y lo que se marca a la derecha: nombre, opciones, dónde aparece y para qué materias", async () => {
+  it("crea un grupo en una ventana de tres pasos: contenido, dónde aparece y para qué materias", async () => {
     await mount()
     await openAdd()
 
-    expect(panel().className).toContain("sm:max-w-6xl")
-    expect(panel().className).not.toContain("right-0")
     expect(document.querySelector('[data-slot="dialog-overlay"]')).not.toBeNull()
-    const columns = [...panel().querySelectorAll("form > .grid > div")]
-    expect(columns).toHaveLength(2)
-    expect(columns[0]!.contains(nameBox())).toBe(true)
-    expect(columns[1]!.contains(within(panel()).getByRole("group", { name: "¿Dónde aparece?" }))).toBe(true)
+    const steps = within(within(panel()).getByRole("navigation", { name: "Pasos del grupo" })).getAllByRole("listitem")
+    expect(steps.map((item) => item.textContent)).toEqual(["1Contenido (actual)", "2Dónde aparece", "3Materias"])
+    expect(within(panel()).queryByRole("group", { name: "¿Dónde aparece?" })).toBeNull()
+    expect(within(panel()).queryByRole("button", { name: "Atrás" })).toBeNull()
     expect(heading()).toBe("Nuevo grupo")
     expect(document.activeElement).toBe(nameBox())
     expect(chips()).toEqual([])
     expect(panel().textContent).not.toContain("Ninguna opción todavía")
-    expect(pressed("Todas")).toBe("true")
     await write("  Nuevas  ", ["  Una  ", "", "Otra", "Una"])
     expect(chips()).toEqual(["Una", "Otra"])
     expect(panel().textContent).not.toContain("2 opciones")
+    await toStep(1)
+    expect(within(panel()).getByRole("group", { name: "¿Dónde aparece?" })).not.toBeNull()
     await press(pill("7.1 Metodología"))
     await press(pill("Contenidos temáticos"))
+    await toStep(1)
+    expect(pressed("Todas")).toBe("true")
+    expect(within(panel()).queryByRole("button", { name: "Siguiente" })).toBeNull()
+    await press(button("Atrás", panel()))
+    expect(pressed("7.1 Metodología")).toBe("true")
     await create()
 
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una", "Otra"], targets: ["metodologia", "contenidos"], cycles: [], subjects: [] }, null)
@@ -228,6 +247,7 @@ describe("Banco de opciones", () => {
   it("la casilla «Todos» marca los campos de esa sección y al desmarcarla los quita", async () => {
     await mount()
     await edit("Metodologías")
+    await toStep(1)
 
     const section = group("2. Datos generales")
     expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section)]).toEqual(["false", "true"])
@@ -250,12 +270,14 @@ describe("Banco de opciones", () => {
     })
     await mount()
     await edit("Sueltas")
+    await toStep(1)
 
     expect(within(group("2. Descripción de la asignatura")).getAllByRole("checkbox").map((item) => item.getAttribute("aria-checked"))).toEqual(["false"])
     expect(within(group("2. Descripción de la asignatura")).getByText("2. Descripción de la asignatura")).not.toBeNull()
     expect(within(group("3. Objetivos de la asignatura")).getAllByRole("checkbox", { name: "Objetivo General" })).toHaveLength(1)
-    expect(panel().textContent).toContain("La carrera aún no tiene materias en una malla vigente")
     await press(pill("2. Descripción de la asignatura"))
+    await toStep(1)
+    expect(panel().textContent).toContain("La carrera aún no tiene materias en una malla vigente")
     await save()
     expect(updateOptionEntry).toHaveBeenCalledWith("o9", { name: "Sueltas", options: ["Una"], targets: ["descripcion"], cycles: [], subjects: [] }, null)
   })
@@ -267,12 +289,14 @@ describe("Banco de opciones", () => {
     expect(heading()).toBe("Editar grupo")
     expect(nameBox().value).toBe("Metodologías")
     expect(chips()).toEqual(["Aprendizaje basado en problemas"])
-    expect(pressed("7.1 Metodología")).toBe("true")
-    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["mixed", "true"])
-    expect(pressed("Calidad de Software")).toBe("true")
     fireEvent.change(nameBox(), { target: { value: "Métodos" } })
     await type("Estudio de casos")
+    await toStep(1)
+    expect(pressed("7.1 Metodología")).toBe("true")
     await press(pill("Contenidos temáticos"))
+    await toStep(1)
+    expect([pressed("Todas"), pressed("Ciclo 1")]).toEqual(["mixed", "true"])
+    expect(pressed("Calidad de Software")).toBe("true")
     await save()
 
     expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Métodos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "contenidos"], cycles: [1], subjects: ["s8"] }, null)
@@ -345,6 +369,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
+    await toStep(2)
 
     expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["true", "true", "true"])
     expect(within(panel()).queryByRole("group", { name: "Ciclo 8" })).toBeNull()
@@ -362,6 +387,7 @@ describe("Banco de opciones", () => {
   it("marcar un ciclo quita las materias sueltas de ese ciclo y «Todas» quita ciclos y materias", async () => {
     await mount()
     await edit("Metodologías")
+    await toStep(2)
 
     await press(pill("Ciclo 1"))
     expect(pressed("Ciclo 1")).toBe("false")
@@ -381,6 +407,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
+    await toStep(2)
 
     expect([pressed("Todas"), pressed("Ciclo 1"), pressed("Ciclo 8")]).toEqual(["true", "true", "true"])
     await press(pill("Todas"))
@@ -398,6 +425,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
+    await toStep(2)
     await press(pill("Todas"))
     await create()
 
@@ -424,6 +452,7 @@ describe("Banco de opciones", () => {
     await mount()
     await openAdd()
     await write("Nuevas", ["Una"])
+    await toStep(1)
     await press(pill("7.1 Metodología"))
 
     await create()
@@ -490,6 +519,7 @@ describe("Banco de opciones", () => {
 
     await openAdd()
     await write("Nuevas", ["Una"])
+    await toStep(1)
     await press(pill("7.1 Metodología"))
     await create()
     expect(createOptionEntry).toHaveBeenCalledWith({ name: "Nuevas", options: ["Una"], targets: ["metodologia"], cycles: [], subjects: [] }, "carrera-9")

@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, ChevronUp, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
@@ -9,10 +9,11 @@ import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, up
 import { CheckboxGroup } from "@/components/domain/CheckboxGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
-import { FormDialogActions } from "@/components/domain/FormDialogActions"
+import { FormDialogFooter } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
+import { StepProgress } from "@/components/domain/StepProgress"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
@@ -390,6 +391,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
     defaultValues: { name: editing?.name ?? "", options: editing ? [...editing.options] : [], targets: editing?.targets ?? [], cycles: wholeCareer ? everyCycle : (editing?.cycles ?? []), subjects: editing?.subjects ?? [] },
   })
   const [draft, setDraft] = useState("")
+  const [step, setStep] = useState(0)
   const options = form.watch("options") ?? []
   const marked = form.watch("targets") ?? []
   const cycles = form.watch("cycles") ?? []
@@ -446,37 +448,67 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
     }
   })
 
+  const lastStep = 2
+  const stepNames = ["Contenido", "Dónde aparece", "Materias"]
+
+  const absorbDraft = (): void => {
+    if (draft.trim() === "") return
+    setOptions(cleanOptions([...options, draft]).slice(0, OPTION_ENTRY_OPTIONS_MAX))
+    setDraft("")
+  }
+
+  const goTo = async (target: number): Promise<void> => {
+    if (step === 0 && target > 0) {
+      absorbDraft()
+      if (!(await form.trigger(["name", "options"], { shouldFocus: true }))) return
+    }
+    setStep(target)
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.stopPropagation()
-    if (draft.trim() !== "") {
-      setOptions(cleanOptions([...options, draft]).slice(0, OPTION_ENTRY_OPTIONS_MAX))
-      setDraft("")
+    if (step < lastStep) {
+      event.preventDefault()
+      await goTo(step + 1)
+      return
     }
+    absorbDraft()
     await save(event)
+    const failed = (field: "name" | "options" | "targets" | "cycles" | "subjects"): boolean => form.getFieldState(field).error !== undefined
+    if (failed("name") || failed("options")) setStep(0)
+    else if (failed("targets")) setStep(1)
+    else if (failed("cycles") || failed("subjects")) setStep(lastStep)
   }
 
   return (
-    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} showTrigger={false} extraWide>
+    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} showTrigger={false}>
       {({ close: closeModal }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
-          <div className="grid gap-6 md:grid-cols-2">
-            <div className="flex flex-col gap-6 md:max-h-[calc(100dvh-15rem)] md:overflow-y-auto md:pr-2">
-              <Field data-invalid={Boolean(nameError)}>
-                <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
-                <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
-                {nameError ? <FieldError errors={[nameError]} /> : null}
-              </Field>
-              <OptionChips value={options} draft={draft} disabled={saving} error={optionsError} onChange={setOptions} onDraftChange={setDraft} />
-            </div>
-            <div className="flex flex-col gap-6 md:max-h-[calc(100dvh-15rem)] md:overflow-y-auto md:pr-2">
+          <StepProgress steps={stepNames} current={step + 1} label="Pasos del grupo" />
+          <div className="mt-5 flex min-h-72 flex-col gap-5">
+            {step === 0 ? (
+              <>
+                <Field data-invalid={Boolean(nameError)}>
+                  <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
+                  <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
+                  {nameError ? <FieldError errors={[nameError]} /> : null}
+                </Field>
+                <OptionChips value={options} draft={draft} disabled={saving} error={optionsError} onChange={setOptions} onDraftChange={setDraft} />
+              </>
+            ) : null}
+            {step === 1 ? (
               <FieldSet className="gap-2" data-invalid={Boolean(targetsError)}>
                 <FieldLegend variant="label" className="mb-0">
                   ¿Dónde aparece?
                 </FieldLegend>
                 <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
-                <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
+                <div className="max-h-[min(50dvh,24rem)] overflow-y-auto pr-2">
+                  <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
+                </div>
                 {targetsError ? <FieldError errors={[targetsError]} /> : null}
               </FieldSet>
+            ) : null}
+            {step === 2 ? (
               <FieldSet className="gap-2" data-invalid={Boolean(scopeError)}>
                 <FieldLegend variant="label" className="mb-0">
                   ¿Para qué materias?
@@ -486,28 +518,49 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
                 ) : (
                   <>
                     {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
-                    <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
+                    <div className="max-h-[min(50dvh,24rem)] overflow-y-auto pr-2">
+                      <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
+                    </div>
                   </>
                 )}
                 {scopeError ? <FieldError errors={[scopeError]} /> : null}
               </FieldSet>
-            </div>
+            ) : null}
           </div>
           {formError ? <FeedbackAlert message={formError} className="mt-4" /> : null}
-          <FormDialogActions
-            close={closeModal}
-            processing={saving}
-            icon={editing ? Save : Plus}
-            label={editing ? "Guardar" : "Crear grupo"}
-            secondary={
-              editing && onRemove ? (
+          <FormDialogFooter>
+            {editing && onRemove ? (
+              <div className="mr-auto flex flex-wrap gap-2">
                 <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" disabled={saving} onClick={() => onRemove(editing)}>
                   <Trash2 data-icon="inline-start" aria-hidden="true" />
                   Eliminar grupo
                 </Button>
-              ) : undefined
-            }
-          />
+              </div>
+            ) : null}
+            <div className="ml-auto flex gap-2">
+              {step === 0 ? (
+                <Button type="button" variant="outline" onClick={closeModal}>
+                  Cancelar
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" disabled={saving} onClick={() => setStep(step - 1)}>
+                  <ChevronLeft data-icon="inline-start" aria-hidden="true" />
+                  Atrás
+                </Button>
+              )}
+              {step < lastStep ? (
+                <Button key="next" type="submit">
+                  Siguiente
+                  <ChevronRight data-icon="inline-end" aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button key="save" type="submit" disabled={saving}>
+                  {saving ? <Spinner data-icon="inline-start" /> : editing ? <Save data-icon="inline-start" aria-hidden="true" /> : <Plus data-icon="inline-start" aria-hidden="true" />}
+                  {editing ? "Guardar" : "Crear grupo"}
+                </Button>
+              )}
+            </div>
+          </FormDialogFooter>
         </form>
       )}
     </FormModal>
