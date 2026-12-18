@@ -10,7 +10,7 @@ import { flush, renderWithProviders } from "@/test/render"
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/admin-users", async (importOriginal) => ({ ...(await importOriginal<object>()), getManagedUsers: vi.fn() }))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
-vi.mock("@/components/domain/ImportSpreadsheetDialog", () => ({ ImportSpreadsheetDialog: () => null }))
+vi.mock("@/components/domain/ImportSpreadsheetMenu", () => ({ ImportSpreadsheetMenu: () => null }))
 vi.mock("@/components/domain/identity/ManagedUserDialog", () => ({ ManagedUserDialog: () => null }))
 
 const user: ManagedUser = {

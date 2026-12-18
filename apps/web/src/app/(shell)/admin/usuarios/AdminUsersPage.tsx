@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { type ManagedUser } from "@/api/admin-users"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
-import { ImportSpreadsheetDialog } from "@/components/domain/ImportSpreadsheetDialog"
+import { ImportSpreadsheetMenu } from "@/components/domain/ImportSpreadsheetMenu"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -176,11 +176,11 @@ export default function AdminUsersPage() {
       title="Usuarios y roles"
       size="wide"
       loading={!result && !error}
-      actionsSkeleton={loading && !result ? ["w-44", "w-32"] : []}
+      actionsSkeleton={loading && !result ? ["w-(--control-height)", "w-32"] : []}
       actions={
         result ? (
           <>
-            <ImportSpreadsheetDialog title="Importar cuentas" kind="users" templateName="plantilla-usuarios.xlsx" columns={IMPORT_COLUMNS} onImported={(notice) => void changed(notice)} />
+            <ImportSpreadsheetMenu title="Importar cuentas" kind="users" templateName="plantilla-usuarios.xlsx" columns={IMPORT_COLUMNS} onImported={(notice) => void changed(notice)} />
             <ManagedUserDialog roles={result.roles} careers={result.careers} onSaved={(notice) => void changed(notice)} />
           </>
         ) : null
