@@ -62,13 +62,13 @@ export async function restartFromReview(page: Page): Promise<void> {
 }
 
 export async function openCoordinationReview(page: Page, subject: string): Promise<void> {
-  await page.goto("/coordinacion/revisiones")
+  await page.goto("/coordinacion/revision/cola")
   await page.getByRole("table", { name: "Revisiones de coordinación" }).getByRole("link", { name: subject, exact: true }).click()
   await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
 }
 
 export async function openTrackedReview(page: Page, subject: string, parallel = "A"): Promise<void> {
-  await page.goto("/coordinacion/revisiones?tab=seguimiento")
+  await page.goto("/coordinacion/revision/seguimiento")
   await rowNamed(page.getByRole("table", { name: "Seguimiento del proceso de sílabos" }), subject)
     .filter({ has: page.getByText(`Paralelo ${parallel}`, { exact: true }) })
     .getByRole("link", { name: subject, exact: true })
@@ -110,7 +110,13 @@ async function nextSection(page: Page): Promise<void> {
   if ((await selectedIndex()) > from) return
   const missing = page.getByText(HOLD_MESSAGE)
   for (let filled = 0; filled < 20 && (await missing.count()) > 0; filled += 1) {
-    const box = missing.first().locator("xpath=..").locator('[data-invalid="true"]').getByRole("textbox").first()
+    const held = missing.first().locator("xpath=..")
+    const choice = held.getByRole("combobox", { name: /^Elegir en / }).and(held.locator('[aria-invalid="true"]'))
+    if ((await choice.count()) > 0) {
+      await chooseFirstOption(page, choice.first())
+      continue
+    }
+    const box = held.locator('[data-invalid="true"]').getByRole("textbox").first()
     const text = `Completado por la prueba ${filled + 1}`
     if (await box.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) await box.fill(text)
     else {
@@ -144,14 +150,13 @@ export async function pickToday(page: Page, trigger: Locator): Promise<void> {
   await expect(page.getByRole("grid")).toHaveCount(0)
 }
 
-async function fillAll(scope: Locator, valueFor: (name: string, index: number) => string): Promise<void> {
+async function fillEmpty(scope: Locator, valueFor: (name: string) => string): Promise<void> {
   const boxes = scope.getByRole("textbox")
   const count = await boxes.count()
   for (let index = 0; index < count; index += 1) {
     const box = boxes.nth(index)
-    if (!(await box.isEditable())) continue
-    const name = (await box.getAttribute("aria-label")) ?? ""
-    await box.fill(valueFor(name, index))
+    if (!(await box.isEditable()) || (await box.innerText()).trim() !== "" || (await box.inputValue().catch(() => "")).trim() !== "") continue
+    await box.fill(valueFor((await box.getAttribute("aria-label")) ?? ""))
   }
 }
 
@@ -159,13 +164,14 @@ const weeklyHours: Record<string, string> = { ACD: "3", APE: "2", AA: "4" }
 const hoursOf = (name: string): string | undefined => weeklyHours[name.split(",")[0] ?? ""]
 
 export async function fillIdentification(page: Page, description: string): Promise<void> {
-  await openSection(page, "1. Identificación institucional")
-  await page.getByRole("radiogroup", { name: "Estudiantes con discapacidad" }).getByRole("radio", { name: "Sí" }).check()
-  await page.getByRole("textbox", { name: "Tipo de discapacidad (obligatorio)" }).fill("Baja visión")
-  await page.getByRole("textbox", { name: "Breve descripción (obligatorio)" }).fill(description)
+  await openSection(page, /^1\. Identi/)
+  const disability = page.getByRole("combobox", { name: "Elegir en Estudiantes con discapacidad" })
+  if (!(await disability.innerText()).includes("Sí")) await chooseOption(page, disability, "Sí")
+  await page.getByRole("textbox", { name: /^Tipo de discapacidad/ }).fill("Baja visión")
+  await page.getByRole("textbox", { name: /^Breve descripción/ }).fill(description)
   const campus = page.getByRole("combobox", { name: "Elegir en Campus universitario" })
   if ((await campus.innerText()).trim() === "Elegir") await chooseOption(page, campus, "Matriz Dr. Gabriel Galarza López")
-  const formation = page.getByRole("textbox", { name: /^Formación y experiencia académica-investigativa/ })
+  const formation = page.getByRole("textbox", { name: /^Formación y experiencia académica/ })
   if ((await formation.innerText()).trim() === "") {
     await formation.click()
     await page.keyboard.type("Ingeniero en Sistemas; magíster en Ingeniería de Software.", { delay: 10 })
@@ -175,15 +181,15 @@ export async function fillIdentification(page: Page, description: string): Promi
 
 export async function fillPlanning(page: Page): Promise<void> {
   await openSection(page, /^6\. Distribución/)
-  const units = page.getByRole("button", { name: /^Unidad \d+/ })
+  const units = page.getByRole("button", { name: /^Tabla \d+/ })
   const count = await units.count()
   for (let index = 0; index < count; index += 1) {
     const toggle = units.nth(index)
     if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click()
-    const region = page.getByRole("region", { name: new RegExp(`^Unidad ${index + 1}\\b`) })
-    await region.getByRole("textbox", { name: "Nombre de la unidad (obligatorio)" }).fill(`Unidad ${index + 1}: fundamentos`)
-    await region.getByRole("textbox", { name: "Resultados de aprendizaje (obligatorio)" }).fill(`Resuelve problemas de la unidad ${index + 1}`)
-    await fillAll(region.getByRole("table", { name: "Semana" }), (name) => hoursOf(name) ?? `Contenido ${name}`)
+    const region = page.getByRole("region", { name: new RegExp(`^Tabla ${index + 1}\\b`) })
+    await region.getByRole("textbox", { name: `Nombre de la unidad, tabla ${index + 1}` }).fill(`Unidad ${index + 1}: fundamentos`)
+    await region.getByRole("textbox", { name: `Resultados de aprendizaje, tabla ${index + 1}` }).fill(`Resuelve problemas de la unidad ${index + 1}`)
+    await fillEmpty(region.getByRole("table"), (name) => hoursOf(name) ?? `Contenido ${name}`)
   }
   await settleAutosave(page)
 }
@@ -218,14 +224,14 @@ export async function fillRichText(page: Page): Promise<void> {
 
 export async function fillOutcomes(page: Page): Promise<void> {
   await openSection(page, /^9\. Relación/)
-  const table = page.getByRole("group", { name: "Resultados de la asignatura frente a los de la carrera" }).getByRole("table")
-  const rows = await table.getByRole("radio", { name: /^ALTA \(A\), resultado \d+$/ }).count()
+  const table = page.getByRole("table", { name: "Relación con el perfil de egreso" })
+  const rows = await table.getByRole("checkbox", { name: /^ALTA A, fila \d+$/ }).count()
   expect(rows).toBeGreaterThan(0)
   for (let row = 1; row <= rows; row += 1) {
-    const own = table.getByRole("textbox", { name: `Resultados de aprendizaje de la asignatura, resultado ${row}` })
+    const own = table.getByRole("textbox", { name: `Resultados de aprendizaje de la asignatura, fila ${row}` })
     if ((await own.isEditable()) && (await own.inputValue()).trim() === "") await own.fill(`Resultado ${row} de la asignatura`)
-    await table.getByRole("radio", { name: `ALTA (A), resultado ${row}` }).check()
-    await table.getByRole("textbox", { name: `Resultados de aprendizaje que aportan al perfil de egreso de la carrera, resultado ${row}` }).fill(`Resultado ${row} del perfil de egreso`)
+    await table.getByRole("checkbox", { name: `ALTA A, fila ${row}` }).check()
+    await table.getByRole("textbox", { name: `Resultados de aprendizaje que aportan al perfil de egreso de la carrera, fila ${row}` }).fill(`Resultado ${row} del perfil de egreso`)
   }
   await settleAutosave(page)
 }
@@ -241,7 +247,7 @@ export async function fillBook(page: Page, region: Locator, row: number, title: 
     ["Código", `UEB-${row}`],
   ]
   for (const [column, value] of values) {
-    await region.getByRole("textbox", { name: `${column}, libro ${row}` }).fill(value)
+    await region.getByRole("textbox", { name: `${column}, fila ${row}` }).fill(value)
   }
   await settleAutosave(page)
 }
@@ -273,18 +279,18 @@ export async function fillBibliography(page: Page, stamp: string): Promise<{ cat
   const catalogTitle = await addFromCatalog(page, basic)
   if (catalogTitle) {
     await settleAutosave(page)
-    const titles = await basic.getByRole("textbox", { name: /^Título, libro \d+$/ }).evaluateAll((boxes) => boxes.map((box) => (box as HTMLInputElement).value))
+    const titles = await basic.getByRole("textbox", { name: /^Título, fila \d+$/ }).evaluateAll((boxes) => boxes.map((box) => (box as HTMLInputElement).value))
     expect(titles).toContain(catalogTitle)
     const emptyRow = titles.findIndex((value) => value.trim() === "")
     if (emptyRow >= 0) {
-      await basic.getByRole("button", { name: `Quitar libro ${emptyRow + 1}` }).click()
+      await basic.getByRole("button", { name: `Quitar fila ${emptyRow + 1}` }).click()
       await settleAutosave(page)
     }
   } else {
-    await fillBook(page, basic.getByRole("table", { name: "Libro" }), 1, `Cálculo vectorial ${stamp}`)
+    await fillBook(page, basic.getByRole("table"), 1, `Cálculo vectorial ${stamp}`)
   }
   const complementary = page.getByRole("group", { name: "Complementaria", exact: true })
-  await fillBook(page, complementary.getByRole("table", { name: "Libro" }), 1, `Ecuaciones diferenciales ${stamp}`)
+  await fillBook(page, complementary.getByRole("table"), 1, `Ecuaciones diferenciales ${stamp}`)
   return { catalogTitle }
 }
 
@@ -294,7 +300,15 @@ export async function signWith(page: Page, dialogName: string, account: Account,
   await dialog.locator("#signature-certificate").setInputFiles(path.join(signaturesDir, account.p12))
   await dialog.locator("#signature-password").fill(certificatePassword())
   await dialog.getByRole("button", { name: confirm }).click()
-  await expect(dialog).toBeHidden({ timeout: 60_000 })
+  const mismatch = dialog.getByText(/^Este certificado es de /)
+  let confirmedMismatch = false
+  await expect(async () => {
+    if (!confirmedMismatch && (await mismatch.isVisible())) {
+      confirmedMismatch = true
+      await dialog.getByRole("button", { name: confirm }).click()
+    }
+    await expect(dialog).toBeHidden({ timeout: 2_000 })
+  }).toPass({ timeout: 60_000 })
 }
 
 /** «Enviar» lives at the end of the last section, where the teacher also chooses the delivery date. */

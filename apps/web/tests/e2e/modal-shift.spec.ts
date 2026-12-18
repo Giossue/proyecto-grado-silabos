@@ -55,7 +55,7 @@ const cases: ModalCase[] = [
   },
   {
     name: "nested form dialog",
-    path: "/admin/estructura-academica",
+    path: "/admin/facultades-y-carreras/carreras",
     open: async (page) => {
       if (isNarrow(page)) {
         await page.getByRole("button", { name: /^Ver \d+ acciones de la pantalla$/ }).click()
@@ -113,7 +113,8 @@ const cases: ModalCase[] = [
     path: "/admin/usuarios",
     widths: [1440],
     open: async (page) => {
-      await page.getByRole("combobox", { name: "Rol" }).click()
+      await page.getByRole("button", { name: "Filtros", exact: true }).click()
+      await page.getByRole("group", { name: "Filtros de la tabla" }).getByRole("combobox").first().click()
       return page.getByRole("listbox")
     },
     close: escape,

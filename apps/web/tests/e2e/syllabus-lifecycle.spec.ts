@@ -6,7 +6,7 @@ import { userName } from "./support/db"
 import { rowNamed } from "./support/ui"
 import { expect, test, watchPage } from "./support/fixtures"
 import type { Page } from "@playwright/test"
-import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openLastSection, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, removeTeacherParallel, restartFromReview, settleAutosave, teacherListItem, signApproval, signBibliography, signFinalSyllabus, submitSyllabus, syllabusStateOf, trackAutosave } from "./support/syllabus"
+import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openLastSection, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, restartFromReview, settleAutosave, teacherListItem, signApproval, signBibliography, signFinalSyllabus, submitSyllabus, syllabusStateOf, trackAutosave } from "./support/syllabus"
 
 const subject = "Cálculo I"
 const CATALOG_UNAVAILABLE = [/^http 503: GET \S+\/api\/v1\/teacher\/library-catalog\/search\?/, /^console: Failed to load resource: the server responded with a status of 503 /]
@@ -82,9 +82,9 @@ test.describe.serial("syllabus lifecycle", () => {
     test.info().annotations.push({ type: "koha", description: catalogTitle ? `catalog result added: ${catalogTitle}` : "catalog unreachable, filled manually" })
 
     await page.reload()
-    await openSection(page, "1. Identificación institucional")
-    await expect(page.getByRole("textbox", { name: "Breve descripción (obligatorio)" })).toHaveValue(description)
-    await expect(page.getByRole("textbox", { name: /^Formación y experiencia académica-investigativa/ })).not.toHaveText("")
+    await openSection(page, /^1\. Identi/)
+    await expect(page.getByRole("textbox", { name: /^Breve descripción/ })).toHaveText(description)
+    await expect(page.getByRole("textbox", { name: /^Formación y experiencia académica/ })).not.toHaveText("")
 
     await openLastSection(page)
     await expect(page.getByRole("button", { name: "Enviar", exact: true })).toBeVisible()
@@ -116,11 +116,11 @@ test.describe.serial("syllabus lifecycle", () => {
     await openTeacherSyllabus(page, subject)
     await expect(page.getByText("Revise los resultados de aprendizaje de la unidad 2")).toBeVisible()
     await openSection(page, /^6\. Distribución/)
-    const unit = page.getByRole("button", { name: /^Unidad 2\b/ })
+    const unit = page.getByRole("button", { name: /^Tabla 2\b/ })
     if ((await unit.getAttribute("aria-expanded")) !== "true") await unit.click()
     await page
-      .getByRole("region", { name: /^Unidad 2\b/ })
-      .getByRole("textbox", { name: "Resultados de aprendizaje (obligatorio)" })
+      .getByRole("region", { name: /^Tabla 2\b/ })
+      .getByRole("textbox", { name: "Resultados de aprendizaje, tabla 2" })
       .fill(`Aplica derivadas parciales a problemas de optimización (${Date.now()})`)
     await settleAutosave(page)
     await submitSyllabus(page)
@@ -160,8 +160,8 @@ test.describe.serial("syllabus lifecycle", () => {
     await expect(page.getByText("Corrección solicitada").first()).toBeVisible()
     await expect(page.getByText("Biblioteca").first()).toBeVisible()
     await openSection(page, /^11\. Bibliografía/)
-    const complementary = page.getByRole("group", { name: "Complementaria", exact: true }).getByRole("table", { name: "Libro" })
-    await complementary.getByRole("textbox", { name: "Título, libro 1" }).fill(`Ecuaciones diferenciales, 2.ª edición ${Date.now()}`)
+    const complementary = page.getByRole("group", { name: "Complementaria", exact: true }).getByRole("table")
+    await complementary.getByRole("textbox", { name: "Título, fila 1" }).fill(`Ecuaciones diferenciales, 2.ª edición ${Date.now()}`)
     await settleAutosave(page)
     await submitSyllabus(page)
     health.expectClean()
@@ -263,8 +263,10 @@ test.describe.serial("syllabus lifecycle", () => {
     await librarian.goto("/biblioteca/historial")
     await expect(librarian.getByRole("heading", { level: 1, name: "Historial" })).toBeVisible()
     await librarian.goto("/biblioteca/revisiones")
-    await librarian.getByRole("combobox", { name: "Estado" }).click()
+    await librarian.getByRole("button", { name: "Filtros", exact: true }).click()
+    await librarian.getByRole("group", { name: "Filtros de la tabla" }).getByRole("combobox", { name: "Estado" }).click()
     await librarian.getByRole("option", { name: "Aprobado", exact: true }).click()
+    await librarian.keyboard.press("Escape")
     await rowNamed(librarian, subject).first().getByRole("link", { name: subject, exact: true }).click()
     await expect(librarian.getByRole("heading", { level: 1, name: subject })).toBeVisible()
     await librarian.goto(`/revisiones/${revision}/documentos`)
@@ -296,16 +298,16 @@ test.describe.serial("syllabus lifecycle", () => {
     const dialog = page.getByRole("dialog", { name: "¿Copiar desde el paralelo A?" })
     await dialog.getByRole("button", { name: "Copiar contenido" }).click()
     await expect(dialog).toBeHidden()
-    await openSection(page, "1. Identificación institucional")
-    await expect(page.getByRole("textbox", { name: "Breve descripción (obligatorio)" })).toHaveValue(/Se adaptan materiales con letra ampliada/)
+    await openSection(page, /^1\. Identi/)
+    await expect(page.getByRole("textbox", { name: /^Breve descripción/ })).toHaveText(/Se adaptan materiales con letra ampliada/)
     await submitSyllabus(page)
     health.expectClean()
   })
 
-  test("coordinator approves the copied parallel, restarts it and removes it", async ({ actor }) => {
+  test("coordinator approves the copied parallel and restarts it; the restarted parallel keeps its syllabus", async ({ actor }) => {
     const page = await actor("coordinator")
     const health = watchPage(page)
-    await page.goto("/coordinacion/revisiones")
+    await page.goto("/coordinacion/revision/cola")
     const queue = page.getByRole("table", { name: "Revisiones de coordinación" })
     await expect(queue).toBeVisible()
     const queued = rowNamed(queue, subject).first()
@@ -328,7 +330,7 @@ test.describe.serial("syllabus lifecycle", () => {
     await openTeacherSyllabus(signingTeacher, subject, copiedParallel)
     await signFinalSyllabus(signingTeacher, accounts.teacher)
 
-    await page.goto("/coordinacion/revisiones?tab=seguimiento")
+    await page.goto("/coordinacion/revision/seguimiento")
     await rowNamed(page.getByRole("table", { name: "Seguimiento del proceso de sílabos" }), subject)
       .filter({ has: page.getByText(`Paralelo ${copiedParallel}`, { exact: true }) })
       .filter({ hasText: "Aprobado" })
@@ -342,9 +344,11 @@ test.describe.serial("syllabus lifecycle", () => {
     const teacher = await actor("teacher")
     await teacher.goto("/docente/mis-silabos")
     await expect(teacherListItem(teacher, subject, copiedParallel)).toContainText(/Sin iniciar|Borrador/)
-    await removeTeacherParallel(page, subject, copiedParallel)
-    await teacher.reload()
-    await expect(teacherListItem(teacher, subject, copiedParallel)).toHaveCount(0)
+    await page.goto("/coordinacion/materias-asignaciones")
+    await page.getByRole("cell", { name: subject, exact: true }).click()
+    const parallels = page.getByRole("dialog", { name: "Paralelos y docentes de la materia" })
+    await expect(parallels.getByRole("button", { name: `Editar paralelo ${copiedParallel}` })).toBeVisible()
+    await expect(parallels.getByRole("button", { name: `Eliminar paralelo ${copiedParallel}` })).toHaveCount(0)
     health.expectClean()
   })
 })

@@ -4,10 +4,10 @@ import { expect, test } from "./support/fixtures"
 import type { Locator, Page } from "@playwright/test"
 import { toast } from "./support/ui"
 
-async function saveWith(page: Page, button: Locator): Promise<void> {
-  const saved = page.waitForResponse((response) => ["PUT", "PATCH", "POST"].includes(response.request().method()) && response.url().includes("/api/v1/"))
-  await button.click()
-  expect((await saved).ok()).toBe(true)
+async function toggleEmailNotice(page: Page, notice: Locator): Promise<void> {
+  const saved = page.waitForResponse((response) => response.request().method() === "PUT" && /\/notifications\/email-preferences$/.test(response.url()))
+  await notice.click()
+  expect((await saved).status()).toBe(200)
 }
 
 test.use({ storageState: storageStateOf("teacher") })
@@ -67,16 +67,13 @@ test.describe.serial("account", () => {
 
   test("email preferences are saved and restored", async ({ page, issues }) => {
     await page.goto("/docente/configuracion")
-    const digest = page.getByRole("switch", { name: "Resumen diario" })
-    const save = page.getByRole("button", { name: "Guardar" })
+    const digest = page.getByRole("switch", { name: "Recibir el resumen diario" })
     const initial = (await digest.getAttribute("aria-checked")) === "true"
-    await digest.click()
-    await saveWith(page, save)
+    await toggleEmailNotice(page, digest)
     await expect(toast(page)).toBeVisible()
     await page.reload()
     await expect(digest).toHaveAttribute("aria-checked", String(!initial))
-    await digest.click()
-    await saveWith(page, save)
+    await toggleEmailNotice(page, digest)
     await page.reload()
     await expect(digest).toHaveAttribute("aria-checked", String(initial))
     issues.expectClean()

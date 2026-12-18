@@ -16,7 +16,7 @@ export const accounts: Record<AccountKey, Account> = {
   coordinator: {
     key: "coordinator",
     email: "coordinador@email.com",
-    home: "/coordinacion/revisiones",
+    home: "/coordinacion/revision/cola",
     p12: "coordinador.p12",
     scope: { career: "Software", role: "Coordinación" },
   },

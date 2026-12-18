@@ -1,7 +1,7 @@
 import path from "node:path"
 import type { Page } from "@playwright/test"
-import { storageStateOf } from "./support/accounts"
-import { expireInvitation, query, snapshotDatabase } from "./support/db"
+import { accounts, storageStateOf } from "./support/accounts"
+import { expireInvitation, query, snapshotDatabase, userName } from "./support/db"
 import { appendWorkbookRow, describeWorkbook } from "./support/files"
 import { expect, test } from "./support/fixtures"
 import { chooseOption, lettersOnly, rowNamed, toast, uniqueSuffix } from "./support/ui"
@@ -26,30 +26,30 @@ test.describe.serial("administration: faculties and careers", () => {
   })
 
   test("admin creates a faculty with a logo, edits it and toggles its status", async ({ page, issues }) => {
-    await page.goto("/admin/estructura-academica")
+    await page.goto("/admin/facultades-y-carreras/facultades")
     await page.getByRole("button", { name: "Crear facultad" }).click()
     const dialog = page.getByRole("dialog", { name: "Nueva facultad" })
     await dialog.locator("#catalog-name").fill(faculty)
     await dialog.locator("#faculty-logo").setInputFiles(logo)
     await dialog.getByRole("button", { name: "Crear facultad" }).click()
     await expect(dialog).toBeHidden()
-    const card = page.getByRole("button", { name: `Abrir la facultad ${faculty}`, exact: true })
+    const cardOf = (name: string) =>
+      page.getByRole("list", { name: "Facultades" }).getByRole("listitem").filter({ has: page.getByRole("button", { name: `Editar la facultad ${name}`, exact: true }) })
+    const card = cardOf(faculty)
     await expect(card).toBeVisible()
     await expect(card.locator("img")).toBeVisible()
     expect(await query("select 1 from facultades f join archivos a on a.archivo_id = f.logo_archivo_id where f.nombre_facultad = $1", [faculty])).toHaveLength(1)
 
-    await card.click()
-    await page.getByRole("dialog", { name: "Facultad" }).getByRole("button", { name: "Editar" }).click()
+    await card.getByRole("button", { name: `Editar la facultad ${faculty}`, exact: true }).click()
     const edit = page.getByRole("dialog", { name: "Editar facultad" })
     await edit.getByRole("textbox", { name: "Nombre de facultad (obligatorio)" }).fill(`${faculty} Norte`)
     await edit.getByRole("button", { name: "Guardar cambios" }).click()
     await expect(edit).toBeHidden()
-    const renamed = page.getByRole("button", { name: `Abrir la facultad ${faculty} Norte`, exact: true })
+    const renamed = cardOf(`${faculty} Norte`)
     await expect(renamed).toBeVisible()
 
     for (const action of ["Desactivar", "Reactivar"]) {
-      await renamed.click()
-      await page.getByRole("dialog", { name: "Facultad" }).getByRole("button", { name: "Editar" }).click()
+      await renamed.getByRole("button", { name: `Editar la facultad ${faculty} Norte`, exact: true }).click()
       const dialog = page.getByRole("dialog", { name: "Editar facultad" })
       await dialog.getByRole("button", { name: `${action} facultad` }).click()
       const confirm = page.getByRole("dialog", { name: `${action} facultad` })
@@ -64,7 +64,7 @@ test.describe.serial("administration: faculties and careers", () => {
   })
 
   test("admin creates a career in the new faculty", async ({ page, issues }) => {
-    await page.goto("/admin/estructura-academica/carreras")
+    await page.goto("/admin/facultades-y-carreras/carreras")
     await page.getByRole("button", { name: "Crear carrera" }).click()
     const dialog = page.getByRole("dialog", { name: "Nueva carrera" })
     await chooseSelect(page, "catalog-faculty", `${faculty} Norte`)
@@ -131,7 +131,7 @@ test.describe.serial("administration: faculties and careers", () => {
     await page.goto("/admin/usuarios")
     for (const label of ["Deshabilitar acceso", "Habilitar acceso"]) {
       await page.getByRole("searchbox", { name: "Buscar por nombre o correo" }).fill("docente2@email.com")
-      await page.getByRole("button", { name: "ANA LUCÍA CHÁVEZ TORRES", exact: true }).click()
+      await page.getByRole("button", { name: await userName(accounts.teacher2.email), exact: true }).click()
       const detail = page.getByRole("dialog", { name: "Datos de la cuenta" })
       await detail.getByRole("button", { name: "Editar" }).click()
       await page.getByRole("dialog", { name: "Editar usuario" }).getByRole("button", { name: label }).click()
@@ -196,7 +196,7 @@ test.describe("administration: careers import", () => {
   })
 
   test("admin downloads the careers template and imports one career", async ({ page, issues }, testInfo) => {
-    await page.goto("/admin/estructura-academica/carreras")
+    await page.goto("/admin/facultades-y-carreras/carreras")
     await page.getByRole("button", { name: "Importar desde Excel" }).click()
     const dialog = page.getByRole("dialog").filter({ has: page.locator("#import-spreadsheet-file") })
     const download = page.waitForEvent("download")
@@ -206,7 +206,7 @@ test.describe("administration: careers import", () => {
     testInfo.annotations.push({ type: "careers-template", description: await describeWorkbook(template) })
     const filled = path.join(testInfo.outputDir, "carreras-completo.xlsx")
     await appendWorkbookRow(template, filled, /c[oó]digo/i, {
-      Facultad: "Facultad de Ciencias Administrativas, Gestión Empresarial e Informática",
+      Facultad: "Ciencias Administrativas, Gestión Empresarial e Informática",
       Código: `IMP-${suffix}`,
       Nombre: `Carrera importada ${suffix}`,
     })
@@ -268,32 +268,29 @@ test.describe.serial("administration: convocations, settings and template", () =
   test("admin saves a system setting and restores it", async ({ page, issues }) => {
     await page.goto("/admin/configuracion")
     const hour = page.getByRole("textbox", { name: "Hora del resumen (obligatorio)" })
+    await expect(hour).not.toHaveValue("")
     const original = await hour.inputValue()
-    const save = page.getByRole("region", { name: /^Notificaciones/ }).getByRole("button", { name: "Guardar" })
     for (const value of [original === "08:30" ? "08:15" : "08:30", original]) {
-      await hour.fill(value)
       const saved = page.waitForResponse((response) => /system-settings\//.test(response.url()) && response.request().method() === "PUT")
-      await save.click()
+      await hour.fill(value)
       expect((await saved).ok()).toBe(true)
       await page.reload()
       await expect(hour).toHaveValue(value)
     }
-    for (const section of [/^Asistente del docente/, /^Biblioteca \(Koha\)/]) {
-      await page.getByRole("button", { name: section }).click()
-      await expect(page.getByRole("region", { name: section })).toBeVisible()
-    }
+    await expect(page.getByRole("region", { name: "Asistente del docente" })).toBeVisible()
+    await expect(page.getByRole("region", { name: /Koha/ })).toHaveCount(0)
     issues.expectClean()
   })
 
   test("admin views the template, its lock reason and the teacher preview", async ({ page, issues }) => {
     await page.goto("/admin/plantilla-silabo")
     await expect(page.getByRole("heading", { level: 1, name: "Plantilla de sílabo" })).toBeVisible()
-    await expect(page.getByRole("heading", { name: "11. Bibliografía" })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Editar" })).toBeDisabled()
+    await expect(page.getByRole("button", { name: /^Editar formulario/ })).toBeDisabled()
+    await expect(page.getByRole("button", { name: /^Editar documento/ })).toBeDisabled()
     await page.getByRole("button", { name: "¿Por qué?" }).click()
     await expect(page.getByRole("dialog").filter({ hasText: "Los docentes ya están llenando sus sílabos con la plantilla" })).toBeVisible()
     await page.keyboard.press("Escape")
-    await page.getByRole("button", { name: "Ver como docente" }).click()
+    await page.getByRole("button", { name: /^Ver como docente/ }).click()
     await expect(page.getByRole("button", { name: "Volver" })).toBeVisible()
     await page.getByRole("tab", { name: "11. Bibliografía" }).click()
     await expect(page.getByRole("button", { name: "Buscar en la biblioteca" }).first()).toBeVisible()

@@ -103,22 +103,6 @@ export async function latestCareerRevisionOf(coordinatorEmail: string): Promise<
   return row?.id ?? null
 }
 
-/** Malla and subject codes of a subject in the coordinator's career, for the per-subject career project page. */
-export async function careerSubjectCodes(coordinatorEmail: string, subject: string): Promise<{ malla: string; subject: string } | null> {
-  const [row] = await query<{ malla: string; subject: string }>(
-    `select m.codigo_malla as malla, a.codigo_asignatura as subject
-       from asignaturas a
-       join mallas m on m.malla_id = a.malla_id
-       join asignaciones_rol ar on ar.carrera_id = a.carrera_id and ar.asignacion_rol_activa and ar.rol = 'coordinador'
-       join usuarios u on u.usuario_id = ar.usuario_id
-      where u.correo_electronico = $1 and a.nombre_asignatura = $2
-      order by m.codigo_malla
-      limit 1`,
-    [coordinatorEmail, subject],
-  )
-  return row ?? null
-}
-
 export async function latestLibraryRevision(): Promise<string | null> {
   const [row] = await query<{ id: string }>(
     `select r.revision_silabo_id::text as id

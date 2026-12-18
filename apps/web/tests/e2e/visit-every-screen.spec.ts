@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { routeTable } from "../../src/lib/routeTable"
 import { accounts, storageStateOf, type AccountKey } from "./support/accounts"
-import { approvedCareerRevisionOf, careerSubjectCodes, latestCareerRevisionOf, latestLibraryRevision, latestSyllabusOf, snapshotDatabase, type DatabaseSnapshot } from "./support/db"
+import { approvedCareerRevisionOf, latestCareerRevisionOf, latestLibraryRevision, latestSyllabusOf, snapshotDatabase, type DatabaseSnapshot } from "./support/db"
 import { expect, test, watchPage } from "./support/fixtures"
 import { submitSampleSyllabus } from "./support/syllabus"
 
@@ -40,8 +40,8 @@ const roleScreens: Record<string, { key: AccountKey; visits: () => Visit[] }> = 
     key: "admin",
     visits: () => [
       ...ownRoutes("/admin/"),
-      { path: "/admin/estructura-academica/facultades" },
-      { path: "/admin/estructura-academica/carreras" },
+      { path: "/admin/estructura-academica", landsOn: /\/admin\/facultades-y-carreras\/facultades$/ },
+      { path: "/admin/estructura-academica/carreras", landsOn: /\/admin\/facultades-y-carreras\/carreras$/ },
       { path: "/admin/panel", landsOn: /\/admin\/periodos$/ },
       { path: "/admin/puesta-en-marcha", landsOn: /\/admin\/periodos$/ },
       { path: "/panel", landsOn: /\/admin\/periodos$/ },
@@ -53,9 +53,9 @@ const roleScreens: Record<string, { key: AccountKey; visits: () => Visit[] }> = 
     key: "coordinator",
     visits: () => [
       ...ownRoutes("/coordinacion/").map((path) => ({ path })),
-      { path: "/coordinacion/puesta-en-marcha", landsOn: /\/coordinacion\/revisiones$/ },
-      { path: "/coordinacion/documentos-apoyo", landsOn: /\/coordinacion\/proyecto-carrera\?tab=documentos$/ },
-      { path: "/rol", landsOn: /\/coordinacion\/revisiones$/ },
+      { path: "/coordinacion/puesta-en-marcha", landsOn: /\/coordinacion\/revision\/cola$/ },
+      { path: "/coordinacion/documentos-apoyo", landsOn: /\/coordinacion\/proyecto-carrera\/documentos-apoyo$/ },
+      { path: "/rol", landsOn: /\/coordinacion\/revision\/cola$/ },
     ],
   },
   teaching: { key: "teacher", visits: () => ownRoutes("/docente/").map((path) => ({ path })) },
@@ -129,18 +129,9 @@ test.describe("screens reached from data", () => {
   test.describe("coordinator", () => {
     test.use({ storageState: storageStateOf("coordinator") })
 
-    test("subject career project, review, review history and documents load", async ({ page }) => {
+    test("review, review history and documents load", async ({ page }) => {
       const issues = watchPage(page)
-      await page.goto("/coordinacion/proyecto-carrera")
-      await expect(page.getByRole("tab", { name: "Banco de opciones" })).toHaveAttribute("aria-selected", "true")
-      await expect(page.getByRole("tab", { name: "Documentos de apoyo" })).toBeVisible()
-      // The career project no longer links each subject; its old page still answers by address.
-      const codes = await careerSubjectCodes(accounts.coordinator.email, SAMPLE_SUBJECT)
-      expect(codes).not.toBeNull()
-      await page.goto(`/coordinacion/proyecto-carrera/${codes!.malla.toLowerCase()}/${codes!.subject.toLowerCase()}`)
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Proyecto de carrera de ${SAMPLE_SUBJECT}`)
-
-      await page.goto("/coordinacion/revisiones?tab=seguimiento")
+      await page.goto("/coordinacion/revision/seguimiento")
       await expect(page.getByRole("table", { name: "Seguimiento del proceso de sílabos" })).toBeVisible()
       await page.waitForLoadState("networkidle")
       const reviewed = page.getByRole("table", { name: "Seguimiento del proceso de sílabos" }).getByRole("row").getByRole("link")
@@ -150,14 +141,15 @@ test.describe("screens reached from data", () => {
         test.skip(!submitted, NO_SUBMISSION)
         const revision = await latestCareerRevisionOf(accounts.coordinator.email)
         expect(revision).not.toBeNull()
-        await page.goto(`/coordinacion/revisiones/${revision}`)
+        await page.goto(`/coordinacion/revision/cola/${revision}`)
       }
-      await expect(page).toHaveURL(/\/coordinacion\/revisiones\/[0-9a-f-]{36}$/)
+      await expect(page).toHaveURL(/\/coordinacion\/revision\/cola\/[0-9a-f-]{36}$/)
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
       const review = new URL(page.url()).pathname
       const approved = await approvedCareerRevisionOf(accounts.coordinator.email)
-      if (approved) await expectScreen(page, { path: `/coordinacion/revisiones/${approved}/documentos` })
+      if (approved) await expectScreen(page, { path: `/coordinacion/revision/cola/${approved}/documentos` })
       else test.info().annotations.push({ type: "data", description: "no approved syllabus with a generated PDF yet, the documents screen is covered by the syllabus lifecycle" })
+      await page.goto(review)
       await page.getByRole("button", { name: "Historial" }).click()
       await expect(page.getByRole("complementary", { name: "Historial de versiones" })).toBeVisible()
       issues.expectClean()

@@ -14,6 +14,8 @@ for (const key of keys) {
     // The pending-steps checklist opens once per person and role and remembers it in localStorage.
     // Saving before it loads would make it pop up again in every test, over dialogs and floating buttons.
     await page.waitForLoadState("networkidle")
+    const session = (await (await page.request.get("/api/v1/session", { headers: { Accept: "application/json", Referer: page.url() } })).json()) as { user: { id: string }; active_role: { id: string } }
+    await page.evaluate((key) => localStorage.setItem(key, "1"), `setup-checklist-seen:${session.user.id}:${session.active_role.id}`)
     await page.context().storageState({ path: file })
   })
 }
