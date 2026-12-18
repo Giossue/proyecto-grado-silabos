@@ -294,8 +294,8 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
           onPaste={paste}
         />
       </div>
-      <p className="text-sm text-muted-foreground" aria-live="polite">
-        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : value.length === 0 ? "Ninguna opción todavía. Si pega una lista, cada línea queda como una opción" : optionCount(value.length)}
+      <p className="text-sm text-muted-foreground empty:hidden" aria-live="polite">
+        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : value.length === 0 ? null : optionCount(value.length)}
         {[...draft].length > LONG_OPTION ? ` · ${[...draft].length}/${OPTION_TEXT_MAX}` : ""}
       </p>
       {error ? <FieldError errors={[error]} /> : null}

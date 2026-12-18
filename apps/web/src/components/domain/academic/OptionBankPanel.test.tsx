@@ -172,7 +172,7 @@ describe("Banco de opciones", () => {
     expect(heading()).toBe("Nuevo grupo")
     expect(document.activeElement).toBe(nameBox())
     expect(chips()).toEqual([])
-    expect(panel().textContent).toContain("Ninguna opción todavía")
+    expect(panel().textContent).not.toContain("Ninguna opción todavía")
     expect(pressed("Todas")).toBe("true")
     await write("  Nuevas  ", ["  Una  ", "", "Otra", "Una"])
     expect(chips()).toEqual(["Una", "Otra"])
