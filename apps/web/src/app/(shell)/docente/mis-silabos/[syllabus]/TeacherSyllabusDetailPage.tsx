@@ -35,7 +35,7 @@ import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDo
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { OptionBankProvider } from "@/components/domain/syllabus/OptionBankContext"
-import { documentOf, isFieldEmpty, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
+import { documentOf, isFieldPending, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -217,8 +217,8 @@ export default function TeacherSyllabusDetailPage() {
   const unchangedSinceCorrection = syllabus?.unchanged_since_correction === true && !editedHere
   const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
-  const hiddenByCondition = syllabusConditions(syllabus?.sections ?? [], documentOf).hidden
-  const emptyParts = allFields.filter((field) => field.required && isTeacherField(field) && !hiddenByCondition.has(field.key)).filter(isFieldEmpty).length
+  const conditions = syllabusConditions(syllabus?.sections ?? [], documentOf)
+  const emptyParts = allFields.filter((field) => isTeacherField(field) && !conditions.hidden.has(field.key) && isFieldPending(field, conditions.answers)).length
   const submitHint = emptyParts === 0 ? "" : emptyParts === 1 ? "Falta 1 campo por completar" : `Faltan ${emptyParts} campos por completar`
   const copySources = canEdit && syllabus && COPYABLE_STATES.includes(syllabus.state) ? (syllabus.copy_sources ?? []) : []
   const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0)

@@ -487,6 +487,21 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("un campo con texto y una pregunta sin contestar cuenta como falta, igual que al enviar", async () => {
+    const levels = [{ const: "alta", title: "Alta" }, { const: "baja", title: "Baja" }]
+    const detail = syllabus("borrador")
+    detail.sections[0]!.fields[0]!.value = {
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Nivel de aporte" }, { type: "response", attrs: { kind: "una", options: levels, value: null, id: "nivel" } }] }],
+    } as never
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const page = mountPage()
+    await flush()
+
+    expect(page.container.querySelector("#submit-hint")?.textContent).toBe("Falta 1 campo por completar")
+    page.unmount()
+  })
+
   it("una pregunta oculta por su condición no cuenta como falta y «Enviar» sigue su camino", async () => {
     const yesNo = [{ const: "Sí", title: "Sí" }, { const: "No", title: "No" }]
     const asked = (value: string | null) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "una", options: yesNo, value, id: "tiene" } }] }] })

@@ -15,8 +15,9 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { focusCellControl } from "@/lib/cellFocus"
-import { syllabusConditions } from "@/lib/responseConditions"
+import { responseNodes, responseShown, syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
+import { pendingCells, responseAnswered, responseAttrs, responseNeedsOptions, responseRequired, TABLE_KIND } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -40,14 +41,23 @@ export type SyllabusTeacherFormProps = {
   comments?: TeacherComment[]
 }
 
-/** Sin texto escrito: el mismo control que cuenta «Faltan N campos por completar». */
-export const isFieldEmpty = (field: SyllabusField): boolean => !field.value || freeTextPlain(field.value).trim() === ""
-
 export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
 
 const NO_ERRORS = (): string[] => []
 
 export const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined => field.value ?? field.template
+
+const awaitsAnswer = (response: DocumentNode): boolean => {
+  const attrs = responseAttrs(response)
+  if (responseNeedsOptions(attrs)) return false
+  if (attrs.kind === TABLE_KIND && responseAnswered(attrs)) return pendingCells(attrs).length > 0
+  return responseRequired(attrs) && !responseAnswered(attrs)
+}
+
+export const isFieldPending = (field: SyllabusField, answers: Record<string, unknown>): boolean => {
+  if (field.required && (!field.value || freeTextPlain(field.value).trim() === "")) return true
+  return responseNodes(documentOf(field)).some((response) => responseShown(response, answers) && awaitsAnswer(response))
+}
 
 function RequiredMark() {
   return (
@@ -92,7 +102,7 @@ export function SyllabusTeacherForm({
   const nextSection = visibleSections[position + 1] ?? null
 
   const emptyIn = (section: Section): SyllabusField[] =>
-    shownFields(section).filter((field) => field.required && isTeacherField(field) && isFieldEmpty(field))
+    shownFields(section).filter((field) => isTeacherField(field) && isFieldPending(field, conditions.answers))
   const incomplete = (section: Section): boolean => emptyIn(section).length > 0
   const firstIncomplete = sequential ? visibleSections.findIndex(incomplete) : -1
   const reachable = (index: number): boolean => firstIncomplete < 0 || index <= firstIncomplete
@@ -100,7 +110,7 @@ export function SyllabusTeacherForm({
   const heldHere = (section: Section): boolean => held === section.id && incomplete(section)
   const errorsOf = (field: SyllabusField, section: Section): string[] => [
     ...errors(field.id),
-    ...(heldHere(section) && field.required && isTeacherField(field) && isFieldEmpty(field) ? [HOLD_MESSAGE] : []),
+    ...(heldHere(section) && isTeacherField(field) && isFieldPending(field, conditions.answers) ? [HOLD_MESSAGE] : []),
   ]
 
   const missingIn = (section: Section): number =>
