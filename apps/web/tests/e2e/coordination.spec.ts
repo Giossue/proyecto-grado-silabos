@@ -172,7 +172,7 @@ test.describe.serial("coordination", () => {
     await create.getByRole("textbox", { name: "Nombre del grupo" }).fill(group)
     await create.getByRole("textbox", { name: "Nueva opción" }).fill(option)
     await create.getByRole("textbox", { name: "Nueva opción" }).press("Enter")
-    await create.getByRole("group", { name: "¿Dónde aparece?" }).locator("button[aria-pressed]").first().click()
+    await create.getByRole("checkbox", { name: "Objetivo General" }).click()
     await create.getByRole("button", { name: "Crear grupo" }).click()
     await expect(create).toBeHidden()
     await expect(toast(page, "Opciones agregadas")).toBeVisible()
