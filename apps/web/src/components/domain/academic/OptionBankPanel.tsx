@@ -9,6 +9,8 @@ import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, up
 import { CheckboxGroup } from "@/components/domain/CheckboxGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { FormDialogActions } from "@/components/domain/FormDialogActions"
+import { FormModal } from "@/components/domain/FormModal"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -180,10 +182,6 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
     </Card>
   )
 }
-
-const PANEL_ID = "option-group-panel"
-const PANEL_CLASS =
-  "top-0 right-0 left-auto flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 duration-(--motion-duration-normal) data-[state=open]:slide-in-from-right-8 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-right-8 data-[state=closed]:zoom-out-100 sm:w-lg sm:max-w-none"
 
 type OptionChipsProps = {
   value: string[]
@@ -409,7 +407,6 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
     if (open && !editing) document.getElementById(nameId)?.focus()
   }, [open, editing, nameId])
 
-  const close = (): void => onOpenChange(false)
   const setOptions = (next: string[]): void => {
     form.setValue("options", next)
     form.clearErrors("options")
@@ -459,63 +456,61 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   }
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && close()}>
-      <DialogContent id={PANEL_ID} aria-describedby={undefined} className={PANEL_CLASS}>
-        <DialogHeader className="border-b p-4 text-left">
-          <DialogTitle className="px-0 pr-8">{editing ? "Editar grupo" : "Nuevo grupo"}</DialogTitle>
-        </DialogHeader>
-        <form className="flex min-h-0 flex-1 flex-col" onSubmit={(event) => void submit(event)} noValidate>
-          <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4">
-            <Field data-invalid={Boolean(nameError)}>
-              <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
-              <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
-              {nameError ? <FieldError errors={[nameError]} /> : null}
-            </Field>
-            <OptionChips value={options} draft={draft} disabled={saving} error={optionsError} onChange={setOptions} onDraftChange={setDraft} />
-            <FieldSet className="gap-2" data-invalid={Boolean(targetsError)}>
-              <FieldLegend variant="label" className="mb-0">
-                ¿Dónde aparece?
-              </FieldLegend>
-              <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
-              <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
-              {targetsError ? <FieldError errors={[targetsError]} /> : null}
-            </FieldSet>
-            <FieldSet className="gap-2" data-invalid={Boolean(scopeError)}>
-              <FieldLegend variant="label" className="mb-0">
-                ¿Para qué materias?
-              </FieldLegend>
-              {subjects.length === 0 ? (
-                <FieldDescription>La carrera aún no tiene materias en una malla vigente; el grupo será para todas</FieldDescription>
-              ) : (
-                <>
-                  {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
-                  <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
-                </>
-              )}
-              {scopeError ? <FieldError errors={[scopeError]} /> : null}
-            </FieldSet>
-            {formError ? <FeedbackAlert message={formError} /> : null}
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 border-t p-4">
-            {editing && onRemove ? (
-              <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" disabled={saving} onClick={() => onRemove(editing)}>
-                <Trash2 data-icon="inline-start" aria-hidden="true" />
-                Eliminar grupo
-              </Button>
-            ) : null}
-            <div className="ml-auto flex gap-2">
-              <Button type="button" variant="outline" onClick={close}>
-                Cancelar
-              </Button>
-              <Button type="submit" disabled={saving}>
-                {saving ? <Spinner data-icon="inline-start" /> : editing ? <Save data-icon="inline-start" aria-hidden="true" /> : <Plus data-icon="inline-start" aria-hidden="true" />}
-                {editing ? "Guardar" : "Crear grupo"}
-              </Button>
+    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} showTrigger={false} extraWide>
+      {({ close: closeModal }) => (
+        <form onSubmit={(event) => void submit(event)} noValidate>
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="flex flex-col gap-6 md:max-h-[calc(100dvh-15rem)] md:overflow-y-auto md:pr-2">
+              <Field data-invalid={Boolean(nameError)}>
+                <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
+                <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
+                {nameError ? <FieldError errors={[nameError]} /> : null}
+              </Field>
+              <OptionChips value={options} draft={draft} disabled={saving} error={optionsError} onChange={setOptions} onDraftChange={setDraft} />
+            </div>
+            <div className="flex flex-col gap-6 md:max-h-[calc(100dvh-15rem)] md:overflow-y-auto md:pr-2">
+              <FieldSet className="gap-2" data-invalid={Boolean(targetsError)}>
+                <FieldLegend variant="label" className="mb-0">
+                  ¿Dónde aparece?
+                </FieldLegend>
+                <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
+                <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
+                {targetsError ? <FieldError errors={[targetsError]} /> : null}
+              </FieldSet>
+              <FieldSet className="gap-2" data-invalid={Boolean(scopeError)}>
+                <FieldLegend variant="label" className="mb-0">
+                  ¿Para qué materias?
+                </FieldLegend>
+                {subjects.length === 0 ? (
+                  <FieldDescription>La carrera aún no tiene materias en una malla vigente; el grupo será para todas</FieldDescription>
+                ) : (
+                  <>
+                    {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
+                    <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
+                  </>
+                )}
+                {scopeError ? <FieldError errors={[scopeError]} /> : null}
+              </FieldSet>
             </div>
           </div>
+          {formError ? <FeedbackAlert message={formError} className="mt-4" /> : null}
+          <FormDialogActions
+            close={closeModal}
+            processing={saving}
+            icon={editing ? Save : Plus}
+            label={editing ? "Guardar" : "Crear grupo"}
+            secondary={
+              editing && onRemove ? (
+                <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" disabled={saving} onClick={() => onRemove(editing)}>
+                  <Trash2 data-icon="inline-start" aria-hidden="true" />
+                  Eliminar grupo
+                </Button>
+              ) : undefined
+            }
+          />
         </form>
-      </DialogContent>
-    </Dialog>
+      )}
+    </FormModal>
   )
 }
 

@@ -57,8 +57,9 @@ const press = async (element: Element | null | undefined): Promise<void> => {
   await flush()
 }
 const button = (name: string | RegExp, root: HTMLElement = document.body) => within(root).getByRole("button", { name })
-const panel = () => document.getElementById("option-group-panel") as HTMLElement
-const panelOpen = () => document.getElementById("option-group-panel") !== null && !panel().hasAttribute("inert") && panel().style.display !== "none"
+const PANEL_NAME = /^(Nuevo|Editar) grupo$/
+const panel = () => screen.getByRole("dialog", { name: PANEL_NAME })
+const panelOpen = () => screen.queryByRole("dialog", { name: PANEL_NAME }) !== null
 const heading = () => within(panel()).getByRole("heading").textContent
 const openAdd = () => press(screen.getByText("Abrir alta"))
 const nameBox = () => within(panel()).getByRole("textbox", { name: "Nombre del grupo" }) as HTMLInputElement
@@ -161,14 +162,17 @@ describe("Banco de opciones", () => {
     expect(heading()).toBe("Nuevo grupo")
   })
 
-  it("crea un grupo en una hoja a la derecha que no mueve la página y la cubre con el fondo de las ventanas, con todo a la vista: nombre, opciones, dónde aparece y para qué materias", async () => {
+  it("crea un grupo en una ventana ancha, con lo que se escribe a la izquierda y lo que se marca a la derecha: nombre, opciones, dónde aparece y para qué materias", async () => {
     await mount()
     await openAdd()
 
-    expect(panel().getAttribute("role")).toBe("dialog")
-    expect(panel().className).toContain("right-0")
+    expect(panel().className).toContain("sm:max-w-6xl")
+    expect(panel().className).not.toContain("right-0")
     expect(document.querySelector('[data-slot="dialog-overlay"]')).not.toBeNull()
-    expect(document.querySelector("[data-assistant-window]")).toBeNull()
+    const columns = [...panel().querySelectorAll("form > .grid > div")]
+    expect(columns).toHaveLength(2)
+    expect(columns[0]!.contains(nameBox())).toBe(true)
+    expect(columns[1]!.contains(within(panel()).getByRole("group", { name: "¿Dónde aparece?" }))).toBe(true)
     expect(heading()).toBe("Nuevo grupo")
     expect(document.activeElement).toBe(nameBox())
     expect(chips()).toEqual([])
