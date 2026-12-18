@@ -9,6 +9,7 @@ import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, up
 import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -77,17 +78,15 @@ type CycleGroup = { cycle: number | null; subjects: OptionSubject[] }
 const NO_SUBJECTS: OptionSubject[] = []
 
 const cycleName = (cycle: number | null): string => (cycle === null ? "Sin ciclo" : `Ciclo ${cycle}`)
-const joined = (items: readonly (string | number)[]): string => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items.at(-1)}`)
 
-/** «Todas las materias», «Ciclos 1, 2 y 3», «2 materias» or «Ciclo 1 y 1 materia». */
-const scopeText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope): string => {
-  const parts = [
-    ...(cycles.length === 0 ? [] : [`${cycles.length === 1 ? "Ciclo" : "Ciclos"} ${joined(cycles)}`]),
-    ...(subjects.length === 0 ? [] : [subjects.length === 1 ? "1 materia" : `${subjects.length} materias`]),
-  ]
-  if (parts.length === 0) return lost > 0 ? "Ninguna materia" : "Todas las materias"
-  return parts.join(" y ")
+/** «Todas las materias», «Ninguna materia», «1 materia» o «2 materias»; null when only cycles apply. */
+const subjectsText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope): string | null => {
+  if (subjects.length > 0) return subjects.length === 1 ? "1 materia" : `${subjects.length} materias`
+  if (cycles.length > 0) return null
+  return lost > 0 ? "Ninguna materia" : "Todas las materias"
 }
+
+const cyclesText = ({ cycles }: Scope): string | null => (cycles.length === 0 ? null : `${cycles.length} ciclo(s)`)
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
@@ -161,9 +160,8 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
         <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
           {label}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {optionCount(entry.options.length)} · {scopeText(entry)}
-        </p>
+        <p className="text-sm text-muted-foreground">{[optionCount(entry.options.length), subjectsText(entry)].filter(Boolean).join(" · ")}</p>
+        {cyclesText(entry) ? <p className="text-sm text-muted-foreground">{cyclesText(entry)}</p> : null}
         {lostText(entry) ? (
           <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground" data-lost>
             <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
@@ -172,10 +170,11 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
         ) : null}
         {editable ? (
           <CardAction className="self-center">
-            <Button type="button" variant="outline" size="sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
-              <Pencil data-icon="inline-start" aria-hidden="true" />
-              Editar
-            </Button>
+            <IconTooltip label="Editar">
+              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
+                <Pencil aria-hidden="true" />
+              </Button>
+            </IconTooltip>
           </CardAction>
         ) : null}
       </CardHeader>

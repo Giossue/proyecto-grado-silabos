@@ -92,14 +92,16 @@ describe("Banco de opciones", () => {
     vi.mocked(deleteOptionEntry).mockResolvedValue({ message: "Opciones eliminadas." })
   })
 
-  it("muestra cada grupo en una tarjeta solo con su nombre, cuántas opciones tiene y «Editar»", async () => {
+  it("muestra cada grupo en una tarjeta con su nombre, cuántas opciones tiene, «n ciclo(s)» debajo y un lápiz sin texto para editar", async () => {
     await mount()
 
     expect(getOptionBank).toHaveBeenCalledWith(null)
     expect(document.querySelector("table")).toBeNull()
     expect(titles()).toEqual(["Trabajo en equipo", "Metodologías"])
-    expect(cards().map((card) => card.textContent)).toEqual(["Trabajo en equipo4 opciones · Todas las materiasEditar", "Metodologías1 opción · Ciclo 1 y 1 materiaEditar"])
-    expect(within(cards()[0]!).getAllByRole("button").map((item) => item.textContent)).toEqual(["Editar"])
+    expect(cards().map((card) => card.textContent)).toEqual(["Trabajo en equipo4 opciones · Todas las materias", "Metodologías1 opción · 1 materia1 ciclo(s)"])
+    const pencil = within(cards()[0]!).getByRole("button", { name: "Editar Trabajo en equipo" })
+    expect(pencil.textContent).toBe("")
+    expect(pencil.querySelector("svg")).not.toBeNull()
     expect(panelOpen()).toBe(false)
   })
 
