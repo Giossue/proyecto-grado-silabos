@@ -14,7 +14,6 @@ import { FileDropzone } from "@/components/domain/FileDropzone"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
@@ -51,8 +50,6 @@ const NO_DOCUMENTS: SupportDocument[] = []
 const searchable = (document: SupportDocument) => [document.title]
 const sortColumns = {
   title: { label: "Documento", value: (document: SupportDocument) => document.title },
-  size: { label: "Tamaño", type: "number", value: (document: SupportDocument) => document.size },
-  uploaded: { label: "Actualizado", type: "date", value: (document: SupportDocument) => document.uploaded_at },
 } satisfies SortColumns<SupportDocument>
 
 export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange, onLoadingChange }: SupportDocumentsPanelProps) {
@@ -177,7 +174,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
     }
   }
 
-  const columns = manages ? 5 : 4
+  const columns = manages ? 3 : 2
 
   const uploadedOn = (document: SupportDocument): string => formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })
 
@@ -186,7 +183,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={reload} />
       ) : loading ? (
-        <LoadingSkeleton variant="table" rows={4} columns={columns} actions cellLines={manages ? [2, 1, 1, 1] : [2, 1, 1]} />
+        <LoadingSkeleton variant="table" rows={4} columns={columns} actions cellLines={manages ? [2, 1, 1] : [2, 1]} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar documento" sort={sort} />
@@ -194,8 +191,6 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
             <TableHeader>
               <TableRow>
                 <SortableHead sort={sort} column="title">Documento</SortableHead>
-                <SortableHead sort={sort} column="size" className="text-right">Tamaño</SortableHead>
-                <SortableHead sort={sort} column="uploaded">Actualizado</SortableHead>
                 {manages ? <TableHead className="text-center">Lo lee la IA</TableHead> : null}
                 <TableHead className="text-center">Acciones</TableHead>
               </TableRow>
@@ -226,14 +221,10 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                       ) : document.view === "sin_vista" ? (
                         <span className="block text-xs text-muted-foreground">No se pudo preparar la vista</span>
                       ) : null}
-                      <TableCardLine>
+                      <span className="mt-0.5 block text-sm text-muted-foreground">
                         {supportDocumentSize(document.size)} · {uploadedOn(document)}
-                      </TableCardLine>
+                      </span>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums" data-card-hide="true">
-                      {supportDocumentSize(document.size)}
-                    </TableCell>
-                    <TableCell data-card-hide="true">{uploadedOn(document)}</TableCell>
                     {manages ? (
                       <TableCell className="cursor-default text-center" onClick={(event) => event.stopPropagation()}>
                         <Switch
