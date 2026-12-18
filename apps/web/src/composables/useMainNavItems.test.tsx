@@ -44,11 +44,11 @@ describe("menú lateral de Coordinación", () => {
     ["/coordinacion/revision/cola", "Cola de revisión"],
     ["/coordinacion/revision/seguimiento", "Seguimiento"],
     ["/coordinacion/revision/historial", "Historial"],
-  ])("en %s «Revisión» está desplegado y marca «%s»", (path, current) => {
+  ])("en %s «Revisión de sílabos» está desplegado y marca «%s»", (path, current) => {
     navigation.reset(path)
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(coordinator)} /></SidebarProvider>)
 
-    expect(screen.getByRole("button", { name: "Revisión" }).getAttribute("aria-expanded")).toBe("true")
+    expect(screen.getByRole("button", { name: "Revisión de sílabos" }).getAttribute("aria-expanded")).toBe("true")
     expect(screen.getAllByRole("link", { current: "page" }).map((link) => link.textContent)).toEqual([current])
   })
 })

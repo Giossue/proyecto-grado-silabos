@@ -28,7 +28,7 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
         ...(code === 'coordinador'
             ? [
                   {
-                      title: 'Revisión',
+                      title: 'Revisión de sílabos',
                       href: paths.coordination.reviews,
                       icon: ClipboardCheck,
                       items: [
