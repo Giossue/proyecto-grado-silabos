@@ -380,6 +380,12 @@ describe("POST /api/v1/coordination/academic/curriculum-import", () => {
     expect(state.subjects.filter((subject) => subject.cycle === 1).map((subject) => subject.position)).toEqual([0, 1, 2, 3, 4])
   })
 
+  it("shows in the preview that a subject without the syllabus answer will have one", async () => {
+    const file = await xlsx([CURRICULUM_HEADER, ["SIL-005", "Sin columna", "1", "Unidad básica", "", "48", "32", "64", "3", ""]])
+    const body = await json(await curriculum(file))
+    expect(body.rows[0].values.genera_silabo).toBe("Sí")
+  })
+
   it("rejects subject codes outside the standard format", async () => {
     const file = await xlsx([CURRICULUM_HEADER, ["SW_B1", "Guion bajo", "1", "Unidad básica", "", "1", "1", "1", "1", ""], ["SW-B1-009", "Válida", "1", "Unidad básica", "", "1", "1", "1", "1", ""]])
     const body = await json(await curriculum(file, { confirm: "1" }))

@@ -299,7 +299,7 @@ async function checkCurriculum(rows: ImportRow[], malla: ImportMalla, deps: Stru
       else if (requirementCycle >= phpIntValue(cycle)) errors.push(`El prerrequisito ${requirement} debe estar en un ciclo anterior.`)
       else relations.push({ code: requirementKey })
     }
-    checked.push({ ...row, errors })
+    checked.push({ ...row, values: syllabusKey === "" ? { ...values, genera_silabo: YES } : values, errors })
     payloads.push({
       key: codeKey,
       relations,
