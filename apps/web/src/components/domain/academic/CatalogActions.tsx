@@ -29,6 +29,7 @@ type CatalogActionsProps = {
   lockReason?: string | null
   deactivateBlockedReason?: string | null
   editOpen: boolean
+  startEditing?: boolean
   onEditOpenChange: (open: boolean) => void
   onChanged: (message: string) => void
 }
@@ -48,6 +49,7 @@ export function CatalogActions({
   lockReason,
   deactivateBlockedReason,
   editOpen,
+  startEditing = false,
   onEditOpenChange,
   onChanged,
 }: CatalogActionsProps) {
@@ -155,6 +157,7 @@ export function CatalogActions({
         startsOn={startsOn}
         endsOn={endsOn}
         showTrigger={false}
+        startEditing={startEditing}
         actions={sheetActions}
         onAction={runAction}
         onSaved={onChanged}

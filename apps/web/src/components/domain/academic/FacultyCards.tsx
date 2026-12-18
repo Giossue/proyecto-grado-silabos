@@ -142,6 +142,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
           deactivateBlockedReason={faculty.deactivate_block ?? null}
           lockReason={faculty.lock_reason ?? null}
           editOpen={editingId === faculty.id}
+          startEditing
           onEditOpenChange={(open) => setEditingId((current) => (open ? faculty.id : current === faculty.id ? null : current))}
           onChanged={onChanged}
         />

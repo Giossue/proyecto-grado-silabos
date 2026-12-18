@@ -93,14 +93,16 @@ describe("FacultyCards", () => {
     expect(screen.getByRole("dialog").textContent).toContain("Esta facultad no tiene carreras")
   })
 
-  it("«Editar» abre la ficha de esa facultad", async () => {
+  it("«Editar» abre la edición de esa facultad, sin pasar por la vista de solo lectura", async () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Editar la facultad Ciencias" }))
     await flush()
 
     expect(screen.getAllByRole("dialog")).toHaveLength(1)
-    expect(document.body.querySelector<HTMLInputElement>("#edit-name-f1")?.value).toBe("Ciencias")
+    const name = document.body.querySelector<HTMLInputElement>("#edit-name-f1")!
+    expect(name.value).toBe("Ciencias")
+    expect(name.disabled).toBe(false)
   })
 
   it("busca por nombre y filtra por estado", async () => {

@@ -34,6 +34,7 @@ type CatalogEditDialogProps = {
   lockReason?: string | null
   logoUrl?: string | null
   showTrigger?: boolean
+  startEditing?: boolean
   actions?: DialogAction[]
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -60,6 +61,7 @@ export function CatalogEditDialog({
   lockReason,
   logoUrl,
   showTrigger = true,
+  startEditing = false,
   actions = NO_ACTIONS,
   open,
   onOpenChange,
@@ -80,7 +82,7 @@ export function CatalogEditDialog({
   const [logo, setLogo] = useState<File | null>(null)
   const [logoPreview, setLogoPreview] = useState<string | null>(null)
   const logoInput = useRef<HTMLInputElement | null>(null)
-  const [viewing, setViewing] = useState(true)
+  const [viewing, setViewing] = useState(() => !startEditing || Boolean(lockReason))
   const watched = editForm.watch()
   const form: EditForm = { ...initialForm(), ...(watched as Partial<EditForm>) }
 
@@ -91,7 +93,7 @@ export function CatalogEditDialog({
   const capitalizedLabel = entityLabel.charAt(0).toUpperCase() + entityLabel.slice(1)
 
   const reset = (): void => {
-    setViewing(true)
+    setViewing(!startEditing || locked)
     editForm.reset(initialForm())
     setLogo(null)
     setLogoPreview(null)
@@ -277,7 +279,7 @@ export function CatalogEditDialog({
               </FormDialogFooter>
             ) : (
               <FormDialogActions
-                close={reset}
+                close={startEditing ? close : reset}
                 processing={processing}
                 disabled={unchanged || locked}
                 icon={Check}
