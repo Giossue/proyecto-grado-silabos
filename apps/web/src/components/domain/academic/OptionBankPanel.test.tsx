@@ -183,8 +183,8 @@ describe("Banco de opciones", () => {
 
     expect(document.querySelector('[data-slot="dialog-overlay"]')).not.toBeNull()
     const steps = within(within(panel()).getByRole("navigation", { name: "Pasos del grupo" })).getAllByRole("listitem")
-    expect(steps.map((item) => item.textContent)).toEqual(["1Contenido (actual)", "2Dónde aparece", "3Materias"])
-    expect(within(panel()).queryByRole("group", { name: "¿Dónde aparece?" })).toBeNull()
+    expect(steps.map((item) => item.textContent)).toEqual(["1Contenido (actual)", "2Campos", "3Materias"])
+    expect(within(panel()).queryByRole("group", { name: "Campos donde aparece" })).toBeNull()
     expect(within(panel()).queryByRole("button", { name: "Atrás" })).toBeNull()
     expect(heading()).toBe("Nuevo grupo")
     expect(document.activeElement).toBe(nameBox())
@@ -194,7 +194,7 @@ describe("Banco de opciones", () => {
     expect(chips()).toEqual(["Una", "Otra"])
     expect(panel().textContent).not.toContain("2 opciones")
     await toStep(1)
-    expect(within(panel()).getByRole("group", { name: "¿Dónde aparece?" })).not.toBeNull()
+    expect(within(panel()).getByRole("group", { name: "Campos donde aparece" })).not.toBeNull()
     await press(pill("7.1 Metodología"))
     await press(pill("Contenidos temáticos"))
     await toStep(1)
@@ -474,7 +474,7 @@ describe("Banco de opciones", () => {
 
     await create()
 
-    expect(within(panel()).getByRole("group", { name: /¿Dónde aparece\?/ }).textContent).toContain("Uno de los campos marcados ya no está en la plantilla")
+    expect(within(panel()).getByRole("group", { name: /Campos donde aparece/ }).textContent).toContain("Uno de los campos marcados ya no está en la plantilla")
     expect(toast.success).not.toHaveBeenCalled()
   })
 

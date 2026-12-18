@@ -452,7 +452,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   })
 
   const lastStep = 2
-  const stepNames = ["Contenido", "Dónde aparece", "Materias"]
+  const stepNames = ["Contenido", "Campos", "Materias"]
 
   const absorbDraft = (): void => {
     if (draft.trim() === "") return
@@ -512,7 +512,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
             {step === 1 ? (
               <FieldSet className="min-h-0 flex-1 gap-2" data-invalid={Boolean(targetsError)}>
                 <FieldLegend variant="label" className="mb-0">
-                  ¿Dónde aparece?
+                  Campos donde aparece
                 </FieldLegend>
                 <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
                 <div className="min-h-0 flex-1 overflow-y-auto pr-2">
@@ -524,7 +524,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
             {step === 2 ? (
               <FieldSet className="min-h-0 flex-1 gap-2" data-invalid={Boolean(scopeError)}>
                 <FieldLegend variant="label" className="mb-0" required={subjects.length > 0}>
-                  ¿Para qué materias?
+                  Materias a las que aplica
                 </FieldLegend>
                 {subjects.length === 0 ? (
                   <FieldDescription>La carrera aún no tiene materias en una malla vigente; el grupo será para todas</FieldDescription>
