@@ -234,12 +234,12 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
   }
 
   return (
-    <FieldSet className="gap-4" data-invalid={Boolean(error)}>
+    <FieldSet className="min-h-0 gap-4" data-invalid={Boolean(error)}>
       <FieldLegend variant="label" className="mb-0" required>
         Opciones
       </FieldLegend>
       {value.length > 0 ? (
-        <ul aria-label="Opciones del grupo" className="flex flex-col gap-2">
+        <ul aria-label="Opciones del grupo" className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
           {value.map((option, index) => (
             <li key={`${index}-${option}`} className="min-w-0">
               {editing?.index === index ? (
@@ -488,10 +488,10 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
       {({ close: closeModal }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <StepProgress steps={stepNames} current={step + 1} label="Pasos del grupo" />
-          <div className="mt-5 flex min-h-72 flex-col gap-5">
+          <div className="mt-5 flex h-[min(55dvh,26rem)] flex-col gap-5">
             {step === 0 ? (
               <>
-                <Field data-invalid={Boolean(nameError)}>
+                <Field data-invalid={Boolean(nameError)} className="shrink-0">
                   <FieldLabel htmlFor={nameId} required>
                     Nombre del grupo
                   </FieldLabel>
@@ -510,19 +510,19 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
               </>
             ) : null}
             {step === 1 ? (
-              <FieldSet className="gap-2" data-invalid={Boolean(targetsError)}>
+              <FieldSet className="min-h-0 flex-1 gap-2" data-invalid={Boolean(targetsError)}>
                 <FieldLegend variant="label" className="mb-0">
                   ¿Dónde aparece?
                 </FieldLegend>
                 <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
-                <div className="max-h-[min(50dvh,24rem)] overflow-y-auto pr-2">
+                <div className="min-h-0 flex-1 overflow-y-auto pr-2">
                   <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
                 </div>
                 {targetsError ? <FieldError errors={[targetsError]} /> : null}
               </FieldSet>
             ) : null}
             {step === 2 ? (
-              <FieldSet className="gap-2" data-invalid={Boolean(scopeError)}>
+              <FieldSet className="min-h-0 flex-1 gap-2" data-invalid={Boolean(scopeError)}>
                 <FieldLegend variant="label" className="mb-0" required={subjects.length > 0}>
                   ¿Para qué materias?
                 </FieldLegend>
@@ -531,7 +531,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
                 ) : (
                   <>
                     {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
-                    <div className="max-h-[min(50dvh,24rem)] overflow-y-auto pr-2">
+                    <div className="min-h-0 flex-1 overflow-y-auto pr-2">
                       <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onCycles={setCycles} onSubject={setSubject} />
                     </div>
                   </>
