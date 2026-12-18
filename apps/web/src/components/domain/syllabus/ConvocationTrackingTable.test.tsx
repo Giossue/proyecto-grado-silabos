@@ -67,11 +67,10 @@ describe("ConvocationTrackingTable", () => {
 
     expect(subjects()).toHaveLength(3)
     expect(screen.getByText("Todas las mallas")).not.toBeNull()
-    fireEvent.click(screen.getByText("Malla SW-2019"))
+    fireEvent.click(screen.getByText(/^Malla SW-2019 · /))
     await flush()
     expect(subjects()).toEqual(["Álgebra"])
-    expect(screen.getByRole("button", { name: "Quitar filtro Malla SW-2019" })).not.toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Malla SW-2019" }))
+    fireEvent.click(screen.getByText("Todas las mallas"))
     await flush()
     expect(subjects()).toHaveLength(3)
   })

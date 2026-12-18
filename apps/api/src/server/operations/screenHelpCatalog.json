@@ -101,11 +101,11 @@
     },
     "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",
-        "content": "Aquí ve cómo va cada sílabo de su carrera en el proceso abierto.\n\nBusque por materia o filtre por malla y por estado. Solo se abren los que el docente ya envió."
+        "content": "Aquí ve cómo va cada sílabo de su carrera en el proceso abierto.\n\nElija una malla arriba, busque por materia o filtre por estado. Solo se abren los que el docente ya envió."
     },
     "/coordinacion/revision/cola": {
         "title": "Revisión de sílabos",
-        "content": "Arriba ve el aviso con el plazo de entrega. Administración abre el proceso de sílabos en todas las carreras; usted prepara la suya antes o durante.\n\nEl botón de la lista, arriba junto a la campana, abre «Antes de empezar» (o «Pendientes», ya abierto el proceso); lleva un punto rojo mientras falta algo: lo que falta preparar.\n\n«Cola de revisión» tiene los sílabos que enviaron los docentes; puede buscar por materia o elegir una malla. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca. En el menú, «Revisión» se despliega: ahí están también «Seguimiento» e «Historial»."
+        "content": "Arriba ve el aviso con el plazo de entrega. Administración abre el proceso de sílabos en todas las carreras; usted prepara la suya antes o durante.\n\nEl botón de la lista, arriba junto a la campana, abre «Antes de empezar» (o «Pendientes», ya abierto el proceso); lleva un punto rojo mientras falta algo: lo que falta preparar.\n\n«Cola de revisión» tiene los sílabos que enviaron los docentes; puede elegir una malla arriba y buscar por materia. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca. En el menú, «Revisión» se despliega: ahí están también «Seguimiento» e «Historial»."
     },
     "/coordinacion/revision/cola/:revision": {
         "title": "Detalle de la revisión",

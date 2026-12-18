@@ -4,11 +4,10 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
-import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { MallaFilter, useMallaOptions } from "@/components/domain/MallaFilter"
+import { MallaToolbar } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -23,6 +22,7 @@ import { paths, reviewAreaPaths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
+import { mallasQuery } from "@/queries/careerAcademics"
 import { coordinationQueueQuery } from "@/queries/reviews"
 import { setupChecklistState } from "@/state/setupChecklist"
 
@@ -58,8 +58,9 @@ export default function CoordinationReviewsPage() {
   const error = queryErrorMessage(reviews, "No se pudo cargar la cola de revisión")
   const [search, setSearch] = useState(initial.search)
   const [malla, setMalla] = useState(initial.malla)
-  const mallaOptions = useMallaOptions()
-  const filtersActive = search !== "" || malla !== "all"
+  const mallas = useQuery(mallasQuery()).data ?? []
+  const chosenMalla = mallas.find((item) => item.id === malla) ?? null
+  const filtersActive = search !== ""
   const area = reviewAreaPaths()
 
   useEffect(() => {
@@ -90,8 +91,7 @@ export default function CoordinationReviewsPage() {
 
   const clearFilters = (): void => {
     setSearch("")
-    setMalla("all")
-    void load(1, false, "", sorting, "all")
+    void load(1, false, "")
   }
 
   const chooseMalla = (value: string): void => {
@@ -125,11 +125,11 @@ export default function CoordinationReviewsPage() {
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
+          {mallas.length > 0 ? <MallaToolbar className="max-sm:max-w-none" mallas={mallas} selected={chosenMalla} allLabel="Todas las mallas" onSelect={chooseMalla} /> : null}
           <form onSubmit={submit}>
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
-              applied={appliedFilter(malla, mallaOptions, () => chooseMalla("all"))}
               search={
                 <Field>
                   <FieldLabel htmlFor="review-search" className="sr-only">
@@ -138,12 +138,7 @@ export default function CoordinationReviewsPage() {
                   <Input id="review-search" value={search} type="search" maxLength={120} placeholder="Buscar por asignatura o código" onChange={(event) => setSearch(event.target.value)} />
                 </Field>
               }
-              filters={
-                <>
-                  <MallaFilter value={malla} options={mallaOptions} inputId="review-malla" onChange={chooseMalla} />
-                  <SortSelect sort={sort} inputId="review-sort" />
-                </>
-              }
+              filters={<SortSelect sort={sort} inputId="review-sort" />}
             />
           </form>
           <SortStatus sort={sort} />

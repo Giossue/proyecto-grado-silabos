@@ -95,17 +95,17 @@ describe("CoordinationReviewsPage", () => {
     expect(screen.getByRole("columnheader", { name: "Enviado" }).getAttribute("aria-sort")).toBe("descending")
   })
 
-  it("deja elegir una malla: la pide al servidor desde la página 1, la guarda en la dirección y se quita con su etiqueta", async () => {
+  it("deja elegir una malla arriba de la tabla: la pide al servidor desde la página 1, la guarda en la dirección y «Todas las mallas» la quita", async () => {
     navigation.reset("/coordinacion/revision/cola?page=2")
     mountPage()
     await flush()
 
     expect(screen.getByText("Todas las mallas")).not.toBeNull()
-    fireEvent.click(screen.getByText("Malla SW-2024"))
+    fireEvent.click(screen.getByText(/^Malla SW-2024 · /))
     await flush()
     expect(getReviews).toHaveBeenLastCalledWith({ search: "", malla: "m1", page: 1 })
     expect(navigation.fullPath).toBe("/coordinacion/revision/cola?malla=m1")
-    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Malla SW-2024" }))
+    fireEvent.click(screen.getByText("Todas las mallas"))
     await flush()
     expect(getReviews).toHaveBeenLastCalledWith({ search: "", page: 1 })
     expect(navigation.fullPath).toBe("/coordinacion/revision/cola")

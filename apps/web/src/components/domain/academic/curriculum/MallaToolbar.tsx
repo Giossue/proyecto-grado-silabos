@@ -20,24 +20,29 @@ export const isOfMalla = (item: { malla_name?: string | null }, malla: Pick<Mall
 /** Value of the «Nueva malla» entry: choosing it creates a malla instead of selecting one (malla ids are UUIDs). */
 const NEW_MALLA = "nueva-malla"
 
+/** Value of the optional «all mallas» entry, for screens that can also show every malla at once. */
+export const ALL_MALLAS = "all"
+
 type MallaToolbarProps = {
   mallas: Malla[]
-  selected: Malla
+  selected: Malla | null
+  allLabel?: string
   disabled?: boolean
   className?: string
   onSelect: (mallaId: string) => void
   onCreate?: () => void
 }
 
-export function MallaToolbar({ mallas, selected, disabled, className, onSelect, onCreate }: MallaToolbarProps) {
+export function MallaToolbar({ mallas, selected, allLabel, disabled, className, onSelect, onCreate }: MallaToolbarProps) {
   return (
     <div className={cn("w-full max-w-96", className)} data-tour="malla-selector">
-      <Select value={selected.id} disabled={disabled} onValueChange={(value) => (value === NEW_MALLA ? onCreate?.() : onSelect(value))}>
+      <Select value={selected?.id ?? ALL_MALLAS} disabled={disabled} onValueChange={(value) => (value === NEW_MALLA ? onCreate?.() : onSelect(value))}>
         <SelectTrigger id="malla-selector" aria-label="Malla" className="w-full bg-card">
           <SelectValue placeholder="Elija una malla" />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
+            {allLabel ? <SelectItem value={ALL_MALLAS}>{allLabel}</SelectItem> : null}
             {mallas.map((malla) => (
               <SelectItem key={malla.id} value={malla.id}>
                 {mallaLabel(malla)} · {studyModalityLabel(malla.modality)} · {MALLA_STATE_LABELS[malla.state] ?? malla.state} · {malla.cycle_count === 1 ? "1 ciclo" : `${malla.cycle_count} ciclos`}

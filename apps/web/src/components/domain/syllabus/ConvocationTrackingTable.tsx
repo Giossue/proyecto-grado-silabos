@@ -10,7 +10,7 @@ import { reviewStageLabel } from "@/api/reviews"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { MallaFilter, useMallaOptions } from "@/components/domain/MallaFilter"
+import { MallaToolbar } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -24,6 +24,7 @@ import { reviewAreaPaths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { SYLLABUS_STATE_OPTIONS, syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import { queryErrorMessage } from "@/lib/queryClient"
+import { mallasQuery } from "@/queries/careerAcademics"
 import { convocationQuery } from "@/queries/convocations"
 
 type TrackedSyllabus = ConvocationDetail["convocation"]["syllabi"][number]
@@ -56,7 +57,8 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
 
   const source = useMemo(() => data?.convocation.syllabi ?? NO_SYLLABI, [data])
   const filter = useClientFilter(source, searchable, FILTERS)
-  const mallaOptions = useMallaOptions()
+  const mallas = useQuery(mallasQuery()).data ?? []
+  const chosenMalla = mallas.find((malla) => malla.id === filter.values.malla) ?? null
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
 
@@ -71,16 +73,15 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
 
   return (
     <div className="flex flex-col gap-4">
+      {mallas.length > 0 ? <MallaToolbar className="max-sm:max-w-none" mallas={mallas} selected={chosenMalla} allLabel="Todas las mallas" onSelect={(id) => filter.setValue("malla", id)} /> : null}
       <ClientFilterBar
         filter={filter}
         inputId={`convocation-syllabi-search-${scope}`}
         label="Buscar expediente"
         placeholder="Buscar por asignatura o código"
         sort={sort}
-        applied={[...appliedFilter(filter.values.malla, mallaOptions, () => filter.setValue("malla", "all")), ...appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"))]}
+        applied={appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"))}
         filters={
-          <>
-          <MallaFilter value={filter.values.malla} options={mallaOptions} inputId={`convocation-syllabi-malla-${scope}`} onChange={(value) => filter.setValue("malla", value)} />
           <Field>
             <FieldLabel htmlFor={`convocation-syllabi-search-state-${scope}`} className="sr-only">
               Estado
@@ -101,7 +102,6 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
               </SelectContent>
             </Select>
           </Field>
-          </>
         }
       />
 
