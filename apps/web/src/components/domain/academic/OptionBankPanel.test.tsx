@@ -62,7 +62,7 @@ const panel = () => screen.getByRole("dialog", { name: PANEL_NAME })
 const panelOpen = () => screen.queryByRole("dialog", { name: PANEL_NAME }) !== null
 const heading = () => within(panel()).getByRole("heading").textContent
 const openAdd = () => press(screen.getByText("Abrir alta"))
-const nameBox = () => within(panel()).getByRole("textbox", { name: "Nombre del grupo" }) as HTMLInputElement
+const nameBox = () => within(panel()).getByRole("textbox", { name: /^Nombre del grupo/ }) as HTMLInputElement
 const draft = () => within(panel()).getByRole("textbox", { name: "Nueva opción" }) as HTMLTextAreaElement
 const chips = () => within(panel()).queryAllByRole("button", { name: /^Editar opción \d+/ }).map((item) => item.textContent)
 const type = async (text: string) => {
@@ -232,6 +232,23 @@ describe("Banco de opciones", () => {
     expect(panel().textContent).toContain("Escriba al menos una opción")
     expect(createOptionEntry).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(nameBox())
+  })
+
+  it("marca con asterisco el nombre y las opciones, y quita cada aviso en cuanto se corrige", async () => {
+    await mount()
+    await openAdd()
+
+    expect(within(panel()).getByText("Nombre del grupo").parentElement!.textContent).toContain("*")
+    expect(nameBox().getAttribute("aria-required")).toBe("true")
+    expect(within(panel()).getByText("Opciones").textContent).toContain("*")
+    await create()
+    expect(panel().textContent).toContain("Escriba el nombre del grupo")
+    expect(panel().textContent).toContain("Escriba al menos una opción")
+    fireEvent.change(nameBox(), { target: { value: "Habilidades" } })
+    await flush()
+    expect(panel().textContent).not.toContain("Escriba el nombre del grupo")
+    await type("Liderazgo")
+    expect(panel().textContent).not.toContain("Escriba al menos una opción")
   })
 
   it("no deja un nombre de más de 120 caracteres", async () => {

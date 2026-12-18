@@ -235,11 +235,11 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
 
   return (
     <FieldSet className="gap-4" data-invalid={Boolean(error)}>
-      <FieldLegend variant="label" className="mb-0">
+      <FieldLegend variant="label" className="mb-0" required>
         Opciones
       </FieldLegend>
       {value.length > 0 ? (
-        <ul aria-label="Opciones del grupo" className="flex flex-col gap-4 px-1 py-1">
+        <ul aria-label="Opciones del grupo" className="flex flex-col gap-2">
           {value.map((option, index) => (
             <li key={`${index}-${option}`} className="min-w-0">
               {editing?.index === index ? (
@@ -255,7 +255,10 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
                   onBlur={commit}
                 />
               ) : (
-                <div className="flex items-start gap-2 text-sm">
+                <div className="flex items-start gap-2 rounded-md border bg-card py-2 pr-2 pl-3 text-sm">
+                  <span className="w-4 shrink-0 text-muted-foreground" aria-hidden="true">
+                    {index + 1}
+                  </span>
                   <button
                     type="button"
                     disabled={disabled}
@@ -489,8 +492,18 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
             {step === 0 ? (
               <>
                 <Field data-invalid={Boolean(nameError)}>
-                  <FieldLabel htmlFor={nameId}>Nombre del grupo</FieldLabel>
-                  <Input id={nameId} maxLength={OPTION_NAME_MAX} disabled={saving} aria-invalid={Boolean(nameError)} placeholder="Por ejemplo: Habilidades blandas" {...form.register("name")} />
+                  <FieldLabel htmlFor={nameId} required>
+                    Nombre del grupo
+                  </FieldLabel>
+                  <Input
+                    id={nameId}
+                    maxLength={OPTION_NAME_MAX}
+                    disabled={saving}
+                    aria-required="true"
+                    aria-invalid={Boolean(nameError)}
+                    placeholder="Por ejemplo: Habilidades blandas"
+                    {...form.register("name", { onChange: () => form.clearErrors("name") })}
+                  />
                   {nameError ? <FieldError errors={[nameError]} /> : null}
                 </Field>
                 <OptionChips value={options} draft={draft} disabled={saving} error={optionsError} onChange={setOptions} onDraftChange={setDraft} />
@@ -510,7 +523,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
             ) : null}
             {step === 2 ? (
               <FieldSet className="gap-2" data-invalid={Boolean(scopeError)}>
-                <FieldLegend variant="label" className="mb-0">
+                <FieldLegend variant="label" className="mb-0" required={subjects.length > 0}>
                   ¿Para qué materias?
                 </FieldLegend>
                 {subjects.length === 0 ? (
