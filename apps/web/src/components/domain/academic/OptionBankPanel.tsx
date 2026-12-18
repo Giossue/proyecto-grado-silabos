@@ -81,9 +81,9 @@ const NO_SUBJECTS: OptionSubject[] = []
 
 const cycleName = (cycle: number | null): string => (cycle === null ? "Sin ciclo" : `Ciclo ${cycle}`)
 
-/** «Todas las materias», «Ninguna materia», «1 materia» o «2 materias»; null when only cycles apply. */
+/** «Todas las materias», «Ninguna materia» o «n materia(s)»; null when only cycles apply. */
 const subjectsText = ({ cycles, subjects, lost_subjects: lost = 0 }: Scope): string | null => {
-  if (subjects.length > 0) return subjects.length === 1 ? "1 materia" : `${subjects.length} materias`
+  if (subjects.length > 0) return `${subjects.length} materia(s)`
   if (cycles.length > 0) return null
   return lost > 0 ? "Ninguna materia" : "Todas las materias"
 }
@@ -162,8 +162,9 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
         <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
           {label}
         </h2>
-        <p className="text-sm text-muted-foreground">{[optionCount(entry.options.length), subjectsText(entry)].filter(Boolean).join(" · ")}</p>
+        <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>
         {cyclesText(entry) ? <p className="text-sm text-muted-foreground">{cyclesText(entry)}</p> : null}
+        {subjectsText(entry) ? <p className="text-sm text-muted-foreground">{subjectsText(entry)}</p> : null}
         {lostText(entry) ? (
           <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground" data-lost>
             <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
