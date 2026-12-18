@@ -20,13 +20,13 @@ import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet 
 import { Spinner } from "@/components/ui/spinner"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Textarea } from "@/components/ui/textarea"
 import { useClientFilter } from "@/composables/useClientFilter"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
-import { cn } from "@/lib/utils"
 import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX } from "@silabos/shared/lib/optionBank"
 
 type OptionBankPanelProps = {
@@ -185,8 +185,6 @@ const PANEL_ID = "option-group-panel"
 const PANEL_CLASS =
   "top-0 right-0 left-auto flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 duration-(--motion-duration-normal) data-[state=open]:slide-in-from-right-8 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-right-8 data-[state=closed]:zoom-out-100 sm:w-(--layout-assistant-width) sm:max-w-none"
 
-const CHIP_FIELD = "min-w-0 resize-none bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50"
-
 type OptionChipsProps = {
   value: string[]
   draft: string
@@ -241,64 +239,63 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
       <FieldLegend variant="label" className="mb-0">
         Opciones
       </FieldLegend>
-      <div className={cn("flex flex-col gap-2 rounded-md border border-input bg-control p-2 focus-within:ring-2 focus-within:ring-ring/40", error && "border-destructive")}>
-        {value.length > 0 ? (
-          <ul aria-label="Opciones del grupo" className="flex flex-col divide-y">
-            {value.map((option, index) => (
-              <li key={`${index}-${option}`} className="min-w-0">
-                {editing?.index === index ? (
-                  <textarea
-                    autoFocus
-                    value={editing.text}
-                    rows={2}
-                    maxLength={OPTION_TEXT_MAX}
-                    aria-label={`Editar opción ${index + 1}`}
-                    className={cn(CHIP_FIELD, "w-full rounded-md bg-card ring-1 ring-ring")}
-                    onChange={(event) => setEditing({ index, text: event.target.value })}
-                    onKeyDown={editKeyDown}
-                    onBlur={commit}
-                  />
-                ) : (
-                  <div className="flex items-start gap-1 py-1.5 pr-1 pl-1 text-sm">
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      aria-label={`Editar opción ${index + 1}: ${shortText(option)}`}
-                      className="line-clamp-3 min-w-0 flex-1 text-left break-words whitespace-pre-wrap"
-                      onClick={() => setEditing({ index, text: option })}
-                    >
-                      {option}
-                    </button>
-                    <button type="button" disabled={disabled} aria-label={`Quitar opción ${index + 1}`} className="focus-ring shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground" onClick={() => remove(index)}>
-                      <X className="size-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <label htmlFor={draftId} className="sr-only">
-          Nueva opción
-        </label>
-        <textarea
-          id={draftId}
-          value={draft}
-          rows={1}
-          maxLength={OPTION_TEXT_MAX}
-          disabled={disabled || full}
-          placeholder={value.length === 0 ? "Escriba una opción y presione Enter" : "Escriba otra y presione Enter"}
-          className={cn(CHIP_FIELD, "field-sizing-content w-full", value.length > 0 && "border-t pt-2")}
-          onChange={(event) => onDraftChange(event.target.value)}
-          onKeyDown={draftKeyDown}
-          onPaste={paste}
-        />
-      </div>
+      <label htmlFor={draftId} className="sr-only">
+        Nueva opción
+      </label>
+      <Textarea
+        id={draftId}
+        value={draft}
+        rows={1}
+        maxLength={OPTION_TEXT_MAX}
+        disabled={disabled || full}
+        aria-invalid={Boolean(error)}
+        placeholder={value.length === 0 ? "Escriba una opción y presione Enter" : "Escriba otra y presione Enter"}
+        className="min-h-(--control-height) resize-none py-1.5"
+        onChange={(event) => onDraftChange(event.target.value)}
+        onKeyDown={draftKeyDown}
+        onPaste={paste}
+      />
       <p className="text-sm text-muted-foreground empty:hidden" aria-live="polite">
         {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : null}
         {[...draft].length > LONG_OPTION ? ` · ${[...draft].length}/${OPTION_TEXT_MAX}` : ""}
       </p>
       {error ? <FieldError errors={[error]} /> : null}
+      {value.length > 0 ? (
+        <ul aria-label="Opciones del grupo" className="flex flex-col gap-2 rounded-md border bg-card p-3">
+          {value.map((option, index) => (
+            <li key={`${index}-${option}`} className="min-w-0">
+              {editing?.index === index ? (
+                <Textarea
+                  autoFocus
+                  value={editing.text}
+                  rows={2}
+                  maxLength={OPTION_TEXT_MAX}
+                  aria-label={`Editar opción ${index + 1}`}
+                  className="min-h-0 resize-none py-1.5"
+                  onChange={(event) => setEditing({ index, text: event.target.value })}
+                  onKeyDown={editKeyDown}
+                  onBlur={commit}
+                />
+              ) : (
+                <div className="flex items-start gap-2 text-sm">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-label={`Editar opción ${index + 1}: ${shortText(option)}`}
+                    className="line-clamp-3 min-w-0 flex-1 text-left break-words whitespace-pre-wrap"
+                    onClick={() => setEditing({ index, text: option })}
+                  >
+                    {option}
+                  </button>
+                  <button type="button" disabled={disabled} aria-label={`Quitar opción ${index + 1}`} className="focus-ring shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground" onClick={() => remove(index)}>
+                    <X className="size-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </FieldSet>
   )
 }
