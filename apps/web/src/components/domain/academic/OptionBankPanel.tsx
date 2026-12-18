@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, ChevronDown, ChevronUp, ListChecks, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
+import { ChevronDown, ChevronUp, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent, type ReactNode } from "react"
 import { z } from "zod"
@@ -13,6 +13,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
@@ -184,25 +185,21 @@ const PANEL_ID = "option-group-panel"
 const PANEL_CLASS =
   "top-0 right-0 left-auto flex h-dvh max-h-none w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none p-0 duration-(--motion-duration-normal) data-[state=open]:slide-in-from-right-8 data-[state=open]:zoom-in-100 data-[state=closed]:slide-out-to-right-8 data-[state=closed]:zoom-out-100 sm:w-(--layout-assistant-width) sm:max-w-none"
 
-type PillProps = { pressed: boolean; disabled: boolean; children: ReactNode; onPressedChange: (pressed: boolean) => void }
+type CheckRowProps = { checked: boolean; disabled: boolean; children: ReactNode; onCheckedChange: (checked: boolean) => void }
 
-function Pill({ pressed, disabled, children, onPressedChange }: PillProps) {
+function CheckRow({ checked, disabled, children, onCheckedChange }: CheckRowProps) {
+  const id = useId()
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      disabled={disabled}
-      onClick={() => onPressedChange(!pressed)}
-      className={cn(
-        "focus-ring inline-flex max-w-full items-center gap-1.5 rounded-[1.1rem] border px-3 py-1 text-left text-sm break-words transition-control disabled:pointer-events-none disabled:opacity-50",
-        pressed ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted",
-      )}
-    >
-      {pressed ? <Check className="size-3.5 shrink-0" aria-hidden="true" /> : null}
-      <span className="min-w-0">{children}</span>
-    </button>
+    <div className="flex min-w-0 items-start gap-2 text-sm">
+      <Checkbox id={id} className="mt-0.5" checked={checked} disabled={disabled} onCheckedChange={(value) => onCheckedChange(value === true)} />
+      <label htmlFor={id} className="min-w-0 cursor-pointer break-words">
+        {children}
+      </label>
+    </div>
   )
 }
+
+const BOX = "flex flex-col gap-2 rounded-md border bg-card p-3"
 
 const CHIP_FIELD = "min-w-0 resize-none bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground disabled:opacity-50"
 
@@ -260,11 +257,11 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
       <FieldLegend variant="label" className="mb-0">
         Opciones
       </FieldLegend>
-      <div className={cn("flex flex-wrap items-start gap-2 rounded-md border border-input bg-control p-2 focus-within:ring-2 focus-within:ring-ring/40", error && "border-destructive")}>
+      <div className={cn("flex flex-col gap-2 rounded-md border border-input bg-control p-2 focus-within:ring-2 focus-within:ring-ring/40", error && "border-destructive")}>
         {value.length > 0 ? (
-          <ul aria-label="Opciones del grupo" className="contents">
+          <ul aria-label="Opciones del grupo" className="flex flex-col gap-1.5">
             {value.map((option, index) => (
-              <li key={`${index}-${option}`} className="max-w-full min-w-0">
+              <li key={`${index}-${option}`} className="min-w-0">
                 {editing?.index === index ? (
                   <textarea
                     autoFocus
@@ -272,18 +269,18 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
                     rows={2}
                     maxLength={OPTION_TEXT_MAX}
                     aria-label={`Editar opción ${index + 1}`}
-                    className={cn(CHIP_FIELD, "w-80 max-w-full rounded-md bg-card ring-1 ring-ring")}
+                    className={cn(CHIP_FIELD, "w-full rounded-md bg-card ring-1 ring-ring")}
                     onChange={(event) => setEditing({ index, text: event.target.value })}
                     onKeyDown={editKeyDown}
                     onBlur={commit}
                   />
                 ) : (
-                  <span className="inline-flex max-w-full items-start gap-0.5 rounded-md bg-secondary py-1 pr-1 pl-2 text-sm">
+                  <div className="flex items-start gap-1 rounded-md bg-secondary py-1.5 pr-1 pl-3 text-sm">
                     <button
                       type="button"
                       disabled={disabled}
                       aria-label={`Editar opción ${index + 1}: ${shortText(option)}`}
-                      className="line-clamp-3 min-w-0 text-left break-words whitespace-pre-wrap"
+                      className="line-clamp-3 min-w-0 flex-1 text-left break-words whitespace-pre-wrap"
                       onClick={() => setEditing({ index, text: option })}
                     >
                       {option}
@@ -291,7 +288,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
                     <button type="button" disabled={disabled} aria-label={`Quitar opción ${index + 1}`} className="focus-ring shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground" onClick={() => remove(index)}>
                       <X className="size-3.5" aria-hidden="true" />
                     </button>
-                  </span>
+                  </div>
                 )}
               </li>
             ))}
@@ -307,7 +304,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
           maxLength={OPTION_TEXT_MAX}
           disabled={disabled || full}
           placeholder={value.length === 0 ? "Escriba una opción y presione Enter" : "Escriba otra y presione Enter"}
-          className={cn(CHIP_FIELD, "field-sizing-content min-w-48 flex-1")}
+          className={cn(CHIP_FIELD, "field-sizing-content w-full")}
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={draftKeyDown}
           onPaste={paste}
@@ -324,38 +321,45 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
 
 const withoutNumber = (text: string): string => text.replace(/^\s*\d+(\.\d+)*\.?\s*/u, "").trim().toLocaleLowerCase("es")
 
-type PlacePillsProps = { targets: readonly OptionTarget[]; marked: readonly string[]; disabled: boolean; onChange: (next: string[]) => void }
+type PlaceChecksProps = { targets: readonly OptionTarget[]; marked: readonly string[]; disabled: boolean; onChange: (next: string[]) => void }
 
-function PlacePills({ targets, marked, disabled, onChange }: PlacePillsProps) {
+function PlaceChecks({ targets, marked, disabled, onChange }: PlaceChecksProps) {
   const id = useId()
-  const toggle = (ids: readonly string[], value: boolean): void => onChange(value ? [...marked, ...ids] : marked.filter((item) => !ids.includes(item)))
+  const toggle = (ids: readonly string[], value: boolean): void => onChange(value ? [...new Set([...marked, ...ids])] : marked.filter((item) => !ids.includes(item)))
   return (
     <div className="flex flex-col gap-3">
       {groupsOf(targets).map((group, position) => {
         const [first] = group.targets
         const single = group.targets.length === 1 && first !== undefined && withoutNumber(first.label) === withoutNumber(group.title)
         const ids = group.targets.map((target) => target.id)
-        const all = ids.every((item) => marked.includes(item))
+        const count = ids.filter((item) => marked.includes(item)).length
         return (
-          <div key={group.title} role="group" aria-labelledby={`${id}-${position}`} className="flex flex-col gap-1.5">
-            <div className="flex min-h-7 items-center justify-between gap-2">
-              <span id={`${id}-${position}`} className="text-sm text-muted-foreground">
-                {group.title}
-              </span>
-              {group.targets.length > 1 ? (
-                <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={() => toggle(ids, !all)}>
-                  {all ? <X data-icon="inline-start" aria-hidden="true" /> : <ListChecks data-icon="inline-start" aria-hidden="true" />}
-                  {all ? "Quitar todos" : "Todos"}
-                </Button>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {group.targets.map((target) => (
-                <Pill key={target.id} pressed={marked.includes(target.id)} disabled={disabled} onPressedChange={(value) => toggle([target.id], value)}>
-                  {single ? group.title : target.label}
-                </Pill>
-              ))}
-            </div>
+          <div key={group.title} role="group" aria-labelledby={single ? undefined : `${id}-${position}`} aria-label={single ? group.title : undefined} className={BOX}>
+            {single ? null : (
+              <div className="flex min-h-7 items-center justify-between gap-2">
+                <span id={`${id}-${position}`} className="text-sm font-medium">
+                  {group.title}
+                </span>
+                {group.targets.length > 1 ? (
+                  <div className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      id={`${id}-${position}-all`}
+                      checked={count === ids.length ? true : count > 0 ? "indeterminate" : false}
+                      disabled={disabled}
+                      onCheckedChange={(value) => toggle(ids, value === true)}
+                    />
+                    <label htmlFor={`${id}-${position}-all`} className="cursor-pointer">
+                      Todos
+                    </label>
+                  </div>
+                ) : null}
+              </div>
+            )}
+            {group.targets.map((target) => (
+              <CheckRow key={target.id} checked={marked.includes(target.id)} disabled={disabled} onCheckedChange={(value) => toggle([target.id], value)}>
+                {single ? group.title : target.label}
+              </CheckRow>
+            ))}
           </div>
         )
       })}
@@ -363,7 +367,7 @@ function PlacePills({ targets, marked, disabled, onChange }: PlacePillsProps) {
   )
 }
 
-type SubjectPillsProps = {
+type SubjectChecksProps = {
   subjects: readonly OptionSubject[]
   cycles: readonly number[]
   chosen: readonly string[]
@@ -373,7 +377,7 @@ type SubjectPillsProps = {
   onSubject: (id: string, value: boolean) => void
 }
 
-function SubjectPills({ subjects, cycles, chosen, disabled, onAll, onCycle, onSubject }: SubjectPillsProps) {
+function SubjectChecks({ subjects, cycles, chosen, disabled, onAll, onCycle, onSubject }: SubjectChecksProps) {
   const id = useId()
   const [picking, setPicking] = useState(chosen.length > 0)
   const groups = cycleGroupsOf(subjects)
@@ -381,15 +385,15 @@ function SubjectPills({ subjects, cycles, chosen, disabled, onAll, onCycle, onSu
   const open = groups.filter((group) => group.cycle === null || !cycles.includes(group.cycle))
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap gap-2">
-        <Pill pressed={cycles.length === 0 && chosen.length === 0} disabled={disabled} onPressedChange={() => onAll()}>
+      <div role="group" aria-label="Ciclos" className={BOX}>
+        <CheckRow checked={cycles.length === 0 && chosen.length === 0} disabled={disabled} onCheckedChange={() => onAll()}>
           Todas
-        </Pill>
+        </CheckRow>
         {groups.map((group) =>
           group.cycle === null ? null : (
-            <Pill key={group.cycle} pressed={cycles.includes(group.cycle)} disabled={disabled} onPressedChange={(value) => onCycle(group.cycle as number, value)}>
+            <CheckRow key={group.cycle} checked={cycles.includes(group.cycle)} disabled={disabled} onCheckedChange={(value) => onCycle(group.cycle as number, value)}>
               {cycleName(group.cycle)}
-            </Pill>
+            </CheckRow>
           ),
         )}
       </div>
@@ -400,17 +404,15 @@ function SubjectPills({ subjects, cycles, chosen, disabled, onAll, onCycle, onSu
       {picking ? (
         <div className="flex flex-col gap-3">
           {open.map((group, position) => (
-            <div key={group.cycle ?? "sin-ciclo"} role="group" aria-labelledby={`${id}-${position}`} className="flex flex-col gap-1.5">
-              <span id={`${id}-${position}`} className="text-sm text-muted-foreground">
+            <div key={group.cycle ?? "sin-ciclo"} role="group" aria-labelledby={`${id}-${position}`} className={BOX}>
+              <span id={`${id}-${position}`} className="text-sm font-medium">
                 {cycleName(group.cycle)}
               </span>
-              <div className="flex flex-wrap gap-2">
-                {group.subjects.map((subject) => (
-                  <Pill key={subject.id} pressed={chosen.includes(subject.id)} disabled={disabled} onPressedChange={(value) => onSubject(subject.id, value)}>
-                    {showMalla ? `${subject.name} (${subject.malla})` : subject.name}
-                  </Pill>
-                ))}
-              </div>
+              {group.subjects.map((subject) => (
+                <CheckRow key={subject.id} checked={chosen.includes(subject.id)} disabled={disabled} onCheckedChange={(value) => onSubject(subject.id, value)}>
+                  {showMalla ? `${subject.name} (${subject.malla})` : subject.name}
+                </CheckRow>
+              ))}
             </div>
           ))}
           {open.length === 0 ? <p className="text-sm text-muted-foreground">Ya marcó todos los ciclos</p> : null}
@@ -521,7 +523,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
                 ¿Dónde aparece?
               </FieldLegend>
               <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
-              <PlacePills targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
+              <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
               {targetsError ? <FieldError errors={[targetsError]} /> : null}
             </FieldSet>
             <FieldSet className="gap-2" data-invalid={Boolean(scopeError)}>
@@ -533,7 +535,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
               ) : (
                 <>
                   {lostAll ? <FieldDescription>Las materias de este grupo ya no están en la malla. Elija otras o déjelo para todas</FieldDescription> : null}
-                  <SubjectPills subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onAll={setAll} onCycle={setCycle} onSubject={setSubject} />
+                  <SubjectChecks subjects={subjects} cycles={cycles} chosen={chosen} disabled={saving} onAll={setAll} onCycle={setCycle} onSubject={setSubject} />
                 </>
               )}
               {scopeError ? <FieldError errors={[scopeError]} /> : null}

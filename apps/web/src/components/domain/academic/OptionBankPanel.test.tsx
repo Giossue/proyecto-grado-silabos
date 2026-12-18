@@ -73,8 +73,8 @@ const write = async (name: string, options: string[]) => {
   fireEvent.change(nameBox(), { target: { value: name } })
   for (const option of options) await type(option)
 }
-const pill = (name: string, root: HTMLElement = panel()) => within(root).getByRole("button", { name })
-const pressed = (name: string, root: HTMLElement = panel()) => pill(name, root).getAttribute("aria-pressed")
+const pill = (name: string, root: HTMLElement = panel()) => within(root).getByRole("checkbox", { name })
+const pressed = (name: string, root: HTMLElement = panel()) => pill(name, root).getAttribute("aria-checked")
 const group = (name: string) => within(panel()).getByRole("group", { name })
 const cards = () => [...document.querySelectorAll("[data-option-entry]")] as HTMLElement[]
 const titles = () => cards().map((card) => card.querySelector("h2")?.textContent)
@@ -221,19 +221,21 @@ describe("Banco de opciones", () => {
     expect(panel().textContent).toContain("El nombre admite hasta 120 caracteres")
   })
 
-  it("«Todos» marca los campos de esa sección y «Quitar todos» los quita", async () => {
+  it("la casilla «Todos» marca los campos de esa sección y al desmarcarla los quita", async () => {
     await mount()
     await edit("Metodologías")
 
     const section = group("2. Datos generales")
     expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section)]).toEqual(["false", "true"])
-    await press(within(section).getByRole("button", { name: "Todos" }))
+    expect(pressed("Todos", section)).toBe("mixed")
+    await press(pill("Todos", section))
     expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section), pressed("Contenidos temáticos")]).toEqual(["true", "true", "false"])
-    await press(within(section).getByRole("button", { name: "Quitar todos" }))
+    expect(pressed("Todos", section)).toBe("true")
+    await press(pill("Todos", section))
     expect([pressed("Habilidades blandas", section), pressed("7.1 Metodología", section)]).toEqual(["false", "false"])
   })
 
-  it("una sección con un solo campo del mismo nombre muestra un solo botón con el nombre de la sección", async () => {
+  it("una sección con un solo campo del mismo nombre muestra una sola casilla con el nombre de la sección", async () => {
     vi.mocked(getOptionBank).mockResolvedValue({
       entries: [{ id: "o9", name: "Sueltas", options: ["Una"], targets: [], cycles: [], subjects: [] }],
       subjects: [],
@@ -245,8 +247,9 @@ describe("Banco de opciones", () => {
     await mount()
     await edit("Sueltas")
 
-    expect(within(group("2. Descripción de la asignatura")).getAllByRole("button").map((item) => item.textContent)).toEqual(["2. Descripción de la asignatura"])
-    expect(within(group("3. Objetivos de la asignatura")).getAllByRole("button").map((item) => item.textContent)).toEqual(["Objetivo General"])
+    expect(within(group("2. Descripción de la asignatura")).getAllByRole("checkbox").map((item) => item.getAttribute("aria-checked"))).toEqual(["false"])
+    expect(within(group("2. Descripción de la asignatura")).getByText("2. Descripción de la asignatura")).not.toBeNull()
+    expect(within(group("3. Objetivos de la asignatura")).getAllByRole("checkbox", { name: "Objetivo General" })).toHaveLength(1)
     expect(panel().textContent).toContain("La carrera aún no tiene materias en una malla vigente")
     await press(pill("2. Descripción de la asignatura"))
     await save()
