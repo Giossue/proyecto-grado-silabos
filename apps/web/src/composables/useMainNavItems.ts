@@ -58,7 +58,7 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
                       href: paths.teacher.syllabi,
                       icon: BookOpenCheck,
                       items: [
-                          { title: 'Período actual', href: paths.teacher.syllabi, icon: CalendarRange },
+                          { title: 'Vigentes', href: paths.teacher.syllabi, icon: CalendarRange },
                           { title: 'Historial', href: paths.teacher.history, icon: History },
                       ],
                   },

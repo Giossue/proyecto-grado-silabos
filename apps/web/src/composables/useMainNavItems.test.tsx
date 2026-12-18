@@ -55,8 +55,8 @@ describe("menú lateral de Coordinación", () => {
 
 describe("menú lateral de Docente", () => {
   it.each([
-    ["/docente/mis-silabos", "Período actual"],
-    ["/docente/mis-silabos/silabo-1", "Período actual"],
+    ["/docente/mis-silabos", "Vigentes"],
+    ["/docente/mis-silabos/silabo-1", "Vigentes"],
     ["/docente/historial", "Historial"],
     ["/docente/historial/software", "Historial"],
   ])("en %s «Mis sílabos» está desplegado y marca «%s»", (path, current) => {
@@ -64,7 +64,7 @@ describe("menú lateral de Docente", () => {
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor({ active_role: { code: "docente" } } as unknown as Session)} /></SidebarProvider>)
 
     expect(screen.getByRole("button", { name: "Mis sílabos" }).getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Período actual", "Historial"])
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Vigentes", "Historial"])
     expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
   })
 })
