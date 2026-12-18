@@ -99,7 +99,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/proyecto-carrera/banco-de-opciones': [
     step(ACTIONS, 'Nuevo grupo', 'Se abre un panel a la derecha: póngale nombre, escriba las opciones (Enter agrega cada una) y marque en qué campos y para qué materias las verá el docente', 'left'),
-    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
+    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con el lápiz cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
   ],
   '/coordinacion/proyecto-carrera/documentos-apoyo': [
     step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
@@ -173,7 +173,7 @@ screenTours['/admin/facultades-y-carreras/carreras/:career/datos'] = [
 ];
 screenTours['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera'] = [
   step(ACTIONS, 'Nuevo grupo', 'Se abre un panel a la derecha: póngale nombre, escriba las opciones (Enter agrega cada una) y marque en qué campos y para qué materias las verá el docente', 'left'),
-  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con «Editar» cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
+  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con el lápiz cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
 /** Pantallas que tienen todos los roles. */

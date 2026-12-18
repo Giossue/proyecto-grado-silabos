@@ -15,7 +15,7 @@ describe("screen help about seeing one malla at a time", () => {
   })
 
   it.each(["/coordinacion/proyecto-carrera/banco-de-opciones", "/admin/facultades-y-carreras/carreras/:career/proyecto-carrera"] as const)("%s explains the option bank, without mallas or «Llenar un campo»", (path) => {
-    for (const part of ["banco de opciones", "«Nuevo grupo»", "Enter agrega cada una", "«Editar»", "dónde aparecen", "las pega y las puede cambiar"]) expect(catalog[path].content, part).toContain(part)
+    for (const part of ["banco de opciones", "«Nuevo grupo»", "Enter agrega cada una", "El lápiz de cada tarjeta", "dónde aparecen", "las pega y las puede cambiar"]) expect(catalog[path].content, part).toContain(part)
     expect(catalog[path].content).not.toMatch(/Elija la malla|Llenar un campo/)
   })
 
