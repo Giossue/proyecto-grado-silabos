@@ -213,7 +213,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
           {attrs.options.map((option) => {
             const checked = chosen.includes(option.const)
             return (
-              <div key={option.const} className="flex min-w-0 items-center gap-2 text-sm">
+              <div key={option.const} className="flex min-w-0 items-center gap-2 text-base">
                 <Checkbox id={`${listId}-${option.const}`} checked={checked} disabled={disabled || (full && !checked)} onCheckedChange={() => toggle(option.const)} />
                 <label htmlFor={`${listId}-${option.const}`} className="min-w-0 break-words">{option.title}</label>
               </div>
