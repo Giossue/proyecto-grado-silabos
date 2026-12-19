@@ -491,15 +491,10 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("[data-form-builder]")).not.toBeNull()
   })
 
-  it("«Ver como docente» oculta el menú lateral y «Volver» lo devuelve", async () => {
+  it("«Ver como docente» deja a la vista el menú lateral, como las demás pantallas", async () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
-    expect(templateEditorState.open.value).toBe(false)
-
     await click(choice("docente"))
-    expect(templateEditorState.open.value).toBe(true)
-
-    await click(buttonWithText("Volver"))
     expect(templateEditorState.open.value).toBe(false)
   })
 
@@ -671,7 +666,7 @@ describe("AdminTemplatePage", () => {
 
     navigation.reset("/admin/plantilla-silabo/formato")
     await mountPage()
-    expect(body().querySelectorAll('[data-skeleton="template-page"]').length).toBeGreaterThan(0)
+    expect(body().querySelector("[data-preview-loading]")).not.toBeNull()
     expect(body().querySelectorAll('[data-skeleton="template-example-modes"]')).toHaveLength(1)
     expect(body().querySelector('[data-skeleton="template-home"], [data-form-builder]')).toBeNull()
   })

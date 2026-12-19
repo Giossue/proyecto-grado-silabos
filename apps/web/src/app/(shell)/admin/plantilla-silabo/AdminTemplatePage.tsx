@@ -9,10 +9,10 @@ import { getTemplate, getTemplateForm, previewTemplateForm } from "@/api/templat
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { TemplateBuilderLoadingSkeleton } from "@/components/domain/loading/TemplateBuilderLoadingSkeleton"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { ReloadDialog } from "@/components/domain/ReloadDialog"
-import { templateEditorState } from "@/state/templateEditor"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateExampleControls } from "@/components/domain/configuration/TemplateExampleControls"
@@ -71,11 +71,6 @@ export default function AdminTemplatePage() {
   const teacherView = shown === "docente"
   const cards = useRef<TemplateFormBuilderHandle>(null)
   const previewing = teacherView && !editing
-  useEffect(() => {
-    if (!previewing) return
-    templateEditorState.setOpen(true)
-    return () => templateEditorState.setOpen(false)
-  }, [previewing])
   const unsavedRef = useRef(false)
   const { open: discardOpen, ask: askToDiscard, decide: decideDiscard } = useDiscardConfirmation()
 
@@ -207,13 +202,11 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerWidth={formatView ? SHEET_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? (
             <div className="flex flex-col gap-3">
-              <div className="mx-auto w-full" style={{ maxWidth: `${SHEET_WIDTH}px` }}>
-                <Skeleton className="h-(--control-height) w-60" data-skeleton="template-example-modes" />
-              </div>
-              <LoadingSkeleton variant="template" />
+              <Skeleton className="h-(--control-height) w-60" data-skeleton="template-example-modes" />
+              <PreviewLoading />
             </div>
           ) : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
@@ -224,8 +217,7 @@ export default function AdminTemplatePage() {
       ) : template ? (
         <PageFrame
           title={editing ? "Plantilla de sílabo" : pageTitle(teacherView, formatView)}
-          size={teacherView && !editing ? "full" : "wide"}
-          headerWidth={formatView ? SHEET_WIDTH : undefined}
+          size={(teacherView || formatView) && !editing ? "full" : "wide"}
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : undefined}
           className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
@@ -275,7 +267,7 @@ export default function AdminTemplatePage() {
           ) : teacherView ? (
             teacherContent
           ) : formatView ? (
-            <div className="mx-auto flex flex-col gap-3" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }}>
+            <div className="flex flex-col gap-3">
               <TemplateExampleControls templateId={template.id} example={example} cases={exampleCases} onExampleChange={setExample} onCasesChange={setExampleCases} />
               <div role="region" aria-label="Documento de la plantilla" data-template-view>
                 <TemplateDocumentPdf templateId={template.id} example={example} cases={exampleCases} />
