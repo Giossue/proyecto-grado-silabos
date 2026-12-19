@@ -567,7 +567,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const notice = page.container.querySelector(".review-comment")!
-    expect(notice.textContent).toContain("Biblioteca solicitó 1 corrección")
+    expect(notice.textContent).toContain("Biblioteca solicitó correcciones")
     expect(notice.querySelectorAll("li")).toHaveLength(0)
     const tab = [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes("Bibliografía"))!
     expect(tab.querySelector("[data-comment-count]")!.textContent).toContain("1")
@@ -603,7 +603,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const notice = page.container.querySelector(".review-comment")!
-    expect(notice.textContent).toContain("Coordinación solicitó 2 correcciones")
+    expect(notice.textContent).toContain("Coordinación solicitó correcciones")
     expect(notice.textContent).toContain("Ir a la primera")
     expect(notice.textContent).not.toContain("Use un verbo medible")
     expect(notice.textContent).not.toContain("\n")

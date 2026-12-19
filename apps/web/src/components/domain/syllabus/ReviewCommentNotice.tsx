@@ -33,15 +33,14 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
     </span>
   )
 
-  // In the teacher's form every comment already sits on its field: the notice only counts them and leads to the first one.
+  // In the teacher's form every comment already sits on its field: the notice only says who asked and leads to the first one.
   if (onGo && anchored.length > 0) {
-    const count = anchored.length
     return (
       <Alert className="review-comment border-comment-border bg-comment px-4 py-3 text-sm text-comment-foreground [&>svg]:size-4 [&>svg]:text-comment-accent">
         <MessageSquareText aria-hidden="true" />
         <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span className="font-semibold">
-            {STAGE_NAME[latest.stage]} solicitó {count === 1 ? "1 corrección" : `${count} correcciones`}
+            {STAGE_NAME[latest.stage]} solicitó correcciones
           </span>
           {meta}
           <Button type="button" variant="link" size="sm" className="ml-auto h-auto p-0" onClick={() => onGo(anchored[0]!)}>
