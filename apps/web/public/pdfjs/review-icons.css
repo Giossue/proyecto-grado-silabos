@@ -1,0 +1,41 @@
+.review-field-icons {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+}
+
+.review-field-icons button {
+    position: absolute;
+    pointer-events: auto;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    border: 1px solid color-mix(in oklab, var(--review-blue) 35%, white);
+    background: color-mix(in oklab, var(--review-blue) 8%, white);
+    color: var(--review-blue);
+    cursor: pointer;
+}
+
+.review-field-icons button:hover {
+    background: color-mix(in oklab, var(--review-blue) 18%, white);
+}
+
+.review-field-icons button:focus-visible {
+    outline: 2px solid var(--review-blue);
+    outline-offset: 2px;
+}
+
+.review-field-icons button[data-commented] {
+    border-color: var(--review-warning);
+    background: var(--review-warning);
+    color: var(--review-warning-foreground);
+}
+
+.review-field-icons svg {
+    width: 16px;
+    height: 16px;
+}

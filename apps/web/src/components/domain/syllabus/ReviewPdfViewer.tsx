@@ -1,87 +1,82 @@
 "use client"
 
-import "./ReviewPdfViewer.css"
 import { MessageSquarePlus, MessageSquareText } from "lucide-react"
-import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask, TextLayer } from "pdfjs-dist"
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { NativePdf } from "@/components/domain/DocumentPdf"
-import { IconTooltip } from "@/components/domain/IconTooltip"
-import { Button } from "@/components/ui/button"
 import { placeFields, stackedSpots, type FieldSpot, type PdfTextItem, type ReviewField } from "@/lib/reviewQuotes"
 
-type PdfJs = typeof import("pdfjs-dist")
+const VIEWER = "/pdfjs/web/viewer.html"
 
-let library: Promise<PdfJs> | null = null
+const ICON_STYLES = "/pdfjs/review-icons.css"
 
-const pdfJs = (): Promise<PdfJs> => {
-  library ??= import("pdfjs-dist").then((module) => {
-    module.GlobalWorkerOptions.workerPort = new Worker(new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url), { type: "module" })
-    return module
-  })
-  return library
+const EDITORS_OFF = -1
+
+const NO_SIDEBAR = 0
+
+const ICON_LAYER = "review-field-icons"
+
+type TextItem = { str?: string; transform?: number[]; height?: number }
+
+type PdfPage = {
+  getViewport: (options: { scale: number }) => { height: number; convertToViewportPoint: (x: number, y: number) => number[] }
+  getTextContent: () => Promise<{ items: TextItem[] }>
 }
 
-const PAGE_GAP = 16
+type PdfDocument = { numPages: number; getPage: (number: number) => Promise<PdfPage> }
 
-async function pageText(doc: PDFDocumentProxy, number: number): Promise<PdfTextItem[]> {
+type PageView = { div: HTMLElement; id: number }
+
+type ViewerApp = {
+  initializedPromise: Promise<void>
+  open: (args: { data: Uint8Array; filename: string }) => Promise<void>
+  pdfDocument: PdfDocument | null
+  pdfViewer: { pagesCount: number; getPageView: (index: number) => PageView | undefined }
+  eventBus: { on: (name: string, listener: (event: { source: PageView }) => void) => void }
+}
+
+type ViewerWindow = Window & { PDFViewerApplication?: ViewerApp; PDFViewerApplicationOptions?: { set: (name: string, value: unknown) => void } }
+
+type Painting = { fields: Pick<ReviewField, "id" | "label">[]; spots: Map<string, FieldSpot>; commented: ReadonlySet<string>; onOpenField: (id: string) => void }
+
+async function pageText(doc: PdfDocument, number: number): Promise<PdfTextItem[]> {
   const page = await doc.getPage(number)
   const viewport = page.getViewport({ scale: 1 })
   const content = await page.getTextContent()
   return content.items.flatMap((item) => {
-    if (!("str" in item) || item.str.trim() === "") return []
-    const [, baseline] = viewport.convertToViewportPoint(item.transform[4] ?? 0, item.transform[5] ?? 0)
-    return [{ text: item.str, y: Math.max(0, ((baseline ?? 0) - item.height) / viewport.height) }]
+    if (typeof item.str !== "string" || item.str.trim() === "") return []
+    const [, baseline] = viewport.convertToViewportPoint(item.transform?.[4] ?? 0, item.transform?.[5] ?? 0)
+    return [{ text: item.str, y: Math.max(0, ((baseline ?? 0) - (item.height ?? 0)) / viewport.height) }]
   })
 }
 
-const pageTexts = (doc: PDFDocumentProxy): Promise<PdfTextItem[][]> => Promise.all(Array.from({ length: doc.numPages }, (_, index) => pageText(doc, index + 1)))
+const pageTexts = (doc: PdfDocument): Promise<PdfTextItem[][]> => Promise.all(Array.from({ length: doc.numPages }, (_, index) => pageText(doc, index + 1)))
 
-const percent = (value: number): string => `${value * 100}%`
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
-function PdfPage({ doc, number, width, children }: { doc: PDFDocumentProxy; number: number; width: number; children?: ReactNode }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const text = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    let task: RenderTask | null = null
-    let layer: TextLayer | null = null
-    void (async () => {
-      const lib = await pdfJs()
-      const page = await doc.getPage(number)
-      if (cancelled || !canvas.current || !text.current) return
-      const viewport = page.getViewport({ scale: width / page.getViewport({ scale: 1 }).width })
-      const ratio = window.devicePixelRatio || 1
-      canvas.current.width = Math.floor(viewport.width * ratio)
-      canvas.current.height = Math.floor(viewport.height * ratio)
-      setSize({ width: viewport.width, height: viewport.height })
-      task = page.render({ canvas: canvas.current, viewport, transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0] })
-      await task.promise
-      if (cancelled || !text.current) return
-      text.current.replaceChildren()
-      text.current.style.setProperty("--total-scale-factor", String(viewport.scale))
-      layer = new lib.TextLayer({ textContentSource: page.streamTextContent(), container: text.current, viewport })
-      await layer.render()
-    })().catch(() => undefined)
-    return () => {
-      cancelled = true
-      task?.cancel()
-      layer?.cancel()
-    }
-  }, [doc, number, width])
-
-  return (
-    <div
-      data-pdf-page={number}
-      className="relative mx-auto bg-white shadow-sm"
-      style={{ width: size?.width ?? width, height: size?.height ?? width * 1.294 }}
-    >
-      <canvas ref={canvas} className="absolute inset-0 size-full" aria-hidden="true" />
-      <div ref={text} className="textLayer" />
-      {children}
-    </div>
-  )
+function paintPage(view: PageView, painting: Painting, icons: { plus: string; text: string }): void {
+  const page = view.div
+  page.querySelector(`:scope > .${ICON_LAYER}`)?.remove()
+  const layer = page.ownerDocument.createElement("div")
+  layer.className = ICON_LAYER
+  const columns = stackedSpots(painting.spots)
+  for (const field of painting.fields) {
+    const spot = painting.spots.get(field.id)
+    if (spot?.page !== view.id) continue
+    const done = painting.commented.has(field.id)
+    const label = done ? `Comentario en «${field.label}»` : `Comentar «${field.label}»`
+    const button = page.ownerDocument.createElement("button")
+    button.type = "button"
+    button.title = label
+    button.setAttribute("aria-label", label)
+    button.dataset.reviewField = field.id
+    if (done) button.dataset.commented = "true"
+    button.style.top = `${spot.y * 100}%`
+    button.style.right = `${8 + (columns.get(field.id) ?? 0) * 32}px`
+    button.innerHTML = done ? icons.text : icons.plus
+    button.addEventListener("click", () => painting.onOpenField(field.id))
+    layer.append(button)
+  }
+  page.append(layer)
 }
 
 type ReviewPdfViewerProps = {
@@ -94,33 +89,62 @@ type ReviewPdfViewerProps = {
 }
 
 export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpenField }: ReviewPdfViewerProps) {
-  const box = useRef<HTMLDivElement>(null)
-  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const plus = useRef<HTMLSpanElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+  const [viewer, setViewer] = useState<ViewerApp | null>(null)
   const [failed, setFailed] = useState(false)
-  const [width, setWidth] = useState(0)
   const [spots, setSpots] = useState<Map<string, FieldSpot>>(() => new Map())
+  const painting = useRef<Painting>({ fields, spots, commented, onOpenField })
 
   useEffect(() => {
-    let cancelled = false
-    let task: PDFDocumentLoadingTask | null = null
-    void (async () => {
-      const lib = await pdfJs()
-      const data = new Uint8Array(await pdf.arrayBuffer())
-      if (cancelled) return
-      task = lib.getDocument({ data })
-      const loaded = await task.promise
-      if (!cancelled) setDoc(loaded)
-    })().catch(() => {
-      if (!cancelled) setFailed(true)
-    })
-    return () => {
-      cancelled = true
-      setDoc(null)
-      void task?.destroy()
+    painting.current = { fields, spots, commented, onOpenField }
+  })
+
+  const icons = (): { plus: string; text: string } => ({ plus: plus.current?.innerHTML ?? "", text: text.current?.innerHTML ?? "" })
+
+  useLayoutEffect(() => {
+    const configure = (event: Event): void => {
+      const source = (event as CustomEvent<{ source?: ViewerWindow }>).detail?.source
+      if (!source || source !== frame.current?.contentWindow) return
+      const options = source.PDFViewerApplicationOptions
+      options?.set("defaultUrl", "")
+      options?.set("disablePreferences", true)
+      options?.set("disableHistory", true)
+      options?.set("enableScripting", false)
+      options?.set("enableWebGPU", false)
+      options?.set("annotationEditorMode", EDITORS_OFF)
+      options?.set("sidebarViewOnLoad", NO_SIDEBAR)
+      options?.set("localeProperties", { lang: "es-ES" })
+      options?.set("viewerCssTheme", document.documentElement.classList.contains("dark") ? 2 : 1)
     }
-  }, [pdf])
+    document.addEventListener("webviewerloaded", configure)
+    return () => document.removeEventListener("webviewerloaded", configure)
+  }, [])
+
+  const start = async (): Promise<void> => {
+    try {
+      const target = frame.current?.contentWindow as ViewerWindow | null | undefined
+      const app = target?.PDFViewerApplication
+      if (!target || !app) throw new Error("Sin visor")
+      await app.initializedPromise
+      const styles = target.document.createElement("link")
+      styles.rel = "stylesheet"
+      styles.href = ICON_STYLES
+      target.document.head.append(styles)
+      for (const [name, value] of [["--review-blue", "--brand-blue"], ["--review-warning", "--warning"], ["--review-warning-foreground", "--warning-foreground"]] as const) {
+        target.document.documentElement.style.setProperty(name, token(value))
+      }
+      app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
+      await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${title}.pdf` })
+      setViewer(app)
+    } catch {
+      setFailed(true)
+    }
+  }
 
   useEffect(() => {
+    const doc = viewer?.pdfDocument
     if (!doc) return
     let cancelled = false
     void pageTexts(doc)
@@ -131,54 +155,36 @@ export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpen
     return () => {
       cancelled = true
     }
-  }, [doc, fields])
+  }, [viewer, fields])
 
   useEffect(() => {
-    const element = box.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(0, Math.floor((entry?.contentRect.width ?? 0) - PAGE_GAP * 2))))
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [doc])
-
-  const columns = stackedSpots(spots)
+    if (!viewer) return
+    const current = { fields, spots, commented, onOpenField }
+    for (let index = 0; index < viewer.pdfViewer.pagesCount; index++) {
+      const view = viewer.pdfViewer.getPageView(index)
+      if (view) paintPage(view, current, icons())
+    }
+  }, [viewer, spots, commented, fields, onOpenField])
 
   if (failed) return <NativePdf pdf={pdf} title={title} toolbar />
-  if (!doc) return loading
 
   return (
-    <div ref={box} role="document" aria-label={title} data-review-pdf="" className="review-pdf h-[calc(100dvh-8rem)] min-h-120 w-full overflow-auto rounded-lg border bg-muted">
-      <div className="flex flex-col" style={{ gap: PAGE_GAP, padding: PAGE_GAP }}>
-        {width > 0
-          ? Array.from({ length: doc.numPages }, (_, index) => index + 1).map((number) => (
-              <PdfPage key={number} doc={doc} number={number} width={width}>
-                {fields.map((field) => {
-                  const spot = spots.get(field.id)
-                  if (spot?.page !== number) return null
-                  const done = commented.has(field.id)
-                  const label = done ? `Comentario en «${field.label}»` : `Comentar «${field.label}»`
-                  return (
-                    <IconTooltip key={field.id} label={label} side="left">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={label}
-                        data-review-field={field.id}
-                        data-commented={done || undefined}
-                        className={`absolute z-2 ${done ? "border-warning bg-warning text-warning-foreground hover:bg-warning/90" : ""}`}
-                        style={{ top: percent(spot.y), right: `calc(0.5rem + ${columns.get(field.id) ?? 0} * (var(--control-height-sm) + 0.25rem))` }}
-                        onClick={() => onOpenField(field.id)}
-                      >
-                        {done ? <MessageSquareText aria-hidden="true" /> : <MessageSquarePlus aria-hidden="true" />}
-                      </Button>
-                    </IconTooltip>
-                  )
-                })}
-              </PdfPage>
-            ))
-          : null}
-      </div>
+    <div className="relative">
+      <span ref={plus} hidden>
+        <MessageSquarePlus aria-hidden="true" />
+      </span>
+      <span ref={text} hidden>
+        <MessageSquareText aria-hidden="true" />
+      </span>
+      {viewer ? null : <div className="absolute inset-0 z-1">{loading}</div>}
+      <iframe
+        ref={frame}
+        src={VIEWER}
+        title={title}
+        data-review-pdf=""
+        className={`h-[calc(100dvh-8rem)] min-h-120 w-full rounded-lg border bg-card ${viewer ? "" : "opacity-0"}`}
+        onLoad={() => void start()}
+      />
     </div>
   )
 }
