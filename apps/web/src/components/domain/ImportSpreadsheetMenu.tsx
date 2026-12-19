@@ -24,7 +24,7 @@ export function ImportSpreadsheetMenu(props: ImportSpreadsheetMenuProps) {
       <MenuTooltip label="Más acciones">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={trigger} type="button" variant="ghost" size="icon" aria-label="Más acciones">
+            <Button ref={trigger} type="button" variant="subtle" size="icon" aria-label="Más acciones">
               <MoreVertical aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>

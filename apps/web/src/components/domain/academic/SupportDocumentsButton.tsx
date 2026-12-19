@@ -43,7 +43,7 @@ export function SupportDocumentsButton() {
 
   return (
     <>
-      <Button type="button" variant="outline" data-labeled-tool className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0" aria-label="Documentos de apoyo" onClick={() => changeOpen(true)}>
+      <Button type="button" variant="subtle" data-labeled-tool className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0" aria-label="Documentos de apoyo" onClick={() => changeOpen(true)}>
         <FolderOpen aria-hidden="true" />
         <span className="max-lg:sr-only">Documentos de apoyo</span>
       </Button>

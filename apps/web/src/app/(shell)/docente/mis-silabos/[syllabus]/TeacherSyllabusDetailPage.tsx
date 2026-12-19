@@ -711,7 +711,7 @@ export default function TeacherSyllabusDetailPage() {
               <Button
                 key={source.id}
                 type="button"
-                variant="outline"
+                variant="subtle"
                 data-labeled-tool
                 className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
                 aria-label={`Copiar desde paralelo ${source.parallel}`}
@@ -734,9 +734,9 @@ export default function TeacherSyllabusDetailPage() {
             {syllabus && showEditor ? (
               <Button
                 type="button"
-                variant={previewing ? "secondary" : "outline"}
+                variant="subtle"
                 data-labeled-tool
-                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
+                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0 aria-pressed:bg-foreground/15"
                 aria-label="Vista previa"
                 aria-pressed={previewing}
                 onClick={() => (previewing ? setPreviewing(false) : void openPreview())}
