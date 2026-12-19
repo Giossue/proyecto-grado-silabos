@@ -16,7 +16,7 @@ describe("enlaces de una fila", () => {
     expect(underlineRules(cardTitleClass)).toEqual(["group-hover/card:underline", "group-focus-visible/card:underline"])
   })
 
-  it("la fila que se puede pulsar es el grupo de su enlace y lleva el cursor de mano", () => {
-    expect(clickableRowClass.split(" ")).toEqual(["group/row", "cursor-pointer"])
+  it("la fila que se puede pulsar es el grupo de su enlace, lleva el cursor de mano y, al pasarlo, subraya todo su texto como enlace", () => {
+    expect(clickableRowClass.split(" ")).toEqual(["group/row", "cursor-pointer", "[&>td]:underline-offset-4", "hover:[&>td]:underline", "hover:[&>td]:text-primary-readable"])
   })
 })

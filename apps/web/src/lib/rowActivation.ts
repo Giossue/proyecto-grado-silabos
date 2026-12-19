@@ -1,6 +1,7 @@
 const INTERACTIVE = 'a,button,input,select,textarea,label,[role="menuitem"],[role="combobox"],[data-slot="table-actions"]';
 
-export const clickableRowClass = 'group/row cursor-pointer';
+/** With the cursor anywhere on the row, all its text is underlined like its link. Chips, switches and action buttons are inline blocks, so the underline skips them. */
+export const clickableRowClass = 'group/row cursor-pointer [&>td]:underline-offset-4 hover:[&>td]:underline hover:[&>td]:text-primary-readable';
 
 export const rowLinkClass = 'rounded-xs text-inherit no-underline underline-offset-4 outline-hidden hover:underline hover:text-primary-readable group-hover/row:underline group-hover/row:text-primary-readable focus-visible:underline focus-visible:text-primary-readable focus-ring';
 
