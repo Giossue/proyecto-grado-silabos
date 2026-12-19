@@ -170,7 +170,7 @@ export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpen
                         aria-label={label}
                         data-review-field={field.id}
                         data-commented={done || undefined}
-                        className={`absolute z-2 ${done ? "border-warning bg-warning text-warning-foreground hover:bg-warning/90" : "border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"}`}
+                        className={`absolute z-2 ${done ? "border-warning bg-warning text-warning-foreground hover:bg-warning/90" : ""}`}
                         style={{ top: percent(spot.y), right: `calc(0.5rem + ${columns.get(field.id) ?? 0} * (var(--control-height-sm) + 0.25rem))` }}
                         onClick={() => onOpenField(field.id)}
                       >

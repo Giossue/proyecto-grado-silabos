@@ -65,3 +65,13 @@
         top: 0;
     }
 }
+
+.review-pdf [data-review-field]:not([data-commented]) {
+    border-color: color-mix(in oklab, var(--brand-blue) 35%, white);
+    background-color: color-mix(in oklab, var(--brand-blue) 8%, white);
+    color: var(--brand-blue);
+}
+
+.review-pdf [data-review-field]:not([data-commented]):hover {
+    background-color: color-mix(in oklab, var(--brand-blue) 18%, white);
+}
