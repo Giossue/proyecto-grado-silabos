@@ -73,7 +73,7 @@ describe("Botón «Documentos de apoyo» del docente", () => {
     await flush()
     expect(viewSupportDocument).toHaveBeenCalledWith("d2")
     expect(window.open).toHaveBeenCalledWith("", "silabos-pdf", expect.stringContaining("popup=yes"))
-    expect(tab.location.href).toBe("blob:vista")
+    expect(tab.location.href).toBe("/visor-pdf?archivo=blob%3Avista")
     expect(dialog()).toBeNull()
   })
 

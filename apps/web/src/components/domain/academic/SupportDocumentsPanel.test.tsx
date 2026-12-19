@@ -90,7 +90,7 @@ describe("Documentos de apoyo", () => {
     await flush()
     expect(viewSupportDocument).toHaveBeenCalledWith("d1")
     expect(window.open).toHaveBeenCalledWith("", "silabos-pdf", expect.stringContaining("popup=yes"))
-    expect(tab.location.href).toBe("blob:vista")
+    expect(tab.location.href).toBe("/visor-pdf?archivo=blob%3Avista")
     expect(tab.focus).toHaveBeenCalled()
   })
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from "@testing-library/react"
+import { render, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { TemplateDocumentPdf, templateCasesKey, templateExampleKey, templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -26,26 +26,21 @@ beforeEach(() => {
 })
 
 describe("TemplateDocumentPdf", () => {
-  it("muestra el PDF del documento guardado, sin la barra del navegador, y lo suelta al salir", async () => {
-    const { view, frame } = await open()
+  it("muestra el PDF del documento guardado con el visor de PDF.js de la app", async () => {
+    const { frame } = await open()
 
     expect(templateApi.getTemplatePdf).toHaveBeenCalledExactlyOnceWith("oficial")
-    expect(frame.getAttribute("src")).toBe("blob:pdf#toolbar=0&navpanes=0&view=FitH")
-    view.unmount()
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:pdf")
+    expect(frame.getAttribute("src")).toBe("/pdfjs/web/viewer.html")
+    expect(frame.hasAttribute("data-pdf-viewer")).toBe(true)
   })
 
-  it("si el navegador no muestra documentos dentro de la página, ofrece abrirlo aparte", async () => {
-    const tab = { focus: vi.fn(), location: { href: "" } } as unknown as Window
-    const opened = vi.spyOn(window, "open").mockReturnValue(tab)
+  it("aunque el navegador no muestre documentos, lo muestra dentro de la página con PDF.js", async () => {
     Object.defineProperty(navigator, "pdfViewerEnabled", { value: false, configurable: true })
-    const view = render(<TemplateDocumentPdf templateId="oficial" />, { wrapper: createWrapper() })
+    const { view } = await open()
 
-    fireEvent.click(await view.findByRole("button", { name: "Abrir el documento" }))
-    expect(tab.location.href).toBe("blob:pdf")
-    expect(view.container.querySelector("iframe")).toBeNull()
+    expect(view.container.querySelector("iframe[data-pdf-viewer]")).not.toBeNull()
+    expect(view.queryByRole("button", { name: "Abrir el documento" })).toBeNull()
     Reflect.deleteProperty(navigator, "pdfViewerEnabled")
-    opened.mockRestore()
   })
 
   it.each([

@@ -19,13 +19,13 @@ describe('openRevisionPdf', () => {
     vi.mocked(downloadDocument).mockReset().mockResolvedValue(new Blob(['x']));
   });
 
-  it('abre en otra pestaña el PDF completado más reciente', async () => {
+  it('abre en otra pestaña, con el visor de la app, el PDF completado más reciente', async () => {
     vi.mocked(getDocuments).mockResolvedValue({ artifacts: [artifact('viejo', 'completado', '2026-10-01T00:00:00Z'), artifact('nuevo', 'completado', '2026-10-02T00:00:00Z'), artifact('fallido', 'fallido', '2026-10-03T00:00:00Z')] } as never);
 
     expect(await openRevisionPdf('rev-1')).toBeNull();
     expect(window.open).toHaveBeenCalledWith('', 'silabos-pdf', expect.stringContaining('popup=yes'));
     expect(downloadDocument).toHaveBeenCalledWith('nuevo');
-    expect(tab.location.href).toBe('blob:pdf');
+    expect(tab.location.href).toBe('/visor-pdf?archivo=blob%3Apdf');
   });
 
   it('trae al frente la ventana del PDF aunque ya estuviera abierta detrás', async () => {

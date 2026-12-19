@@ -238,7 +238,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     expect(getTeacherSyllabusPdf).toHaveBeenCalledExactlyOnceWith("syllabus-1")
-    expect(documentFrame(page)!.getAttribute("src")).toContain("blob:pdf")
+    expect(documentFrame(page)!.getAttribute("src")).toBe("/pdfjs/web/viewer.html")
     expect(editorIds(page)).toHaveLength(0)
   })
 
@@ -274,7 +274,7 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("al abrir «Vista previa» gira un indicador mientras se guarda y se prepara el documento", async () => {
+  it("al abrir «Vista previa» gira un indicador mientras se guarda, se prepara y se abre el documento", async () => {
     let saved!: (value: { version_bloqueo: number; guardado_en: null }) => void
     let prepared!: (value: Blob) => void
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador", "docente") })
@@ -296,8 +296,8 @@ describe("TeacherSyllabusDetailPage", () => {
 
     await act(async () => prepared(new Blob(["%PDF-"])))
     await settle()
-    expect(spinning()).toBeNull()
-    expect(documentFrame(page)).not.toBeNull()
+    expect(documentFrame(page)!.getAttribute("src")).toBe("/pdfjs/web/viewer.html")
+    expect(spinning()).not.toBeNull()
   })
 
   it("«Vista previa» guarda lo pendiente y muestra lo último que se escribió", async () => {

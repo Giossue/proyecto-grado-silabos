@@ -826,7 +826,7 @@ export default function TeacherSyllabusDetailPage() {
                           queryKey={teacherKeys.syllabusPdf(syllabusId, syllabus.version_bloqueo)}
                           load={() => getTeacherSyllabusPdf(syllabusId)}
                           title="Documento del sílabo"
-                          toolbar
+                          fileName={`Sílabo ${syllabus.subject}`}
                           keep={false}
                           loading={PREVIEW_LOADING}
                           missing={showEditor ? undefined : <SyllabusDocumentPreview presentation={syllabus.presentation} sections={syllabus.sections} />}

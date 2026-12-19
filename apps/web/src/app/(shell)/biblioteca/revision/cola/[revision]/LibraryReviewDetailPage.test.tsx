@@ -376,14 +376,14 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Aprobado")
   })
 
-  it("con el sílabo aprobado muestra el PDF real del documento con la barra del navegador para descargar o imprimir", async () => {
+  it("con el sílabo aprobado muestra el PDF real del documento en el visor de PDF.js, con su barra para descargar o imprimir", async () => {
     approvedRevisionPdf.mockResolvedValue(new Blob(["%PDF-1.4"], { type: "application/pdf" }))
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", sections: [] } } as never) })
     await mountPage()
     await waitFor(() => expect(document.querySelector('iframe[title="Documento del sílabo"]')).not.toBeNull())
 
     expect(approvedRevisionPdf).toHaveBeenCalledWith("revision-3")
-    await waitFor(() => expect(document.querySelector('iframe[title="Documento del sílabo"]')!.getAttribute("src")).toMatch(/#view=FitH$/))
+    expect(document.querySelector('iframe[title="Documento del sílabo"]')!.getAttribute("src")).toBe("/pdfjs/web/viewer.html")
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
   })
 

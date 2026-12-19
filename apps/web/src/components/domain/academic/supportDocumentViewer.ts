@@ -1,6 +1,6 @@
 import { ApiError } from "@/api/client"
 import { viewSupportDocument, type SupportDocument } from "@/api/support-documents"
-import { openPdfWindow, showInPdfWindow } from "@/lib/openPdf"
+import { openPdfWindow, pdfViewerAddress, showInPdfWindow } from "@/lib/openPdf"
 import { toast } from "@/lib/toast"
 
 export const supportDocumentSize = (bytes: number): string =>
@@ -9,8 +9,9 @@ export const supportDocumentSize = (bytes: number): string =>
 export const openSupportDocument = async (document: SupportDocument): Promise<void> => {
   const tab = openPdfWindow()
   try {
-    const url = URL.createObjectURL(await viewSupportDocument(document.id))
-    showInPdfWindow(tab, url)
+    const file = await viewSupportDocument(document.id)
+    const url = URL.createObjectURL(file)
+    showInPdfWindow(tab, file.type === "application/pdf" ? pdfViewerAddress(url) : url)
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   } catch (reason) {
     tab?.close()

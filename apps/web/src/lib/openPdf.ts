@@ -13,6 +13,10 @@ export const openPdfWindow = (): Window | null => {
   return tab;
 };
 
+export const PDF_VIEWER_PAGE = '/visor-pdf';
+
+export const pdfViewerAddress = (url: string): string => `${PDF_VIEWER_PAGE}?archivo=${encodeURIComponent(url)}`;
+
 export const showInPdfWindow = (tab: Window | null, url: string): void => {
   if (tab) {
     tab.location.href = url;
@@ -43,7 +47,7 @@ export const openRevisionPdf = async (revisionId: string): Promise<string | null
       return 'El PDF aún no está listo';
     }
     const url = URL.createObjectURL(await downloadDocument(artifactId));
-    showInPdfWindow(tab, url);
+    showInPdfWindow(tab, pdfViewerAddress(url));
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 
     return null;

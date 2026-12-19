@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { attemptKey } from "@/lib/attemptKey"
 import { formatDateDisplay } from "@/lib/dateDisplay"
-import { openPdfWindow, showInPdfWindow } from "@/lib/openPdf"
+import { openPdfWindow, pdfViewerAddress, showInPdfWindow } from "@/lib/openPdf"
 import { failedQuery, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { revisionDocumentsQuery } from "@/queries/documents"
@@ -77,7 +77,7 @@ export default function DocumentsPage() {
       tab?.close()
       return
     }
-    showInPdfWindow(tab, url)
+    showInPdfWindow(tab, pdfViewerAddress(url))
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
   }
 

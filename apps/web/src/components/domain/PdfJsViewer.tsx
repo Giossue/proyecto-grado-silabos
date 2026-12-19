@@ -2,7 +2,7 @@
 
 import { MessageSquarePlus, MessageSquareText } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { NativePdf } from "@/components/domain/DocumentPdf"
+import { NativePdf } from "@/components/domain/NativePdf"
 import { placeFields, stackedSpots, type FieldSpot, type PdfTextItem, type ReviewField } from "@/lib/reviewQuotes"
 
 const VIEWER = "/pdfjs/web/viewer.html"
@@ -79,16 +79,24 @@ function paintPage(view: PageView, painting: Painting, icons: { plus: string; te
   page.append(layer)
 }
 
-type ReviewPdfViewerProps = {
+const NO_FIELDS: Pick<ReviewField, "id" | "label" | "texts">[] = []
+
+const NONE_COMMENTED: ReadonlySet<string> = new Set()
+
+const ignore = (): void => undefined
+
+type PdfJsViewerProps = {
   pdf: Blob
   title: string
-  fields: Pick<ReviewField, "id" | "label" | "texts">[]
-  commented: ReadonlySet<string>
   loading: ReactNode
-  onOpenField: (id: string) => void
+  fileName?: string
+  className?: string
+  fields?: Pick<ReviewField, "id" | "label" | "texts">[]
+  commented?: ReadonlySet<string>
+  onOpenField?: (id: string) => void
 }
 
-export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpenField }: ReviewPdfViewerProps) {
+export function PdfJsViewer({ pdf, title, loading, fileName = title, className = "h-[calc(100dvh-8rem)] min-h-120 rounded-lg border", fields = NO_FIELDS, commented = NONE_COMMENTED, onOpenField = ignore }: PdfJsViewerProps) {
   const frame = useRef<HTMLIFrameElement>(null)
   const plus = useRef<HTMLSpanElement>(null)
   const text = useRef<HTMLSpanElement>(null)
@@ -136,7 +144,7 @@ export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpen
         target.document.documentElement.style.setProperty(name, token(value))
       }
       app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
-      await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${title}.pdf` })
+      await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${fileName}.pdf` })
       setViewer(app)
     } catch {
       setFailed(true)
@@ -145,7 +153,7 @@ export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpen
 
   useEffect(() => {
     const doc = viewer?.pdfDocument
-    if (!doc) return
+    if (!doc || fields.length === 0) return
     let cancelled = false
     void pageTexts(doc)
       .then((pages) => {
@@ -166,7 +174,7 @@ export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpen
     }
   }, [viewer, spots, commented, fields, onOpenField])
 
-  if (failed) return <NativePdf pdf={pdf} title={title} toolbar />
+  if (failed) return <NativePdf pdf={pdf} title={title} />
 
   return (
     <div className="relative">
@@ -181,8 +189,8 @@ export function ReviewPdfViewer({ pdf, title, fields, commented, loading, onOpen
         ref={frame}
         src={VIEWER}
         title={title}
-        data-review-pdf=""
-        className={`h-[calc(100dvh-8rem)] min-h-120 w-full rounded-lg border bg-card ${viewer ? "" : "opacity-0"}`}
+        data-pdf-viewer=""
+        className={`${className} w-full bg-card ${viewer ? "" : "opacity-0"}`}
         onLoad={() => void start()}
       />
     </div>

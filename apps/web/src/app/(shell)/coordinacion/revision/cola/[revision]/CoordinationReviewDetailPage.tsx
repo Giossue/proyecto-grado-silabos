@@ -8,6 +8,7 @@ import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
 import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
@@ -16,7 +17,6 @@ import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { CommentCard, reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
-import { ReviewPdfViewer } from "@/components/domain/syllabus/ReviewPdfViewer"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { ReviewVersions } from "@/components/domain/syllabus/ReviewVersions"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -343,12 +343,12 @@ export default function CoordinationReviewDetailPage() {
                 queryKey={pdfKey}
                 load={loadPdf}
                 title="Documento del sílabo"
-                toolbar
+                fileName={`Sílabo ${data.syllabus.subject}`}
                 loading={<PreviewLoading />}
                 missing={viewed ? undefined : fallbackPreview}
                 viewer={
                   canReviewCurrent
-                    ? (pdf) => <ReviewPdfViewer pdf={pdf} title="Documento del sílabo" fields={reviewFields} commented={commented} loading={<PreviewLoading />} onOpenField={openField} />
+                    ? (pdf) => <PdfJsViewer pdf={pdf} title="Documento del sílabo" fileName={`Sílabo ${data.syllabus.subject}`} fields={reviewFields} commented={commented} loading={<PreviewLoading />} onOpenField={openField} />
                     : undefined
                 }
               />

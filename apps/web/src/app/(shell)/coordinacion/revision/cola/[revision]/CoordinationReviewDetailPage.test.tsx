@@ -18,11 +18,11 @@ const route = vi.hoisted(() => ({ params: { revision: "revision-1" } as Record<s
 vi.mock("next/navigation", async () => ({ ...(await import("@/test/nextNavigation")), useParams: () => route.params }))
 vi.mock("@/components/domain/RoleDeadlineBanner", () => ({ RoleDeadlineBanner: () => <div data-testid="role-deadline-banner" /> }))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
-vi.mock("@/components/domain/syllabus/ReviewPdfViewer", () => ({
-  ReviewPdfViewer: ({ fields, commented, onOpenField }: { fields: Array<{ id: string; label: string }>; commented: ReadonlySet<string>; onOpenField: (id: string) => void }) => (
-    <div data-testid="review-pdf">
+vi.mock("@/components/domain/PdfJsViewer", () => ({
+  PdfJsViewer: ({ title, fields = [], commented = new Set(), onOpenField }: { title: string; fields?: Array<{ id: string; label: string }>; commented?: ReadonlySet<string>; onOpenField?: (id: string) => void }) => (
+    <div data-testid={onOpenField ? "review-pdf" : "pdf-viewer"} title={title}>
       {fields.map((field) => (
-        <button key={field.id} type="button" data-review-field={field.id} data-commented={commented.has(field.id) || undefined} aria-label={field.label} onClick={() => onOpenField(field.id)} />
+        <button key={field.id} type="button" data-review-field={field.id} data-commented={commented.has(field.id) || undefined} aria-label={field.label} onClick={() => onOpenField?.(field.id)} />
       ))}
     </div>
   ),
@@ -476,7 +476,7 @@ describe("CoordinationReviewDetailPage", () => {
     expect(sidebarHidden.value).toBe(0)
   })
 
-  it("muestra el PDF de la revisión dentro de la página: para comentar mientras decide y con la barra del navegador si no", async () => {
+  it("muestra el PDF de la revisión dentro de la página con PDF.js: con íconos para comentar mientras decide y sin ellos si no", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     const deciding = await mountPage()
 
@@ -487,9 +487,8 @@ describe("CoordinationReviewDetailPage", () => {
 
     vi.mocked(getReview).mockResolvedValue(detail(false))
     const { container } = await mountPage()
-    const frame = container.querySelector<HTMLIFrameElement>("iframe[data-document-pdf]")!
-    expect(frame.title).toBe("Documento del sílabo")
-    expect(frame.src).toMatch(/^blob:pdf#view=FitH$/)
+    await waitFor(() => expect(container.querySelector('[data-testid="pdf-viewer"]')).not.toBeNull())
+    expect(container.querySelector('[data-testid="pdf-viewer"]')!.getAttribute("title")).toBe("Documento del sílabo")
     expect(container.querySelector('[data-testid="review-pdf"]')).toBeNull()
     expect(container.querySelector(".free-text-table")).toBeNull()
   })

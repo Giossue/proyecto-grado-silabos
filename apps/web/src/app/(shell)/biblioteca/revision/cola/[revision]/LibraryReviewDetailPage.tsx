@@ -245,7 +245,7 @@ export default function LibraryReviewDetailPage() {
               queryKey={["library-approved-pdf", approvedDocument.revision_id]}
               load={() => approvedRevisionPdf(approvedDocument.revision_id)}
               title="Documento del sílabo"
-              toolbar
+              fileName={`Sílabo ${review.subject}`}
               loading={<PreviewLoading />}
               missing={<SyllabusDocumentPreview presentation={review.presentation} sections={approvedSections} />}
             />
