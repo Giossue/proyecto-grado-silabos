@@ -707,6 +707,21 @@ export default function TeacherSyllabusDetailPage() {
         tools={
           <>
             {showEditor ? <SupportDocumentsButton /> : null}
+            {copySources.map((source) => (
+              <Button
+                key={source.id}
+                type="button"
+                variant="outline"
+                data-labeled-tool
+                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
+                aria-label={`Copiar desde paralelo ${source.parallel}`}
+                disabled={processingAction || conflict}
+                onClick={() => setCopySource(source)}
+              >
+                <Copy aria-hidden="true" />
+                <span className="max-lg:sr-only">Copiar desde paralelo {source.parallel}</span>
+              </Button>
+            ))}
             {assistantShown ? (
               <TeacherAssistantButton
                 ref={assistantButton}
@@ -742,12 +757,6 @@ export default function TeacherSyllabusDetailPage() {
                 </Button>
               </span>
             ) : null}
-            {copySources.map((source) => (
-              <Button key={source.id} type="button" variant="outline" disabled={processingAction || conflict} onClick={() => setCopySource(source)}>
-                <Copy aria-hidden="true" />
-                Copiar desde paralelo {source.parallel}
-              </Button>
-            ))}
             {mustSign ? submitButton : null}
           </>
         }
