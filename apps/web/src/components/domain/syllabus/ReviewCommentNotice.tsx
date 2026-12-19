@@ -27,14 +27,38 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
     </>
   )
 
+  const meta = (
+    <span className="text-xs font-normal text-muted-foreground">
+      {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
+    </span>
+  )
+
+  // In the teacher's form every comment already sits on its field: the notice only counts them and leads to the first one.
+  if (onGo && anchored.length > 0) {
+    const count = anchored.length
+    return (
+      <Alert className="review-comment border-l-4 border-l-warning px-4 py-3 [&>svg]:text-warning-soft-foreground">
+        <MessageSquareWarning aria-hidden="true" />
+        <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span>
+            {STAGE_NAME[latest.stage]} pidió {count === 1 ? "1 corrección" : `${count} correcciones`}
+          </span>
+          {meta}
+          <Button type="button" variant="link" size="sm" className="ml-auto h-auto p-0" onClick={() => onGo(anchored[0]!)}>
+            Ir a la primera
+          </Button>
+        </AlertTitle>
+        {note !== null ? <AlertDescription className="break-words whitespace-pre-wrap text-foreground">{note}</AlertDescription> : null}
+      </Alert>
+    )
+  }
+
   return (
     <Alert className="review-comment gap-y-2 border-l-4 border-l-warning px-4 py-3 [&>svg]:text-warning-soft-foreground">
       <MessageSquareWarning aria-hidden="true" />
       <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span>{STAGE_NAME[latest.stage]} pidió correcciones</span>
-        <span className="text-xs font-normal text-muted-foreground">
-          {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
-        </span>
+        {meta}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-2">
         {lines.length ? (

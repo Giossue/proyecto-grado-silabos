@@ -565,8 +565,8 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const notice = page.container.querySelector(".review-comment")!
-    expect(notice.textContent).toContain("Biblioteca pidió correcciones")
-    expect(notice.querySelectorAll("li")).toHaveLength(1)
+    expect(notice.textContent).toContain("Biblioteca pidió 1 corrección")
+    expect(notice.querySelectorAll("li")).toHaveLength(0)
     const tab = [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes("Bibliografía"))!
     expect(tab.querySelector("[data-comment-count]")!.textContent).toContain("1")
     await openTab(page, "Bibliografía")
@@ -601,8 +601,9 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const notice = page.container.querySelector(".review-comment")!
-    expect(notice.textContent).toContain("Coordinación pidió correcciones")
-    expect(notice.textContent).toContain("Contenido › Punto 2: Use un verbo medible")
+    expect(notice.textContent).toContain("Coordinación pidió 2 correcciones")
+    expect(notice.textContent).toContain("Ir a la primera")
+    expect(notice.textContent).not.toContain("Use un verbo medible")
     expect(notice.textContent).not.toContain("\n")
     const card = page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!
     expect(card.textContent).toContain("Use un verbo medible")
