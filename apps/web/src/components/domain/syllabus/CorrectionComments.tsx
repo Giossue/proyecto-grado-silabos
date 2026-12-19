@@ -25,22 +25,22 @@ export const reviewRenderOptions: RenderOptions = {
 export function CommentCard({ comment, children, inField = false }: { comment: Pick<CorrectionComment, "label" | "part" | "quote" | "text">; children?: ReactNode; inField?: boolean }) {
   const place = inField ? comment.part : correctionCommentPlace(comment)
   return (
-    <div data-review-comment="" className="flex flex-col gap-1 rounded-md bg-info-soft px-3 py-2 text-sm text-info-soft-foreground ring-1 ring-info/30">
+    <div data-review-comment="" className="flex flex-col gap-1 rounded-md bg-comment px-3 py-2 text-sm text-comment-foreground ring-1 ring-comment-border">
       {place || children ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-medium">
-            <MessageSquareText className="size-4 text-info" aria-hidden="true" />
+            <MessageSquareText className="size-4 text-comment-accent" aria-hidden="true" />
             {place}
           </span>
           {children}
         </div>
       ) : null}
-      {comment.quote ? <mark className="w-fit bg-info/20 text-info-soft-foreground">{comment.quote}</mark> : null}
+      {comment.quote ? <mark className="w-fit bg-comment-border/60 text-comment-foreground">{comment.quote}</mark> : null}
       {place || children ? (
         <p className="break-words whitespace-pre-wrap">{comment.text}</p>
       ) : (
         <p className="flex items-start gap-1.5 break-words whitespace-pre-wrap">
-          <MessageSquareText className="mt-0.5 size-4 shrink-0 text-info" aria-hidden="true" />
+          <MessageSquareText className="mt-0.5 size-4 shrink-0 text-comment-accent" aria-hidden="true" />
           {comment.text}
         </p>
       )}
