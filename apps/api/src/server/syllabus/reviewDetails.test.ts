@@ -230,7 +230,7 @@ describe("GET coordination/reviews/{revision}", () => {
     const variables = json!.revision.snapshot.template_variables
     expect(variables.fecha_entrega).toBe("17-11-2026")
     expect(variables.fecha_revision).toBe("19-11-2026")
-    expect(variables.firma_docente).toContain("Firmado electrónicamente por ANA PEREZ")
+    expect(variables.firma_docente).toContain("Firmado electrónicamente por:\nANA PEREZ")
     expect(variables.firma_docente).not.toContain("Firma del docente")
   })
 
@@ -393,7 +393,7 @@ describe("GET coordination/reviews/{revision}/pdf", () => {
     const variables = printed[0]!.snapshot.template_variables as Record<string, string>
     expect(variables).toEqual(shown)
     expect(variables.fecha_revision).toBe("19-11-2026")
-    expect(variables.firma_docente).toContain("Firmado electrónicamente por ANA PEREZ")
+    expect(variables.firma_docente).toContain("Firmado electrónicamente por:\nANA PEREZ")
   })
 
   it("prints an earlier revision of the syllabus with the Word it was sent with", async () => {

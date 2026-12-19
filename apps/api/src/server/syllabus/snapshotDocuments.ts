@@ -7,7 +7,6 @@ import { historicalFieldDocument } from "../documents/historicalFieldDocument"
 
 export const SIGNATURE_ORDER = ["docente", "biblioteca", "coordinacion"]
 
-const SIGNATURE_ROLES: Record<string, string> = { docente: "Docente", coordinacion: "Coordinación", biblioteca: "Biblioteca" }
 const SIGNING_ACTIONS: Record<string, string> = { docente: "envio_docente", coordinacion: "aprobacion_coordinacion", biblioteca: "aprobacion_biblioteca" }
 
 export type SignatureRecord = { code?: string; role: string; name: string; signedAt: number; certificateName: string; serial: string; issuer: string; revisionNumber?: number }
@@ -150,15 +149,7 @@ export function chosenDate(iso: unknown): string | null {
 }
 
 function stamp(signature: SignatureRecord): string {
-  const match = /(?:^|,\s*)CN=([^,]+)/.exec(signature.issuer)
-  const issuer = match ? phpTrimmed(match[1]) : signature.issuer
-  const { date, time } = guayaquil(signature.signedAt)
-  const revision = signature.revisionNumber === undefined ? "" : ` · revisión ${signature.revisionNumber}`
-  return `\n\nFirmado electrónicamente por ${signature.certificateName} · ${SIGNATURE_ROLES[signature.role]}${revision} · ${date} ${time} · certificado N.º ${signature.serial} · ${issuer}`
-}
-
-function phpTrimmed(value: string): string {
-  return value.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+  return `\n\nFirmado electrónicamente por:\n${signature.certificateName}`
 }
 
 export type SignedFacts = {

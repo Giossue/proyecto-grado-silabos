@@ -368,7 +368,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     })
     const variables = payload.template_variables as Record<string, string>
     expect(variables.fecha_entrega).toBe("18-11-2026")
-    expect(variables.firma_docente).toBe("\n\nFirmado electrónicamente por ANA PEREZ · Docente · 18-11-2026 06:06 · certificado N.º 123 · Entidad")
+    expect(variables.firma_docente).toBe("\n\nFirmado electrónicamente por:\nANA PEREZ")
     expect(variables.nombre_coordinador).toBeUndefined()
   })
 
