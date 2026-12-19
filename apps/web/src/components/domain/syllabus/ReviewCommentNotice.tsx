@@ -1,4 +1,4 @@
-import { MessageSquareWarning } from "lucide-react"
+import { MessageSquareText } from "lucide-react"
 import { correctionCommentPlace, correctionCommentsText, type CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import type { SyllabusDetail } from "@/api/syllabi"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -28,7 +28,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   )
 
   const meta = (
-    <span className="text-xs font-normal text-notice-foreground/80">
+    <span className="text-xs font-normal text-muted-foreground">
       {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
     </span>
   )
@@ -37,8 +37,8 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   if (onGo && anchored.length > 0) {
     const count = anchored.length
     return (
-      <Alert className="review-comment border-notice-border bg-notice px-4 py-3 text-notice-foreground [&>svg]:text-notice-foreground">
-        <MessageSquareWarning aria-hidden="true" />
+      <Alert className="review-comment border-notice-border bg-notice px-4 py-3 text-sm text-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
+        <MessageSquareText aria-hidden="true" />
         <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span>
             {STAGE_NAME[latest.stage]} solicitó {count === 1 ? "1 corrección" : `${count} correcciones`}
@@ -54,8 +54,8 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   }
 
   return (
-    <Alert className="review-comment gap-y-2 border-notice-border bg-notice px-4 py-3 text-notice-foreground [&>svg]:text-notice-foreground">
-      <MessageSquareWarning aria-hidden="true" />
+    <Alert className="gap-y-2 review-comment border-notice-border bg-notice px-4 py-3 text-sm text-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
+      <MessageSquareText aria-hidden="true" />
       <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span>{STAGE_NAME[latest.stage]} solicitó correcciones</span>
         {meta}
