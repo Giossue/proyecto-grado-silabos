@@ -4,6 +4,8 @@ import type { PhpRecord } from "../configuration/phpValues"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { signedDocumentVariables, type SignatureRecord, type SignedFacts } from "../syllabus/snapshotDocuments"
 import { fingerprint, validateBundle, type DocumentBundle, type DocumentRenderInput, type RenderedDocument } from "./syllabusRenderer"
+import { frontendUrl } from "../mail/config"
+import { stampSignatures } from "./signatureStamp"
 import { pathName, stampOf } from "./slug"
 
 export const EXPORT_DISK = "private"
@@ -158,7 +160,8 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
     snapshot,
   })
   await validateBundle(bundle)
-  const pdf = await persistObject(deps, subject, bundle.pdf, exportPath(subject))
+  const stamped = { ...bundle.pdf, bytes: await stampSignatures(bundle.pdf.bytes, signatures, frontendUrl()) }
+  const pdf = await persistObject(deps, subject, stamped, exportPath(subject))
   await deps.transaction(async (tx) => {
     const locked = await tx.lockArtifact(artifactId)
     if (locked === null) throw new Error(`No query results for model [App\\Modules\\Documents\\Infrastructure\\Persistence\\Models\\ExportArtifact] ${artifactId}`)

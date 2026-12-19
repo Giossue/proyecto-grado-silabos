@@ -10,7 +10,7 @@ export const SIGNATURE_ORDER = ["docente", "biblioteca", "coordinacion"]
 const SIGNATURE_ROLES: Record<string, string> = { docente: "Docente", coordinacion: "Coordinación", biblioteca: "Biblioteca" }
 const SIGNING_ACTIONS: Record<string, string> = { docente: "envio_docente", coordinacion: "aprobacion_coordinacion", biblioteca: "aprobacion_biblioteca" }
 
-export type SignatureRecord = { role: string; name: string; signedAt: number; certificateName: string; serial: string; issuer: string; revisionNumber?: number }
+export type SignatureRecord = { code?: string; role: string; name: string; signedAt: number; certificateName: string; serial: string; issuer: string; revisionNumber?: number }
 
 export function snapshotDefinition(snapshot: PhpRecord): TemplateDefinition {
   if (isPhpArray(snapshot.template_definition)) return trustedDefinition(record(snapshot.template_definition))

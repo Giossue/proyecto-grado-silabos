@@ -22,9 +22,9 @@ export function phpCompareStrings(left: string, right: string): number {
 const epoch = (column: string) => Prisma.raw(`extract(epoch from ${column})::bigint`)
 
 export async function signaturesOf(executor: Executor, syllabusId: string, revisionId?: string): Promise<SignatureRecord[]> {
-  const rows = await rowsOf<{ role: string; name: string | null; signedAt: string; certificateName: string; serial: string; issuer: string; revisionNumber: number; revisionId: string }>(
+  const rows = await rowsOf<{ code: string; role: string; name: string | null; signedAt: string; certificateName: string; serial: string; issuer: string; revisionNumber: number; revisionId: string }>(
     executor,
-    Prisma.sql`select firmas_silabo.firmado_como as role, usuarios.nombre_usuario as name, ${epochText(Prisma.raw("firmas_silabo.firmado_en"))} as "signedAt",
+    Prisma.sql`select firmas_silabo.codigo_verificacion as code, firmas_silabo.firmado_como as role, usuarios.nombre_usuario as name, ${epochText(Prisma.raw("firmas_silabo.firmado_en"))} as "signedAt",
         firmas_silabo.nombre_en_certificado as "certificateName", firmas_silabo.numero_certificado as serial, firmas_silabo.entidad_emisora as issuer,
         firmada.numero_revision as "revisionNumber", firmada.revision_silabo_id::text as "revisionId"
       from firmas_silabo join revisiones_silabo firmada on firmada.revision_silabo_id = firmas_silabo.revision_silabo_id
