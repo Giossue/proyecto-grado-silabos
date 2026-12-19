@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="288" viewBox="0 0 256 288" fill="none">
+  <!-- Cuadrícula decorativa del sidebar: blanco puro (líneas y cuadros); la intensidad
+       la pone la clase de opacidad del <img>. Celdas de 32px ancladas abajo a la derecha.
+       Desvanecido: diagonal hacia arriba a la izquierda × vertical hacia arriba. -->
+  <defs>
+    <linearGradient id="fade-diagonal" x1="256" y1="288" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.35" stop-color="#fff" stop-opacity="0.85"/>
+      <stop offset="0.75" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="fade-vertical" x1="0" y1="288" x2="0" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.8"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="mask-diagonal" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="288">
+      <rect width="256" height="288" fill="url(#fade-diagonal)"/>
+    </mask>
+    <mask id="mask-vertical" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="288">
+      <rect width="256" height="288" fill="url(#fade-vertical)"/>
+    </mask>
+  </defs>
+  <g mask="url(#mask-vertical)">
+    <g mask="url(#mask-diagonal)" fill="#fff">
+      <path d="M0.5 0V288 M32.5 0V288 M64.5 0V288 M96.5 0V288 M128.5 0V288 M160.5 0V288 M192.5 0V288 M224.5 0V288 M255.5 0V288 M0 256.5H256 M0 224.5H256 M0 192.5H256 M0 160.5H256 M0 128.5H256 M0 96.5H256 M0 64.5H256 M0 32.5H256" stroke="#fff" stroke-width="1" shape-rendering="crispEdges"/>
+      <rect x="225" y="97" width="31" height="31"/>
+      <rect x="193" y="161" width="31" height="31"/>
+      <rect x="161" y="193" width="31" height="31"/>
+      <rect x="225" y="225" width="31" height="31"/>
+    </g>
+  </g>
+</svg>

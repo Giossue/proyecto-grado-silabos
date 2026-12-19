@@ -1,0 +1,1 @@
+export { ACCESSIBILITY_SHORTCUTS, AccesibilityProvider, MAX_FONT_SCALE, MIN_FONT_SCALE, useAccesibility, type AccesibilityProviderProps, type AccessibilityPreferences, type AccessibilityShortcutAction, type AccessibilityTheme, type CookieDomain, } from "./accessibility-provider.js";

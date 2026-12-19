@@ -1,6 +1,7 @@
 **/node_modules
 **/.next
 **/dist
+!packages/ui-core/dist
 **/coverage
 **/*.tsbuildinfo
 **/.env*

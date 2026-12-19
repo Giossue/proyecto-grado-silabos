@@ -20,6 +20,7 @@ out/
 # production
 build/
 dist/
+!packages/ui-core/dist/
 
 # misc
 .DS_Store

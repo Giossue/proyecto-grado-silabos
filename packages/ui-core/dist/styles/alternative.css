@@ -1,0 +1,184 @@
+/*
+ * Tema alternativo del UEB Design System: el tema anterior del paquete.
+ *
+ * Hereda todo de globals.css (el tema institucional) y solo restituye los
+ * valores de los tokens que cambiaron: azul y rojo institucionales con relieve
+ * en el sidebar, fondo celeste claro, Outfit como fuente única de texto y
+ * títulos, tarjetas con borde visible y cuadrícula del sidebar al 20 %.
+ *
+ * Uso (en lugar de globals.css, no además):
+ *   @import "@ueb-development/ui-core/styles/alternative.css";
+ *
+ * Los perfiles de accesibilidad (data-a11y-theme) siguen teniendo prioridad:
+ * sus selectores son más específicos que :root y .dark.
+ *
+ * Este :root va después del .dark de globals.css, así que cada token que
+ * cambia aquí se fija también en .dark (si no, el valor claro ganaría en
+ * oscuro).
+ */
+@import "./globals.css";
+
+/* Outfit (SIL OFL 1.1): variable, cortes latin y latin-ext */
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/outfit/Outfit-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Outfit";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/outfit/Outfit-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --ueb-font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --ueb-font-heading: var(--ueb-font-sans);
+  --radius: 0.4rem;
+  --background: oklch(0.975 0.008 235);
+  --foreground: var(--primary);
+  --card-foreground: var(--primary);
+  --popover-foreground: var(--primary);
+  --primary: oklch(0.2681 0.055 246); /* #0b283f */
+  --brand: var(--primary);
+  --brand-foreground: var(--primary-foreground);
+  --secondary: oklch(0.95 0.01 254.7);
+  --secondary-foreground: var(--primary);
+  --muted: oklch(0.95 0.01 254.7);
+  --muted-foreground: oklch(0.50 0.02 254.7);
+  --accent: oklch(0.94 0.01 254.7);
+  --accent-foreground: var(--primary);
+  --border: oklch(0.85 0.02 254.7);
+  --input: oklch(0.6 0.03 254.7);
+  --ring: var(--primary);
+  --sidebar: var(--brand);
+  --sidebar-muted-foreground: oklch(0.86 0.025 250);
+  --sidebar-border: color-mix(in oklab, var(--sidebar-foreground) 14%, transparent);
+  --sidebar-hover: color-mix(in oklab, var(--sidebar-foreground) 9%, transparent);
+  --sidebar-active: color-mix(in oklab, var(--sidebar-foreground) 15%, transparent);
+  --sidebar-active-icon: oklch(0.68 0.19 29);
+  --sidebar-indicator: oklch(0.59 0.2 28);
+  --sidebar-active-ring: color-mix(in oklab, var(--sidebar-foreground) 10%, transparent);
+  --sidebar-active-glow: oklch(0.12 0.03 254 / 0.45);
+  --sidebar-badge: color-mix(in oklab, var(--sidebar-foreground) 14%, transparent);
+  --navbar: var(--brand);
+  --navbar-foreground: oklch(0.96 0.008 250);
+  --navbar-muted-foreground: oklch(0.86 0.025 250);
+  --navbar-hover: color-mix(in oklab, var(--navbar-foreground) 10%, transparent);
+  --navbar-border: oklch(0.52 0.19 26);
+  --navbar-height: 3.5rem;
+  /* Su azul es más claro: el cristal necesita más tinte para el texto blanco. */
+  --navbar-glass: color-mix(in oklab, var(--navbar) 70%, transparent);
+  --sidebar-header-height: 3.5rem;
+  --input-hover: color-mix(in oklab, var(--input) 40%, var(--foreground));
+  --input-focus-shadow: 0 1px 3px 0 var(--shadow-color), 0 1px 2px -1px var(--shadow-color);
+  --control-bg: transparent;
+  --control-bg-hover: var(--muted);
+  --shadow-color: color-mix(in oklab, var(--brand) 16%, transparent);
+  --ueb-font-legible: Arial, Verdana, Tahoma, sans-serif;
+  --destructive: oklch(0.48 0.19 26);
+  --destructive-text: var(--destructive);
+  --destructive-soft: oklch(0.94 0.04 27.3);
+  --destructive-soft-foreground: oklch(0.43 0.175 27.3);
+  --success: oklch(0.44 0.145 145);
+  --success-soft: oklch(0.95 0.04 145);
+  --success-soft-foreground: oklch(0.35 0.12 145);
+  --warning: oklch(0.79 0.14 78);
+  --warning-foreground: oklch(0.20 0.05 78);
+  --warning-soft: oklch(0.96 0.05 78);
+  --warning-soft-foreground: oklch(0.38 0.12 78);
+  --info: oklch(0.46 0.11 254.7);
+  --info-soft: oklch(0.94 0.03 254.7);
+  --info-soft-foreground: var(--primary);
+  --chart-1: oklch(0.62 0.12 254.7);
+  --chart-2: var(--primary);
+  --chart-3: var(--destructive);
+  --chart-4: oklch(0.6 0.14 78);
+  --chart-5: oklch(0.6 0.15 145);
+  --sidebar-foreground: oklch(0.96 0.008 250);
+  --sidebar-primary-foreground: var(--brand);
+  --sidebar-accent: oklch(0.358 0.1223 26.9); /* #6f1715 */
+
+  /* Borde de tarjetas como el de la librería (ring foreground/10) */
+  --card-ring: color-mix(in oklab, var(--foreground) 10%, transparent);
+  /* Cuadrícula del pie del sidebar al 20 % */
+  --sidebar-grid-opacity: 0.2;
+}
+
+.dark {
+  --ueb-font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --ueb-font-heading: var(--ueb-font-sans);
+  --radius: 0.4rem;
+  --background: oklch(0.14 0.02 254.7);
+  --foreground: oklch(0.98 0.01 254.7);
+  --card: oklch(0.18 0.02 254.7);
+  --card-foreground: oklch(0.98 0.01 254.7);
+  --popover: oklch(0.18 0.02 254.7);
+  --popover-foreground: oklch(0.98 0.01 254.7);
+  --primary: oklch(0.72 0.11 254.7);
+  --primary-foreground: oklch(0.14 0.02 254.7);
+  --brand: oklch(0.2412 0.057 254.7);
+  --brand-foreground: oklch(1 0 0);
+  --secondary: oklch(0.22 0.03 254.7);
+  --secondary-foreground: oklch(0.98 0.01 254.7);
+  --muted: oklch(0.22 0.03 254.7);
+  --muted-foreground: oklch(0.70 0.02 254.7);
+  --accent: oklch(0.26 0.03 254.7);
+  --accent-foreground: oklch(0.98 0.01 254.7);
+  --border: oklch(0.28 0.03 254.7);
+  --input: oklch(0.52 0.03 254.7);
+  --ring: var(--primary);
+  --sidebar: var(--brand);
+  --sidebar-muted-foreground: oklch(0.86 0.025 250);
+  --sidebar-border: color-mix(in oklab, var(--sidebar-foreground) 12%, transparent);
+  --sidebar-hover: color-mix(in oklab, var(--sidebar-foreground) 9%, transparent);
+  --sidebar-active: color-mix(in oklab, var(--sidebar-foreground) 15%, transparent);
+  --sidebar-active-icon: oklch(0.68 0.19 29);
+  --sidebar-indicator: oklch(0.59 0.2 28);
+  --sidebar-active-ring: color-mix(in oklab, var(--sidebar-foreground) 10%, transparent);
+  --sidebar-active-glow: oklch(0.12 0.03 254 / 0.45);
+  --sidebar-badge: color-mix(in oklab, var(--sidebar-foreground) 14%, transparent);
+  --navbar: var(--brand);
+  --navbar-foreground: oklch(0.96 0.008 250);
+  --navbar-muted-foreground: oklch(0.86 0.025 250);
+  --navbar-hover: color-mix(in oklab, var(--navbar-foreground) 10%, transparent);
+  --navbar-border: oklch(0.52 0.19 26);
+  --navbar-height: 3.5rem;
+  --sidebar-header-height: 3.5rem;
+  --input-hover: color-mix(in oklab, var(--input) 40%, var(--foreground));
+  --input-focus-shadow: 0 1px 3px 0 var(--shadow-color), 0 1px 2px -1px var(--shadow-color);
+  --control-bg: color-mix(in oklab, var(--input) 18%, transparent);
+  --control-bg-hover: color-mix(in oklab, var(--input) 32%, transparent);
+  --shadow-color: oklch(0 0 0 / 0.45);
+  --ueb-font-legible: Arial, Verdana, Tahoma, sans-serif;
+  --destructive: oklch(0.48 0.19 26);
+  --destructive-text: oklch(0.7 0.17 24);
+  --destructive-soft: oklch(0.22 0.06 25.7);
+  --destructive-soft-foreground: oklch(0.90 0.06 27);
+  --success: oklch(0.44 0.145 145);
+  --success-soft: oklch(0.20 0.05 145);
+  --success-soft-foreground: oklch(0.90 0.05 145);
+  --warning: oklch(0.78 0.14 78);
+  --warning-foreground: oklch(0.14 0.02 254.7);
+  --warning-soft: oklch(0.25 0.07 78);
+  --warning-soft-foreground: oklch(0.92 0.07 78);
+  --info: oklch(0.46 0.11 254.7);
+  --info-soft: oklch(0.20 0.05 254.7);
+  --info-soft-foreground: oklch(0.88 0.04 254.7);
+  --chart-1: oklch(0.68 0.12 254.7);
+  --chart-2: oklch(0.86 0.05 254.7);
+  --chart-3: var(--destructive-text);
+  --chart-4: oklch(0.80 0.14 78);
+  --chart-5: oklch(0.68 0.15 145);
+  --sidebar-foreground: oklch(0.96 0.008 250);
+  --sidebar-primary-foreground: var(--brand);
+  --sidebar-accent: oklch(0.46 0.13 25);
+
+  --card-ring: color-mix(in oklab, var(--foreground) 10%, transparent);
+}

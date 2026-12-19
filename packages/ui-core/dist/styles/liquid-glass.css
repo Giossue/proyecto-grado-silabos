@@ -1,0 +1,273 @@
+/*
+ * Tema «Liquid glass» del UEB Design System.
+ *
+ * Hereda el tema institucional (globals.css) y convierte sus superficies en
+ * vidrio. Materiales por capas, del fondo hacia el frente:
+ *
+ *   fondo     Niebla fría con luz azul desde arriba a la izquierda. Le da al vidrio algo que desenfocar.
+ *   chrome    Sidebar y navbar: azul noche opaco, igual que el tema
+ *             institucional en todas sus variantes.
+ *   contenido Tarjetas: vidrio esmerilado claro, casi opaco.
+ *   overlay   Menús, popovers, diálogos y sheets: vidrio más denso, para
+ *             que el texto se lea sobre cualquier fondo.
+ *   lente     Botones sólidos con reflejo (sin moverse ni escalarse). El enlace activo del sidebar
+ *             (borde con brillo y destello) viene de globals.css.
+ *
+ * Los textos se calculan sobre los tokens opacos (--card, --popover,
+ * --sidebar), que siguen siendo la reserva sólida. Por eso los contrastes
+ * del tema institucional se mantienen.
+ *
+ * Accesibilidad:
+ * - Alto contraste: no se aplica ninguna regla de vidrio.
+ * - prefers-reduced-transparency o sin soporte de backdrop-filter: todas
+ *   las superficies son opacas.
+ * - prefers-reduced-motion y «Reducir efectos»: sin destellos.
+ *
+ * Uso (en lugar de globals.css, no además):
+ *   @import "@ueb-development/ui-core/styles/liquid-glass.css";
+ *
+ * Igual que alternative.css, este :root va después del .dark de
+ * globals.css, así que cada token que cambia aquí se fija también en .dark.
+ */
+@import "./globals.css";
+
+/* ---- Tokens ---------------------------------------------------------------- */
+
+:root {
+  /* Radios algo más amplios: el vidrio se lee mejor con esquinas suaves */
+  --radius: 0.625rem;
+
+  --background: oklch(0.962 0.007 250);
+
+  /* Fondo: luz azul arriba a la izquierda, celeste a la derecha y un toque
+     de rojo institucional abajo */
+  --lg-ambient:
+    radial-gradient(70% 55% at 8% 0%, color-mix(in oklab, var(--ueb-azul-3) 24%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 100% 15%, color-mix(in oklab, var(--ueb-celeste) 16%, transparent), transparent 70%),
+    radial-gradient(40% 35% at 85% 100%, color-mix(in oklab, var(--ueb-rojo-2) 7%, transparent), transparent 70%);
+
+  /* Materiales (con reserva opaca más abajo) */
+  --lg-content: color-mix(in oklab, var(--card) 68%, transparent);
+  --lg-overlay: color-mix(in oklab, var(--popover) 82%, transparent);
+  --lg-blur: 20px;
+  --lg-overlay-blur: 28px;
+  --lg-saturate: 1.6;
+
+  /* Luz del vidrio: brillo superior, sombra inferior y contorno */
+  --lg-specular: oklch(1 0 0 / 0.8);
+  --lg-underlight: color-mix(in oklab, var(--ueb-azul-noche) 6%, transparent);
+  --lg-edge: color-mix(in oklab, var(--ueb-azul-noche) 9%, transparent);
+  --lg-shadow:
+    0 1px 1px color-mix(in oklab, var(--ueb-azul-noche) 4%, transparent),
+    0 10px 28px -10px color-mix(in oklab, var(--ueb-azul-noche) 16%, transparent);
+  --lg-overlay-shadow:
+    0 2px 4px color-mix(in oklab, var(--ueb-azul-noche) 6%, transparent),
+    0 24px 56px -16px color-mix(in oklab, var(--ueb-azul-noche) 28%, transparent);
+
+  /* Lente: reflejo de los botones sólidos */
+  --lg-lens-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.16), oklch(1 0 0 / 0) 55%);
+  --lg-lens-top: oklch(1 0 0 / 0.26);
+  --lg-lens-bottom: oklch(0 0 0 / 0.2);
+
+  /* Transición de la sombra de los botones */
+  --lg-time: var(--motion-duration-slower);
+  --lg-ease: var(--motion-ease-emphasized);
+
+  /* Campos: vidrio claro sin blur (son muchos y el blur es caro) */
+  --control-bg: color-mix(in oklab, var(--card) 62%, transparent);
+  --control-bg-hover: color-mix(in oklab, var(--card) 85%, transparent);
+
+  /* Velo de los modales: más claro y más desenfocado */
+  --overlay-scrim: color-mix(in oklab, var(--ueb-azul-noche) 18%, transparent);
+  --scrim-blur: 8px;
+
+  /* Cristal de la librería (Card variant="glass", surface="glass") alineado
+     con los materiales del tema */
+  --glass-bg: var(--lg-content);
+  --glass-blur: var(--lg-blur);
+  --glass-saturate: var(--lg-saturate);
+  --glass-border: var(--lg-edge);
+  --glass-highlight: var(--lg-specular);
+}
+
+.dark {
+  --radius: 0.625rem;
+
+  --background: oklch(0.145 0.02 252);
+  /* Superficies opacas de reserva, ligeramente azuladas */
+  --card: oklch(0.2 0.02 252);
+  --popover: oklch(0.21 0.02 252);
+
+  --lg-ambient:
+    radial-gradient(70% 55% at 8% 0%, color-mix(in oklab, var(--ueb-azul-3) 30%, transparent), transparent 70%),
+    radial-gradient(45% 45% at 100% 15%, color-mix(in oklab, var(--ueb-celeste) 10%, transparent), transparent 70%),
+    radial-gradient(40% 35% at 85% 100%, color-mix(in oklab, var(--ueb-rojo-2) 9%, transparent), transparent 70%);
+
+  --lg-content: color-mix(in oklab, var(--card) 60%, transparent);
+  --lg-overlay: color-mix(in oklab, var(--popover) 84%, transparent);
+  --lg-blur: 20px;
+  --lg-overlay-blur: 28px;
+  --lg-saturate: 1.5;
+
+  --lg-specular: oklch(1 0 0 / 0.14);
+  --lg-underlight: oklch(0 0 0 / 0.25);
+  --lg-edge: oklch(1 0 0 / 0.08);
+  --lg-shadow:
+    0 1px 1px oklch(0 0 0 / 0.2),
+    0 10px 28px -10px oklch(0 0 0 / 0.5);
+  --lg-overlay-shadow:
+    0 2px 4px oklch(0 0 0 / 0.25),
+    0 24px 56px -16px oklch(0 0 0 / 0.6);
+
+  --lg-lens-sheen: linear-gradient(180deg, oklch(1 0 0 / 0.2), oklch(1 0 0 / 0) 55%);
+  --lg-lens-top: oklch(1 0 0 / 0.3);
+  --lg-lens-bottom: oklch(0 0 0 / 0.3);
+
+  --lg-time: var(--motion-duration-slower);
+  --lg-ease: var(--motion-ease-emphasized);
+
+  --control-bg: color-mix(in oklab, var(--input) 14%, transparent);
+  --control-bg-hover: color-mix(in oklab, var(--input) 26%, transparent);
+
+  --overlay-scrim: oklch(0 0 0 / 0.4);
+  --scrim-blur: 8px;
+
+  --glass-bg: var(--lg-content);
+  --glass-blur: var(--lg-blur);
+  --glass-saturate: var(--lg-saturate);
+  --glass-border: var(--lg-edge);
+  --glass-highlight: var(--lg-specular);
+}
+
+/* Reserva opaca: sin backdrop-filter o con transparencia reducida */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  .dark {
+    --lg-content: var(--card);
+    --lg-overlay: var(--popover);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  .dark {
+    --lg-content: var(--card);
+    --lg-overlay: var(--popover);
+    --control-bg: var(--card);
+    --lg-blur: 0px;
+    --lg-overlay-blur: 0px;
+  }
+}
+
+/*
+ * Todas las reglas de vidrio van bajo :root:not(alto contraste). Son reglas
+ * sin capa: ganan a las utilidades de Tailwind de los componentes sin
+ * necesidad de !important.
+ */
+
+/* ---- Fondo ----------------------------------------------------------------- */
+
+:root:not([data-a11y-theme="high-contrast"]) body {
+  background-color: var(--background);
+  background-image:
+    var(--lg-ambient);
+  background-attachment: fixed;
+}
+
+/* El panel de contenido lleva su propio fondo (no se vuelve transparente):
+   así funciona igual en todas las variantes del sidebar. En "inset" el
+   envoltorio es azul noche y el panel redondeado debe seguir siendo claro. */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-inset"] {
+  background-color: var(--background);
+  background-image:
+    var(--lg-ambient);
+  background-attachment: fixed;
+}
+
+/* Sidebar y navbar conservan su fondo azul noche opaco del tema
+   institucional (y las sombras y bordes de cada variante: inset, floating,
+   integrated). El vidrio vive dentro de ellos: el ítem activo (lente). */
+
+/* ---- Contenido: tarjetas --------------------------------------------------- */
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="card"]:is(
+  [data-variant="default"],
+  [data-variant="elevated"]
+) {
+  background-color: var(--lg-content);
+  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-blur)) saturate(var(--lg-saturate));
+  box-shadow:
+    inset 0 1px 0 var(--lg-specular),
+    inset 0 -1px 0 var(--lg-underlight),
+    inset 0 0 0 1px var(--lg-edge),
+    var(--lg-shadow);
+}
+
+/* ---- Overlays: menús, popovers, diálogos y sheets -------------------------- */
+
+:root:not([data-a11y-theme="high-contrast"]) :is(
+  [data-slot="popover-content"],
+  [data-slot="hover-card-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="dropdown-menu-sub-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="context-menu-sub-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="sheet-content"],
+  [data-slot="drawer-popup"]
+) {
+  background-color: var(--lg-overlay);
+  -webkit-backdrop-filter: blur(var(--lg-overlay-blur)) saturate(var(--lg-saturate));
+  backdrop-filter: blur(var(--lg-overlay-blur)) saturate(var(--lg-saturate));
+  box-shadow:
+    inset 0 1px 0 var(--lg-specular),
+    inset 0 0 0 1px var(--lg-edge),
+    var(--lg-overlay-shadow);
+}
+
+/* ---- Pestañas: carril de vidrio hundido ------------------------------------ */
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="tabs-list"][data-variant="default"] {
+  background-color: color-mix(in oklab, var(--ueb-azul-noche) 6%, transparent);
+  box-shadow:
+    inset 0 1px 2px color-mix(in oklab, var(--ueb-azul-noche) 10%, transparent),
+    inset 0 -1px 0 var(--lg-specular);
+}
+
+/* ---- Lente: botones sólidos ------------------------------------------------ */
+
+/* Reflejo superior y canto inferior sobre el color del botón. El reflejo se
+   desvanece a mitad de altura: el texto queda sobre el color sólido. */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="button"]:is(
+  [data-variant="default"],
+  [data-variant="destructive"],
+  [data-variant="success"],
+  [data-variant="info"],
+  [data-variant="warning"]
+) {
+  background-image: var(--lg-lens-sheen);
+  box-shadow:
+    inset 0 1px 0 var(--lg-lens-top),
+    inset 0 -1px 0 var(--lg-lens-bottom),
+    0 1px 2px color-mix(in oklab, var(--ueb-azul-noche) 14%, transparent),
+    0 6px 14px -6px color-mix(in oklab, var(--ueb-azul-noche) 40%, transparent);
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--lg-time) var(--lg-ease);
+}
+
+/* Botones claros (outline, secondary): vidrio sin blur con brillo superior */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="button"]:is(
+  [data-variant="outline"],
+  [data-variant="secondary"]
+) {
+  box-shadow:
+    inset 0 1px 0 var(--lg-specular),
+    0 1px 2px color-mix(in oklab, var(--ueb-azul-noche) 8%, transparent);
+}
+
+/* El ítem activo del sidebar (lente) viene de globals.css. */

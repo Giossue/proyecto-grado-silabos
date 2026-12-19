@@ -1,0 +1,2852 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn-tailwind.css";
+@import "./typeset.css";
+@import "./effects.css";
+@import "./motion.css";
+
+/* Fuente de marca: UEB Script, diseñada para la universidad (propia).
+   Solo para piezas de identidad: eslogan, firmas y titulares decorativos. */
+@font-face {
+  font-family: "UEB Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/ueb-script/UEBScript.woff2") format("woff2"),
+       url("../assets/fonts/ueb-script/UEBScript.woff") format("woff");
+  /* Sus trazos son más anchos y altos que los de Inter: se reduce al 85 % y se
+     normaliza el cuadro de línea (el original suma 1,52 em) para que centre
+     bien. Ajustes de paquete; los archivos de la fuente no se modifican. */
+  size-adjust: 85%;
+  ascent-override: 85%;
+  descent-override: 35%;
+  line-gap-override: 0%;
+}
+
+/* Inter y Atkinson Hyperlegible Next (SIL OFL 1.1): variables, cortes latin y
+   latin-ext de Google Fonts, como el resto de fuentes del paquete */
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter/Inter-Italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter/Inter-Italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter/Inter-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../assets/fonts/inter/Inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Italic-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Italic-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("../assets/fonts/atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Argentum Sans (SIL OFL 1.1): los pesos y estilos de la guía de marca */
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: normal;
+  font-weight: 300;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-Light.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-Italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Argentum Sans";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../assets/fonts/argentum-sans/ArgentumSans-BoldItalic.woff2") format("woff2");
+}
+
+/* UEB Script: sus trazos de pluma salen de la caja del texto y un contenedor con
+   overflow (`truncate`, `overflow-hidden`) los recorta. `font-brand` suma un
+   respiro en todos los lados, en em para que escale con el tamaño. */
+@utility font-brand {
+  padding: 0.25em 0.3em;
+}
+
+@source "../**/*.js";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Tipografía: utilidades font-sans, font-heading, font-brand y font-mono.
+     Los valores viven en :root (--ueb-font-*) para que la accesibilidad los cambie. */
+  --font-sans: var(--ueb-font-sans);
+  --font-heading: var(--ueb-font-heading);
+  --font-brand: var(--ueb-font-brand);
+  --font-mono: var(--ueb-font-mono);
+
+  /* Fondo principal y textos institucionales */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  /* Tarjetas y Popovers */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  /* Colores y estados */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+  /* Texto destructivo sobre background/popover (en oscuro es más claro que el relleno) */
+  --color-destructive-text: var(--destructive-text);
+
+  /* Marca institucional: superficies de identidad (sidebar, navbar, hero) */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+
+  /* Fondo de controles de formulario (transparente en claro, tenue en oscuro) */
+  --color-control: var(--control-bg);
+  --color-control-hover: var(--control-bg-hover);
+
+  /* Niveles de superficie */
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-soft-foreground: var(--warning-soft-foreground);
+
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-info-soft-foreground: var(--info-soft-foreground);
+
+  /* Bordes, Inputs y Anillo de Enfoque */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Visualización de Datos / Gráficos */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Geometría e Interfaz */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  /* Elevación: shadow-elevation-1…4 */
+  --shadow-elevation-1: var(--elevation-1);
+  --shadow-elevation-2: var(--elevation-2);
+  --shadow-elevation-3: var(--elevation-3);
+  --shadow-elevation-4: var(--elevation-4);
+
+  /* Movimiento: ease-standard, ease-emphasized, ease-exit, ease-drawer, ease-layout */
+  --ease-standard: var(--motion-ease-standard);
+  --ease-emphasized: var(--motion-ease-emphasized);
+  --ease-exit: var(--motion-ease-exit);
+  --ease-drawer: var(--motion-ease-drawer);
+  --ease-layout: var(--motion-ease-layout);
+
+  /* Blur del cristal: backdrop-blur-glass */
+  --blur-glass: var(--glass-blur);
+
+  /* Sidebar / Navegación Lateral */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-sidebar-indicator: var(--sidebar-indicator);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-active-foreground: var(--sidebar-active-foreground);
+  --color-sidebar-active-icon: var(--sidebar-active-icon);
+  --color-sidebar-badge: var(--sidebar-badge);
+  --color-sidebar-input-border: var(--sidebar-input-border);
+
+  /* Navbar */
+  --color-navbar: var(--navbar);
+  --color-navbar-foreground: var(--navbar-foreground);
+  --color-navbar-border: var(--navbar-border);
+  --color-navbar-muted-foreground: var(--navbar-muted-foreground);
+  --color-navbar-hover: var(--navbar-hover);
+  --color-navbar-indicator: var(--navbar-indicator);
+}
+
+/*
+ * Tema institucional (base del paquete).
+ *
+ *   1. Azul primero: el azul 2 es la marca y la acción principal; el azul 3, el
+ *      foco y la información; el azul noche, el fondo del sidebar y del navbar.
+ *   2. Rojo solo como acento: el rojo 2 marca la línea del navbar y los errores;
+ *      el rojo aclarado de --sidebar-indicator, el item activo.
+ *   3. Sobrio: grises K para todo lo demás; ámbar, verde y celeste solo en
+ *      estados y gráficos.
+ *   4. Tipografía: Inter para todo el texto, Argentum Sans solo para títulos,
+ *      UEB Script para el eslogan y Atkinson Hyperlegible Next en el modo de
+ *      lectura (todas SIL OFL, en assets/fonts).
+ *
+ * La paleta CMYK se convirtió a sRGB con el perfil SWOP, así que el color en
+ * pantalla se parece al impreso. Los ajustes de luminosidad (texto y estados)
+ * existen solo para llegar al contraste mínimo: `pnpm test`.
+ * El tema anterior (Outfit, azul y rojo con relieve) está en alternative.css.
+ */
+:root {
+  --font-scale: 1;
+
+  /* Tipografía: fuente única de verdad para componentes, typeset y accesibilidad */
+  --ueb-font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --ueb-font-heading: "Argentum Sans", var(--ueb-font-sans);
+  --ueb-font-brand: "UEB Script", var(--ueb-font-sans);
+  --ueb-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  /* Fuente legible (accesibilidad) */
+  --ueb-font-legible: "Atkinson Hyperlegible Next", Arial, Verdana, Tahoma, sans-serif;
+  /* Texto espaciado (accesibilidad, WCAG 1.4.12) */
+  --ueb-text-spacing-leading: 1.8;
+  --ueb-text-spacing-tracking: 0.12em;
+  --ueb-text-spacing-words: 0.16em;
+  --ueb-text-spacing-paragraph: 2em;
+  --ueb-text-spacing-measure: 75ch;
+
+  /* Fondo principal #fafafa; las tarjetas (--card) quedan en blanco y casi sin
+     borde (--card-ring) */
+  --background: #fafafa;
+  --foreground: var(--ueb-gris-100);
+
+  /* Tarjetas y Popovers */
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+
+  /* Colores y estados: azul noche (acción principal, mismo tono que el
+     sidebar) y rojo 2 (errores) */
+  --primary: var(--ueb-azul-noche);
+  --primary-foreground: oklch(1 0 0);
+
+  /* Marca: en claro coincide con primary. En oscuro primary se aclara (acento
+     interactivo legible) y la marca conserva el azul 2. */
+  --brand: var(--ueb-azul-2);
+  --brand-foreground: oklch(1 0 0);
+
+  --secondary: var(--ueb-gris-18);
+  --secondary-foreground: var(--ueb-azul-2);
+
+  --muted: color-mix(in oklab, var(--ueb-gris-9) 45%, oklch(1 0 0));
+  --muted-foreground: oklch(0.5 0.005 271.2);   /* K 74 % ajustado */
+
+  /* Hover/focus neutro para menus: el rojo queda reservado a errores y al acento de marca */
+  --accent: var(--ueb-gris-9);
+  --accent-foreground: var(--foreground);
+
+  /* Rojo de accion destructiva: AAA (7.2:1) con texto blanco */
+  --destructive: var(--ueb-rojo-2);
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-soft: color-mix(in oklab, var(--ueb-rojo-2) 12%, oklch(1 0 0));
+  --destructive-soft-foreground: var(--ueb-rojo-1);
+  --destructive-text: var(--ueb-rojo-2);
+
+  --success: oklch(0.47 0.12 129.7);            /* verde oscurecido */
+  --success-foreground: oklch(1 0 0);
+  --success-soft: color-mix(in oklab, var(--ueb-verde) 18%, oklch(1 0 0));
+  --success-soft-foreground: oklch(0.38 0.1 129.7);
+
+  --warning: var(--ueb-ambar);
+  --warning-foreground: var(--ueb-gris-100);
+  --warning-soft: color-mix(in oklab, var(--ueb-ambar) 20%, oklch(1 0 0));
+  --warning-soft-foreground: var(--ueb-marron);
+
+  --info: var(--ueb-azul-3);
+  --info-foreground: oklch(1 0 0);
+  --info-soft: color-mix(in oklab, var(--ueb-azul-3) 12%, oklch(1 0 0));
+  --info-soft-foreground: var(--ueb-azul-2);
+
+  /* Bordes, Inputs y Anillo de Enfoque.
+     --border separa (decorativo); --input delimita controles con un borde sutil.
+     El perfil de alto contraste lo sustituye por negro para quien necesite 3:1. */
+  --border: var(--ueb-gris-18);
+  --input: oklch(0.82 0.004 250);
+  --ring: var(--ueb-azul-3);
+  /* Indicador de foco: siempre opaco (la utilidad focus-ring lo dibuja con outline). */
+  --focus-ring: var(--ring);
+  /* Campos de formulario (utilidades field-states): borde más oscuro al pasar
+     el puntero; al enfocar, borde de marca atenuado y sombra suave en lugar de anillo. */
+  --input-hover: color-mix(in oklab, var(--input) 55%, var(--foreground));
+  --input-focus: color-mix(in oklab, var(--ring) 72%, var(--input));
+  --input-focus-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 10%, transparent);
+  --input-focus-outline: none;
+
+  /* Toggle y ToggleGroup activos: tinte, texto y borde de marca, para que el
+     estado activo no se confunda con el hover (que usa --muted). Derivan de
+     --primary: siguen al modo oscuro y a los perfiles de accesibilidad. */
+  --toggle-active: color-mix(in oklab, var(--primary) 14%, var(--card));
+  --toggle-active-foreground: var(--primary);
+  --toggle-active-border: color-mix(in oklab, var(--primary) 64%, var(--card));
+
+  /* Fondo de controles de formulario */
+  --control-bg: var(--card);
+  --control-bg-hover: var(--card);
+  /* Borde de las tarjetas (ring): casi imperceptible; sobre el fondo gris se separan solas */
+  --card-ring: color-mix(in oklab, var(--foreground) 4%, transparent);
+
+  /* Visualización de Datos / Gráficos (cada serie ≥ 3:1 sobre card) */
+  --chart-1: var(--ueb-azul-3);
+  --chart-2: var(--ueb-azul-2);
+  --chart-3: var(--ueb-rojo-2);
+  --chart-4: var(--ueb-gris-74);
+  --chart-5: oklch(0.6 0.1 241.2);              /* celeste oscurecido */
+
+  /* Geometría e Interfaz */
+  --radius: 0.375rem;
+  --sidebar-header-height: 4.25rem;
+  --navbar-height: 4.25rem;
+
+  /* Sidebar / Navegación Lateral: fondo en el azul más oscuro; el item activo
+     usa el azul 2 y el acento rojo, independiente de --accent neutro */
+  --sidebar: var(--ueb-azul-noche);
+  /* Blanco suavizado: menos deslumbrante sobre el azul que el blanco puro */
+  --sidebar-foreground: oklch(0.98 0 0);
+  --sidebar-muted-foreground: var(--ueb-azul-1);
+  --sidebar-primary: oklch(1 0 0);
+  --sidebar-primary-foreground: var(--ueb-azul-noche);
+  --sidebar-accent: var(--ueb-rojo-1);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  /* Foco dentro del sidebar: claro sobre la marca (el rojo no llega a 3:1 sobre el azul) */
+  --sidebar-ring: var(--sidebar-foreground);
+  /* Rojo institucional de los indicadores sobre la marca (lo usa el subrayado
+     del enlace activo del navbar, --navbar-indicator); lo justo más claro
+     para llegar a 3:1 sobre el azul */
+  --sidebar-indicator: oklch(0.7 0.18 25.5);
+  --sidebar-hover: oklch(1 0 0 / 0.06);
+  /* Pulsación (mientras se mantiene presionado): vidrio un poco más claro y
+     hundido, en lugar del azul de --sidebar-active */
+  --sidebar-pressed: oklch(1 0 0 / 0.1);
+  /* Relleno de la lente del enlace activo (y en hover). Los perfiles de
+     color lo tiñen con su indicador. */
+  --sidebar-lens-fill: oklch(1 0 0 / 0.08);
+  --sidebar-lens-fill-hover: oklch(1 0 0 / 0.12);
+  /* Luz lateral del subenlace activo */
+  --sidebar-sub-light: oklch(1 0 0 / 0.16);
+  /* Activo: relleno en azul 2 sin relieve; la marca la pone el icono en rojo. */
+  --sidebar-active: var(--ueb-azul-2);
+  --sidebar-active-ring: transparent;
+  --sidebar-active-glow: transparent;
+  --sidebar-active-foreground: oklch(1 0 0);
+  /* Icono del item activo en rojo institucional (≥ 3:1 sobre el fondo activo) */
+  --sidebar-active-icon: var(--sidebar-indicator);
+  --sidebar-badge: oklch(1 0 0 / 0.12);
+  --sidebar-input-border: color-mix(in oklab, var(--sidebar-foreground) 52%, transparent);
+  /* Fondo plano: el mismo azul que el navbar, sin degradado ni brillo, para
+     que ambos se unan sin salto de color. Se puede sobrescribir con un
+     background-image (p. ej. un degradado) si una interfaz lo necesita. */
+  --sidebar-surface-top: var(--sidebar);
+  --sidebar-surface: none;
+  /* Intensidad de la cuadrícula decorativa del pie (SidebarGridBackground) */
+  --sidebar-grid-opacity: 0.15;
+  /* Velo de vidrio sobre la cuadrícula: desenfoque de la capa, tinte del
+     sidebar y el mismo brillo diagonal que los enlaces */
+  --sidebar-grid-blur: 2px;
+  --sidebar-grid-veil:
+    linear-gradient(-75deg, oklch(1 0 0 / 0.02), oklch(1 0 0 / 0.06) 50%, oklch(1 0 0 / 0.02)),
+    linear-gradient(color-mix(in oklab, var(--sidebar) 25%, transparent), color-mix(in oklab, var(--sidebar) 25%, transparent));
+
+  /* Navbar */
+  --navbar: var(--sidebar);
+  --navbar-foreground: var(--sidebar-foreground);
+  --navbar-muted-foreground: var(--sidebar-muted-foreground);
+  --navbar-hover: var(--sidebar-hover);
+  --navbar-indicator: var(--sidebar-indicator);
+  /* Línea inferior continua en rojo 2 */
+  --navbar-border: var(--ueb-rojo-2);
+  /* Fondo plano, igual que el sidebar (sin degradado ni brillo) */
+  --navbar-surface-start: var(--navbar);
+  --navbar-surface: none;
+  /* Navbar con variant="glass": cristal teñido con la marca. El contenido pasa
+     por debajo con blur y saturación; un borde especular (edge-light) más
+     brillante arriba, un reflejo superior y un brillo diagonal dan el volumen
+     del vidrio, sin aplanarlo en gris. */
+  --navbar-glass: color-mix(in oklab, var(--navbar) 64%, transparent);
+  --navbar-glass-blur: 24px;
+  --navbar-glass-border: oklch(1 0 0 / 0.1);
+  --navbar-glass-highlight: oklch(1 0 0 / 0.42);
+  --navbar-glass-sheen:
+    linear-gradient(180deg, oklch(1 0 0 / 0.14), oklch(1 0 0 / 0.03) 45%, oklch(1 0 0 / 0) 62%),
+    linear-gradient(110deg, oklch(1 0 0 / 0.07), transparent 32%),
+    radial-gradient(
+      45% 140% at 0% 0%,
+      color-mix(in oklab, var(--chart-1) 28%, transparent),
+      transparent 70%
+    );
+
+  /* Superficies: hundida < base < elevada < superpuesta */
+  --surface-sunken: color-mix(in oklab, var(--background) 94%, var(--foreground));
+  --surface-base: var(--background);
+  --surface-raised: var(--card);
+  --surface-overlay: var(--popover);
+  /* Velo de los diálogos modales */
+  --overlay-scrim: color-mix(in oklab, var(--brand) 22%, transparent);
+  --scrim-blur: 4px;
+
+  /* Elevación: sombras teñidas con la marca, en dos capas (contacto + ambiente) */
+  --shadow-color: color-mix(in oklab, var(--ueb-azul-2) 10%, transparent);
+  --elevation-1: 0 1px 2px var(--shadow-color);
+  --elevation-2: 0 1px 2px var(--shadow-color), 0 4px 12px -2px var(--shadow-color);
+  --elevation-3: 0 2px 4px var(--shadow-color), 0 12px 32px -8px var(--shadow-color);
+  --elevation-4: 0 4px 8px var(--shadow-color), 0 24px 56px -12px var(--shadow-color);
+
+  /* Cristal (glassmorphism). --glass-bg-solid es la reserva sin backdrop-filter. */
+  --glass-bg: color-mix(in oklab, var(--card) 72%, transparent);
+  --glass-bg-solid: var(--card);
+  --glass-border: color-mix(in oklab, var(--foreground) 10%, transparent);
+  --glass-highlight: color-mix(in oklab, var(--card) 85%, transparent);
+  --glass-blur: 16px;
+  --glass-saturate: 1.4;
+
+  /* Degradados, brillo y spotlight. Derivan de tokens: heredan los perfiles. */
+  --gradient-brand-end: color-mix(in oklab, var(--brand) 55%, var(--chart-1));
+  --gradient-brand: linear-gradient(135deg, var(--brand), var(--gradient-brand-end));
+  /* Borde degradado de Card variant="highlight" */
+  --gradient-edge: var(--gradient-brand);
+  --glow-color: color-mix(in oklab, var(--ring) 35%, transparent);
+  --shine-color: color-mix(in oklab, var(--card) 55%, transparent);
+  --spotlight-color: color-mix(in oklab, var(--chart-1) 14%, transparent);
+  --spotlight-size: 22rem;
+
+  /* Movimiento: tokens --motion-* en motion.css */
+
+  /* Paleta institucional (CMYK → sRGB, perfil SWOP) */
+  --ueb-azul-1: oklch(0.802 0.003 197);     /* #BCBFBF */
+  --ueb-azul-2: oklch(0.391 0.06 248);      /* #2A4864 */
+  --ueb-azul-3: oklch(0.512 0.079 252.5);   /* #446993 */
+  --ueb-azul-noche: oklch(0.2 0.045 250);    /* #051729 fondo del sidebar y del navbar */
+  --ueb-rojo-1: oklch(0.452 0.127 20.7);    /* #8F3136 */
+  --ueb-rojo-2: oklch(0.533 0.165 25.1);    /* #B93938 */
+  --ueb-rojo-3: oklch(0.62 0.221 25.5);     /* #EE3338 */
+  --ueb-ambar: oklch(0.773 0.143 80.5);     /* #E4AA35 */
+  --ueb-marron: oklch(0.536 0.07 55);       /* #8E6548 */
+  --ueb-verde: oklch(0.769 0.165 129.7);    /* #91C84B */
+  --ueb-celeste: oklch(0.675 0.115 241.2);  /* #4D9FD7 */
+  --ueb-gris-9: oklch(0.937 0.002 247.3);   /* K 9 %   #E9EAEB */
+  --ueb-gris-18: oklch(0.881 0.003 228.5);  /* K 18 %  #D6D8D9 */
+  --ueb-gris-74: oklch(0.531 0.005 271.2);  /* K 74 %  #6B6C6F */
+  --ueb-gris-100: oklch(0.33 0.004 17);     /* K 100 % #373535 */
+}
+
+.dark {
+  /* Fondo principal y textos institucionales */
+  --background: oklch(0.16 0.005 250);
+  --foreground: var(--ueb-gris-9);
+
+  /* Tarjetas y Popovers */
+  --card: oklch(0.195 0.006 250);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.195 0.006 250);
+  --popover-foreground: var(--foreground);
+
+  /* Colores y estados. primary es el acento interactivo (foco, marcados,
+     enlaces): claro para llegar a 3:1/4.5:1 sobre el fondo. La marca profunda
+     pasa a --brand (sidebar, navbar). */
+  --primary: oklch(0.74 0.075 252.5);
+  --primary-foreground: oklch(0.25 0.05 248);
+  --brand: var(--ueb-azul-2);
+  --brand-foreground: oklch(1 0 0);
+
+  --secondary: oklch(0.28 0.01 250);
+  --secondary-foreground: var(--ueb-gris-9);
+
+  --muted: oklch(0.25 0.006 250);
+  --muted-foreground: oklch(0.8 0.004 247.6);   /* K 31 % */
+
+  --accent: oklch(0.27 0.006 250);
+  --accent-foreground: var(--ueb-gris-9);
+
+  --destructive: var(--ueb-rojo-2);
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-soft: oklch(0.25 0.06 25.1);
+  --destructive-soft-foreground: oklch(0.88 0.06 25.1);
+  --destructive-text: oklch(0.7 0.15 25.1);
+
+  --success: oklch(0.47 0.12 129.7);            /* verde oscurecido */
+  --success-foreground: oklch(1 0 0);
+  --success-soft: oklch(0.23 0.05 129.7);
+  --success-soft-foreground: oklch(0.88 0.08 129.7);
+
+  --warning: var(--ueb-ambar);
+  --warning-foreground: oklch(0.2 0.004 17);
+  --warning-soft: oklch(0.26 0.05 80.5);
+  --warning-soft-foreground: oklch(0.9 0.08 80.5);
+
+  --info: var(--ueb-azul-3);
+  --info-foreground: oklch(1 0 0);
+  --info-soft: oklch(0.25 0.04 252.5);
+  --info-soft-foreground: oklch(0.88 0.03 252.5);
+
+  /* Bordes, Inputs y Anillo de Enfoque */
+  --border: oklch(0.3 0.006 250);
+  --input: oklch(0.4 0.005 250);
+  --ring: oklch(0.74 0.075 252.5);
+
+  --card-ring: color-mix(in oklab, var(--foreground) 7%, transparent);
+  --control-bg: color-mix(in oklab, var(--input) 14%, transparent);
+  --control-bg-hover: color-mix(in oklab, var(--input) 26%, transparent);
+
+  /* Visualización de Datos / Gráficos */
+  --chart-1: oklch(0.68 0.08 252.5);
+  --chart-2: oklch(0.82 0.04 248);
+  --chart-3: oklch(0.7 0.15 25.1);
+  --chart-4: oklch(0.7 0.005 271.2);
+  --chart-5: oklch(0.72 0.1 241.2);
+
+  /* Sidebar / Navegación Lateral (rojo marca aclarado para legibilidad en dark) */
+  --sidebar: var(--ueb-azul-noche);
+  --sidebar-foreground: oklch(0.98 0 0);
+  --sidebar-primary: oklch(1 0 0);
+  --sidebar-primary-foreground: var(--ueb-azul-noche);
+  --sidebar-accent: var(--ueb-rojo-1);
+  --sidebar-accent-foreground: oklch(1 0 0);
+  --sidebar-border: oklch(1 0 0 / 0.1);
+  --sidebar-ring: var(--sidebar-foreground);
+
+  /* Navbar */
+  --navbar: var(--sidebar);
+  --navbar-foreground: var(--sidebar-foreground);
+
+  /* Capa de efectos */
+  --shadow-color: oklch(0 0 0 / 0.4);
+  --glass-bg: color-mix(in oklab, var(--card) 64%, transparent);
+  --glass-border: color-mix(in oklab, var(--foreground) 12%, transparent);
+  --glass-highlight: color-mix(in oklab, var(--foreground) 14%, transparent);
+  --shine-color: color-mix(in oklab, var(--foreground) 18%, transparent);
+  --overlay-scrim: oklch(0 0 0 / 0.5);
+  --gradient-edge: linear-gradient(
+    135deg,
+    var(--primary),
+    color-mix(in oklab, var(--primary) 40%, var(--sidebar-accent))
+  );
+}
+
+/* Tarjetas: el borde de la librería (ring foreground/10) baja a --card-ring.
+   Fuera de @layer, gana a la utilidad de Tailwind; el perfil de alto contraste
+   conserva su borde fuerte. */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="card"][data-variant="default"] {
+  --tw-ring-color: var(--card-ring);
+}
+
+@layer base {
+  html {
+    font-size: calc(1rem * var(--font-scale));
+  }
+
+  * {
+    @apply border-border outline-ring;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--ueb-font-sans);
+    font-style: normal;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Títulos de página: los h1–h6 sin clase de fuente usan la de títulos
+     (Argentum Sans). Dentro de @layer base, cualquier utilidad font-* manda. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-heading);
+  }
+}
+
+/* PALETTE_START: generated by scripts/generate-palette.mjs */
+
+/* Paleta de Tailwind CSS v4 (26 familias x 11 tonos). Base para las utilidades bg-*, text-*, border-*. */
+:root {
+  --color-black: #000;
+  --color-white: #fff;
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-100: oklch(93.6% 0.032 17.717);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-red-400: oklch(70.4% 0.191 22.216);
+  --color-red-500: oklch(63.7% 0.237 25.331);
+  --color-red-600: oklch(57.7% 0.245 27.325);
+  --color-red-700: oklch(50.5% 0.213 27.518);
+  --color-red-800: oklch(44.4% 0.177 26.899);
+  --color-red-900: oklch(39.6% 0.141 25.723);
+  --color-red-950: oklch(25.8% 0.092 26.042);
+  --color-orange-50: oklch(98% 0.016 73.684);
+  --color-orange-100: oklch(95.4% 0.038 75.164);
+  --color-orange-200: oklch(90.1% 0.076 70.697);
+  --color-orange-300: oklch(83.7% 0.128 66.29);
+  --color-orange-400: oklch(75% 0.183 55.934);
+  --color-orange-500: oklch(70.5% 0.213 47.604);
+  --color-orange-600: oklch(64.6% 0.222 41.116);
+  --color-orange-700: oklch(55.3% 0.195 38.402);
+  --color-orange-800: oklch(47% 0.157 37.304);
+  --color-orange-900: oklch(40.8% 0.123 38.172);
+  --color-orange-950: oklch(26.6% 0.079 36.259);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-amber-400: oklch(82.8% 0.189 84.429);
+  --color-amber-500: oklch(76.9% 0.188 70.08);
+  --color-amber-600: oklch(66.6% 0.179 58.318);
+  --color-amber-700: oklch(55.5% 0.163 48.998);
+  --color-amber-800: oklch(47.3% 0.137 46.201);
+  --color-amber-900: oklch(41.4% 0.112 45.904);
+  --color-amber-950: oklch(27.9% 0.077 45.635);
+  --color-yellow-50: oklch(98.7% 0.026 102.212);
+  --color-yellow-100: oklch(97.3% 0.071 103.193);
+  --color-yellow-200: oklch(94.5% 0.129 101.54);
+  --color-yellow-300: oklch(90.5% 0.182 98.111);
+  --color-yellow-400: oklch(85.2% 0.199 91.936);
+  --color-yellow-500: oklch(79.5% 0.184 86.047);
+  --color-yellow-600: oklch(68.1% 0.162 75.834);
+  --color-yellow-700: oklch(55.4% 0.135 66.442);
+  --color-yellow-800: oklch(47.6% 0.114 61.907);
+  --color-yellow-900: oklch(42.1% 0.095 57.708);
+  --color-yellow-950: oklch(28.6% 0.066 53.813);
+  --color-lime-50: oklch(98.6% 0.031 120.757);
+  --color-lime-100: oklch(96.7% 0.067 122.328);
+  --color-lime-200: oklch(93.8% 0.127 124.321);
+  --color-lime-300: oklch(89.7% 0.196 126.665);
+  --color-lime-400: oklch(84.1% 0.238 128.85);
+  --color-lime-500: oklch(76.8% 0.233 130.85);
+  --color-lime-600: oklch(64.8% 0.2 131.684);
+  --color-lime-700: oklch(53.2% 0.157 131.589);
+  --color-lime-800: oklch(45.3% 0.124 130.933);
+  --color-lime-900: oklch(40.5% 0.101 131.063);
+  --color-lime-950: oklch(27.4% 0.072 132.109);
+  --color-green-50: oklch(98.2% 0.018 155.826);
+  --color-green-100: oklch(96.2% 0.044 156.743);
+  --color-green-200: oklch(92.5% 0.084 155.995);
+  --color-green-300: oklch(87.1% 0.15 154.449);
+  --color-green-400: oklch(79.2% 0.209 151.711);
+  --color-green-500: oklch(72.3% 0.219 149.579);
+  --color-green-600: oklch(62.7% 0.194 149.214);
+  --color-green-700: oklch(52.7% 0.154 150.069);
+  --color-green-800: oklch(44.8% 0.119 151.328);
+  --color-green-900: oklch(39.3% 0.095 152.535);
+  --color-green-950: oklch(26.6% 0.065 152.934);
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-emerald-400: oklch(76.5% 0.177 163.223);
+  --color-emerald-500: oklch(69.6% 0.17 162.48);
+  --color-emerald-600: oklch(59.6% 0.145 163.225);
+  --color-emerald-700: oklch(50.8% 0.118 165.612);
+  --color-emerald-800: oklch(43.2% 0.095 166.913);
+  --color-emerald-900: oklch(37.8% 0.077 168.94);
+  --color-emerald-950: oklch(26.2% 0.051 172.552);
+  --color-teal-50: oklch(98.4% 0.014 180.72);
+  --color-teal-100: oklch(95.3% 0.051 180.801);
+  --color-teal-200: oklch(91% 0.096 180.426);
+  --color-teal-300: oklch(85.5% 0.138 181.071);
+  --color-teal-400: oklch(77.7% 0.152 181.912);
+  --color-teal-500: oklch(70.4% 0.14 182.503);
+  --color-teal-600: oklch(60% 0.118 184.704);
+  --color-teal-700: oklch(51.1% 0.096 186.391);
+  --color-teal-800: oklch(43.7% 0.078 188.216);
+  --color-teal-900: oklch(38.6% 0.063 188.416);
+  --color-teal-950: oklch(27.7% 0.046 192.524);
+  --color-cyan-50: oklch(98.4% 0.019 200.873);
+  --color-cyan-100: oklch(95.6% 0.045 203.388);
+  --color-cyan-200: oklch(91.7% 0.08 205.041);
+  --color-cyan-300: oklch(86.5% 0.127 207.078);
+  --color-cyan-400: oklch(78.9% 0.154 211.53);
+  --color-cyan-500: oklch(71.5% 0.143 215.221);
+  --color-cyan-600: oklch(60.9% 0.126 221.723);
+  --color-cyan-700: oklch(52% 0.105 223.128);
+  --color-cyan-800: oklch(45% 0.085 224.283);
+  --color-cyan-900: oklch(39.8% 0.07 227.392);
+  --color-cyan-950: oklch(30.2% 0.056 229.695);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-sky-400: oklch(74.6% 0.16 232.661);
+  --color-sky-500: oklch(68.5% 0.169 237.323);
+  --color-sky-600: oklch(58.8% 0.158 241.966);
+  --color-sky-700: oklch(50% 0.134 242.749);
+  --color-sky-800: oklch(44.3% 0.11 240.79);
+  --color-sky-900: oklch(39.1% 0.09 240.876);
+  --color-sky-950: oklch(29.3% 0.066 243.157);
+  --color-blue-50: oklch(97% 0.014 254.604);
+  --color-blue-100: oklch(93.2% 0.032 255.585);
+  --color-blue-200: oklch(88.2% 0.059 254.128);
+  --color-blue-300: oklch(80.9% 0.105 251.813);
+  --color-blue-400: oklch(70.7% 0.165 254.624);
+  --color-blue-500: oklch(62.3% 0.214 259.815);
+  --color-blue-600: oklch(54.6% 0.245 262.881);
+  --color-blue-700: oklch(48.8% 0.243 264.376);
+  --color-blue-800: oklch(42.4% 0.199 265.638);
+  --color-blue-900: oklch(37.9% 0.146 265.522);
+  --color-blue-950: oklch(28.2% 0.091 267.935);
+  --color-indigo-50: oklch(96.2% 0.018 272.314);
+  --color-indigo-100: oklch(93% 0.034 272.788);
+  --color-indigo-200: oklch(87% 0.065 274.039);
+  --color-indigo-300: oklch(78.5% 0.115 274.713);
+  --color-indigo-400: oklch(67.3% 0.182 276.935);
+  --color-indigo-500: oklch(58.5% 0.233 277.117);
+  --color-indigo-600: oklch(51.1% 0.262 276.966);
+  --color-indigo-700: oklch(45.7% 0.24 277.023);
+  --color-indigo-800: oklch(39.8% 0.195 277.366);
+  --color-indigo-900: oklch(35.9% 0.144 278.697);
+  --color-indigo-950: oklch(25.7% 0.09 281.288);
+  --color-violet-50: oklch(96.9% 0.016 293.756);
+  --color-violet-100: oklch(94.3% 0.029 294.588);
+  --color-violet-200: oklch(89.4% 0.057 293.283);
+  --color-violet-300: oklch(81.1% 0.111 293.571);
+  --color-violet-400: oklch(70.2% 0.183 293.541);
+  --color-violet-500: oklch(60.6% 0.25 292.717);
+  --color-violet-600: oklch(54.1% 0.281 293.009);
+  --color-violet-700: oklch(49.1% 0.27 292.581);
+  --color-violet-800: oklch(43.2% 0.232 292.759);
+  --color-violet-900: oklch(38% 0.189 293.745);
+  --color-violet-950: oklch(28.3% 0.141 291.089);
+  --color-purple-50: oklch(97.7% 0.014 308.299);
+  --color-purple-100: oklch(94.6% 0.033 307.174);
+  --color-purple-200: oklch(90.2% 0.063 306.703);
+  --color-purple-300: oklch(82.7% 0.119 306.383);
+  --color-purple-400: oklch(71.4% 0.203 305.504);
+  --color-purple-500: oklch(62.7% 0.265 303.9);
+  --color-purple-600: oklch(55.8% 0.288 302.321);
+  --color-purple-700: oklch(49.6% 0.265 301.924);
+  --color-purple-800: oklch(43.8% 0.218 303.724);
+  --color-purple-900: oklch(38.1% 0.176 304.987);
+  --color-purple-950: oklch(29.1% 0.149 302.717);
+  --color-fuchsia-50: oklch(97.7% 0.017 320.058);
+  --color-fuchsia-100: oklch(95.2% 0.037 318.852);
+  --color-fuchsia-200: oklch(90.3% 0.076 319.62);
+  --color-fuchsia-300: oklch(83.3% 0.145 321.434);
+  --color-fuchsia-400: oklch(74% 0.238 322.16);
+  --color-fuchsia-500: oklch(66.7% 0.295 322.15);
+  --color-fuchsia-600: oklch(59.1% 0.293 322.896);
+  --color-fuchsia-700: oklch(51.8% 0.253 323.949);
+  --color-fuchsia-800: oklch(45.2% 0.211 324.591);
+  --color-fuchsia-900: oklch(40.1% 0.17 325.612);
+  --color-fuchsia-950: oklch(29.3% 0.136 325.661);
+  --color-pink-50: oklch(97.1% 0.014 343.198);
+  --color-pink-100: oklch(94.8% 0.028 342.258);
+  --color-pink-200: oklch(89.9% 0.061 343.231);
+  --color-pink-300: oklch(82.3% 0.12 346.018);
+  --color-pink-400: oklch(71.8% 0.202 349.761);
+  --color-pink-500: oklch(65.6% 0.241 354.308);
+  --color-pink-600: oklch(59.2% 0.249 0.584);
+  --color-pink-700: oklch(52.5% 0.223 3.958);
+  --color-pink-800: oklch(45.9% 0.187 3.815);
+  --color-pink-900: oklch(40.8% 0.153 2.432);
+  --color-pink-950: oklch(28.4% 0.109 3.907);
+  --color-rose-50: oklch(96.9% 0.015 12.422);
+  --color-rose-100: oklch(94.1% 0.03 12.58);
+  --color-rose-200: oklch(89.2% 0.058 10.001);
+  --color-rose-300: oklch(81% 0.117 11.638);
+  --color-rose-400: oklch(71.2% 0.194 13.428);
+  --color-rose-500: oklch(64.5% 0.246 16.439);
+  --color-rose-600: oklch(58.6% 0.253 17.585);
+  --color-rose-700: oklch(51.4% 0.222 16.935);
+  --color-rose-800: oklch(45.5% 0.188 13.697);
+  --color-rose-900: oklch(41% 0.159 10.272);
+  --color-rose-950: oklch(27.1% 0.105 12.094);
+  --color-slate-50: oklch(98.4% 0.003 247.858);
+  --color-slate-100: oklch(96.8% 0.007 247.896);
+  --color-slate-200: oklch(92.9% 0.013 255.508);
+  --color-slate-300: oklch(86.9% 0.022 252.894);
+  --color-slate-400: oklch(70.4% 0.04 256.788);
+  --color-slate-500: oklch(55.4% 0.046 257.417);
+  --color-slate-600: oklch(44.6% 0.043 257.281);
+  --color-slate-700: oklch(37.2% 0.044 257.287);
+  --color-slate-800: oklch(27.9% 0.041 260.031);
+  --color-slate-900: oklch(20.8% 0.042 265.755);
+  --color-slate-950: oklch(12.9% 0.042 264.695);
+  --color-gray-50: oklch(98.5% 0.002 247.839);
+  --color-gray-100: oklch(96.7% 0.003 264.542);
+  --color-gray-200: oklch(92.8% 0.006 264.531);
+  --color-gray-300: oklch(87.2% 0.01 258.338);
+  --color-gray-400: oklch(70.7% 0.022 261.325);
+  --color-gray-500: oklch(55.1% 0.027 264.364);
+  --color-gray-600: oklch(44.6% 0.03 256.802);
+  --color-gray-700: oklch(37.3% 0.034 259.733);
+  --color-gray-800: oklch(27.8% 0.033 256.848);
+  --color-gray-900: oklch(21% 0.034 264.665);
+  --color-gray-950: oklch(13% 0.028 261.692);
+  --color-zinc-50: oklch(98.5% 0 none);
+  --color-zinc-100: oklch(96.7% 0.001 286.375);
+  --color-zinc-200: oklch(92% 0.004 286.32);
+  --color-zinc-300: oklch(87.1% 0.006 286.286);
+  --color-zinc-400: oklch(70.5% 0.015 286.067);
+  --color-zinc-500: oklch(55.2% 0.016 285.938);
+  --color-zinc-600: oklch(44.2% 0.017 285.786);
+  --color-zinc-700: oklch(37% 0.013 285.805);
+  --color-zinc-800: oklch(27.4% 0.006 286.033);
+  --color-zinc-900: oklch(21% 0.006 285.885);
+  --color-zinc-950: oklch(14.1% 0.005 285.823);
+  --color-neutral-50: oklch(98.5% 0 none);
+  --color-neutral-100: oklch(97% 0 none);
+  --color-neutral-200: oklch(92.2% 0 none);
+  --color-neutral-300: oklch(87% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(43.9% 0 none);
+  --color-neutral-700: oklch(37.1% 0 none);
+  --color-neutral-800: oklch(26.9% 0 none);
+  --color-neutral-900: oklch(20.5% 0 none);
+  --color-neutral-950: oklch(14.5% 0 none);
+  --color-stone-50: oklch(98.5% 0.001 106.423);
+  --color-stone-100: oklch(97% 0.001 106.424);
+  --color-stone-200: oklch(92.3% 0.003 48.717);
+  --color-stone-300: oklch(86.9% 0.005 56.366);
+  --color-stone-400: oklch(70.9% 0.01 56.259);
+  --color-stone-500: oklch(55.3% 0.013 58.071);
+  --color-stone-600: oklch(44.4% 0.011 73.639);
+  --color-stone-700: oklch(37.4% 0.01 67.558);
+  --color-stone-800: oklch(26.8% 0.007 34.298);
+  --color-stone-900: oklch(21.6% 0.006 56.043);
+  --color-stone-950: oklch(14.7% 0.004 49.25);
+  --color-mauve-50: oklch(98.5% 0 none);
+  --color-mauve-100: oklch(96% 0.003 325.6);
+  --color-mauve-200: oklch(92.2% 0.005 325.62);
+  --color-mauve-300: oklch(86.5% 0.012 325.68);
+  --color-mauve-400: oklch(71.1% 0.019 323.02);
+  --color-mauve-500: oklch(54.2% 0.034 322.5);
+  --color-mauve-600: oklch(43.5% 0.029 321.78);
+  --color-mauve-700: oklch(36.4% 0.029 323.89);
+  --color-mauve-800: oklch(26.3% 0.024 320.12);
+  --color-mauve-900: oklch(21.2% 0.019 322.12);
+  --color-mauve-950: oklch(14.5% 0.008 326);
+  --color-olive-50: oklch(98.8% 0.003 106.5);
+  --color-olive-100: oklch(96.6% 0.005 106.5);
+  --color-olive-200: oklch(93% 0.007 106.5);
+  --color-olive-300: oklch(88% 0.011 106.6);
+  --color-olive-400: oklch(73.7% 0.021 106.9);
+  --color-olive-500: oklch(58% 0.031 107.3);
+  --color-olive-600: oklch(46.6% 0.025 107.3);
+  --color-olive-700: oklch(39.4% 0.023 107.4);
+  --color-olive-800: oklch(28.6% 0.016 107.4);
+  --color-olive-900: oklch(22.8% 0.013 107.4);
+  --color-olive-950: oklch(15.3% 0.006 107.1);
+  --color-mist-50: oklch(98.7% 0.002 197.1);
+  --color-mist-100: oklch(96.3% 0.002 197.1);
+  --color-mist-200: oklch(92.5% 0.005 214.3);
+  --color-mist-300: oklch(87.2% 0.007 219.6);
+  --color-mist-400: oklch(72.3% 0.014 214.4);
+  --color-mist-500: oklch(56% 0.021 213.5);
+  --color-mist-600: oklch(45% 0.017 213.2);
+  --color-mist-700: oklch(37.8% 0.015 216);
+  --color-mist-800: oklch(27.5% 0.011 216.9);
+  --color-mist-900: oklch(21.8% 0.008 223.9);
+  --color-mist-950: oklch(14.8% 0.004 228.8);
+  --color-taupe-50: oklch(98.6% 0.002 67.8);
+  --color-taupe-100: oklch(96% 0.002 17.2);
+  --color-taupe-200: oklch(92.2% 0.005 34.3);
+  --color-taupe-300: oklch(86.8% 0.007 39.5);
+  --color-taupe-400: oklch(71.4% 0.014 41.2);
+  --color-taupe-500: oklch(54.7% 0.021 43.1);
+  --color-taupe-600: oklch(43.8% 0.017 39.3);
+  --color-taupe-700: oklch(36.7% 0.016 35.7);
+  --color-taupe-800: oklch(26.8% 0.011 36.5);
+  --color-taupe-900: oklch(21.4% 0.009 43.1);
+  --color-taupe-950: oklch(14.7% 0.004 49.3);
+}
+
+/* Deuteranopia: daltonización (Machado 2009 + Fidaner). Conserva la luminosidad de cada tono. */
+:root[data-a11y-theme="deuteranopia"] {
+  --color-red-50: oklch(97.1% 0.012 353.63);
+  --color-red-100: oklch(93.6% 0.028 353.571);
+  --color-red-200: oklch(88.5% 0.054 353.473);
+  --color-red-300: oklch(80.8% 0.095 353.165);
+  --color-red-400: oklch(70.4% 0.149 352.458);
+  --color-red-500: oklch(63.7% 0.176 352.101);
+  --color-red-600: oklch(57.7% 0.178 351.859);
+  --color-red-700: oklch(50.5% 0.155 352.019);
+  --color-red-800: oklch(44.4% 0.13 352.286);
+  --color-red-900: oklch(39.6% 0.105 352.704);
+  --color-red-950: oklch(25.8% 0.069 352.873);
+  --color-orange-50: oklch(98% 0.014 69.465);
+  --color-orange-100: oklch(95.4% 0.033 70.734);
+  --color-orange-200: oklch(90.1% 0.061 63.048);
+  --color-orange-300: oklch(83.7% 0.091 51.373);
+  --color-orange-400: oklch(75% 0.119 25.546);
+  --color-orange-500: oklch(70.5% 0.143 10.616);
+  --color-orange-600: oklch(64.6% 0.154 2.633);
+  --color-orange-700: oklch(55.3% 0.137 0.36);
+  --color-orange-800: oklch(47% 0.112 0.542);
+  --color-orange-900: oklch(40.8% 0.088 2.803);
+  --color-orange-950: oklch(26.6% 0.057 1.598);
+  --color-amber-50: oklch(98.7% 0.022 92.438);
+  --color-amber-100: oklch(96.2% 0.06 93.116);
+  --color-amber-200: oklch(92.4% 0.121 93.699);
+  --color-amber-300: oklch(87.9% 0.152 88.568);
+  --color-amber-400: oklch(82.8% 0.142 76.372);
+  --color-amber-500: oklch(76.9% 0.118 48.27);
+  --color-amber-600: oklch(66.6% 0.113 26.085);
+  --color-amber-700: oklch(55.5% 0.109 12.637);
+  --color-amber-800: oklch(47.3% 0.093 10.274);
+  --color-amber-900: oklch(41.4% 0.077 11.448);
+  --color-amber-950: oklch(27.9% 0.053 10.772);
+  --color-yellow-50: oklch(98.7% 0.028 98.567);
+  --color-yellow-100: oklch(97.3% 0.069 100.046);
+  --color-yellow-200: oklch(94.5% 0.133 99.442);
+  --color-yellow-300: oklch(90.5% 0.185 96.475);
+  --color-yellow-400: oklch(85.2% 0.172 88.171);
+  --color-yellow-500: oklch(79.5% 0.141 78.945);
+  --color-yellow-600: oklch(68.1% 0.106 59.836);
+  --color-yellow-700: oklch(55.4% 0.085 41.86);
+  --color-yellow-800: oklch(47.6% 0.073 34.843);
+  --color-yellow-900: oklch(42.1% 0.062 30.045);
+  --color-yellow-950: oklch(28.6% 0.044 24.086);
+  --color-lime-50: oklch(98.6% 0.037 112.762);
+  --color-lime-100: oklch(96.7% 0.083 114.258);
+  --color-lime-200: oklch(93.8% 0.177 116.22);
+  --color-lime-300: oklch(89.7% 0.244 118.252);
+  --color-lime-400: oklch(84.1% 0.231 119.296);
+  --color-lime-500: oklch(76.8% 0.212 119.737);
+  --color-lime-600: oklch(64.8% 0.179 119.92);
+  --color-lime-700: oklch(53.2% 0.147 119.863);
+  --color-lime-800: oklch(45.3% 0.125 119.691);
+  --color-lime-900: oklch(40.5% 0.112 120.049);
+  --color-lime-950: oklch(27.4% 0.076 119.915);
+  --color-green-50: oklch(98.2% 0.021 136.696);
+  --color-green-100: oklch(96.2% 0.053 137.072);
+  --color-green-200: oklch(92.5% 0.11 135.97);
+  --color-green-300: oklch(87.1% 0.237 133.335);
+  --color-green-400: oklch(79.2% 0.23 124.081);
+  --color-green-500: oklch(72.3% 0.209 123.704);
+  --color-green-600: oklch(62.7% 0.181 123.691);
+  --color-green-700: oklch(52.7% 0.152 123.714);
+  --color-green-800: oklch(44.8% 0.13 123.952);
+  --color-green-900: oklch(39.3% 0.122 128.999);
+  --color-green-950: oklch(26.6% 0.083 128.991);
+  --color-emerald-50: oklch(97.9% 0.024 144.365);
+  --color-emerald-100: oklch(95% 0.062 141.612);
+  --color-emerald-200: oklch(90.5% 0.119 141.769);
+  --color-emerald-300: oklch(84.5% 0.206 141.087);
+  --color-emerald-400: oklch(76.5% 0.275 137.447);
+  --color-emerald-500: oklch(69.6% 0.243 136.07);
+  --color-emerald-600: oklch(59.6% 0.211 136.776);
+  --color-emerald-700: oklch(50.8% 0.19 139.489);
+  --color-emerald-800: oklch(43.2% 0.152 141.188);
+  --color-emerald-900: oklch(37.8% 0.114 143.59);
+  --color-emerald-950: oklch(26.2% 0.071 147.296);
+  --color-teal-50: oklch(98.4% 0.014 156.858);
+  --color-teal-100: oklch(95.3% 0.054 156.831);
+  --color-teal-200: oklch(91% 0.108 156.279);
+  --color-teal-300: oklch(85.5% 0.164 156.735);
+  --color-teal-400: oklch(77.7% 0.187 157.575);
+  --color-teal-500: oklch(70.4% 0.171 158.281);
+  --color-teal-600: oklch(60% 0.14 161.01);
+  --color-teal-700: oklch(51.1% 0.11 163.114);
+  --color-teal-800: oklch(43.7% 0.087 165.389);
+  --color-teal-900: oklch(38.6% 0.069 165.512);
+  --color-teal-950: oklch(27.7% 0.048 170.909);
+  --color-cyan-50: oklch(98.4% 0.017 178.505);
+  --color-cyan-100: oklch(95.6% 0.04 182.534);
+  --color-cyan-200: oklch(91.7% 0.072 186.111);
+  --color-cyan-300: oklch(86.5% 0.118 191.063);
+  --color-cyan-400: oklch(78.9% 0.144 199.187);
+  --color-cyan-500: oklch(71.5% 0.133 204.719);
+  --color-cyan-600: oklch(60.9% 0.116 214.073);
+  --color-cyan-700: oklch(52% 0.097 215.879);
+  --color-cyan-800: oklch(45% 0.078 217.146);
+  --color-cyan-900: oklch(39.8% 0.064 221.006);
+  --color-cyan-950: oklch(30.2% 0.051 224.208);
+  --color-sky-50: oklch(97.7% 0.011 228.027);
+  --color-sky-100: oklch(95.1% 0.022 228.94);
+  --color-sky-200: oklch(90.1% 0.049 222.3);
+  --color-sky-300: oklch(82.8% 0.099 223.84);
+  --color-sky-400: oklch(74.6% 0.149 228.392);
+  --color-sky-500: oklch(68.5% 0.16 234.217);
+  --color-sky-600: oklch(58.8% 0.151 239.464);
+  --color-sky-700: oklch(50% 0.128 240.287);
+  --color-sky-800: oklch(44.3% 0.105 238.073);
+  --color-sky-900: oklch(39.1% 0.085 238.041);
+  --color-sky-950: oklch(29.3% 0.063 240.475);
+  --color-blue-50: oklch(97% 0.013 251.127);
+  --color-blue-100: oklch(93.2% 0.029 252.476);
+  --color-blue-200: oklch(88.2% 0.055 251.165);
+  --color-blue-300: oklch(80.9% 0.099 249.077);
+  --color-blue-400: oklch(70.7% 0.159 251.977);
+  --color-blue-500: oklch(62.3% 0.206 256.672);
+  --color-blue-600: oklch(54.6% 0.23 259.537);
+  --color-blue-700: oklch(48.8% 0.224 260.964);
+  --color-blue-800: oklch(42.4% 0.185 261.771);
+  --color-blue-900: oklch(37.9% 0.139 261.446);
+  --color-blue-950: oklch(28.2% 0.088 263.437);
+  --color-indigo-50: oklch(96.2% 0.018 269.343);
+  --color-indigo-100: oklch(93% 0.034 269.613);
+  --color-indigo-200: oklch(87% 0.066 270.339);
+  --color-indigo-300: oklch(78.5% 0.115 270.182);
+  --color-indigo-400: oklch(67.3% 0.177 270.939);
+  --color-indigo-500: oklch(58.5% 0.217 270.435);
+  --color-indigo-600: oklch(51.1% 0.236 270.163);
+  --color-indigo-700: oklch(45.7% 0.216 270.207);
+  --color-indigo-800: oklch(39.8% 0.177 270.455);
+  --color-indigo-900: oklch(35.9% 0.134 271.625);
+  --color-indigo-950: oklch(25.7% 0.085 273.848);
+  --color-violet-50: oklch(96.9% 0.017 287.068);
+  --color-violet-100: oklch(94.3% 0.032 287.508);
+  --color-violet-200: oklch(89.4% 0.059 286.098);
+  --color-violet-300: oklch(81.1% 0.108 285.445);
+  --color-violet-400: oklch(70.2% 0.175 284.137);
+  --color-violet-500: oklch(60.6% 0.224 282.244);
+  --color-violet-600: oklch(54.1% 0.241 281.795);
+  --color-violet-700: oklch(49.1% 0.23 281.311);
+  --color-violet-800: oklch(43.2% 0.198 281.511);
+  --color-violet-900: oklch(38% 0.163 282.482);
+  --color-violet-950: oklch(28.3% 0.123 280.466);
+  --color-purple-50: oklch(97.7% 0.014 297.625);
+  --color-purple-100: oklch(94.6% 0.032 296.677);
+  --color-purple-200: oklch(90.2% 0.059 296.064);
+  --color-purple-300: oklch(82.7% 0.106 295.235);
+  --color-purple-400: oklch(71.4% 0.18 293.424);
+  --color-purple-500: oklch(62.7% 0.228 291.051);
+  --color-purple-600: oklch(55.8% 0.239 289.089);
+  --color-purple-700: oklch(49.6% 0.218 288.644);
+  --color-purple-800: oklch(43.8% 0.181 290.36);
+  --color-purple-900: oklch(38.1% 0.148 291.652);
+  --color-purple-950: oklch(29.1% 0.123 289.439);
+  --color-fuchsia-50: oklch(97.7% 0.015 305.82);
+  --color-fuchsia-100: oklch(95.2% 0.032 304.961);
+  --color-fuchsia-200: oklch(90.3% 0.065 305.456);
+  --color-fuchsia-300: oklch(83.3% 0.117 306.669);
+  --color-fuchsia-400: oklch(74% 0.189 306.878);
+  --color-fuchsia-500: oklch(66.7% 0.236 306.463);
+  --color-fuchsia-600: oklch(59.1% 0.226 306.93);
+  --color-fuchsia-700: oklch(51.8% 0.196 307.898);
+  --color-fuchsia-800: oklch(45.2% 0.165 308.537);
+  --color-fuchsia-900: oklch(40.1% 0.136 309.551);
+  --color-fuchsia-950: oklch(29.3% 0.106 309.494);
+  --color-pink-50: oklch(97.1% 0.015 322.469);
+  --color-pink-100: oklch(94.8% 0.03 321.888);
+  --color-pink-200: oklch(89.9% 0.063 322.937);
+  --color-pink-300: oklch(82.3% 0.113 325.605);
+  --color-pink-400: oklch(71.8% 0.169 329.172);
+  --color-pink-500: oklch(65.6% 0.19 332.891);
+  --color-pink-600: oklch(59.2% 0.189 337.357);
+  --color-pink-700: oklch(52.5% 0.168 339.514);
+  --color-pink-800: oklch(45.9% 0.142 339.439);
+  --color-pink-900: oklch(40.8% 0.119 338.558);
+  --color-pink-950: oklch(28.4% 0.084 339.518);
+  --color-rose-50: oklch(96.9% 0.014 348.253);
+  --color-rose-100: oklch(94.1% 0.028 348.216);
+  --color-rose-200: oklch(89.2% 0.053 345.363);
+  --color-rose-300: oklch(81% 0.101 346.149);
+  --color-rose-400: oklch(71.2% 0.155 346.321);
+  --color-rose-500: oklch(64.5% 0.186 347.051);
+  --color-rose-600: oklch(58.6% 0.187 347.065);
+  --color-rose-700: oklch(51.4% 0.164 346.737);
+  --color-rose-800: oklch(45.5% 0.141 345.222);
+  --color-rose-900: oklch(41% 0.121 343.446);
+  --color-rose-950: oklch(27.1% 0.08 344.517);
+  --color-slate-50: oklch(98.4% 0.003 242.684);
+  --color-slate-100: oklch(96.8% 0.006 242.858);
+  --color-slate-200: oklch(92.9% 0.012 252.157);
+  --color-slate-300: oklch(86.9% 0.02 249.316);
+  --color-slate-400: oklch(70.4% 0.037 253.944);
+  --color-slate-500: oklch(55.4% 0.044 254.691);
+  --color-slate-600: oklch(44.6% 0.041 254.575);
+  --color-slate-700: oklch(37.2% 0.042 254.594);
+  --color-slate-800: oklch(27.9% 0.04 257.191);
+  --color-slate-900: oklch(20.8% 0.041 262.105);
+  --color-slate-950: oklch(12.9% 0.04 260.771);
+  --color-gray-50: oklch(98.5% 0.002 242.625);
+  --color-gray-100: oklch(96.7% 0.003 261.872);
+  --color-gray-200: oklch(92.8% 0.006 261.864);
+  --color-gray-300: oklch(87.2% 0.009 255.303);
+  --color-gray-400: oklch(70.7% 0.021 258.595);
+  --color-gray-500: oklch(55.1% 0.026 261.638);
+  --color-gray-600: oklch(44.6% 0.028 254.008);
+  --color-gray-700: oklch(37.3% 0.033 257.018);
+  --color-gray-800: oklch(27.8% 0.032 254.16);
+  --color-gray-900: oklch(21% 0.033 261.37);
+  --color-gray-950: oklch(13% 0.027 258.47);
+  --color-zinc-50: oklch(98.5% 0 none);
+  --color-zinc-100: oklch(96.7% 0.001 281.571);
+  --color-zinc-200: oklch(92% 0.004 281.485);
+  --color-zinc-300: oklch(87.1% 0.006 281.422);
+  --color-zinc-400: oklch(70.5% 0.016 281.045);
+  --color-zinc-500: oklch(55.2% 0.017 280.835);
+  --color-zinc-600: oklch(44.2% 0.018 280.583);
+  --color-zinc-700: oklch(37% 0.014 280.644);
+  --color-zinc-800: oklch(27.4% 0.006 281.009);
+  --color-zinc-900: oklch(21% 0.006 280.798);
+  --color-zinc-950: oklch(14.1% 0.005 280.654);
+  --color-neutral-50: oklch(98.5% 0 none);
+  --color-neutral-100: oklch(97% 0 none);
+  --color-neutral-200: oklch(92.2% 0 none);
+  --color-neutral-300: oklch(87% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(43.9% 0 none);
+  --color-neutral-700: oklch(37.1% 0 none);
+  --color-neutral-800: oklch(26.9% 0 none);
+  --color-neutral-900: oklch(20.5% 0 none);
+  --color-neutral-950: oklch(14.5% 0 none);
+  --color-stone-50: oklch(98.5% 0.001 101.653);
+  --color-stone-100: oklch(97% 0.001 101.653);
+  --color-stone-200: oklch(92.3% 0.002 35.799);
+  --color-stone-300: oklch(86.9% 0.004 46.723);
+  --color-stone-400: oklch(70.9% 0.008 46.114);
+  --color-stone-500: oklch(55.3% 0.01 48.196);
+  --color-stone-600: oklch(44.4% 0.01 69.208);
+  --color-stone-700: oklch(37.4% 0.008 61.276);
+  --color-stone-800: oklch(26.8% 0.006 13.963);
+  --color-stone-900: oklch(21.6% 0.005 45.01);
+  --color-stone-950: oklch(14.7% 0.003 35.088);
+  --color-mauve-50: oklch(98.5% 0 none);
+  --color-mauve-100: oklch(96% 0.003 309.646);
+  --color-mauve-200: oklch(92.2% 0.006 309.668);
+  --color-mauve-300: oklch(86.5% 0.014 309.74);
+  --color-mauve-400: oklch(71.1% 0.021 307.904);
+  --color-mauve-500: oklch(54.2% 0.037 307.567);
+  --color-mauve-600: oklch(43.5% 0.031 307.046);
+  --color-mauve-700: oklch(36.4% 0.031 308.59);
+  --color-mauve-800: oklch(26.3% 0.025 305.814);
+  --color-mauve-900: oklch(21.2% 0.02 307.29);
+  --color-mauve-950: oklch(14.5% 0.009 310.088);
+  --color-olive-50: oklch(98.8% 0.003 101.738);
+  --color-olive-100: oklch(96.6% 0.005 101.768);
+  --color-olive-200: oklch(93% 0.008 101.802);
+  --color-olive-300: oklch(88% 0.012 101.953);
+  --color-olive-400: oklch(73.7% 0.023 102.426);
+  --color-olive-500: oklch(58% 0.035 103.117);
+  --color-olive-600: oklch(46.6% 0.028 103.12);
+  --color-olive-700: oklch(39.4% 0.026 103.272);
+  --color-olive-800: oklch(28.6% 0.018 103.234);
+  --color-olive-900: oklch(22.8% 0.015 103.251);
+  --color-olive-950: oklch(15.3% 0.007 102.744);
+  --color-mist-50: oklch(98.7% 0.002 173.621);
+  --color-mist-100: oklch(96.3% 0.002 173.623);
+  --color-mist-200: oklch(92.5% 0.004 195.573);
+  --color-mist-300: oklch(87.2% 0.006 203.205);
+  --color-mist-400: oklch(72.3% 0.012 196.409);
+  --color-mist-500: oklch(56% 0.018 196.009);
+  --color-mist-600: oklch(45% 0.014 195.597);
+  --color-mist-700: oklch(37.8% 0.013 199.684);
+  --color-mist-800: oklch(27.5% 0.009 200.996);
+  --color-mist-900: oklch(21.8% 0.007 210.99);
+  --color-mist-950: oklch(14.8% 0.003 217.588);
+  --color-taupe-50: oklch(98.6% 0.002 62.471);
+  --color-taupe-100: oklch(96% 0.002 353.667);
+  --color-taupe-200: oklch(92.2% 0.004 15.034);
+  --color-taupe-300: oklch(86.8% 0.006 22.16);
+  --color-taupe-400: oklch(71.4% 0.011 23.899);
+  --color-taupe-500: oklch(54.7% 0.016 25.433);
+  --color-taupe-600: oklch(43.8% 0.013 20.063);
+  --color-taupe-700: oklch(36.7% 0.013 14.897);
+  --color-taupe-800: oklch(26.8% 0.009 16.11);
+  --color-taupe-900: oklch(21.4% 0.007 25.195);
+  --color-taupe-950: oklch(14.7% 0.003 35.162);
+}
+
+/* Protanopia: daltonización (Machado 2009 + Fidaner). Conserva la luminosidad de cada tono. */
+:root[data-a11y-theme="protanopia"] {
+  --color-red-50: oklch(97.1% 0.007 1.37);
+  --color-red-100: oklch(93.6% 0.016 1.336);
+  --color-red-200: oklch(88.5% 0.03 1.278);
+  --color-red-300: oklch(80.8% 0.05 0.941);
+  --color-red-400: oklch(70.4% 0.072 0.005);
+  --color-red-500: oklch(63.7% 0.082 359.555);
+  --color-red-600: oklch(57.7% 0.081 359.21);
+  --color-red-700: oklch(50.5% 0.071 359.482);
+  --color-red-800: oklch(44.4% 0.06 359.912);
+  --color-red-900: oklch(39.6% 0.049 0.571);
+  --color-red-950: oklch(25.8% 0.032 0.863);
+  --color-orange-50: oklch(98% 0.013 84.982);
+  --color-orange-100: oklch(95.4% 0.031 85.872);
+  --color-orange-200: oklch(90.1% 0.053 80.98);
+  --color-orange-300: oklch(83.7% 0.071 72.586);
+  --color-orange-400: oklch(75% 0.071 48.831);
+  --color-orange-500: oklch(70.5% 0.072 29.606);
+  --color-orange-600: oklch(64.6% 0.073 17.318);
+  --color-orange-700: oklch(55.3% 0.064 13.598);
+  --color-orange-800: oklch(47% 0.053 13.871);
+  --color-orange-900: oklch(40.8% 0.042 17.536);
+  --color-orange-950: oklch(26.6% 0.028 15.557);
+  --color-amber-50: oklch(98.7% 0.022 98.915);
+  --color-amber-100: oklch(96.2% 0.058 99.443);
+  --color-amber-200: oklch(92.4% 0.111 99.799);
+  --color-amber-300: oklch(87.9% 0.133 96.36);
+  --color-amber-400: oklch(82.8% 0.118 88.609);
+  --color-amber-500: oklch(76.9% 0.086 69.677);
+  --color-amber-600: oklch(66.6% 0.067 49.349);
+  --color-amber-700: oklch(55.5% 0.056 32.501);
+  --color-amber-800: oklch(47.3% 0.047 29.104);
+  --color-amber-900: oklch(41.4% 0.04 30.81);
+  --color-amber-950: oklch(27.9% 0.027 29.83);
+  --color-yellow-50: oklch(98.7% 0.027 102.665);
+  --color-yellow-100: oklch(97.3% 0.074 103.729);
+  --color-yellow-200: oklch(94.5% 0.128 103.394);
+  --color-yellow-300: oklch(90.5% 0.161 101.284);
+  --color-yellow-400: oklch(85.2% 0.145 95.832);
+  --color-yellow-500: oklch(79.5% 0.118 90.167);
+  --color-yellow-600: oklch(68.1% 0.083 77.981);
+  --color-yellow-700: oklch(55.4% 0.058 64.564);
+  --color-yellow-800: oklch(47.6% 0.047 58.368);
+  --color-yellow-900: oklch(42.1% 0.039 53.713);
+  --color-yellow-950: oklch(28.6% 0.026 47.214);
+  --color-lime-50: oklch(98.6% 0.034 111.891);
+  --color-lime-100: oklch(96.7% 0.077 113.081);
+  --color-lime-200: oklch(93.8% 0.163 114.772);
+  --color-lime-300: oklch(89.7% 0.24 116.816);
+  --color-lime-400: oklch(84.1% 0.229 118.564);
+  --color-lime-500: oklch(76.8% 0.21 118.861);
+  --color-lime-600: oklch(64.8% 0.178 118.99);
+  --color-lime-700: oklch(53.2% 0.146 118.96);
+  --color-lime-800: oklch(45.3% 0.124 118.843);
+  --color-lime-900: oklch(40.5% 0.111 118.821);
+  --color-lime-950: oklch(27.4% 0.076 118.993);
+  --color-green-50: oklch(98.2% 0.016 131.293);
+  --color-green-100: oklch(96.2% 0.043 131.734);
+  --color-green-200: oklch(92.5% 0.093 130.753);
+  --color-green-300: oklch(87.1% 0.239 128.1);
+  --color-green-400: oklch(79.2% 0.225 122.415);
+  --color-green-500: oklch(72.3% 0.206 122.633);
+  --color-green-600: oklch(62.7% 0.179 122.669);
+  --color-green-700: oklch(52.7% 0.15 122.543);
+  --color-green-800: oklch(44.8% 0.127 122.356);
+  --color-green-900: oklch(39.3% 0.112 122.275);
+  --color-green-950: oklch(26.6% 0.076 122.39);
+  --color-emerald-50: oklch(97.9% 0.017 139.343);
+  --color-emerald-100: oklch(95% 0.048 136.399);
+  --color-emerald-200: oklch(90.5% 0.098 136.608);
+  --color-emerald-300: oklch(84.5% 0.198 135.488);
+  --color-emerald-400: oklch(76.5% 0.224 124.877);
+  --color-emerald-500: oklch(69.6% 0.204 124.773);
+  --color-emerald-600: oklch(59.6% 0.175 124.977);
+  --color-emerald-700: oklch(50.8% 0.151 125.769);
+  --color-emerald-800: oklch(43.2% 0.143 133.027);
+  --color-emerald-900: oklch(37.8% 0.126 137.19);
+  --color-emerald-950: oklch(26.2% 0.071 141.992);
+  --color-teal-50: oklch(98.4% 0.009 155.111);
+  --color-teal-100: oklch(95.3% 0.037 155.116);
+  --color-teal-200: oklch(91% 0.081 154.384);
+  --color-teal-300: oklch(85.5% 0.138 154.975);
+  --color-teal-400: oklch(77.7% 0.173 156.062);
+  --color-teal-500: oklch(70.4% 0.16 157.092);
+  --color-teal-600: oklch(60% 0.127 161.2);
+  --color-teal-700: oklch(51.1% 0.097 164.393);
+  --color-teal-800: oklch(43.7% 0.073 167.864);
+  --color-teal-900: oklch(38.6% 0.056 168.034);
+  --color-teal-950: oklch(27.7% 0.039 176.434);
+  --color-cyan-50: oklch(98.4% 0.01 189.363);
+  --color-cyan-100: oklch(95.6% 0.026 195.761);
+  --color-cyan-200: oklch(91.7% 0.05 200.951);
+  --color-cyan-300: oklch(86.5% 0.095 206.908);
+  --color-cyan-400: oklch(78.9% 0.138 214.942);
+  --color-cyan-500: oklch(71.5% 0.132 220.798);
+  --color-cyan-600: oklch(60.9% 0.121 229.906);
+  --color-cyan-700: oklch(52% 0.1 232.066);
+  --color-cyan-800: oklch(45% 0.079 234.234);
+  --color-cyan-900: oklch(39.8% 0.064 238.666);
+  --color-cyan-950: oklch(30.2% 0.053 240.95);
+  --color-sky-50: oklch(97.7% 0.009 249.824);
+  --color-sky-100: oklch(95.1% 0.019 250.358);
+  --color-sky-200: oklch(90.1% 0.043 244.235);
+  --color-sky-300: oklch(82.8% 0.095 243.314);
+  --color-sky-400: oklch(74.6% 0.155 242.745);
+  --color-sky-500: oklch(68.5% 0.181 245.786);
+  --color-sky-600: oklch(58.8% 0.172 249.285);
+  --color-sky-700: oklch(50% 0.146 250.108);
+  --color-sky-800: oklch(44.3% 0.118 249.227);
+  --color-sky-900: oklch(39.1% 0.095 250.253);
+  --color-sky-950: oklch(29.3% 0.069 252.604);
+  --color-blue-50: oklch(97% 0.012 265.806);
+  --color-blue-100: oklch(93.2% 0.029 266.449);
+  --color-blue-200: oklch(88.2% 0.056 265.19);
+  --color-blue-300: oklch(80.9% 0.104 262.556);
+  --color-blue-400: oklch(70.7% 0.166 261.723);
+  --color-blue-500: oklch(62.3% 0.218 262.718);
+  --color-blue-600: oklch(54.6% 0.252 263.432);
+  --color-blue-700: oklch(48.8% 0.245 264.208);
+  --color-blue-800: oklch(42.4% 0.201 265.439);
+  --color-blue-900: oklch(37.9% 0.151 266.364);
+  --color-blue-950: oklch(28.2% 0.094 269.093);
+  --color-indigo-50: oklch(96.2% 0.018 276.839);
+  --color-indigo-100: oklch(93% 0.034 276.879);
+  --color-indigo-200: oklch(87% 0.067 277.02);
+  --color-indigo-300: oklch(78.5% 0.119 276.246);
+  --color-indigo-400: oklch(67.3% 0.184 275.548);
+  --color-indigo-500: oklch(58.5% 0.227 274.068);
+  --color-indigo-600: oklch(51.1% 0.246 273.057);
+  --color-indigo-700: oklch(45.7% 0.224 273.024);
+  --color-indigo-800: oklch(39.8% 0.184 273.453);
+  --color-indigo-900: oklch(35.9% 0.139 275.019);
+  --color-indigo-950: oklch(25.7% 0.087 277.106);
+  --color-violet-50: oklch(96.9% 0.017 287.883);
+  --color-violet-100: oklch(94.3% 0.03 288.115);
+  --color-violet-200: oklch(89.4% 0.058 287.052);
+  --color-violet-300: oklch(81.1% 0.109 286.32);
+  --color-violet-400: oklch(70.2% 0.169 284.962);
+  --color-violet-500: oklch(60.6% 0.218 283.128);
+  --color-violet-600: oklch(54.1% 0.234 282.525);
+  --color-violet-700: oklch(49.1% 0.223 282.089);
+  --color-violet-800: oklch(43.2% 0.193 282.27);
+  --color-violet-900: oklch(38% 0.158 283.093);
+  --color-violet-950: oklch(28.3% 0.12 281.562);
+  --color-purple-50: oklch(97.7% 0.013 295.175);
+  --color-purple-100: oklch(94.6% 0.032 294.419);
+  --color-purple-200: oklch(90.2% 0.058 293.87);
+  --color-purple-300: oklch(82.7% 0.104 293.071);
+  --color-purple-400: oklch(71.4% 0.168 291.458);
+  --color-purple-500: oklch(62.7% 0.207 289.508);
+  --color-purple-600: oklch(55.8% 0.22 287.945);
+  --color-purple-700: oklch(49.6% 0.202 287.595);
+  --color-purple-800: oklch(43.8% 0.165 288.897);
+  --color-purple-900: oklch(38.1% 0.134 289.887);
+  --color-purple-950: oklch(29.1% 0.113 288.206);
+  --color-fuchsia-50: oklch(97.7% 0.014 301.485);
+  --color-fuchsia-100: oklch(95.2% 0.03 300.724);
+  --color-fuchsia-200: oklch(90.3% 0.062 301.001);
+  --color-fuchsia-300: oklch(83.3% 0.11 301.78);
+  --color-fuchsia-400: oklch(74% 0.161 301.677);
+  --color-fuchsia-500: oklch(66.7% 0.183 301.165);
+  --color-fuchsia-600: oklch(59.1% 0.175 301.483);
+  --color-fuchsia-700: oklch(51.8% 0.149 302.292);
+  --color-fuchsia-800: oklch(45.2% 0.125 302.853);
+  --color-fuchsia-900: oklch(40.1% 0.102 303.77);
+  --color-fuchsia-950: oklch(29.3% 0.079 303.668);
+  --color-pink-50: oklch(97.1% 0.011 317.153);
+  --color-pink-100: oklch(94.8% 0.022 316.483);
+  --color-pink-200: oklch(89.9% 0.044 317.515);
+  --color-pink-300: oklch(82.3% 0.074 320.321);
+  --color-pink-400: oklch(71.8% 0.101 324.332);
+  --color-pink-500: oklch(65.6% 0.105 329.062);
+  --color-pink-600: oklch(59.2% 0.097 335.381);
+  --color-pink-700: oklch(52.5% 0.085 338.657);
+  --color-pink-800: oklch(45.9% 0.072 338.549);
+  --color-pink-900: oklch(40.8% 0.061 337.217);
+  --color-pink-950: oklch(28.4% 0.043 338.682);
+  --color-rose-50: oklch(96.9% 0.008 352.487);
+  --color-rose-100: oklch(94.1% 0.016 352.452);
+  --color-rose-200: oklch(89.2% 0.03 347.881);
+  --color-rose-300: oklch(81% 0.054 349.214);
+  --color-rose-400: oklch(71.2% 0.078 349.606);
+  --color-rose-500: oklch(64.5% 0.089 350.916);
+  --color-rose-600: oklch(58.6% 0.088 350.979);
+  --color-rose-700: oklch(51.4% 0.077 350.422);
+  --color-rose-800: oklch(45.5% 0.067 347.863);
+  --color-rose-900: oklch(41% 0.059 344.922);
+  --color-rose-950: oklch(27.1% 0.039 346.682);
+  --color-slate-50: oklch(98.4% 0.002 260.48);
+  --color-slate-100: oklch(96.8% 0.006 260.556);
+  --color-slate-200: oklch(92.9% 0.012 266.452);
+  --color-slate-300: oklch(86.9% 0.019 264.558);
+  --color-slate-400: oklch(70.4% 0.038 267.093);
+  --color-slate-500: oklch(55.4% 0.045 267.182);
+  --color-slate-600: oklch(44.6% 0.042 266.887);
+  --color-slate-700: oklch(37.2% 0.044 266.5);
+  --color-slate-800: oklch(27.9% 0.042 267.664);
+  --color-slate-900: oklch(20.8% 0.044 270.043);
+  --color-slate-950: oklch(12.9% 0.044 266.786);
+  --color-gray-50: oklch(98.5% 0.002 260.453);
+  --color-gray-100: oklch(96.7% 0.003 272.458);
+  --color-gray-200: oklch(92.8% 0.006 272.429);
+  --color-gray-300: oklch(87.2% 0.009 268.415);
+  --color-gray-400: oklch(70.7% 0.021 270.253);
+  --color-gray-500: oklch(55.1% 0.027 271.932);
+  --color-gray-600: oklch(44.6% 0.029 266.988);
+  --color-gray-700: oklch(37.3% 0.034 268.532);
+  --color-gray-800: oklch(27.8% 0.033 266.206);
+  --color-gray-900: oklch(21% 0.035 270.209);
+  --color-gray-950: oklch(13% 0.029 267.158);
+  --color-zinc-50: oklch(98.5% 0 none);
+  --color-zinc-100: oklch(96.7% 0.001 284.431);
+  --color-zinc-200: oklch(92% 0.004 284.355);
+  --color-zinc-300: oklch(87.1% 0.006 284.303);
+  --color-zinc-400: oklch(70.5% 0.016 283.998);
+  --color-zinc-500: oklch(55.2% 0.017 283.828);
+  --color-zinc-600: oklch(44.2% 0.018 283.622);
+  --color-zinc-700: oklch(37% 0.014 283.677);
+  --color-zinc-800: oklch(27.4% 0.006 283.973);
+  --color-zinc-900: oklch(21% 0.006 283.807);
+  --color-zinc-950: oklch(14.1% 0.005 283.682);
+  --color-neutral-50: oklch(98.5% 0 none);
+  --color-neutral-100: oklch(97% 0 none);
+  --color-neutral-200: oklch(92.2% 0 none);
+  --color-neutral-300: oklch(87% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(43.9% 0 none);
+  --color-neutral-700: oklch(37.1% 0 none);
+  --color-neutral-800: oklch(26.9% 0 none);
+  --color-neutral-900: oklch(20.5% 0 none);
+  --color-neutral-950: oklch(14.5% 0 none);
+  --color-stone-50: oklch(98.5% 0.001 104.472);
+  --color-stone-100: oklch(97% 0.001 104.473);
+  --color-stone-200: oklch(92.3% 0.002 59.386);
+  --color-stone-300: oklch(86.9% 0.003 68.973);
+  --color-stone-400: oklch(70.9% 0.007 68.552);
+  --color-stone-500: oklch(55.3% 0.009 70.272);
+  --color-stone-600: oklch(44.4% 0.009 84.862);
+  --color-stone-700: oklch(37.4% 0.008 79.728);
+  --color-stone-800: oklch(26.8% 0.004 33.855);
+  --color-stone-900: oklch(21.6% 0.004 67.742);
+  --color-stone-950: oklch(14.7% 0.002 58.9);
+  --color-mauve-50: oklch(98.5% 0 none);
+  --color-mauve-100: oklch(96% 0.003 304.747);
+  --color-mauve-200: oklch(92.2% 0.005 304.759);
+  --color-mauve-300: oklch(86.5% 0.011 304.796);
+  --color-mauve-400: oklch(71.1% 0.018 303.186);
+  --color-mauve-500: oklch(54.2% 0.03 302.8);
+  --color-mauve-600: oklch(43.5% 0.026 302.354);
+  --color-mauve-700: oklch(36.4% 0.025 303.619);
+  --color-mauve-800: oklch(26.3% 0.021 301.274);
+  --color-mauve-900: oklch(21.2% 0.016 302.497);
+  --color-mauve-950: oklch(14.5% 0.007 304.978);
+  --color-olive-50: oklch(98.8% 0.003 104.541);
+  --color-olive-100: oklch(96.6% 0.005 104.571);
+  --color-olive-200: oklch(93% 0.007 104.602);
+  --color-olive-300: oklch(88% 0.012 104.719);
+  --color-olive-400: oklch(73.7% 0.022 105.082);
+  --color-olive-500: oklch(58% 0.033 105.609);
+  --color-olive-600: oklch(46.6% 0.027 105.612);
+  --color-olive-700: oklch(39.4% 0.024 105.723);
+  --color-olive-800: oklch(28.6% 0.017 105.692);
+  --color-olive-900: oklch(22.8% 0.014 105.706);
+  --color-olive-950: oklch(15.3% 0.006 105.323);
+  --color-mist-50: oklch(98.7% 0.001 181.316);
+  --color-mist-100: oklch(96.3% 0.001 181.318);
+  --color-mist-200: oklch(92.5% 0.003 215.855);
+  --color-mist-300: oklch(87.2% 0.004 225.709);
+  --color-mist-400: oklch(72.3% 0.008 216.848);
+  --color-mist-500: oklch(56% 0.012 216.072);
+  --color-mist-600: oklch(45% 0.01 215.504);
+  --color-mist-700: oklch(37.8% 0.009 220.903);
+  --color-mist-800: oklch(27.5% 0.007 222.559);
+  --color-mist-900: oklch(21.8% 0.005 234.06);
+  --color-mist-950: oklch(14.8% 0.003 240.715);
+  --color-taupe-50: oklch(98.6% 0.002 80.365);
+  --color-taupe-100: oklch(96% 0.001 1.385);
+  --color-taupe-200: oklch(92.2% 0.003 35.196);
+  --color-taupe-300: oklch(86.8% 0.004 44.591);
+  --color-taupe-400: oklch(71.4% 0.008 46.801);
+  --color-taupe-500: oklch(54.7% 0.011 48.734);
+  --color-taupe-600: oklch(43.8% 0.009 42.191);
+  --color-taupe-700: oklch(36.7% 0.008 35.289);
+  --color-taupe-800: oklch(26.8% 0.006 36.957);
+  --color-taupe-900: oklch(21.4% 0.005 48.478);
+  --color-taupe-950: oklch(14.7% 0.002 58.971);
+}
+
+/* Tritanopia: daltonización (Machado 2009 + Fidaner). Conserva la luminosidad de cada tono. */
+:root[data-a11y-theme="tritanopia"] {
+  --color-red-50: oklch(97.1% 0.009 25.368);
+  --color-red-100: oklch(93.6% 0.022 25.775);
+  --color-red-200: oklch(88.5% 0.042 26.526);
+  --color-red-300: oklch(80.8% 0.079 28.081);
+  --color-red-400: oklch(70.4% 0.137 31.54);
+  --color-red-500: oklch(63.7% 0.174 35.533);
+  --color-red-600: oklch(57.7% 0.182 38.081);
+  --color-red-700: oklch(50.5% 0.158 38.258);
+  --color-red-800: oklch(44.4% 0.131 37.397);
+  --color-red-900: oklch(39.6% 0.103 35.788);
+  --color-red-950: oklch(25.8% 0.068 36.12);
+  --color-orange-50: oklch(98% 0.01 92.339);
+  --color-orange-100: oklch(95.4% 0.025 92.838);
+  --color-orange-200: oklch(90.1% 0.052 85.284);
+  --color-orange-300: oklch(83.7% 0.096 78.024);
+  --color-orange-400: oklch(75% 0.15 66.514);
+  --color-orange-500: oklch(70.5% 0.175 58.4);
+  --color-orange-600: oklch(64.6% 0.178 51.979);
+  --color-orange-700: oklch(55.3% 0.154 49.134);
+  --color-orange-800: oklch(47% 0.123 47.674);
+  --color-orange-900: oklch(40.8% 0.096 48.157);
+  --color-orange-950: oklch(26.6% 0.061 46.081);
+  --color-amber-50: oklch(98.7% 0.015 116.575);
+  --color-amber-100: oklch(96.2% 0.043 115.458);
+  --color-amber-200: oklch(92.4% 0.095 113.096);
+  --color-amber-300: oklch(87.9% 0.147 106.405);
+  --color-amber-400: oklch(82.8% 0.173 97.818);
+  --color-amber-500: oklch(76.9% 0.166 82.141);
+  --color-amber-600: oklch(66.6% 0.153 69.596);
+  --color-amber-700: oklch(55.5% 0.134 59.776);
+  --color-amber-800: oklch(47.3% 0.111 56.626);
+  --color-amber-900: oklch(41.4% 0.089 55.997);
+  --color-amber-950: oklch(27.9% 0.062 55.789);
+  --color-yellow-50: oklch(98.7% 0.019 123.536);
+  --color-yellow-100: oklch(97.3% 0.054 123.197);
+  --color-yellow-200: oklch(94.5% 0.105 119.469);
+  --color-yellow-300: oklch(90.5% 0.165 113.626);
+  --color-yellow-400: oklch(85.2% 0.19 106.053);
+  --color-yellow-500: oklch(79.5% 0.171 99.593);
+  --color-yellow-600: oklch(68.1% 0.145 88.395);
+  --color-yellow-700: oklch(55.4% 0.117 78.105);
+  --color-yellow-800: oklch(47.6% 0.096 73.025);
+  --color-yellow-900: oklch(42.1% 0.077 68.235);
+  --color-yellow-950: oklch(28.6% 0.053 64.032);
+  --color-lime-50: oklch(98.6% 0.024 140.69);
+  --color-lime-100: oklch(96.7% 0.054 141.848);
+  --color-lime-200: oklch(93.8% 0.113 143.26);
+  --color-lime-300: oklch(89.7% 0.2 144.828);
+  --color-lime-400: oklch(84.1% 0.28 146.197);
+  --color-lime-500: oklch(76.8% 0.289 148.041);
+  --color-lime-600: oklch(64.8% 0.252 148.887);
+  --color-lime-700: oklch(53.2% 0.191 149.025);
+  --color-lime-800: oklch(45.3% 0.143 148.621);
+  --color-lime-900: oklch(40.5% 0.111 149.014);
+  --color-lime-950: oklch(27.4% 0.081 149.969);
+  --color-green-50: oklch(98.2% 0.014 168.8);
+  --color-green-100: oklch(96.2% 0.035 169.617);
+  --color-green-200: oklch(92.5% 0.071 169.223);
+  --color-green-300: oklch(87.1% 0.142 168.468);
+  --color-green-400: oklch(79.2% 0.222 167.092);
+  --color-green-500: oklch(72.3% 0.206 165.86);
+  --color-green-600: oklch(62.7% 0.179 165.647);
+  --color-green-700: oklch(52.7% 0.15 166.125);
+  --color-green-800: oklch(44.8% 0.126 166.824);
+  --color-green-900: oklch(39.3% 0.101 167.52);
+  --color-green-950: oklch(26.6% 0.069 167.832);
+  --color-emerald-50: oklch(97.9% 0.016 176.973);
+  --color-emerald-100: oklch(95% 0.041 174.56);
+  --color-emerald-200: oklch(90.5% 0.077 175.479);
+  --color-emerald-300: oklch(84.5% 0.127 176.188);
+  --color-emerald-400: oklch(76.5% 0.172 175.048);
+  --color-emerald-500: oklch(69.6% 0.17 174.569);
+  --color-emerald-600: oklch(59.6% 0.144 175.084);
+  --color-emerald-700: oklch(50.8% 0.113 176.733);
+  --color-emerald-800: oklch(43.2% 0.088 177.648);
+  --color-emerald-900: oklch(37.8% 0.069 179.123);
+  --color-emerald-950: oklch(26.2% 0.044 181.851);
+  --color-teal-50: oklch(98.4% 0.01 189.343);
+  --color-teal-100: oklch(95.3% 0.038 189.224);
+  --color-teal-200: oklch(91% 0.072 188.641);
+  --color-teal-300: oklch(85.5% 0.106 188.925);
+  --color-teal-400: oklch(77.7% 0.117 189.486);
+  --color-teal-500: oklch(70.4% 0.107 189.99);
+  --color-teal-600: oklch(60% 0.087 191.991);
+  --color-teal-700: oklch(51.1% 0.069 193.617);
+  --color-teal-800: oklch(43.7% 0.055 195.426);
+  --color-teal-900: oklch(38.6% 0.044 195.69);
+  --color-teal-950: oklch(27.7% 0.031 199.874);
+  --color-cyan-50: oklch(98.4% 0.012 208.966);
+  --color-cyan-100: oklch(95.6% 0.029 211.793);
+  --color-cyan-200: oklch(91.7% 0.049 213.98);
+  --color-cyan-300: oklch(86.5% 0.072 217.334);
+  --color-cyan-400: oklch(78.9% 0.079 224.95);
+  --color-cyan-500: oklch(71.5% 0.07 230.996);
+  --color-cyan-600: oklch(60.9% 0.059 242.143);
+  --color-cyan-700: oklch(52% 0.049 244.184);
+  --color-cyan-800: oklch(45% 0.04 245.262);
+  --color-cyan-900: oklch(39.8% 0.033 249.401);
+  --color-cyan-950: oklch(30.2% 0.026 253.69);
+  --color-sky-50: oklch(97.7% 0.008 252.522);
+  --color-sky-100: oklch(95.1% 0.015 253.56);
+  --color-sky-200: oklch(90.1% 0.032 247.67);
+  --color-sky-300: oklch(82.8% 0.056 251.094);
+  --color-sky-400: oklch(74.6% 0.073 260.449);
+  --color-sky-500: oklch(68.5% 0.076 269.771);
+  --color-sky-600: oklch(58.8% 0.072 277.488);
+  --color-sky-700: oklch(50% 0.062 278.387);
+  --color-sky-800: oklch(44.3% 0.051 274.531);
+  --color-sky-900: oklch(39.1% 0.042 273.299);
+  --color-sky-950: oklch(29.3% 0.031 275.826);
+  --color-blue-50: oklch(97% 0.009 275.257);
+  --color-blue-100: oklch(93.2% 0.019 277.633);
+  --color-blue-200: oklch(88.2% 0.034 277.962);
+  --color-blue-300: oklch(80.9% 0.057 279.395);
+  --color-blue-400: oklch(70.7% 0.084 288.762);
+  --color-blue-500: oklch(62.3% 0.107 298.25);
+  --color-blue-600: oklch(54.6% 0.121 303.667);
+  --color-blue-700: oklch(48.8% 0.119 305.716);
+  --color-blue-800: oklch(42.4% 0.099 305.609);
+  --color-blue-900: oklch(37.9% 0.075 303.262);
+  --color-blue-950: oklch(28.2% 0.048 302.811);
+  --color-indigo-50: oklch(96.2% 0.012 295.139);
+  --color-indigo-100: oklch(93% 0.022 296.344);
+  --color-indigo-200: oklch(87% 0.041 299.007);
+  --color-indigo-300: oklch(78.5% 0.069 302.056);
+  --color-indigo-400: oklch(67.3% 0.103 307.003);
+  --color-indigo-500: oklch(58.5% 0.124 309.656);
+  --color-indigo-600: oklch(51.1% 0.134 311.383);
+  --color-indigo-700: oklch(45.7% 0.122 311.579);
+  --color-indigo-800: oklch(39.8% 0.1 311.224);
+  --color-indigo-900: oklch(35.9% 0.077 310.481);
+  --color-indigo-950: oklch(25.7% 0.05 311.009);
+  --color-violet-50: oklch(96.9% 0.011 315.065);
+  --color-violet-100: oklch(94.3% 0.021 315.931);
+  --color-violet-200: oklch(89.4% 0.039 315.211);
+  --color-violet-300: oklch(81.1% 0.072 316.152);
+  --color-violet-400: oklch(70.2% 0.108 317.075);
+  --color-violet-500: oklch(60.6% 0.136 317.503);
+  --color-violet-600: oklch(54.1% 0.145 318.143);
+  --color-violet-700: oklch(49.1% 0.138 318.081);
+  --color-violet-800: oklch(43.2% 0.119 318.105);
+  --color-violet-900: oklch(38% 0.099 318.392);
+  --color-violet-950: oklch(28.3% 0.074 317.179);
+  --color-purple-50: oklch(97.7% 0.01 327.066);
+  --color-purple-100: oklch(94.6% 0.024 326.159);
+  --color-purple-200: oklch(90.2% 0.044 325.775);
+  --color-purple-300: oklch(82.7% 0.078 325.48);
+  --color-purple-400: oklch(71.4% 0.12 324.72);
+  --color-purple-500: oklch(62.7% 0.144 323.597);
+  --color-purple-600: oklch(55.8% 0.149 322.675);
+  --color-purple-700: oklch(49.6% 0.136 322.464);
+  --color-purple-800: oklch(43.8% 0.114 323.442);
+  --color-purple-900: oklch(38.1% 0.093 324.19);
+  --color-purple-950: oklch(29.1% 0.077 322.887);
+  --color-fuchsia-50: oklch(97.7% 0.013 336.318);
+  --color-fuchsia-100: oklch(95.2% 0.027 335.272);
+  --color-fuchsia-200: oklch(90.3% 0.054 335.641);
+  --color-fuchsia-300: oklch(83.3% 0.094 336.584);
+  --color-fuchsia-400: oklch(74% 0.138 336.421);
+  --color-fuchsia-500: oklch(66.7% 0.159 335.851);
+  --color-fuchsia-600: oklch(59.1% 0.153 336.193);
+  --color-fuchsia-700: oklch(51.8% 0.132 337.06);
+  --color-fuchsia-800: oklch(45.2% 0.112 337.67);
+  --color-fuchsia-900: oklch(40.1% 0.093 338.685);
+  --color-fuchsia-950: oklch(29.3% 0.072 338.549);
+  --color-pink-50: oklch(97.1% 0.01 354.589);
+  --color-pink-100: oklch(94.8% 0.021 353.805);
+  --color-pink-200: oklch(89.9% 0.044 354.562);
+  --color-pink-300: oklch(82.3% 0.081 356.91);
+  --color-pink-400: oklch(71.8% 0.127 0.414);
+  --color-pink-500: oklch(65.6% 0.148 4.921);
+  --color-pink-600: oklch(59.2% 0.156 11.231);
+  --color-pink-700: oklch(52.5% 0.142 14.57);
+  --color-pink-800: oklch(45.9% 0.12 14.343);
+  --color-pink-900: oklch(40.8% 0.098 12.831);
+  --color-pink-950: oklch(28.4% 0.07 14.314);
+  --color-rose-50: oklch(96.9% 0.01 20.432);
+  --color-rose-100: oklch(94.1% 0.021 20.667);
+  --color-rose-200: oklch(89.2% 0.04 18.358);
+  --color-rose-300: oklch(81% 0.081 20.383);
+  --color-rose-400: oklch(71.2% 0.134 22.922);
+  --color-rose-500: oklch(64.5% 0.171 26.639);
+  --color-rose-600: oklch(58.6% 0.176 28.145);
+  --color-rose-700: oklch(51.4% 0.154 27.492);
+  --color-rose-800: oklch(45.5% 0.128 24.129);
+  --color-rose-900: oklch(41% 0.106 20.579);
+  --color-rose-950: oklch(27.1% 0.071 22.373);
+  --color-slate-50: oklch(98.4% 0.002 266.295);
+  --color-slate-100: oklch(96.8% 0.004 266.594);
+  --color-slate-200: oklch(92.9% 0.008 276.31);
+  --color-slate-300: oklch(86.9% 0.013 273.866);
+  --color-slate-400: oklch(70.4% 0.024 280.404);
+  --color-slate-500: oklch(55.4% 0.027 282.707);
+  --color-slate-600: oklch(44.6% 0.025 283.367);
+  --color-slate-700: oklch(37.2% 0.025 284.69);
+  --color-slate-800: oklch(27.9% 0.023 289.13);
+  --color-slate-900: oklch(20.8% 0.023 296.892);
+  --color-slate-950: oklch(12.9% 0.022 300.847);
+  --color-gray-50: oklch(98.5% 0.001 266.211);
+  --color-gray-100: oklch(96.7% 0.002 286.11);
+  --color-gray-200: oklch(92.8% 0.004 286.271);
+  --color-gray-300: oklch(87.2% 0.006 279.495);
+  --color-gray-400: oklch(70.7% 0.014 284.023);
+  --color-gray-500: oklch(55.1% 0.017 288.298);
+  --color-gray-600: oklch(44.6% 0.018 281.059);
+  --color-gray-700: oklch(37.3% 0.02 285.696);
+  --color-gray-800: oklch(27.8% 0.018 284.248);
+  --color-gray-900: oklch(21% 0.019 294.2);
+  --color-gray-950: oklch(13% 0.015 294.127);
+  --color-zinc-50: oklch(98.5% 0 none);
+  --color-zinc-100: oklch(96.7% 0.001 308.232);
+  --color-zinc-200: oklch(92% 0.003 308.252);
+  --color-zinc-300: oklch(87.1% 0.004 308.276);
+  --color-zinc-400: oklch(70.5% 0.01 308.387);
+  --color-zinc-500: oklch(55.2% 0.011 308.437);
+  --color-zinc-600: oklch(44.2% 0.012 308.503);
+  --color-zinc-700: oklch(37% 0.009 308.449);
+  --color-zinc-800: oklch(27.4% 0.004 308.37);
+  --color-zinc-900: oklch(21% 0.004 308.38);
+  --color-zinc-950: oklch(14.1% 0.003 308.472);
+  --color-neutral-50: oklch(98.5% 0 none);
+  --color-neutral-100: oklch(97% 0 none);
+  --color-neutral-200: oklch(92.2% 0 none);
+  --color-neutral-300: oklch(87% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(55.6% 0 none);
+  --color-neutral-600: oklch(43.9% 0 none);
+  --color-neutral-700: oklch(37.1% 0 none);
+  --color-neutral-800: oklch(26.9% 0 none);
+  --color-neutral-900: oklch(20.5% 0 none);
+  --color-neutral-950: oklch(14.5% 0 none);
+  --color-stone-50: oklch(98.5% 0.001 128.228);
+  --color-stone-100: oklch(97% 0.001 128.229);
+  --color-stone-200: oklch(92.3% 0.002 61.598);
+  --color-stone-300: oklch(86.9% 0.003 71.22);
+  --color-stone-400: oklch(70.9% 0.006 70.684);
+  --color-stone-500: oklch(55.3% 0.008 72.527);
+  --color-stone-600: oklch(44.4% 0.007 91.808);
+  --color-stone-700: oklch(37.4% 0.006 84.225);
+  --color-stone-800: oklch(26.8% 0.005 43.632);
+  --color-stone-900: oklch(21.6% 0.004 69.797);
+  --color-stone-950: oklch(14.7% 0.003 61.398);
+  --color-mauve-50: oklch(98.5% 0 none);
+  --color-mauve-100: oklch(96% 0.002 340.716);
+  --color-mauve-200: oklch(92.2% 0.004 340.719);
+  --color-mauve-300: oklch(86.5% 0.009 340.72);
+  --color-mauve-400: oklch(71.1% 0.014 338.577);
+  --color-mauve-500: oklch(54.2% 0.025 337.982);
+  --color-mauve-600: oklch(43.5% 0.021 337.402);
+  --color-mauve-700: oklch(36.4% 0.021 338.975);
+  --color-mauve-800: oklch(26.3% 0.017 335.991);
+  --color-mauve-900: oklch(21.2% 0.013 337.546);
+  --color-mauve-950: oklch(14.5% 0.006 340.751);
+  --color-olive-50: oklch(98.8% 0.002 128.257);
+  --color-olive-100: oklch(96.6% 0.004 128.21);
+  --color-olive-200: oklch(93% 0.005 128.158);
+  --color-olive-300: oklch(88% 0.008 128.143);
+  --color-olive-400: oklch(73.7% 0.015 128.072);
+  --color-olive-500: oklch(58% 0.023 127.898);
+  --color-olive-600: oklch(46.6% 0.019 127.894);
+  --color-olive-700: oklch(39.4% 0.017 127.885);
+  --color-olive-800: oklch(28.6% 0.012 127.94);
+  --color-olive-900: oklch(22.8% 0.01 127.916);
+  --color-olive-950: oklch(15.3% 0.004 128.025);
+  --color-mist-50: oklch(98.7% 0.001 205.037);
+  --color-mist-100: oklch(96.3% 0.001 205.037);
+  --color-mist-200: oklch(92.5% 0.003 224.07);
+  --color-mist-300: oklch(87.2% 0.004 230.541);
+  --color-mist-400: oklch(72.3% 0.009 224.422);
+  --color-mist-500: oklch(56% 0.013 223.649);
+  --color-mist-600: oklch(45% 0.01 223.285);
+  --color-mist-700: oklch(37.8% 0.009 226.81);
+  --color-mist-800: oklch(27.5% 0.007 227.956);
+  --color-mist-900: oklch(21.8% 0.005 236.911);
+  --color-mist-950: oklch(14.8% 0.002 242.96);
+  --color-taupe-50: oklch(98.6% 0.001 85.922);
+  --color-taupe-100: oklch(96% 0.001 25.154);
+  --color-taupe-200: oklch(92.2% 0.003 43.907);
+  --color-taupe-300: oklch(86.8% 0.004 50.042);
+  --color-taupe-400: oklch(71.4% 0.009 51.828);
+  --color-taupe-500: oklch(54.7% 0.013 53.664);
+  --color-taupe-600: oklch(43.8% 0.011 49.207);
+  --color-taupe-700: oklch(36.7% 0.01 45.019);
+  --color-taupe-800: oklch(26.8% 0.007 45.957);
+  --color-taupe-900: oklch(21.4% 0.006 53.584);
+  --color-taupe-950: oklch(14.7% 0.003 61.459);
+}
+
+/* Alto contraste: tonos 50-300 más claros, 500-950 más oscuros y algo más saturados. */
+:root[data-a11y-theme="high-contrast"] {
+  /* Sin sombras: el foco de los campos vuelve a ser el contorno */
+  --input-focus-outline: 2px solid var(--focus-ring);
+  --color-red-50: oklch(98.6% 0.009 17.38);
+  --color-red-100: oklch(96.8% 0.021 17.717);
+  --color-red-200: oklch(94.3% 0.038 18.334);
+  --color-red-300: oklch(90.4% 0.065 19.571);
+  --color-red-400: oklch(70.4% 0.22 22.216);
+  --color-red-500: oklch(52.2% 0.239 25.331);
+  --color-red-600: oklch(47.3% 0.218 27.325);
+  --color-red-700: oklch(41.4% 0.191 27.518);
+  --color-red-800: oklch(36.4% 0.167 26.899);
+  --color-red-900: oklch(32.5% 0.149 25.723);
+  --color-red-950: oklch(21.2% 0.098 26.042);
+  --color-orange-50: oklch(99% 0.01 73.684);
+  --color-orange-100: oklch(97.7% 0.023 75.164);
+  --color-orange-200: oklch(95% 0.046 70.697);
+  --color-orange-300: oklch(91.9% 0.072 66.29);
+  --color-orange-400: oklch(75% 0.21 55.934);
+  --color-orange-500: oklch(57.8% 0.18 47.604);
+  --color-orange-600: oklch(53% 0.184 41.116);
+  --color-orange-700: oklch(45.3% 0.166 38.402);
+  --color-orange-800: oklch(38.5% 0.145 37.304);
+  --color-orange-900: oklch(33.5% 0.124 38.172);
+  --color-orange-950: oklch(21.8% 0.085 36.259);
+  --color-amber-50: oklch(99.4% 0.013 95.277);
+  --color-amber-100: oklch(98.1% 0.038 95.617);
+  --color-amber-200: oklch(96.2% 0.075 95.746);
+  --color-amber-300: oklch(94% 0.1 91.605);
+  --color-amber-400: oklch(82.8% 0.196 84.429);
+  --color-amber-500: oklch(63.1% 0.157 70.08);
+  --color-amber-600: oklch(54.6% 0.149 58.318);
+  --color-amber-700: oklch(45.5% 0.139 48.998);
+  --color-amber-800: oklch(38.8% 0.124 46.201);
+  --color-amber-900: oklch(33.9% 0.109 45.904);
+  --color-amber-950: oklch(22.9% 0.074 45.635);
+  --color-yellow-50: oklch(99.4% 0.02 102.212);
+  --color-yellow-100: oklch(98.6% 0.044 103.193);
+  --color-yellow-200: oklch(97.2% 0.078 101.54);
+  --color-yellow-300: oklch(95.3% 0.107 98.111);
+  --color-yellow-400: oklch(85.2% 0.201 91.936);
+  --color-yellow-500: oklch(65.2% 0.154 86.047);
+  --color-yellow-600: oklch(55.8% 0.135 75.834);
+  --color-yellow-700: oklch(45.4% 0.116 66.442);
+  --color-yellow-800: oklch(39% 0.103 61.907);
+  --color-yellow-900: oklch(34.5% 0.095 57.708);
+  --color-yellow-950: oklch(23.5% 0.068 53.813);
+  --color-lime-50: oklch(99.3% 0.02 120.757);
+  --color-lime-100: oklch(98.4% 0.047 122.328);
+  --color-lime-200: oklch(96.9% 0.088 124.321);
+  --color-lime-300: oklch(94.8% 0.148 126.665);
+  --color-lime-400: oklch(84.1% 0.26 128.85);
+  --color-lime-500: oklch(63% 0.201 130.85);
+  --color-lime-600: oklch(53.1% 0.172 131.684);
+  --color-lime-700: oklch(43.6% 0.141 131.589);
+  --color-lime-800: oklch(37.1% 0.119 130.933);
+  --color-lime-900: oklch(33.2% 0.107 131.063);
+  --color-lime-950: oklch(22.5% 0.074 132.109);
+  --color-green-50: oklch(99.1% 0.015 155.826);
+  --color-green-100: oklch(98.1% 0.032 156.743);
+  --color-green-200: oklch(96.3% 0.065 155.995);
+  --color-green-300: oklch(93.5% 0.117 154.449);
+  --color-green-400: oklch(79.2% 0.24 151.711);
+  --color-green-500: oklch(59.3% 0.23 149.579);
+  --color-green-600: oklch(51.4% 0.202 149.214);
+  --color-green-700: oklch(43.2% 0.166 150.069);
+  --color-green-800: oklch(36.7% 0.137 151.328);
+  --color-green-900: oklch(32.2% 0.109 152.535);
+  --color-green-950: oklch(21.8% 0.075 152.934);
+  --color-emerald-50: oklch(99% 0.017 166.113);
+  --color-emerald-100: oklch(97.5% 0.041 163.051);
+  --color-emerald-200: oklch(95.3% 0.079 164.15);
+  --color-emerald-300: oklch(92.3% 0.135 164.978);
+  --color-emerald-400: oklch(76.5% 0.204 163.223);
+  --color-emerald-500: oklch(57.1% 0.171 162.48);
+  --color-emerald-600: oklch(48.9% 0.145 163.225);
+  --color-emerald-700: oklch(41.7% 0.119 165.612);
+  --color-emerald-800: oklch(35.4% 0.1 166.913);
+  --color-emerald-900: oklch(31% 0.085 168.94);
+  --color-emerald-950: oklch(21.5% 0.057 172.552);
+  --color-teal-50: oklch(99.2% 0.012 180.72);
+  --color-teal-100: oklch(97.6% 0.037 180.801);
+  --color-teal-200: oklch(95.5% 0.073 180.426);
+  --color-teal-300: oklch(92.8% 0.123 181.071);
+  --color-teal-400: oklch(77.7% 0.175 181.912);
+  --color-teal-500: oklch(57.7% 0.14 182.503);
+  --color-teal-600: oklch(49.2% 0.117 184.704);
+  --color-teal-700: oklch(41.9% 0.099 186.391);
+  --color-teal-800: oklch(35.8% 0.084 188.216);
+  --color-teal-900: oklch(31.7% 0.072 188.416);
+  --color-teal-950: oklch(22.7% 0.053 192.524);
+  --color-cyan-50: oklch(99.2% 0.01 200.873);
+  --color-cyan-100: oklch(97.8% 0.026 203.388);
+  --color-cyan-200: oklch(95.9% 0.046 205.041);
+  --color-cyan-300: oklch(93.3% 0.071 207.078);
+  --color-cyan-400: oklch(78.9% 0.177 211.53);
+  --color-cyan-500: oklch(58.6% 0.138 215.221);
+  --color-cyan-600: oklch(49.9% 0.122 221.723);
+  --color-cyan-700: oklch(42.6% 0.105 223.128);
+  --color-cyan-800: oklch(36.9% 0.092 224.283);
+  --color-cyan-900: oklch(32.6% 0.081 227.392);
+  --color-cyan-950: oklch(24.8% 0.064 229.695);
+  --color-sky-50: oklch(98.8% 0.007 236.62);
+  --color-sky-100: oklch(97.5% 0.015 236.824);
+  --color-sky-200: oklch(95% 0.032 230.902);
+  --color-sky-300: oklch(91.4% 0.057 230.318);
+  --color-sky-400: oklch(74.6% 0.171 232.661);
+  --color-sky-500: oklch(56.2% 0.162 237.323);
+  --color-sky-600: oklch(48.2% 0.149 241.966);
+  --color-sky-700: oklch(41% 0.129 242.749);
+  --color-sky-800: oklch(36.3% 0.11 240.79);
+  --color-sky-900: oklch(32.1% 0.098 240.876);
+  --color-sky-950: oklch(24% 0.076 243.157);
+  --color-blue-50: oklch(98.5% 0.008 254.604);
+  --color-blue-100: oklch(96.6% 0.018 255.585);
+  --color-blue-200: oklch(94.1% 0.032 254.128);
+  --color-blue-300: oklch(90.5% 0.052 251.813);
+  --color-blue-400: oklch(70.7% 0.169 254.624);
+  --color-blue-500: oklch(51.1% 0.246 259.815);
+  --color-blue-600: oklch(44.8% 0.275 262.881);
+  --color-blue-700: oklch(40% 0.277 264.376);
+  --color-blue-800: oklch(34.8% 0.229 265.638);
+  --color-blue-900: oklch(31.1% 0.168 265.522);
+  --color-blue-950: oklch(23.1% 0.105 267.935);
+  --color-indigo-50: oklch(98.1% 0.01 272.314);
+  --color-indigo-100: oklch(96.5% 0.018 272.788);
+  --color-indigo-200: oklch(93.5% 0.034 274.039);
+  --color-indigo-300: oklch(89.3% 0.057 274.713);
+  --color-indigo-400: oklch(67.3% 0.189 276.935);
+  --color-indigo-500: oklch(48% 0.268 277.117);
+  --color-indigo-600: oklch(41.9% 0.262 276.966);
+  --color-indigo-700: oklch(37.5% 0.235 277.023);
+  --color-indigo-800: oklch(32.6% 0.204 277.366);
+  --color-indigo-900: oklch(29.4% 0.166 278.697);
+  --color-indigo-950: oklch(21.1% 0.103 281.288);
+  --color-violet-50: oklch(98.5% 0.009 293.756);
+  --color-violet-100: oklch(97.2% 0.017 294.588);
+  --color-violet-200: oklch(94.7% 0.031 293.283);
+  --color-violet-300: oklch(90.5% 0.056 293.571);
+  --color-violet-400: oklch(70.2% 0.188 293.541);
+  --color-violet-500: oklch(49.7% 0.285 292.717);
+  --color-violet-600: oklch(44.4% 0.254 293.009);
+  --color-violet-700: oklch(40.3% 0.231 292.581);
+  --color-violet-800: oklch(35.4% 0.203 292.759);
+  --color-violet-900: oklch(31.2% 0.178 293.745);
+  --color-violet-950: oklch(23.2% 0.135 291.089);
+  --color-purple-50: oklch(98.8% 0.008 308.299);
+  --color-purple-100: oklch(97.3% 0.018 307.174);
+  --color-purple-200: oklch(95.1% 0.033 306.703);
+  --color-purple-300: oklch(91.3% 0.059 306.383);
+  --color-purple-400: oklch(71.4% 0.206 305.504);
+  --color-purple-500: oklch(51.4% 0.282 303.9);
+  --color-purple-600: oklch(45.8% 0.252 302.321);
+  --color-purple-700: oklch(40.7% 0.225 301.924);
+  --color-purple-800: oklch(35.9% 0.197 303.724);
+  --color-purple-900: oklch(31.2% 0.171 304.987);
+  --color-purple-950: oklch(23.9% 0.132 302.717);
+  --color-fuchsia-50: oklch(98.8% 0.01 320.058);
+  --color-fuchsia-100: oklch(97.6% 0.02 318.852);
+  --color-fuchsia-200: oklch(95.2% 0.041 319.62);
+  --color-fuchsia-300: oklch(91.6% 0.075 321.434);
+  --color-fuchsia-400: oklch(74% 0.255 322.16);
+  --color-fuchsia-500: oklch(54.7% 0.281 322.15);
+  --color-fuchsia-600: oklch(48.5% 0.248 322.896);
+  --color-fuchsia-700: oklch(42.5% 0.217 323.949);
+  --color-fuchsia-800: oklch(37.1% 0.189 324.591);
+  --color-fuchsia-900: oklch(32.9% 0.167 325.612);
+  --color-fuchsia-950: oklch(24% 0.123 325.661);
+  --color-pink-50: oklch(98.6% 0.012 343.198);
+  --color-pink-100: oklch(97.4% 0.022 342.258);
+  --color-pink-200: oklch(95% 0.043 343.231);
+  --color-pink-300: oklch(91.1% 0.075 346.018);
+  --color-pink-400: oklch(71.8% 0.232 349.761);
+  --color-pink-500: oklch(53.8% 0.249 354.308);
+  --color-pink-600: oklch(48.5% 0.222 0.584);
+  --color-pink-700: oklch(43% 0.195 3.958);
+  --color-pink-800: oklch(37.6% 0.171 3.815);
+  --color-pink-900: oklch(33.5% 0.152 2.432);
+  --color-pink-950: oklch(23.3% 0.106 3.907);
+  --color-rose-50: oklch(98.5% 0.01 12.422);
+  --color-rose-100: oklch(97% 0.019 12.58);
+  --color-rose-200: oklch(94.6% 0.036 10.001);
+  --color-rose-300: oklch(90.5% 0.065 11.638);
+  --color-rose-400: oklch(71.2% 0.223 13.428);
+  --color-rose-500: oklch(52.9% 0.239 16.439);
+  --color-rose-600: oklch(48.1% 0.217 17.585);
+  --color-rose-700: oklch(42.1% 0.191 16.935);
+  --color-rose-800: oklch(37.3% 0.169 13.697);
+  --color-rose-900: oklch(33.6% 0.152 10.272);
+  --color-rose-950: oklch(22.2% 0.101 12.094);
+  --color-slate-50: oklch(99.2% 0.003 247.858);
+  --color-slate-100: oklch(98.4% 0.008 247.896);
+  --color-slate-200: oklch(96.5% 0.015 255.508);
+  --color-slate-300: oklch(93.5% 0.025 252.894);
+  --color-slate-400: oklch(70.4% 0.046 256.788);
+  --color-slate-500: oklch(45.4% 0.053 257.417);
+  --color-slate-600: oklch(36.6% 0.049 257.281);
+  --color-slate-700: oklch(30.5% 0.051 257.287);
+  --color-slate-800: oklch(22.9% 0.047 260.031);
+  --color-slate-900: oklch(17.1% 0.048 265.755);
+  --color-slate-950: oklch(10.6% 0.048 264.695);
+  --color-gray-50: oklch(99.3% 0.002 247.839);
+  --color-gray-100: oklch(98.4% 0.003 264.542);
+  --color-gray-200: oklch(96.4% 0.007 264.531);
+  --color-gray-300: oklch(93.6% 0.011 258.338);
+  --color-gray-400: oklch(70.7% 0.025 261.325);
+  --color-gray-500: oklch(45.2% 0.031 264.364);
+  --color-gray-600: oklch(36.6% 0.034 256.802);
+  --color-gray-700: oklch(30.6% 0.039 259.733);
+  --color-gray-800: oklch(22.8% 0.038 256.848);
+  --color-gray-900: oklch(17.2% 0.039 264.665);
+  --color-gray-950: oklch(10.7% 0.032 261.692);
+  --color-zinc-50: oklch(99.3% 0 none);
+  --color-zinc-100: oklch(98.4% 0.001 286.375);
+  --color-zinc-200: oklch(96% 0.005 286.32);
+  --color-zinc-300: oklch(93.5% 0.007 286.286);
+  --color-zinc-400: oklch(70.5% 0.017 286.067);
+  --color-zinc-500: oklch(45.3% 0.018 285.938);
+  --color-zinc-600: oklch(36.2% 0.02 285.786);
+  --color-zinc-700: oklch(30.3% 0.015 285.805);
+  --color-zinc-800: oklch(22.5% 0.007 286.033);
+  --color-zinc-900: oklch(17.2% 0.007 285.885);
+  --color-zinc-950: oklch(11.6% 0.006 285.823);
+  --color-neutral-50: oklch(99.3% 0 none);
+  --color-neutral-100: oklch(98.5% 0 none);
+  --color-neutral-200: oklch(96.1% 0 none);
+  --color-neutral-300: oklch(93.5% 0 none);
+  --color-neutral-400: oklch(70.8% 0 none);
+  --color-neutral-500: oklch(45.6% 0 none);
+  --color-neutral-600: oklch(36% 0 none);
+  --color-neutral-700: oklch(30.4% 0 none);
+  --color-neutral-800: oklch(22.1% 0 none);
+  --color-neutral-900: oklch(16.8% 0 none);
+  --color-neutral-950: oklch(11.9% 0 none);
+  --color-stone-50: oklch(99.3% 0.001 106.423);
+  --color-stone-100: oklch(98.5% 0.001 106.424);
+  --color-stone-200: oklch(96.2% 0.003 48.717);
+  --color-stone-300: oklch(93.5% 0.006 56.366);
+  --color-stone-400: oklch(70.9% 0.011 56.259);
+  --color-stone-500: oklch(45.3% 0.015 58.071);
+  --color-stone-600: oklch(36.4% 0.013 73.639);
+  --color-stone-700: oklch(30.7% 0.011 67.558);
+  --color-stone-800: oklch(22% 0.008 34.298);
+  --color-stone-900: oklch(17.7% 0.007 56.043);
+  --color-stone-950: oklch(12.1% 0.005 49.25);
+  --color-mauve-50: oklch(99.3% 0 none);
+  --color-mauve-100: oklch(98% 0.003 325.6);
+  --color-mauve-200: oklch(96.1% 0.006 325.62);
+  --color-mauve-300: oklch(93.3% 0.014 325.68);
+  --color-mauve-400: oklch(71.1% 0.022 323.02);
+  --color-mauve-500: oklch(44.4% 0.039 322.5);
+  --color-mauve-600: oklch(35.7% 0.033 321.78);
+  --color-mauve-700: oklch(29.8% 0.033 323.89);
+  --color-mauve-800: oklch(21.6% 0.028 320.12);
+  --color-mauve-900: oklch(17.4% 0.022 322.12);
+  --color-mauve-950: oklch(11.9% 0.009 326);
+  --color-olive-50: oklch(99.4% 0.003 106.5);
+  --color-olive-100: oklch(98.3% 0.006 106.5);
+  --color-olive-200: oklch(96.5% 0.008 106.5);
+  --color-olive-300: oklch(94% 0.013 106.6);
+  --color-olive-400: oklch(73.7% 0.024 106.9);
+  --color-olive-500: oklch(47.6% 0.036 107.3);
+  --color-olive-600: oklch(38.2% 0.029 107.3);
+  --color-olive-700: oklch(32.3% 0.026 107.4);
+  --color-olive-800: oklch(23.5% 0.018 107.4);
+  --color-olive-900: oklch(18.7% 0.015 107.4);
+  --color-olive-950: oklch(12.5% 0.007 107.1);
+  --color-mist-50: oklch(99.4% 0.002 197.1);
+  --color-mist-100: oklch(98.2% 0.002 197.1);
+  --color-mist-200: oklch(96.3% 0.006 214.3);
+  --color-mist-300: oklch(93.6% 0.008 219.6);
+  --color-mist-400: oklch(72.3% 0.016 214.4);
+  --color-mist-500: oklch(45.9% 0.024 213.5);
+  --color-mist-600: oklch(36.9% 0.02 213.2);
+  --color-mist-700: oklch(31% 0.017 216);
+  --color-mist-800: oklch(22.6% 0.013 216.9);
+  --color-mist-900: oklch(17.9% 0.009 223.9);
+  --color-mist-950: oklch(12.1% 0.005 228.8);
+  --color-taupe-50: oklch(99.3% 0.002 67.8);
+  --color-taupe-100: oklch(98% 0.002 17.2);
+  --color-taupe-200: oklch(96.1% 0.006 34.3);
+  --color-taupe-300: oklch(93.4% 0.008 39.5);
+  --color-taupe-400: oklch(71.4% 0.016 41.2);
+  --color-taupe-500: oklch(44.9% 0.024 43.1);
+  --color-taupe-600: oklch(35.9% 0.02 39.3);
+  --color-taupe-700: oklch(30.1% 0.018 35.7);
+  --color-taupe-800: oklch(22% 0.013 36.5);
+  --color-taupe-900: oklch(17.5% 0.01 43.1);
+  --color-taupe-950: oklch(12.1% 0.005 49.3);
+}
+
+/* PALETTE_END */
+
+/* Perfiles de color (Okabe-Ito). Rojo/verde se sustituyen por pares azul/naranja
+   (deuteranopia, protanopia) o rojo/turquesa (tritanopia).
+   Cada perfil fija --brand; primary deriva de ella (en oscuro se aclara). */
+:root[data-a11y-theme="deuteranopia"] {
+  --brand: #004c8c;
+  --primary: var(--brand);
+  --ring: var(--primary);
+  --secondary: oklch(0.94 0.03 250);
+  --accent: oklch(0.94 0.03 250);
+  --destructive: #b35900;
+  --destructive-foreground: #ffffff;
+  --success: #005a9c;
+  --success-foreground: #ffffff;
+  --warning: #e69f00;
+  --warning-foreground: #000000;
+  --info: #0072b2;
+  --info-foreground: #ffffff;
+  --sidebar-accent: #d55e00;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-indicator: #f0a050;
+  --sidebar-lens-fill: color-mix(in oklab, var(--sidebar-indicator) 18%, oklch(1 0 0 / 0.06));
+  --sidebar-lens-fill-hover: color-mix(in oklab, var(--sidebar-indicator) 24%, oklch(1 0 0 / 0.09));
+  --sidebar-sub-light: color-mix(in oklab, var(--sidebar-indicator) 30%, oklch(1 0 0 / 0.12));
+  --sidebar-active: var(--sidebar-accent);
+  /* Marca más clara: el cristal necesita más opacidad para el texto blanco */
+  --navbar-glass: color-mix(in oklab, var(--navbar) 86%, transparent);
+  --sidebar-active-foreground: var(--sidebar-accent-foreground);
+  --sidebar-active-ring: transparent;
+  --sidebar-active-glow: transparent;
+  --sidebar-active-icon: var(--sidebar-active-foreground);
+  --navbar-border: #d55e00;
+  --chart-1: #0072b2;
+  --chart-2: #004c8c;
+  --chart-3: #d55e00;
+  --chart-4: #b87a00;
+  --chart-5: #2e86c1;
+}
+
+:root[data-a11y-theme="protanopia"] {
+  --brand: #0b3d6e;
+  --primary: var(--brand);
+  --ring: var(--primary);
+  --secondary: oklch(0.94 0.03 240);
+  --accent: oklch(0.94 0.03 240);
+  --destructive: #a14a00;
+  --destructive-foreground: #ffffff;
+  --success: #0072b2;
+  --success-foreground: #ffffff;
+  --warning: #e69f00;
+  --warning-foreground: #000000;
+  --info: #004c8c;
+  --info-foreground: #ffffff;
+  --sidebar-accent: #e69f00;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-indicator: #f2b640;
+  --sidebar-lens-fill: color-mix(in oklab, var(--sidebar-indicator) 18%, oklch(1 0 0 / 0.06));
+  --sidebar-lens-fill-hover: color-mix(in oklab, var(--sidebar-indicator) 24%, oklch(1 0 0 / 0.09));
+  --sidebar-sub-light: color-mix(in oklab, var(--sidebar-indicator) 30%, oklch(1 0 0 / 0.12));
+  --sidebar-active: var(--sidebar-accent);
+  /* Marca más clara: el cristal necesita más opacidad para el texto blanco */
+  --navbar-glass: color-mix(in oklab, var(--navbar) 86%, transparent);
+  --sidebar-active-foreground: var(--sidebar-accent-foreground);
+  --sidebar-active-ring: transparent;
+  --sidebar-active-glow: transparent;
+  --sidebar-active-icon: var(--sidebar-active-foreground);
+  --navbar-border: #e69f00;
+  --chart-1: #0072b2;
+  --chart-2: #0b3d6e;
+  --chart-3: #b87a00;
+  --chart-4: #a14a00;
+  --chart-5: #2e86c1;
+}
+
+:root[data-a11y-theme="tritanopia"] {
+  --brand: #7a1f3d;
+  --primary: var(--brand);
+  --ring: var(--primary);
+  --secondary: oklch(0.95 0.02 10);
+  --accent: oklch(0.95 0.02 10);
+  --destructive: #c00000;
+  --destructive-foreground: #ffffff;
+  --success: #00706b;
+  --success-foreground: #ffffff;
+  --warning: #cc79a7;
+  --warning-foreground: #000000;
+  --info: #8f3b76;
+  --info-foreground: #ffffff;
+  --sidebar-accent: #c00000;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-indicator: #5fd3c8;
+  --sidebar-lens-fill: color-mix(in oklab, var(--sidebar-indicator) 18%, oklch(1 0 0 / 0.06));
+  --sidebar-lens-fill-hover: color-mix(in oklab, var(--sidebar-indicator) 24%, oklch(1 0 0 / 0.09));
+  --sidebar-sub-light: color-mix(in oklab, var(--sidebar-indicator) 30%, oklch(1 0 0 / 0.12));
+  --sidebar-active: var(--sidebar-accent);
+  /* Marca más clara: el cristal necesita más opacidad para el texto blanco */
+  --navbar-glass: color-mix(in oklab, var(--navbar) 86%, transparent);
+  --sidebar-active-foreground: var(--sidebar-accent-foreground);
+  --sidebar-active-ring: transparent;
+  --sidebar-active-glow: transparent;
+  --sidebar-active-icon: var(--sidebar-active-foreground);
+  --navbar-border: #c00000;
+  --chart-1: #e2504f;
+  --chart-2: #7a1f3d;
+  --chart-3: #00706b;
+  --chart-4: #cc79a7;
+  --chart-5: #c46aa7;
+}
+
+:root:is(
+    [data-a11y-theme="deuteranopia"],
+    [data-a11y-theme="protanopia"],
+    [data-a11y-theme="tritanopia"]
+  ) {
+  --destructive-soft: color-mix(in oklab, var(--destructive) 12%, var(--background));
+  --destructive-soft-foreground: color-mix(in oklab, var(--destructive) 60%, var(--foreground));
+  --success-soft: color-mix(in oklab, var(--success) 12%, var(--background));
+  --success-soft-foreground: color-mix(in oklab, var(--success) 60%, var(--foreground));
+  --warning-soft: color-mix(in oklab, var(--warning) 16%, var(--background));
+  --warning-soft-foreground: color-mix(in oklab, var(--warning) 30%, var(--foreground));
+  --info-soft: color-mix(in oklab, var(--info) 12%, var(--background));
+  --info-soft-foreground: color-mix(in oklab, var(--info) 60%, var(--foreground));
+  --destructive-text: color-mix(in oklab, var(--destructive) 75%, var(--foreground));
+}
+
+/* En oscuro la marca es fondo (sidebar/navbar) y primary se aclara para usarse
+   como acento interactivo sobre el fondo oscuro. */
+:root.dark:is(
+    [data-a11y-theme="deuteranopia"],
+    [data-a11y-theme="protanopia"],
+    [data-a11y-theme="tritanopia"]
+  ) {
+  --primary: color-mix(in oklab, var(--brand) 35%, white);
+  --primary-foreground: oklch(0.14 0.02 254.7);
+  --secondary: color-mix(in oklab, var(--brand) 30%, var(--background));
+  --accent: color-mix(in oklab, var(--brand) 40%, var(--background));
+  --chart-2: color-mix(in oklab, var(--brand) 35%, white);
+  --destructive-text: color-mix(in oklab, var(--destructive) 55%, var(--foreground));
+}
+
+/* Alto contraste: superficies sólidas, sin translucidez ni sombras; estados con
+   colores que superan 7:1. */
+:root[data-a11y-theme="high-contrast"] {
+  /* Sin sombras: el foco de los campos vuelve a ser el contorno */
+  --input-focus-outline: 2px solid var(--focus-ring);
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --brand: #000000;
+  --brand-foreground: #ffffff;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #ffffff;
+  --secondary-foreground: #000000;
+  --muted: #ffffff;
+  --muted-foreground: #000000;
+  --accent: #ffff00;
+  --accent-foreground: #000000;
+  --destructive: #a30000;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #ffffff;
+  --destructive-soft-foreground: #a30000;
+  --destructive-text: #a30000;
+  --success: #005a00;
+  --success-foreground: #ffffff;
+  --success-soft: #ffffff;
+  --success-soft-foreground: #005a00;
+  --warning: #ffff00;
+  --warning-foreground: #000000;
+  --warning-soft: #ffff00;
+  --warning-soft-foreground: #000000;
+  --info: #00008b;
+  --info-foreground: #ffffff;
+  --info-soft: #ffffff;
+  --info-soft-foreground: #00008b;
+  --border: #000000;
+  --input: #000000;
+  --ring: #000000;
+  --control-bg: transparent;
+  --control-bg-hover: #ffff00;
+  --chart-1: #000000;
+  --chart-2: #00008b;
+  --chart-3: #a30000;
+  --chart-4: #005a00;
+  --chart-5: #6b3fa0;
+  --sidebar: #000000;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffff00;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #ffff00;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #ffffff;
+  --sidebar-ring: #ffff00;
+  --sidebar-muted-foreground: #ffffff;
+  --sidebar-indicator: #ffff00;
+  --sidebar-hover: oklch(1 0 0 / 0.18);
+  --sidebar-active: #ffff00;
+  --sidebar-active-foreground: #000000;
+  --sidebar-badge: transparent;
+  --sidebar-input-border: #ffffff;
+  --sidebar-surface: none;
+  --sidebar-surface-top: #000000;
+  /* Sin degradado: solo la línea de borde indica contenido oculto */
+  --sidebar-active-ring: transparent;
+  --sidebar-active-glow: transparent;
+  --sidebar-active-icon: var(--sidebar-active-foreground);
+  --navbar: #000000;
+  --navbar-foreground: #ffffff;
+  --navbar-muted-foreground: #ffffff;
+  --navbar-hover: oklch(1 0 0 / 0.18);
+  --navbar-indicator: #ffff00;
+  --navbar-border: #ffff00;
+  --navbar-glass-sheen: none;
+  --navbar-glass-blur: 0px;
+  --sidebar-grid-veil: none;
+  --sidebar-grid-blur: 0px;
+  --navbar-glass-border: var(--navbar-border);
+  --navbar-glass-highlight: transparent;
+  --navbar-surface: none;
+  --navbar-surface-start: #000000;
+  --navbar-glass: var(--navbar);
+
+  /* Capa de efectos desactivada */
+  --surface-sunken: var(--background);
+  --overlay-scrim: oklch(0 0 0 / 0.6);
+  --scrim-blur: 0px;
+  --shadow-color: transparent;
+  --glass-bg: var(--card);
+  --glass-border: var(--border);
+  --glass-highlight: transparent;
+  --glass-blur: 0px;
+  --glass-saturate: 1;
+  --gradient-brand: linear-gradient(var(--brand), var(--brand));
+  --gradient-edge: linear-gradient(var(--border), var(--border));
+  --glow-color: transparent;
+  --shine-color: transparent;
+  --spotlight-color: transparent;
+}
+
+:root.dark[data-a11y-theme="high-contrast"] {
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --popover: #000000;
+  --popover-foreground: #ffffff;
+  --brand: #000000;
+  --brand-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --secondary: #000000;
+  --secondary-foreground: #ffffff;
+  --muted: #000000;
+  --muted-foreground: #ffffff;
+  --accent: #ffff00;
+  --accent-foreground: #000000;
+  --destructive: #ff8080;
+  --destructive-foreground: #000000;
+  --destructive-soft: #000000;
+  --destructive-soft-foreground: #ff8080;
+  --destructive-text: #ff8080;
+  --success: #66ff66;
+  --success-foreground: #000000;
+  --success-soft: #000000;
+  --success-soft-foreground: #66ff66;
+  --warning: #ffff00;
+  --warning-foreground: #000000;
+  --warning-soft: #000000;
+  --warning-soft-foreground: #ffff00;
+  --info: #80c0ff;
+  --info-foreground: #000000;
+  --info-soft: #000000;
+  --info-soft-foreground: #80c0ff;
+  --border: #ffffff;
+  --input: #ffffff;
+  --ring: #ffff00;
+  --control-bg: transparent;
+  --control-bg-hover: #ffff00;
+  --chart-1: #ffffff;
+  --chart-2: #80c0ff;
+  --chart-3: #ff8080;
+  --chart-4: #66ff66;
+  --chart-5: #ffff00;
+  --sidebar: #000000;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffff00;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #ffff00;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #ffffff;
+  --sidebar-ring: #ffff00;
+  --sidebar-muted-foreground: #ffffff;
+  --sidebar-indicator: #ffff00;
+  --sidebar-hover: oklch(1 0 0 / 0.18);
+  --sidebar-active: #ffff00;
+  --sidebar-active-foreground: #000000;
+  --sidebar-badge: transparent;
+  --sidebar-input-border: #ffffff;
+  --sidebar-surface: none;
+  --sidebar-surface-top: #000000;
+  /* Sin degradado: solo la línea de borde indica contenido oculto */
+  --sidebar-active-ring: transparent;
+  --sidebar-active-glow: transparent;
+  --sidebar-active-icon: var(--sidebar-active-foreground);
+  --navbar: #000000;
+  --navbar-foreground: #ffffff;
+  --navbar-muted-foreground: #ffffff;
+  --navbar-hover: oklch(1 0 0 / 0.18);
+  --navbar-indicator: #ffff00;
+  --navbar-border: #ffff00;
+  --navbar-glass-sheen: none;
+  --navbar-glass-blur: 0px;
+  --sidebar-grid-veil: none;
+  --sidebar-grid-blur: 0px;
+  --navbar-glass-border: var(--navbar-border);
+  --navbar-glass-highlight: transparent;
+  --navbar-surface: none;
+  --navbar-surface-start: #000000;
+  --overlay-scrim: oklch(0 0 0 / 0.7);
+}
+
+/* Ángulos animables del borde y del destello del enlace activo del sidebar */
+@property --sidebar-lens-angle-edge {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -75deg;
+}
+
+@property --sidebar-lens-angle-sheen {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: -45deg;
+}
+
+/* Desvanecido del contenido del sidebar cuando hay más contenido arriba o
+   abajo (Sidebar.Content). Animables para que el fundido aparezca suave. */
+@property --sidebar-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sidebar-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* ---- Sidebar: enlaces en liquid glass ---------------------------------------
+   Cada enlace tiene tres capas que siempre existen y se encienden con
+   transición de opacidad (los degradados no se animan; la opacidad sí):
+   - el botón: relleno y sombras;
+   - ::before: borde brillante de la lente (MenuButton) o barra del
+     subenlace (MenuSubButton);
+   - ::after: brillo (diagonal en hover y en la lente; luz lateral en el
+     subenlace activo).
+   Enlaces principales y botones de grupo activos llevan la lente (también
+   cuando contienen el subenlace activo). El icono activo va en el indicador
+   del perfil de color. Nada se mueve ni se escala. Sin efecto en alto
+   contraste. */
+
+:root:not([data-a11y-theme="high-contrast"]) :is(
+  [data-slot="sidebar-menu-button"],
+  [data-slot="sidebar-menu-sub-button"]
+) {
+  --sidebar-lens-time: var(--motion-duration-slow);
+  --sidebar-lens-ease: var(--motion-ease-emphasized);
+  isolation: isolate;
+  transition:
+    width var(--motion-duration-fast) var(--motion-ease-standard),
+    height var(--motion-duration-fast) var(--motion-ease-standard),
+    padding var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--sidebar-lens-time) var(--sidebar-lens-ease),
+    color var(--sidebar-lens-time) var(--sidebar-lens-ease),
+    box-shadow var(--sidebar-lens-time) var(--sidebar-lens-ease);
+}
+
+/* Icono y texto por encima de las capas de vidrio */
+:root:not([data-a11y-theme="high-contrast"]) :is(
+  [data-slot="sidebar-menu-button"],
+  [data-slot="sidebar-menu-sub-button"]
+) > :is(svg, span) {
+  position: relative;
+  z-index: 2;
+}
+
+:root:not([data-a11y-theme="high-contrast"]) :is(
+  [data-slot="sidebar-menu-button"],
+  [data-slot="sidebar-menu-sub-button"]
+) > svg:first-child {
+  transition:
+    color var(--sidebar-lens-time) var(--sidebar-lens-ease),
+    transform var(--motion-duration-normal) var(--motion-ease-emphasized);
+}
+
+/* -- Enlaces principales y grupos (MenuButton) -- */
+
+/* ::before: borde con brillo cónico (enmascarado al contorno) */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    conic-gradient(
+      from var(--sidebar-lens-angle-edge) at 50% 50%,
+      oklch(1 0 0 / 0.4),
+      oklch(1 0 0 / 0) 5% 40%,
+      oklch(1 0 0 / 0.4) 50%,
+      oklch(1 0 0 / 0) 60% 95%,
+      oklch(1 0 0 / 0.4)
+    ),
+    linear-gradient(oklch(1 0 0 / 0.12), oklch(1 0 0 / 0.12));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transition:
+    opacity var(--sidebar-lens-time) var(--sidebar-lens-ease),
+    --sidebar-lens-angle-edge var(--motion-duration-slower) var(--motion-ease-standard);
+}
+
+/* ::after: brillo diagonal (tenue en hover, destello en la lente) */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"]::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    -75deg,
+    oklch(1 0 0 / 0.01),
+    oklch(1 0 0 / 0.06),
+    oklch(1 0 0 / 0.01)
+  );
+  transition: opacity var(--sidebar-lens-time) var(--sidebar-lens-ease);
+}
+
+/* Activo: lente. Relleno sólido animable (con el tinte del perfil), texto
+   claro del sidebar (--sidebar-active-foreground es del relleno de alto
+   contraste y los perfiles lo ponen en negro) e icono en el indicador. */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active] {
+  background-color: var(--sidebar-lens-fill);
+  color: var(--sidebar-foreground);
+  box-shadow:
+    inset 0 0.125em 0.125em oklch(0 0 0 / 0.15),
+    inset 0 -0.125em 0.125em oklch(1 0 0 / 0.14),
+    0 0.25em 0.125em -0.125em oklch(0 0 0 / 0.45),
+    inset 0 0 0.1em 0.25em oklch(1 0 0 / 0.05);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]::before {
+  opacity: 1;
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]::after {
+  z-index: 3;
+  opacity: 1;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    var(--sidebar-lens-angle-sheen),
+    oklch(1 0 0 / 0) 0%,
+    oklch(1 0 0 / 0.2) 40% 50%,
+    oklch(1 0 0 / 0) 55%
+  );
+  background-size: 200% 200%;
+  background-position: 0% 50%;
+  background-repeat: no-repeat;
+  transition:
+    opacity var(--sidebar-lens-time) var(--sidebar-lens-ease),
+    background-position calc(var(--sidebar-lens-time) * 1.5) var(--sidebar-lens-ease),
+    --sidebar-lens-angle-sheen calc(var(--sidebar-lens-time) * 1.5) var(--sidebar-lens-ease);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active] > svg:first-child {
+  color: var(--sidebar-indicator);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active] ~ :is([data-slot="sidebar-menu-badge"], [data-slot="sidebar-menu-action"]) {
+  color: var(--sidebar-foreground);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"] > span:last-child {
+  transition: text-shadow var(--sidebar-lens-time) var(--sidebar-lens-ease);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active] > span:last-child {
+  text-shadow: 0 0.2em 0.05em oklch(0 0 0 / 0.3);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"]:not([data-active]):hover {
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.06),
+      inset 0 0 0 1px oklch(1 0 0 / 0.04);
+  }
+
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"]:not([data-active]):hover::after {
+    opacity: 1;
+  }
+
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]:hover {
+    background-color: var(--sidebar-lens-fill-hover);
+    box-shadow:
+      inset 0 0.125em 0.125em oklch(0 0 0 / 0.1),
+      inset 0 -0.125em 0.125em oklch(1 0 0 / 0.22),
+      0 0.25em 0.125em -0.125em oklch(0 0 0 / 0.45),
+      inset 0 0 0.1em 0.25em oklch(1 0 0 / 0.1),
+      0 0 14px 1px oklch(1 0 0 / 0.08);
+  }
+
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]:hover::before {
+    --sidebar-lens-angle-edge: -125deg;
+  }
+
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]:hover::after {
+    background-position: 25% 50%;
+  }
+
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]:hover > span:last-child {
+    text-shadow: 0.025em 0.025em 0.025em oklch(0 0 0 / 0.4);
+  }
+}
+
+/* Pulsación: el vidrio se hunde (sombra interior). */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"]:not([data-active]):active {
+  box-shadow:
+    inset 0 0.125em 0.25em oklch(0 0 0 / 0.3),
+    inset 0 -1px 0 oklch(1 0 0 / 0.08),
+    inset 0 0 0 1px oklch(1 0 0 / 0.05);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-button"][data-active]:active {
+  box-shadow:
+    inset 0 0.2em 0.3em oklch(0 0 0 / 0.3),
+    inset 0 -0.125em 0.125em oklch(1 0 0 / 0.12),
+    inset 0 0 0.1em 0.25em oklch(1 0 0 / 0.06);
+}
+
+/* -- Subenlaces (MenuSubButton) --
+   Sin lente. Activo: texto claro, barra luminosa en el margen izquierdo
+   (fuera del texto, sobre el sangrado de Sidebar.MenuSub) y la luz de esa
+   barra entrando en el vidrio desde la izquierda. */
+
+/* ::before: barra luminosa */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"]::before {
+  content: "";
+  position: absolute;
+  top: 0.375rem;
+  bottom: 0.375rem;
+  left: -0.5rem;
+  width: 3px;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleY(0.4);
+  background: linear-gradient(oklch(1 0 0 / 0.95), oklch(1 0 0 / 0.55));
+  box-shadow:
+    0 0 1px oklch(1 0 0 / 0.8),
+    0 0 8px oklch(1 0 0 / 0.45);
+  transition:
+    opacity var(--sidebar-lens-time) var(--sidebar-lens-ease),
+    transform var(--sidebar-lens-time) var(--sidebar-lens-ease);
+}
+
+/* ::after: luz lateral (radial desde el borde izquierdo y velo horizontal) */
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(120% 150% at 0% 50%, var(--sidebar-sub-light), transparent 65%),
+    linear-gradient(90deg, oklch(1 0 0 / 0.07), oklch(1 0 0 / 0) 55%);
+  transition: opacity var(--sidebar-lens-time) var(--sidebar-lens-ease);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"][data-active] {
+  background-color: oklch(1 0 0 / 0.04);
+  color: var(--sidebar-foreground);
+  box-shadow:
+    inset 1px 0 0 oklch(1 0 0 / 0.22),
+    inset 0 1px 0 oklch(1 0 0 / 0.05),
+    inset 0 0 0 1px oklch(1 0 0 / 0.05);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"][data-active]::before {
+  opacity: 1;
+  transform: scaleY(1);
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"][data-active]::after {
+  opacity: 1;
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"][data-active] > svg:first-child {
+  color: var(--sidebar-indicator);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"]:not([data-active]):hover {
+    box-shadow:
+      inset 0 1px 0 oklch(1 0 0 / 0.06),
+      inset 0 0 0 1px oklch(1 0 0 / 0.04);
+  }
+
+  :root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"][data-active]:hover {
+    background-color: oklch(1 0 0 / 0.07);
+  }
+}
+
+:root:not([data-a11y-theme="high-contrast"]) [data-slot="sidebar-menu-sub-button"]:active {
+  box-shadow:
+    inset 0 0.125em 0.25em oklch(0 0 0 / 0.3),
+    inset 0 -1px 0 oklch(1 0 0 / 0.08),
+    inset 0 0 0 1px oklch(1 0 0 / 0.05);
+}
+
+/* «Reducir efectos»: sin destello ni luz lateral (las transiciones ya se
+   apagan más abajo). */
+:root[data-a11y-reduce-effects="true"] [data-slot="sidebar-menu-button"][data-active]::after,
+:root[data-a11y-reduce-effects="true"] [data-slot="sidebar-menu-sub-button"]::after {
+  content: none;
+}
+
+/* Transparencia reducida (preferencia del sistema): cristal opaco. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-bg: var(--glass-bg-solid);
+    --glass-blur: 0px;
+    --navbar-glass: var(--navbar);
+    --navbar-glass-blur: 0px;
+    --sidebar-grid-blur: 0px;
+  }
+}
+
+/* Movimiento reducido: en motion.css. */
+
+/* «Reducir efectos» también apaga brillos y spotlight. */
+:root[data-a11y-reduce-effects="true"] {
+  --shine-color: transparent;
+  --spotlight-color: transparent;
+}
+
+/* Variante fx: efectos decorativos que solo se aplican con movimiento permitido
+   (sin preferencia del sistema ni «Reducir efectos»). Ej.: fx:animate-enter */
+@custom-variant fx {
+  @media (prefers-reduced-motion: no-preference) {
+    &:where(:root:not([data-a11y-reduce-effects="true"]) *) {
+      @slot;
+    }
+  }
+}
+
+/* Bloque que la lectura de texto está leyendo en voz alta. */
+[data-a11y-speaking] {
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Typeset (contenido markdown/HTML): usa las fuentes del sistema.
+   El cuerpo hereda, así sigue a la fuente legible y al tamaño de texto. */
+@layer components {
+  .typeset {
+    --typeset-font-heading: var(--ueb-font-heading);
+    --typeset-font-mono: var(--ueb-font-mono);
+  }
+}
+
+/* Fuente legible: cambia los tokens tipográficos; el código sigue en mono. */
+:root[data-a11y-reading-mode="true"] {
+  --ueb-font-sans: var(--ueb-font-legible);
+  --ueb-font-brand: var(--ueb-font-legible);
+  --ueb-font-heading: var(--ueb-font-legible);
+}
+
+/* Texto espaciado: interlineado y espacio entre letras y palabras según
+   WCAG 1.4.12 (Text Spacing), y líneas de lectura más cortas.
+   !important: las utilidades text-* fijan su propio interlineado. */
+:root[data-a11y-text-spacing="true"] body,
+:root[data-a11y-text-spacing="true"] body :where(*) {
+  line-height: var(--ueb-text-spacing-leading) !important;
+  letter-spacing: var(--ueb-text-spacing-tracking) !important;
+  word-spacing: var(--ueb-text-spacing-words) !important;
+}
+
+:root[data-a11y-text-spacing="true"] :where(p, li, dd, blockquote) {
+  max-width: var(--ueb-text-spacing-measure);
+}
+
+:root[data-a11y-text-spacing="true"] .typeset {
+  --typeset-leading: var(--ueb-text-spacing-leading);
+  --typeset-flow: var(--ueb-text-spacing-paragraph);
+}

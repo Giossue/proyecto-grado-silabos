@@ -99,7 +99,6 @@ services:
       args:
         API_INTERNAL_URL: http://silabos-api:8000
         ONLYOFFICE_INTERNAL_URL: http://silabos-onlyoffice
-        NPM_TOKEN: ${NPM_TOKEN:-}
     image: silabos-ueb-web:latest
     environment:
       API_INTERNAL_URL: http://silabos-api:8000

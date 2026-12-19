@@ -25,7 +25,7 @@
     "@tiptap/pm": "^3.32.0",
     "@tiptap/react": "^3.32.0",
     "@tiptap/starter-kit": "^3.32.0",
-    "@ueb-development/ui-core": "1.0.0",
+    "@ueb-development/ui-core": "workspace:*",
     "@xyflow/react": "^13.0.3",
     "ai": "^7.0.180",
     "class-variance-authority": "^0.7.1",

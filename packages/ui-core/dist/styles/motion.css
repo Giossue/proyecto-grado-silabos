@@ -1,0 +1,110 @@
+/*
+ * Movimiento: fuente única de las transiciones de la librería.
+ *
+ * globals.css lo importa, así que alternative.css y liquid-glass.css (que
+ * importan globals.css) lo heredan. Contiene:
+ *   1. Tokens --motion-* (duraciones y curvas).
+ *   2. Duración y curva por defecto de las utilidades transition-* de Tailwind.
+ *   3. Utilidades semánticas: transition-control, transition-interactive,
+ *      transition-surface y transition-layout. Úsalas en lugar de
+ *      transition-all o transition-colors sueltos.
+ *   4. Movimiento reducido: prefers-reduced-motion y «Reducir efectos».
+ */
+
+/* ---- 1. Tokens ----------------------------------------------------------- */
+
+:root {
+  --motion-duration-instant: 100ms; /* popups, tooltips */
+  --motion-duration-fast: 150ms; /* hover, color */
+  --motion-duration-normal: 200ms; /* sheet, acordeón */
+  --motion-duration-slow: 300ms; /* paneles, toasts */
+  --motion-duration-slower: 450ms; /* drawer */
+  --motion-duration-control: 200ms; /* foco, borde y selección de controles */
+  --motion-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --motion-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --motion-ease-layout: cubic-bezier(0.4, 0, 0.2, 1); /* cambios de tamaño: arranque y frenado suaves */
+}
+
+/* ---- 2. Valores por defecto de Tailwind ---------------------------------- */
+
+/* Cualquier transition-* o duration-* sin valor propio usa estos tokens en
+   lugar de los 150ms y la curva de Tailwind. */
+@theme inline {
+  --default-transition-duration: var(--motion-duration-fast);
+  --default-transition-timing-function: var(--motion-ease-standard);
+}
+
+/* ---- 3. Utilidades semánticas -------------------------------------------- */
+
+/* Controles de formulario (Input, Textarea, Select, Combobox, Toggle,
+   Checkbox, Radio, Switch, Slider): foco, borde, relleno y selección. */
+@utility transition-control {
+  transition-property: color, background-color, border-color, box-shadow, outline-color, opacity;
+  transition-duration: var(--motion-duration-control);
+  transition-timing-function: var(--motion-ease-standard);
+}
+
+/* Elementos que responden al puntero (botones, enlaces, tabs, items de menú,
+   badges): color, fondo y sombra. Sin transform: el texto no se desenfoca. */
+@utility transition-interactive {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow, outline-color, opacity;
+  transition-duration: var(--motion-duration-fast);
+  transition-timing-function: var(--motion-ease-standard);
+}
+
+/* Superficies que aparecen o se desplazan (popups, paneles, indicadores):
+   opacidad y transformaciones. */
+@utility transition-surface {
+  transition-property: opacity, transform, translate, scale, rotate;
+  transition-duration: var(--motion-duration-normal);
+  transition-timing-function: var(--motion-ease-emphasized);
+}
+
+/* Cambios de tamaño y posición. 300 ms con curva simétrica: con la curva
+   estándar el 70 % del cambio ocurría en los primeros 90 ms y se veía brusco. */
+@utility transition-layout {
+  transition-property: width, height, min-width, max-width, padding, margin, inset, left, right, top, bottom, grid-template-columns, grid-template-rows;
+  transition-duration: var(--motion-duration-slow);
+  transition-timing-function: var(--motion-ease-layout);
+}
+
+/* ---- 4. Movimiento reducido ---------------------------------------------- */
+
+/* Movimiento reducido: preferencia del sistema o «Reducir efectos» de la barra
+   de accesibilidad. Se usa 0.01ms (no "none") porque Base UI espera
+   animationend/transitionend para desmontar los popups. */
+@media (prefers-reduced-motion: reduce) {
+  :root *,
+  :root ::before,
+  :root ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:root[data-a11y-reduce-effects="true"] *,
+:root[data-a11y-reduce-effects="true"] ::before,
+:root[data-a11y-reduce-effects="true"] ::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Movimiento esencial (indicadores de carga): se mantiene, más lento, porque
+   comunica estado. Marca otros elementos con data-motion="essential". */
+@media (prefers-reduced-motion: reduce) {
+  :root :is([data-slot="spinner"], [data-motion="essential"]) {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+:root[data-a11y-reduce-effects="true"] :is([data-slot="spinner"], [data-motion="essential"]) {
+  animation-duration: 1.5s !important;
+  animation-iteration-count: infinite !important;
+}
