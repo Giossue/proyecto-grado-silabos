@@ -111,10 +111,11 @@ export default function CoordinationReviewsPage() {
   })
 
   const openReview = (revisionId: string): void => router.push(area.review(revisionId))
+  const periods = [...new Set((data?.syllabi.data ?? []).map((item) => item.period))]
 
   return (
     <PageFrame
-      title="Cola de revisión"
+      title={periods.length === 1 ? `Cola de revisión - Período ${periods[0]}` : "Cola de revisión"}
       size="wide"
       loading={!data && !error}
     >
@@ -171,7 +172,7 @@ export default function CoordinationReviewsPage() {
                       <Link href={area.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
                     </div>
                     <div className="text-sm text-muted-foreground">
-                      {item.code} · {item.period}
+                      {item.code}
                     </div>
                     <TableCardLine>{item.teachers.join(", ")}</TableCardLine>
                     <TableCardLine>
