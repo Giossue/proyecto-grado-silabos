@@ -36,19 +36,17 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   // In the teacher's form every comment already sits on its field: the notice only says who asked and leads to the first one.
   if (onGo && anchored.length > 0) {
     return (
-      <Alert className="review-comment border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground dark:border-primary/40 dark:bg-primary/20 [&>svg]:size-4 [&>svg]:text-primary">
-        <MessageSquareText aria-hidden="true" />
-        <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="font-semibold">
-            {STAGE_NAME[latest.stage]} solicitó correcciones
+      <div role="status" className="review-comment flex flex-col gap-1 text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span>
+            {STAGE_NAME[latest.stage]} solicitó correcciones · {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
           </span>
-          {meta}
-          <Button type="button" variant="link" size="sm" className="ml-auto h-auto p-0" onClick={() => onGo(anchored[0]!)}>
+          <Button type="button" variant="link" className="h-auto p-0 font-normal" onClick={() => onGo(anchored[0]!)}>
             Ir a la primera
           </Button>
-        </AlertTitle>
-        {note !== null ? <AlertDescription className="break-words whitespace-pre-wrap">{note}</AlertDescription> : null}
-      </Alert>
+        </p>
+        {note !== null ? <p className="break-words whitespace-pre-wrap text-foreground">{note}</p> : null}
+      </div>
     )
   }
 
