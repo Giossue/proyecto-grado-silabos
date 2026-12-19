@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, ArrowRight, LoaderCircle, Lock, MessageSquareText, SaveCheck } from "lucide-react"
+import { ArrowLeft, ArrowRight, LoaderCircle, Lock, SaveCheck } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
@@ -182,11 +182,10 @@ export function SyllabusTeacherForm({
                     </Badge>
                   ) : null}
                   {pending > 0 ? (
-                    <Badge variant="outline" className="border-comment-border bg-comment text-comment-foreground [&>svg]:text-comment-accent" data-comment-count="">
-                      <MessageSquareText aria-hidden="true" />
-                      {pending}
-                      <span className="sr-only"> {pending === 1 ? "comentario" : "comentarios"}</span>
-                    </Badge>
+                    <span data-comment-count="" className="inline-flex items-center">
+                      <span className="size-2 rounded-full bg-brand-accent" aria-hidden="true" />
+                      <span className="sr-only"> {pending} {pending === 1 ? "comentario" : "comentarios"}</span>
+                    </span>
                   ) : null}
                 </TabsTrigger>
               )

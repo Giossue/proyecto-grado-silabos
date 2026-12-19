@@ -28,7 +28,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   )
 
   const meta = (
-    <span className="text-xs font-normal text-comment-foreground/80">
+    <span className="text-xs font-normal text-accent-foreground/80">
       <span className="font-semibold">{latest.commented_by}</span> · {formatDateDisplay(latest.commented_at)}
     </span>
   )
@@ -36,7 +36,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   // In the teacher's form every comment already sits on its field: the notice only says who asked and leads to the first one.
   if (onGo && anchored.length > 0) {
     return (
-      <Alert className="review-comment border-comment-border bg-comment px-4 py-3 text-sm text-comment-foreground [&>svg]:size-4 [&>svg]:text-comment-accent">
+      <Alert className="review-comment border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground dark:border-primary/40 dark:bg-primary/20 [&>svg]:size-4 [&>svg]:text-primary">
         <MessageSquareText aria-hidden="true" />
         <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span className="font-semibold">
@@ -53,7 +53,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   }
 
   return (
-    <Alert className="gap-y-2 review-comment border-comment-border bg-comment px-4 py-3 text-sm text-comment-foreground [&>svg]:size-4 [&>svg]:text-comment-accent">
+    <Alert className="gap-y-2 review-comment border-primary/20 bg-accent px-4 py-3 text-sm text-accent-foreground dark:border-primary/40 dark:bg-primary/20 [&>svg]:size-4 [&>svg]:text-primary">
       <MessageSquareText aria-hidden="true" />
       <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span className="font-semibold">{STAGE_NAME[latest.stage]} solicitó correcciones</span>
