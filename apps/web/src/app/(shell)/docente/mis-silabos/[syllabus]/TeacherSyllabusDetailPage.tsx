@@ -210,7 +210,7 @@ export default function TeacherSyllabusDetailPage() {
   const submitNote =
     latestStage === undefined
       ? "El sílabo pasa a revisión. Asegúrese de que esté completo"
-      : `El sílabo pasa a revisión. Asegúrese de haber hecho los arreglos que pidió ${latestStage === "biblioteca" ? "Biblioteca" : "Coordinación"}`
+      : `El sílabo pasa a revisión. Asegúrese de haber hecho los arreglos que solicitó ${latestStage === "biblioteca" ? "Biblioteca" : "Coordinación"}`
   const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
   const conditions = syllabusConditions(syllabus?.sections ?? [], documentOf)
@@ -856,9 +856,7 @@ export default function TeacherSyllabusDetailPage() {
               <DialogDescription>{submitNote}</DialogDescription>
             </DialogHeader>
             {unchangedSinceCorrection ? (
-              <Alert className="unchanged-warning">
-                <AlertDescription>No ha cambiado nada desde que pidieron la corrección</AlertDescription>
-              </Alert>
+              <p className="unchanged-warning text-sm text-muted-foreground">No ha cambiado nada desde que solicitaron la corrección</p>
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setConfirmSubmitOpen(false)}>

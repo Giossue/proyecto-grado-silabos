@@ -147,7 +147,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/docente/mis-silabos/:syllabus': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
-    step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Pulse un comentario para ir a su campo', 'bottom'),
+    step('.review-comment', 'Correcciones', 'Lo que le solicitaron cambiar. Pulse un comentario para ir a su campo', 'bottom'),
     step('[data-review-comment]', 'Comentario', 'Lo que piden corregir en este campo', 'top'),
     step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
     step('.teacher-form', 'Su parte', 'Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo y junto a cada una verá «Guardado»', 'top'),

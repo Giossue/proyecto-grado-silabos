@@ -481,7 +481,7 @@ describe("TeacherSyllabusDetailPage", () => {
 
     await click(buttonNamed(page, "Enviar")!)
     await settle()
-    expect(document.body.textContent).toContain("No ha cambiado nada desde que pidieron la corrección")
+    expect(document.body.textContent).toContain("No ha cambiado nada desde que solicitaron la corrección")
     expect(dialogButton("Enviar")!.disabled).toBe(false)
     page.unmount()
 
@@ -491,7 +491,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...detail, unchanged_since_correction: false } })
     await click(buttonNamed(edited, "Enviar")!)
     await settle()
-    expect(document.body.textContent).not.toContain("No ha cambiado nada desde que pidieron la corrección")
+    expect(document.body.textContent).not.toContain("No ha cambiado nada desde que solicitaron la corrección")
     edited.unmount()
   })
 
@@ -1522,7 +1522,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(buttonNamed(page, "Enviar")).toBeDefined()
     await click(buttonNamed(page, "Enviar")!)
     expect(document.body.textContent).toContain("¿Enviar a revisión?")
-    expect(document.body.textContent).toContain("Asegúrese de haber hecho los arreglos que pidió Biblioteca")
+    expect(document.body.textContent).toContain("Asegúrese de haber hecho los arreglos que solicitó Biblioteca")
     expect(document.body.textContent).not.toContain("Pasa directo a biblioteca")
     page.unmount()
   })

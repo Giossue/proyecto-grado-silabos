@@ -90,7 +90,7 @@ export type SyllabusDetail = {
   option_bank?: OptionBankEntry[];
   signatures?: SignatureSummary[];
   teacher_signature_required?: boolean;
-  /** En corrección solicitada: el docente no ha cambiado nada desde que se la pidieron. */
+  /** En corrección solicitada: el docente no ha cambiado nada desde que se la solicitaron. */
   unchanged_since_correction?: boolean;
   review_comments?: Array<{
     stage: "biblioteca" | "coordinacion";
