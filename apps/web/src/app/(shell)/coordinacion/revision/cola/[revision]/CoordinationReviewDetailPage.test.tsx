@@ -408,11 +408,8 @@ describe("CoordinationReviewDetailPage", () => {
     route.params = { revision: "revision-1" }
   })
 
-  it("oculta el menú lateral mientras la revisión está abierta y lo devuelve al salir", async () => {
-    const view = await mountPage()
-    expect(sidebarHidden.value).toBe(1)
-
-    view.unmount()
+  it("deja el menú lateral a la vista mientras se revisa", async () => {
+    await mountPage()
     expect(sidebarHidden.value).toBe(0)
   })
 

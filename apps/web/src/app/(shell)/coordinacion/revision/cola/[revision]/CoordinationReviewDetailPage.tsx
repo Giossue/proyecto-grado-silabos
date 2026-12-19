@@ -15,7 +15,6 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
-import { useHiddenSidebar } from "@/state/sidebarHidden"
 import { reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { ReviewVersions } from "@/components/domain/syllabus/ReviewVersions"
@@ -96,7 +95,6 @@ export default function CoordinationReviewDetailPage() {
   const [approving, setApproving] = useState(false)
   const finished = Boolean(data?.convocation_closed && deadline?.state !== "closed")
   const approved = data?.syllabus.state === "aprobado"
-  useHiddenSidebar(!approved)
   const fromHistory = cameFrom(area.periodHistory) || (finished && approved)
 
   const load = (): void => {
