@@ -474,7 +474,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   }
 
   return (
-    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} showTrigger={false}>
+    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} description="Opciones que el docente elige en los campos y materias que marque" showTrigger={false}>
       {({ close: closeModal }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <StepProgress steps={stepNames} current={step + 1} label="Pasos del grupo" />

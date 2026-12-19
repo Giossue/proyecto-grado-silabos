@@ -76,7 +76,7 @@ describe("estados de la guía de diseño de la UEB", () => {
     expect(screen.getByRole("tab", { name: "Dos" })).toHaveClass("border-b-2", "aria-selected:border-primary", "aria-selected:text-primary")
   })
 
-  it("deja las filas sin franjas, con el cursor encima y la selección de la guía", () => {
+  it("alterna el fondo de las filas de lista, con el cursor encima y la selección de la guía", () => {
     const { container } = render(
       <Table label="Materias">
         <TableBody>
@@ -88,7 +88,7 @@ describe("estados de la guía de diseño de la UEB", () => {
     )
     const row = container.querySelector("tbody tr")!
     expect(row).toHaveClass("hover:bg-muted/50", "data-[state=selected]:bg-muted", "transition-interactive")
-    expect(row.className).not.toContain("even:")
+    expect(row).toHaveClass("sm:even:bg-muted")
     expect(container.querySelector("td")!.className).not.toContain("border-l")
   })
 
