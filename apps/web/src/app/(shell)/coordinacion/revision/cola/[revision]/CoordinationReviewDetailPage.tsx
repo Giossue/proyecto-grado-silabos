@@ -8,6 +8,7 @@ import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
 import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -235,10 +236,11 @@ export default function CoordinationReviewDetailPage() {
           }
           tools={
             <>
-              <Button type="button" variant={historyOpen ? "secondary" : "ghost"} aria-expanded={historyOpen} aria-controls={historyOpen ? HISTORY_PANEL : undefined} data-review-history="" onClick={() => setHistoryOpen(!historyOpen)}>
-                <History data-icon="inline-start" aria-hidden="true" />
-                Historial
-              </Button>
+              <IconTooltip label="Historial">
+                <Button type="button" variant={historyOpen ? "secondary" : "ghost"} size="icon" aria-label="Historial" aria-expanded={historyOpen} aria-controls={historyOpen ? HISTORY_PANEL : undefined} data-review-history="" onClick={() => setHistoryOpen(!historyOpen)}>
+                  <History aria-hidden="true" />
+                </Button>
+              </IconTooltip>
               {canReset ? (
                 <MenuTooltip label="Más">
                   <DropdownMenu>
