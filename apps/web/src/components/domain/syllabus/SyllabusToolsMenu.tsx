@@ -17,7 +17,6 @@ type SyllabusToolsMenuProps = {
   supportDocuments: boolean
 }
 
-/** Menú de tres puntos del sílabo del docente: copiar desde otro paralelo y documentos de apoyo. */
 export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDocuments }: SyllabusToolsMenuProps) {
   const { documents, refresh } = useSupportDocuments()
   const [documentsOpen, setDocumentsOpen] = useState(false)

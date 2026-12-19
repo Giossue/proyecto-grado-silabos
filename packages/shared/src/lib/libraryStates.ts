@@ -6,7 +6,6 @@ type Tone = 'neutral' | 'info' | 'warning' | 'danger' | 'success';
 
 export const LIBRARY_STATE_LABELS: Record<LibraryReviewState, string> = { pendiente: 'Pendiente', atendido: 'Devuelto', firmado: 'Aprobado' };
 
-/** Estados que se eligen en la lista de Biblioteca: lo que puede revisar y lo que ya firmó. «Devuelto» queda solo para un envío viejo abierto por su enlace. */
 export const LIBRARY_LIST_STATES: LibraryReviewState[] = ['pendiente', 'firmado'];
 
 const TONES: Record<LibraryReviewState, Tone> = { pendiente: 'warning', atendido: 'info', firmado: 'success' };

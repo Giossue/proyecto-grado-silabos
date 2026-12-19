@@ -12,7 +12,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { teacherSupportDocumentsQuery } from "@/queries/supportDocuments"
 
-/** Documentos que la coordinación compartió con el docente; `refresh` los vuelve a pedir al abrir la ventana. */
 export function useSupportDocuments(): { documents: SupportDocument[]; refresh: () => void } {
   const query = useQuery(teacherSupportDocumentsQuery())
   return { documents: query.data?.data ?? [], refresh: () => void query.refetch() }

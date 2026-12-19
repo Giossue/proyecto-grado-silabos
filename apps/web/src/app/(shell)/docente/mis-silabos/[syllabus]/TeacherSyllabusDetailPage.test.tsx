@@ -148,7 +148,6 @@ const openMoreMenu = async (page: Page): Promise<boolean> => {
   return true
 }
 
-/** Opciones del menú de tres puntos de la cabecera; lo cierra después de leerlas. */
 const moreMenuItems = async (page: Page): Promise<string[]> => {
   if (!(await openMoreMenu(page))) return []
   const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim() ?? "")
