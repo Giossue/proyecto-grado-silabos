@@ -99,7 +99,7 @@ function CardFrame({ field, number, problems, selected, handle, onSelect, kind, 
       <article
         aria-label={field.label.trim() || label}
         className={cn(
-          "relative flex min-w-0 flex-col overflow-hidden rounded-lg rounded-tl-none border bg-[oklch(1_0_0)] dark:bg-card shadow-xs",
+          "relative flex min-w-0 flex-col overflow-hidden rounded-lg rounded-tl-none border bg-card shadow-xs",
           selected ? "gap-4 border-l-primary p-4 before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-primary sm:p-6" : "gap-2 p-3 hover:bg-muted/40 sm:px-6 sm:py-3",
           problems.length > 0 && "ring-1 ring-destructive/60",
         )}

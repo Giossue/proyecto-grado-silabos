@@ -15,7 +15,7 @@ type LogoCardBodyProps = {
 export function LogoCardBody({ logoUrl, fallbackIcon: FallbackIcon, title, detailIcon: DetailIcon, detail, inactive, actions }: LogoCardBodyProps) {
   return (
     <>
-      <div className="flex h-32 items-center justify-center bg-white px-8 py-5">
+      <div className="flex h-32 items-center justify-center bg-card px-8 py-5">
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={logoUrl} alt="" className="max-h-full max-w-full object-contain" />

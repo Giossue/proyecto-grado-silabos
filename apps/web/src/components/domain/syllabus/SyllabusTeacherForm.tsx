@@ -207,7 +207,7 @@ export function SyllabusTeacherForm({
           role={tabbed ? "tabpanel" : undefined}
           aria-labelledby={tabbed ? `section-tab-${section.id}` : undefined}
           onMouseDown={(event) => focusCellControl(event.nativeEvent)}
-          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-[oklch(1_0_0)] px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring dark:bg-card", SAME_FIELDS)}
+          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", SAME_FIELDS)}
         >
           <header className="flex flex-col gap-1">
             <h2 className="text-lg font-semibold">
