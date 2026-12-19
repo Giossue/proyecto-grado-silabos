@@ -64,11 +64,11 @@ const pageQueries = async (filters: Partial<ReviewFilters> = {}) => {
   return { count: queries[1], rows: queries[2] }
 }
 const PENDING_STATE = new RegExp(
-  `^CASE WHEN ${compact(LIBRARY_PENDING_SQL.text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} and silabo\\.estado_silabo = 'en_revision' THEN 'pendiente' WHEN silabo\\.estado_silabo = 'aprobado' THEN 'firmado' ELSE 'atendido' END$`,
+  `^CASE WHEN ${compact(LIBRARY_PENDING_SQL.text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} and silabo\\.estado_silabo = 'en_revision' THEN 'pendiente' WHEN envios_biblioteca\\.verificado_en IS NOT NULL OR silabo\\.estado_silabo = 'aprobado' THEN 'firmado' ELSE 'atendido' END$`,
 )
 
 describe("library state shown to the librarian: «Pendiente» only while it can sign", () => {
-  it("a delivery the library signed whose syllabus went back to draft is «Revisado»", () => {
+  it("a delivery the library signed is «Aprobado», even if its syllabus went back to draft", () => {
     expect(compact(STATE_SQL.text)).toMatch(PENDING_STATE)
     expect(compact(OUTCOME_SQL.text)).toMatch(/^CASE WHEN envios_biblioteca\.verificado_en IS NOT NULL THEN 'firmado'/)
   })
@@ -79,13 +79,13 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     expect(compact(STATE_SQL.text)).toContain("and silabo.estado_silabo = 'en_revision' THEN 'pendiente'")
   })
 
-  it("a delivery the library signed that waits for the teacher's final signature is «Revisado»", () => {
+  it("a delivery the library signed that waits for the teacher's final signature is «Aprobado»", () => {
     expect(compact(STATE_SQL.text)).toMatch(PENDING_STATE)
-    expect(compact(STATE_SQL.text)).not.toContain("estado_silabo = 'en_revision' THEN 'firmado'")
+    expect(compact(STATE_SQL.text)).toContain("WHEN envios_biblioteca.verificado_en IS NOT NULL OR")
   })
 
   it("a fully approved syllabus is «Aprobado»", () => {
-    expect(compact(STATE_SQL.text)).toContain("WHEN silabo.estado_silabo = 'aprobado' THEN 'firmado'")
+    expect(compact(STATE_SQL.text)).toContain("OR silabo.estado_silabo = 'aprobado' THEN 'firmado'")
   })
 
   it("a delivery the library returned to the teacher is «Revisado»", () => {

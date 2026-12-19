@@ -127,7 +127,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/biblioteca/revision/cola': [
     shell.menu,
     step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
-    step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Revisado»: ya lo atendió; pase el cursor para ver por qué. «Aprobado»: tiene todas las firmas', 'top'),
+    step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Aprobado»: ya lo firmó', 'top'),
     shell.notifications,
     shell.user,
   ],

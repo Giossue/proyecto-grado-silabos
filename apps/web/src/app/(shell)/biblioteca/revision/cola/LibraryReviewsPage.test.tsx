@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
@@ -117,44 +117,20 @@ describe("LibraryReviewsPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revision/cola/revision-2")
   })
 
-  it("la tabla y el filtro de estado solo dicen «Pendiente», «Revisado» o «Aprobado»", async () => {
+  it("la tabla y el filtro de estado solo dicen «Pendiente» o «Aprobado»", async () => {
     const base = page()
     const item = base.reviews.data[0]!
-    vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 4, to: 4, data: [
-      { ...item, revision_id: "r-1", state: "atendido", outcome: "firmado", syllabus_state: "borrador", review_stage: null },
-      { ...item, revision_id: "r-2", state: "pendiente", outcome: null, syllabus_state: "en_revision", review_stage: "biblioteca" },
-      { ...item, revision_id: "r-3", state: "atendido", outcome: "firmado", syllabus_state: "en_revision", review_stage: "docente" },
-      { ...item, revision_id: "r-4", state: "firmado", outcome: "firmado", syllabus_state: "aprobado", review_stage: null },
+    vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 3, to: 3, data: [
+      { ...item, revision_id: "r-1", state: "pendiente", outcome: null, syllabus_state: "en_revision", review_stage: "biblioteca" },
+      { ...item, revision_id: "r-2", state: "firmado", outcome: "firmado", syllabus_state: "en_revision", review_stage: "docente" },
+      { ...item, revision_id: "r-3", state: "firmado", outcome: "firmado", syllabus_state: "aprobado", review_stage: null },
     ] } })
     const { container } = await mountPage()
 
     const states = [...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("td:last-child")!.textContent)
-    expect(states).toEqual(["Revisado", "Pendiente", "Revisado", "Aprobado"])
+    expect(states).toEqual(["Pendiente", "Aprobado", "Aprobado"])
     await userEvent.setup().click(screen.getByRole("combobox", { name: "Estado" }))
-    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Todos los estados", "Pendiente", "Revisado", "Aprobado"])
-  })
-
-  it("«Revisado» dice con el teclado o el cursor por qué: falta la firma del docente o se devolvió al docente", async () => {
-    const base = page()
-    const item = base.reviews.data[0]!
-    vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 4, to: 4, data: [
-      { ...item, revision_id: "r-1", state: "atendido", syllabus_state: "en_revision", library_note: "Falta la firma del docente" },
-      { ...item, revision_id: "r-2", state: "atendido", syllabus_state: "correccion_solicitada", library_note: "Devuelto al docente" },
-      { ...item, revision_id: "r-3", state: "pendiente", syllabus_state: "en_revision", library_note: null },
-      { ...item, revision_id: "r-4", state: "firmado", syllabus_state: "aprobado", library_note: null },
-    ] } })
-    const { container } = await mountPage()
-    const cells = [...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("td:last-child")!)
-
-    expect(cells.map((cell) => cell.querySelector('[tabindex="0"]') !== null)).toEqual([true, true, false, false])
-    const [signed, returned] = cells.slice(0, 2).map((cell) => cell.querySelector<HTMLElement>('[tabindex="0"]')!)
-    expect([signed!.textContent, returned!.textContent]).toEqual(["Revisado", "Revisado"])
-    const actor = userEvent.setup()
-    for (let step = 0; step < 40 && document.activeElement !== signed; step++) await actor.tab()
-    expect(document.activeElement).toBe(signed)
-    await waitFor(() => expect(screen.getByRole("tooltip").textContent).toBe("Falta la firma del docente"))
-    await actor.hover(returned!)
-    await waitFor(() => expect(screen.getAllByRole("tooltip").map((tooltip) => tooltip.textContent)).toContain("Devuelto al docente"))
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Todos los estados", "Pendiente", "Aprobado"])
   })
 
   it("recuerda la facultad que cada bibliotecario eligió y la usa al volver", async () => {

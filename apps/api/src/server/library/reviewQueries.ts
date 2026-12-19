@@ -47,7 +47,7 @@ const LATEST_VERIFIED_SQL = Prisma.sql`(select exists (select 1 from envios_bibl
   where envio_ultima.revision_silabo_id = ultima.revision_silabo_id and envio_ultima.verificado_en is not null) ${LATEST_OF_SYLLABUS})`
 
 export const STATE_SQL = Prisma.sql`CASE WHEN ${LIBRARY_PENDING_SQL} and silabo.estado_silabo = 'en_revision' THEN 'pendiente'
-            WHEN silabo.estado_silabo = 'aprobado' THEN 'firmado' ELSE 'atendido' END`
+            WHEN envios_biblioteca.verificado_en IS NOT NULL OR silabo.estado_silabo = 'aprobado' THEN 'firmado' ELSE 'atendido' END`
 
 export const LIBRARY_FROM = Prisma.sql`from envios_biblioteca
   inner join revisiones_silabo as revision on revision.revision_silabo_id = envios_biblioteca.revision_silabo_id

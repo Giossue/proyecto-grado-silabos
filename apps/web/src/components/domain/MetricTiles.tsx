@@ -1,4 +1,4 @@
-import { BookOpenCheck, CalendarRange, CircleAlert, ClipboardCheck, FileSignature, FileStack, Library, MessageSquareText, PencilLine, UsersRound, type LucideIcon } from "lucide-react"
+import { BookOpenCheck, CalendarRange, CircleAlert, ClipboardCheck, FileSignature, FileStack, Library, PencilLine, UsersRound, type LucideIcon } from "lucide-react"
 import type { DashboardMetric } from "@/api/dashboard"
 import { StatTile } from "@/components/domain/StatTile"
 
@@ -12,7 +12,6 @@ const icons: Record<string, LucideIcon> = {
   teachers_pending: UsersRound,
   library_pending: Library,
   library_signed: FileSignature,
-  library_commented: MessageSquareText,
 }
 
 export function MetricTiles({ metrics }: { metrics: DashboardMetric[] }) {

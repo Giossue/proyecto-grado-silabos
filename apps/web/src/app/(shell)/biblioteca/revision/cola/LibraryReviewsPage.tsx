@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
-import { LIBRARY_STATE_LABELS } from "@silabos/shared/lib/libraryStates"
+import { LIBRARY_LIST_STATES, LIBRARY_STATE_LABELS } from "@silabos/shared/lib/libraryStates"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
@@ -40,7 +40,7 @@ const SORT_COLUMNS = {
   state: { label: "Estado" },
 } satisfies ServerSortColumns
 
-const STATE_OPTIONS = Object.entries(LIBRARY_STATE_LABELS).map(([value, label]) => ({ value, label }))
+const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: LIBRARY_STATE_LABELS[value] }))
 
 export default function LibraryReviewsPage() {
   const router = useRouter()

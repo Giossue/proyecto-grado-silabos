@@ -234,8 +234,7 @@ describe("dashboard", () => {
     expect(response.json).toEqual({
       metrics: [
         { key: "library_pending", label: "Pendiente", value: 3, suffix: null, hint: "Puede firmarlos ahora" },
-        { key: "library_commented", label: "Revisado", value: 2, suffix: null, hint: "Ya los atendió" },
-        { key: "library_signed", label: "Aprobado", value: 1, suffix: null, hint: "Con todas las firmas" },
+        { key: "library_signed", label: "Aprobado", value: 1, suffix: null, hint: "Ya los firmó" },
       ],
       setup: null,
       deadline: deadline(),

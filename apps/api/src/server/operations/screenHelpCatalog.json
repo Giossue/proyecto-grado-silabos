@@ -61,7 +61,7 @@
     },
     "/biblioteca/revision/cola": {
         "title": "Revisiones de biblioteca",
-        "content": "Aquí llegan, de todas las carreras, los sílabos que Coordinación ya aprobó, para que revise sus libros.\n\nPulse uno para revisarlo. Si los libros están bien, lo firma y el docente lo firma al final. Si algo falla, lo devuelve al docente.\n\nCada sílabo sale una vez. «Pendiente»: puede firmarlo ahora. «Revisado»: ya lo firmó y falta la firma del docente. «Aprobado»: tiene todas las firmas. Lo que devolvió al docente no sale hasta que vuelva a llegarle, y tampoco un sílabo que volvió a borrador.\n\nPuede filtrar por facultad si se reparten el trabajo; el sistema recuerda su elección. Lo de periodos académicos anteriores está en «Historial», en el menú de la izquierda."
+        "content": "Aquí llegan, de todas las carreras, los sílabos que Coordinación ya aprobó, para que revise sus libros.\n\nPulse uno para revisarlo. Si los libros están bien, lo firma y el docente lo firma al final. Si algo falla, lo devuelve al docente.\n\nCada sílabo sale una vez. «Pendiente»: puede firmarlo ahora. «Aprobado»: ya lo firmó. Lo que devolvió al docente no sale hasta que vuelva a llegarle, y tampoco un sílabo que volvió a borrador.\n\nPuede filtrar por facultad si se reparten el trabajo; el sistema recuerda su elección. Lo de periodos académicos anteriores está en «Historial», en el menú de la izquierda."
     },
     "/biblioteca/revision/cola/:revision": {
         "title": "Revisión de bibliografía",
