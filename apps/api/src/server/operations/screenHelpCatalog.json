@@ -109,7 +109,7 @@
     },
     "/coordinacion/revision/cola/:revision": {
         "title": "Detalle de la revisión",
-        "content": "Aquí ve el sílabo que envió el docente, tal como saldrá. Usted lo revisa primero; después Biblioteca firma la bibliografía.\n\nSi algo falta, seleccione el texto del docente y pulse «Comentar»: queda en amarillo y el docente lo ve junto a ese campo. Luego pulse «Solicitar corrección»; la nota es opcional si hay comentarios. Cuando corrija, vuelve a usted. Si está bien, pulse «Firmar y aprobar» y use su archivo de firma electrónica.\n\nCon «Historial» ve las versiones anteriores; pulse una para ver su PDF."
+        "content": "Aquí ve el sílabo que envió el docente, tal como saldrá. Usted lo revisa primero; después Biblioteca firma la bibliografía.\n\nSi algo falta, pulse el ícono de comentar al lado del campo: queda en amarillo y el docente lo ve junto a ese campo. Luego pulse «Solicitar corrección»; la nota es opcional si hay comentarios. Cuando corrija, vuelve a usted. Si está bien, pulse «Firmar y aprobar» y use su archivo de firma electrónica.\n\nCon «Historial» ve las versiones anteriores; pulse una para ver su PDF."
     },
     "/coordinacion/revision/cola/:revision/documentos": {
         "title": "Documentos aprobados",

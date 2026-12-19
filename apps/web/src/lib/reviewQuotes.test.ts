@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { SnapshotSection } from "@/api/reviews"
-import { anchorOfSelection, quoteCandidates, writtenText } from "./reviewQuotes"
+import { commentableFields, fieldTexts, placeFields, stackedSpots } from "./reviewQuotes"
 
 const paragraph = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
 
@@ -21,40 +21,55 @@ const sections = (): SnapshotSection[] => [
   {
     key: "unidades",
     title: "Unidades",
-    fields: [{ key: "resultados", label: "", quien_llena: "docente", value: list("Diseña algoritmos eficientes", "Prueba sus programas"), commentable: true }],
+    fields: [{ key: "resultados", label: "", quien_llena: "docente", value: list("Diseña algoritmos", "Prueba sus programas"), commentable: true }],
   },
 ]
 
-describe("writtenText", () => {
-  it("junta el texto de todos los nodos como la API", () => {
-    expect(writtenText(list("Uno", "Dos"))).toBe("Uno Dos")
-    expect(writtenText(null)).toBe("")
+const response = (attrs: Record<string, unknown>) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs }] }] })
+
+describe("fieldTexts", () => {
+  it("saca el texto de párrafos, listas, opciones y tablas de respuesta, en orden", () => {
+    expect(fieldTexts(list("Uno", "Dos"))).toEqual(["Uno", "Dos"])
+    expect(fieldTexts(response({ kind: "una", value: "Matriz", options: [{ const: "Matriz", title: "Matriz" }] }))).toEqual(["Matriz"])
+    expect(fieldTexts(response({ kind: "lista", value: ["Primero", "Segundo"] }))).toEqual(["Primero", "Segundo"])
+    expect(fieldTexts(response({ kind: "tabla", table: { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [paragraph("Celda")] }] }] } }))).toEqual(["Celda"])
+    expect(fieldTexts(null)).toEqual([])
   })
 })
 
-describe("quoteCandidates", () => {
-  it("quita viñetas y numeración del PDF y descarta selecciones muy cortas", () => {
-    expect(quoteCandidates("•  Diseña\n algoritmos")).toEqual(["• Diseña algoritmos", "Diseña algoritmos"])
-    expect(quoteCandidates("1. Prueba sus")).toEqual(["1. Prueba sus", "Prueba sus"])
-    expect(quoteCandidates(" a ")).toEqual([])
+describe("commentableFields", () => {
+  it("deja solo los campos del docente, con el título de la sección si no tienen nombre", () => {
+    expect(commentableFields(sections())).toEqual([
+      { id: "datos.descripcion", section_key: "datos", field_key: "descripcion", label: "Descripción", texts: ["La asignatura estudia los algoritmos básicos."] },
+      { id: "unidades.resultados", section_key: "unidades", field_key: "resultados", label: "Unidades", texts: ["Diseña algoritmos", "Prueba sus programas"] },
+    ])
   })
 })
 
-describe("anchorOfSelection", () => {
-  it("encuentra el campo del docente que contiene la cita, aunque cambien los espacios", () => {
-    expect(anchorOfSelection(sections(), "estudia los\nalgoritmos")).toEqual({ section_key: "datos", field_key: "descripcion", label: "Descripción", quote: "estudia los algoritmos" })
+describe("placeFields", () => {
+  const pages = [
+    [{ text: "FACULTAD", y: 0.1 }, { text: "Ciencias Administrativas", y: 0.12 }, { text: "La asignatura estudia", y: 0.4 }, { text: "los algoritmos básicos.", y: 0.42 }],
+    [{ text: "• 1. Diseña", y: 0.2 }, { text: "algoritmos", y: 0.2 }, { text: "• 2. Prueba sus programas", y: 0.25 }],
+  ]
+
+  it("ubica cada campo donde empieza su texto en el PDF, aunque el texto venga partido y con viñetas", () => {
+    const spots = placeFields(pages, commentableFields(sections()))
+    expect(spots.get("datos.descripcion")).toEqual({ page: 1, y: 0.4 })
+    expect(spots.get("unidades.resultados")).toEqual({ page: 2, y: 0.2 })
   })
 
-  it("usa el título de la sección si el campo no tiene nombre y quita las viñetas de la cita", () => {
-    expect(anchorOfSelection(sections(), "• Diseña algoritmos eficientes • Prueba")).toEqual({ section_key: "unidades", field_key: "resultados", label: "Unidades", quote: "Diseña algoritmos eficientes Prueba" })
+  it("toma el primer texto del campo que aparece después del campo anterior", () => {
+    expect(placeFields(pages, [{ id: "a", label: "", texts: ["Ciencias Administrativas"] }, { id: "b", label: "", texts: ["los algoritmos básicos", "La asignatura estudia"] }])).toEqual(
+      new Map([["a", { page: 1, y: 0.12 }], ["b", { page: 1, y: 0.4 }]]),
+    )
   })
 
-  it("ancla sin cita cuando solo coincide sin comillas ni mayúsculas", () => {
-    expect(anchorOfSelection(sections(), "«LA ASIGNATURA ESTUDIA»")).toEqual({ section_key: "datos", field_key: "descripcion", label: "Descripción", quote: null })
+  it("si la respuesta es muy corta o no aparece, busca el nombre del campo; si tampoco está, lo deja fuera", () => {
+    expect(placeFields(pages, [{ id: "corto", label: "Facultad", texts: ["Sí"] }, { id: "otro", label: "Otro", texts: ["No está en el documento"] }])).toEqual(new Map([["corto", { page: 1, y: 0.1 }]]))
   })
 
-  it("no ancla el texto de la plantilla ni lo que no está en ningún campo", () => {
-    expect(anchorOfSelection(sections(), "Ciencias Administrativas")).toBeNull()
-    expect(anchorOfSelection(sections(), "PROGRAMA DE ASIGNATURA")).toBeNull()
+  it("pone lado a lado los íconos que quedan a la misma altura", () => {
+    const spots = new Map([["a", { page: 1, y: 0.5 }], ["b", { page: 1, y: 0.505 }], ["c", { page: 1, y: 0.7 }], ["d", { page: 2, y: 0.7 }]])
+    expect(stackedSpots(spots)).toEqual(new Map([["a", 0], ["b", 1], ["c", 0], ["d", 0]]))
   })
 })

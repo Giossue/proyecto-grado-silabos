@@ -97,7 +97,7 @@ describe('screenTours', () => {
     const review = screenTours['/coordinacion/revision/cola/:revision'] ?? [];
     expect(review.map((item) => item.selector)).toEqual(['[data-tour="page-actions"]', '[data-review-history]', '[data-review-document]']);
     expect(review[0]?.description).toContain('nota para el docente');
-    expect(review[2]?.description).toContain('«Comentar»: queda en amarillo');
+    expect(review[2]?.description).toContain('ícono de comentar al lado de un campo');
     expect(JSON.stringify(review)).not.toMatch(/«Agregar»|comparar|previous-comments/i);
     expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toContain('«Cambiado»');
   });

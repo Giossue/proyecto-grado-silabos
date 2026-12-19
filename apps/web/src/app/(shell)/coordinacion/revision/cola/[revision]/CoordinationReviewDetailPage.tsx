@@ -16,7 +16,7 @@ import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { CommentCard, reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
-import { ReviewPdfViewer, type PdfRect, type PdfSelection } from "@/components/domain/syllabus/ReviewPdfViewer"
+import { ReviewPdfViewer } from "@/components/domain/syllabus/ReviewPdfViewer"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { ReviewVersions } from "@/components/domain/syllabus/ReviewVersions"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -34,7 +34,7 @@ import { goBack } from "@/lib/goBack"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
-import { anchorOfSelection, type QuoteAnchor } from "@/lib/reviewQuotes"
+import { commentableFields, type ReviewField } from "@/lib/reviewQuotes"
 import { changeRequestSchema, correctionCommentFormSchema, CORRECTION_COMMENT_MAX, type CorrectionCommentInput } from "@silabos/shared/schemas/syllabus"
 import { useDeadline } from "@/state/deadline"
 import { queryErrorMessage } from "@/lib/queryClient"
@@ -42,13 +42,11 @@ import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
 const CORRECTION_FAILED = "No se pudo solicitar la corrección. Intente de nuevo"
 
-const NOT_TEACHER_TEXT = "Ese texto no lo escribe el docente: pídalo en la nota de «Solicitar corrección»"
+type DraftComment = Omit<ReviewField, "texts"> & { text: string }
 
-type DraftComment = QuoteAnchor & { id: string; page: number; rects: PdfRect[]; text: string }
+type CommentDraft = { field: ReviewField; editing: boolean }
 
-type CommentDraft = { id: string | null; anchor: QuoteAnchor; page: number; rects: PdfRect[] }
-
-const commentInputs = (comments: DraftComment[]): CorrectionCommentInput[] => comments.map(({ section_key, field_key, quote, text }) => ({ section_key, field_key, part: null, quote, text }))
+const commentInputs = (comments: DraftComment[]): CorrectionCommentInput[] => comments.map(({ section_key, field_key, text }) => ({ section_key, field_key, part: null, quote: null, text }))
 
 const cameFrom = (listPath: string): boolean => {
   let back = false
@@ -134,7 +132,8 @@ export default function CoordinationReviewDetailPage() {
       : null
   const canReset = Boolean(!viewed && data?.reset.allowed && data.revision.is_current)
   const previewSections = useMemo(() => toPreview(data), [data])
-  const marks = comments.map((comment) => ({ id: comment.id, page: comment.page, rects: comment.rects, label: `Comentario en ${comment.label}: ${comment.text}` }))
+  const reviewFields = useMemo(() => commentableFields(data?.revision.snapshot.sections ?? []), [data])
+  const commented = useMemo(() => new Set(comments.map((comment) => comment.id)), [comments])
 
   useEffect(() => {
     if (comments.length === 0) return
@@ -143,28 +142,19 @@ export default function CoordinationReviewDetailPage() {
     return () => window.removeEventListener("beforeunload", warn)
   }, [comments.length])
 
-  const startComment = (selection: PdfSelection): void => {
-    const anchor = data ? anchorOfSelection(data.revision.snapshot.sections, selection.text) : null
-    if (!anchor) {
-      toast.info(NOT_TEACHER_TEXT)
-      return
-    }
-    commentForm.reset({ text: "" })
-    setCommentDraft({ id: null, anchor, page: selection.page, rects: selection.rects })
-  }
-
-  const openComment = (id: string): void => {
-    const found = comments.find((comment) => comment.id === id)
-    if (!found) return
-    commentForm.reset({ text: found.text })
-    setCommentDraft({ id, anchor: found, page: found.page, rects: found.rects })
+  const openField = (id: string): void => {
+    const field = reviewFields.find((item) => item.id === id)
+    if (!field) return
+    const existing = comments.find((comment) => comment.id === id)
+    commentForm.reset({ text: existing?.text ?? "" })
+    setCommentDraft({ field, editing: existing !== undefined })
   }
 
   const saveComment = ({ text }: { text?: string }): void => {
     if (!commentDraft) return
-    const { section_key, field_key, label, quote } = commentDraft.anchor
-    const saved: DraftComment = { id: commentDraft.id ?? crypto.randomUUID(), section_key, field_key, label, quote, page: commentDraft.page, rects: commentDraft.rects, text: (text ?? "").trim() }
-    setComments((current) => (commentDraft.id ? current.map((comment) => (comment.id === commentDraft.id ? saved : comment)) : [...current, saved]))
+    const { id, section_key, field_key, label } = commentDraft.field
+    const saved: DraftComment = { id, section_key, field_key, label, text: (text ?? "").trim() }
+    setComments((current) => (current.some((comment) => comment.id === id) ? current.map((comment) => (comment.id === id ? saved : comment)) : [...current, saved]))
     setCommentDraft(null)
   }
 
@@ -358,7 +348,7 @@ export default function CoordinationReviewDetailPage() {
                 missing={viewed ? undefined : fallbackPreview}
                 viewer={
                   canReviewCurrent
-                    ? (pdf) => <ReviewPdfViewer pdf={pdf} title="Documento del sílabo" marks={marks} loading={<PreviewLoading />} onComment={startComment} onOpenMark={openComment} />
+                    ? (pdf) => <ReviewPdfViewer pdf={pdf} title="Documento del sílabo" fields={reviewFields} commented={commented} loading={<PreviewLoading />} onOpenField={openField} />
                     : undefined
                 }
               />
@@ -377,7 +367,7 @@ export default function CoordinationReviewDetailPage() {
                   <ul aria-label="Comentarios en el documento" className="flex flex-col gap-2">
                     {comments.map((comment) => (
                       <li key={comment.id}>
-                        <CommentCard comment={{ ...comment, part: null }}>
+                        <CommentCard comment={{ ...comment, part: null, quote: null }}>
                           <Button type="button" variant="ghost" size="sm" onClick={() => removeComment(comment.id)}>
                             <Trash2 data-icon="inline-start" aria-hidden="true" />
                             Quitar
@@ -418,11 +408,10 @@ export default function CoordinationReviewDetailPage() {
           <Dialog open={commentDraft !== null} onOpenChange={(open) => !open && setCommentDraft(null)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{commentDraft?.id ? "Editar comentario" : "Comentar"}</DialogTitle>
-                <DialogDescription>{commentDraft ? `El docente lo verá junto a «${commentDraft.anchor.label}»` : null}</DialogDescription>
+                <DialogTitle>{commentDraft?.editing ? "Editar comentario" : "Comentar"}</DialogTitle>
+                <DialogDescription>{commentDraft ? `El docente lo verá junto a «${commentDraft.field.label}»` : null}</DialogDescription>
               </DialogHeader>
               <form id="review-comment-form" className="flex flex-col gap-4" noValidate onSubmit={commentForm.handleSubmit(saveComment)}>
-                {commentDraft?.anchor.quote ? <mark className="w-fit max-w-full break-words whitespace-pre-wrap bg-warning/20 text-foreground">{commentDraft.anchor.quote}</mark> : null}
                 <Field data-invalid={commentErrors.length > 0}>
                   <FieldLabel htmlFor="review-comment" required>
                     Comentario
@@ -440,8 +429,8 @@ export default function CoordinationReviewDetailPage() {
                   <FieldError errors={commentErrors} />
                 </Field>
                 <DialogFooter>
-                  {commentDraft?.id ? (
-                    <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => removeComment(commentDraft.id ?? "")}>
+                  {commentDraft?.editing ? (
+                    <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => removeComment(commentDraft.field.id)}>
                       <Trash2 data-icon="inline-start" aria-hidden="true" />
                       Quitar
                     </Button>
