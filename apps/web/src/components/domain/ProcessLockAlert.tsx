@@ -75,7 +75,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
 
   if (bar) {
     return (
-      <Alert className={cn(BOX_COLORS, "flex flex-wrap items-center gap-x-3 gap-y-1 [&>svg]:translate-y-0")}>
+      <Alert role="status" className={cn(BOX_COLORS, "flex flex-wrap items-center gap-x-3 gap-y-1 [&>svg]:translate-y-0")}>
         <Icon className="text-primary" aria-hidden="true" />
         <AlertTitle>{headline}</AlertTitle>
         <span className="text-accent-foreground/80">{summary}</span>

@@ -252,7 +252,7 @@ export default function CoordinationReviewDetailPage() {
     </Button>
   )
 
-  const closedBanner = finished && !approved ? <ProcessLockAlert banner title="Proceso de sílabos finalizado" message="Este sílabo queda solo para consulta" hideAction /> : null
+  const closedBanner = finished && !approved ? <ProcessLockAlert bar title="Proceso de sílabos finalizado" message="Este sílabo queda solo para consulta" hideAction /> : null
 
   if (data && !loadError) {
     const fallbackPreview = (
@@ -263,7 +263,6 @@ export default function CoordinationReviewDetailPage() {
 
     return (
       <>
-        {closedBanner}
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
@@ -330,6 +329,7 @@ export default function CoordinationReviewDetailPage() {
             </>
           }
         >
+          {closedBanner ? <div className="mx-auto w-full max-w-screen-2xl">{closedBanner}</div> : null}
           {correctionComments ? (
             <div className="mx-auto w-full max-w-screen-2xl">
               <ReviewCommentNotice comments={correctionComments} />

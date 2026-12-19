@@ -173,8 +173,8 @@ export default function AdminTemplatePage() {
     </Button>
   )
 
-  const lockNotice = payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : undefined
   const lockBar = payload?.processLock ? <ProcessLockAlert bar lock={payload.processLockDetail} /> : null
+  const lockNotice = lockBar ? <div className="mx-auto w-full max-w-5xl">{lockBar}</div> : undefined
 
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
