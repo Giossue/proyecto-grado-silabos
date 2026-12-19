@@ -4,7 +4,7 @@ import { FileText, FolderOpen } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type SupportDocument } from "@/api/support-documents"
-import { SupportDocumentDownloadButton, saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
+import { saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
 import { openSupportDocument } from "@/components/domain/academic/supportDocumentViewer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -58,7 +58,7 @@ export function SupportDocumentsButton() {
           ) : (
             <ul className="flex flex-col divide-y rounded-md border">
               {documents.map((document) => (
-                <li key={document.id} className="flex items-center gap-2 pr-3">
+                <li key={document.id} className="flex items-center">
                   <Button
                     type="button"
                     variant="ghost"
@@ -79,7 +79,6 @@ export function SupportDocumentsButton() {
                       )}
                     </span>
                   </Button>
-                  <SupportDocumentDownloadButton document={document} />
                 </li>
               ))}
             </ul>

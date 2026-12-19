@@ -65,6 +65,7 @@ describe("Botón «Documentos de apoyo» del docente", () => {
     expect(dialog()?.textContent).toContain("Proyecto de carrera")
     expect(dialog()?.textContent).toContain("Guía TIC y TAC")
     expect(dialog()?.textContent).not.toContain("KB")
+    expect(dialog()!.querySelector('button[aria-label^="Descargar"]')).toBeNull()
     expect(dialog()?.textContent).toMatch(/Actualizado el .*2026/)
     expect(getTeacherSupportDocuments).toHaveBeenCalledTimes(2)
 
@@ -76,7 +77,7 @@ describe("Botón «Documentos de apoyo» del docente", () => {
     expect(dialog()).toBeNull()
   })
 
-  it("un documento sin vista dice por qué y se descarga el original desde su nombre o «Descargar»", async () => {
+  it("un documento sin vista dice por qué y se descarga el original desde su nombre, sin botón «Descargar»", async () => {
     const { toast } = await import("@/lib/toast")
     const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Malla", "pendiente"), doc("d2", "Horario", "sin_vista")] })
@@ -88,8 +89,8 @@ describe("Botón «Documentos de apoyo» del docente", () => {
     expect(dialog()?.textContent).toContain("No se pudo preparar la vista")
     expect(dialog()!.querySelector('[aria-label="Abrir Horario"]')).toBeNull()
 
-    const download = screen.getByRole("button", { name: "Descargar Horario" })
-    expect(download.textContent).toBe("Descargar")
+    expect(screen.queryByRole("button", { name: /Descargar/ })).toBeNull()
+    const download = screen.getByText("Horario").closest("button")!
     fireEvent.click(download)
     await flush()
     expect(downloadSupportDocument).toHaveBeenCalledWith("d2")
