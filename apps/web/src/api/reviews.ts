@@ -51,6 +51,9 @@ export type ReviewDetail = {
     state: string;
     stage?: ReviewStage | null;
     teachers: string[];
+    parallels?: string[];
+    /** Jornada del paralelo («Matutina»…). */
+    shift?: string | null;
   };
   my_stage?: ReviewStage | null;
   can_decide?: boolean;

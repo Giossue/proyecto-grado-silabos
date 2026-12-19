@@ -239,6 +239,15 @@ describe("CoordinationReviewDetailPage", () => {
     expect(header.textContent).not.toContain("2026-2027")
   })
 
+  it("bajo el título van el docente, el paralelo y su jornada", async () => {
+    const review = detail()
+    vi.mocked(getReview).mockResolvedValue({ ...review, syllabus: { ...review.syllabus, parallels: ["A"], shift: "Matutina" } })
+    const { container } = await mountPage()
+
+    const header = container.querySelector("header")!
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Docente Demo · Paralelo A · Matutina"])
+  })
+
   it("si se llegó desde el historial de la carrera, el enlace de arriba vuelve al historial", async () => {
     trackNavigation("/coordinacion/revision/cola/revision-1", "/coordinacion/revision/historial?period=p1")
     vi.mocked(getReview).mockResolvedValue(detail(false))

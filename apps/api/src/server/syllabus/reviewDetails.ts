@@ -14,7 +14,7 @@ import { createLibraryReviewRepository } from "../library/reviewQueries"
 import { libraryReviewPayload, type LibraryReviewDetailDeps } from "../library/reviewDetail"
 import { authorizeListing, type LibraryReviewRepository } from "../library/reviews"
 import { isoFromSeconds } from "./draftField"
-import { dataGet } from "./identificationCard"
+import { dataGet, shiftLabel } from "./identificationCard"
 import { convocationAllowsDecisions, decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
 import { correctionCommentsText } from "@silabos/shared/lib/correctionComments"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
@@ -233,6 +233,8 @@ export async function coordinationReviewDetailFor(
         state: syllabus.state,
         stage,
         teachers: await deps.store.teachers(syllabus.id),
+        parallels: [syllabus.parallel],
+        shift: shiftLabel(dataGet(syllabus.context, "parallel.shift")),
       },
       my_stage: myStage,
       can_decide: canDecide,

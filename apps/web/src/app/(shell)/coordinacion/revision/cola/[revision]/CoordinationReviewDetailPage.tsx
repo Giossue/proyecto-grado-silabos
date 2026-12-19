@@ -31,6 +31,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
+import { parallelWithShift } from "@/lib/parallelLabel"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
@@ -266,7 +267,7 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={data.syllabus.teachers.join(", ")}
+          description={[data.syllabus.teachers.join(", "), parallelWithShift({ parallels: data.syllabus.parallels ?? [], shift: data.syllabus.shift })].filter(Boolean).join(" · ")}
           eyebrow={backLink}
           titleBadge={
             <>
