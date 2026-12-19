@@ -23,22 +23,18 @@ const pdfJs = (): Promise<PdfJs> => {
 
 const PAGE_GAP = 16
 
-async function pageTexts(doc: PDFDocumentProxy): Promise<PdfTextItem[][]> {
-  const pages: PdfTextItem[][] = []
-  for (let number = 1; number <= doc.numPages; number++) {
-    const page = await doc.getPage(number)
-    const viewport = page.getViewport({ scale: 1 })
-    const content = await page.getTextContent()
-    pages.push(
-      content.items.flatMap((item) => {
-        if (!("str" in item) || item.str.trim() === "") return []
-        const [, baseline] = viewport.convertToViewportPoint(item.transform[4] ?? 0, item.transform[5] ?? 0)
-        return [{ text: item.str, y: Math.max(0, ((baseline ?? 0) - item.height) / viewport.height) }]
-      }),
-    )
-  }
-  return pages
+async function pageText(doc: PDFDocumentProxy, number: number): Promise<PdfTextItem[]> {
+  const page = await doc.getPage(number)
+  const viewport = page.getViewport({ scale: 1 })
+  const content = await page.getTextContent()
+  return content.items.flatMap((item) => {
+    if (!("str" in item) || item.str.trim() === "") return []
+    const [, baseline] = viewport.convertToViewportPoint(item.transform[4] ?? 0, item.transform[5] ?? 0)
+    return [{ text: item.str, y: Math.max(0, ((baseline ?? 0) - item.height) / viewport.height) }]
+  })
 }
+
+const pageTexts = (doc: PDFDocumentProxy): Promise<PdfTextItem[][]> => Promise.all(Array.from({ length: doc.numPages }, (_, index) => pageText(doc, index + 1)))
 
 const percent = (value: number): string => `${value * 100}%`
 
