@@ -369,8 +369,9 @@ describe("CoordinationReviewDetailPage", () => {
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-review-field="descripcion.objetivo"]')!)
     await flush()
     const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain("Comentar")
-    expect(dialog.textContent).toContain("El docente lo verá junto a la pregunta")
+    expect(dialog.querySelector("h2")!.textContent).toBe("Objetivo general")
+    expect(document.querySelector("#review-comment")!.getAttribute("placeholder")).toBe("Escriba su comentario para el docente")
+    expect(buttonNamed("Comentar")).toBeDefined()
     type("#review-comment", "Precise el objetivo")
     fireEvent.submit(document.querySelector<HTMLFormElement>("#review-comment-form")!)
     await flush()
@@ -378,7 +379,7 @@ describe("CoordinationReviewDetailPage", () => {
 
     fireEvent.click(headerButton("Solicitar corrección")!)
     await flush()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("El sílabo vuelve al docente con sus comentarios")
+    expect(document.querySelector("#correction-justification")!.getAttribute("placeholder")).toBe("Escriba una nota general (opcional)")
     expect(document.querySelector('ul[aria-label="Comentarios en el documento"]')!.textContent).toContain("Precise el objetivo")
     expect(document.querySelector("#correction-justification")!.getAttribute("aria-required")).toBe("false")
     fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
@@ -404,7 +405,7 @@ describe("CoordinationReviewDetailPage", () => {
 
     fireEvent.click(document.querySelector<HTMLButtonElement>('[data-review-field="descripcion.unidades"]')!)
     await flush()
-    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Editar comentario")
+    expect(buttonNamed("Guardar")).toBeDefined()
     expect(document.querySelector<HTMLTextAreaElement>("#review-comment")!.value).toBe("Falta el tema")
     fireEvent.click(buttonNamed("Quitar")!)
     await flush()
@@ -534,6 +535,7 @@ describe("CoordinationReviewDetailPage", () => {
     const label = document.querySelector('label[for="correction-justification"]')!.textContent
     expect(label).toContain("Nota para el docente")
     expect(label).toContain("(obligatorio)")
+    expect(document.querySelector("#correction-justification")!.getAttribute("placeholder")).toBe("Escriba su nota para el docente")
     fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
     await flush()
     expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Escriba la nota para el docente")

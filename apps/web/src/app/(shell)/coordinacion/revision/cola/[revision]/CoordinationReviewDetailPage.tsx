@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Check, CheckCheck, FileSignature, History, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react"
+import { ArrowLeft, Check, CheckCheck, FileSignature, History, MessageSquarePlus, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
@@ -360,7 +360,7 @@ export default function CoordinationReviewDetailPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Solicitar corrección</DialogTitle>
-                <DialogDescription>{comments.length ? "El sílabo vuelve al docente con sus comentarios" : "El sílabo vuelve al docente con su nota"}</DialogDescription>
+                <DialogDescription className="sr-only">El sílabo vuelve al docente para que lo corrija</DialogDescription>
               </DialogHeader>
               <form id="correction-form" className="flex flex-col gap-4" noValidate onSubmit={correctionForm.handleSubmit(submitCorrection)}>
                 {comments.length ? (
@@ -378,7 +378,7 @@ export default function CoordinationReviewDetailPage() {
                   </ul>
                 ) : null}
                 <Field data-invalid={correctionErrors.length > 0}>
-                  <FieldLabel htmlFor="correction-justification" required={comments.length === 0}>
+                  <FieldLabel htmlFor="correction-justification" className="sr-only" required={comments.length === 0}>
                     Nota para el docente
                   </FieldLabel>
                   <Textarea
@@ -386,7 +386,7 @@ export default function CoordinationReviewDetailPage() {
                     aria-required={comments.length === 0}
                     value={correctionJustification}
                     rows={4}
-                    placeholder="Ej. Revise los resultados de aprendizaje de la unidad 2"
+                    placeholder={comments.length ? "Escriba una nota general (opcional)" : "Escriba su nota para el docente"}
                     onChange={(event) => correctionForm.setValue("justification", event.target.value)}
                   />
                   <FieldError errors={correctionErrors} />
@@ -408,12 +408,12 @@ export default function CoordinationReviewDetailPage() {
           <Dialog open={commentDraft !== null} onOpenChange={(open) => !open && setCommentDraft(null)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>{commentDraft?.editing ? "Editar comentario" : "Comentar"}</DialogTitle>
-                <DialogDescription>El docente lo verá junto a la pregunta</DialogDescription>
+                <DialogTitle>{commentDraft?.field.label}</DialogTitle>
+                <DialogDescription className="sr-only">Comentario para el docente sobre esta pregunta</DialogDescription>
               </DialogHeader>
               <form id="review-comment-form" className="flex flex-col gap-4" noValidate onSubmit={commentForm.handleSubmit(saveComment)}>
                 <Field data-invalid={commentErrors.length > 0}>
-                  <FieldLabel htmlFor="review-comment" required>
+                  <FieldLabel htmlFor="review-comment" className="sr-only">
                     Comentario
                   </FieldLabel>
                   <Textarea
@@ -423,7 +423,7 @@ export default function CoordinationReviewDetailPage() {
                     value={commentText}
                     rows={3}
                     maxLength={CORRECTION_COMMENT_MAX}
-                    placeholder="Ej. Agregue un resultado que se pueda medir"
+                    placeholder="Escriba su comentario para el docente"
                     onChange={(event) => commentForm.setValue("text", event.target.value)}
                   />
                   <FieldError errors={commentErrors} />
@@ -441,8 +441,8 @@ export default function CoordinationReviewDetailPage() {
                     </Button>
                   </DialogClose>
                   <Button type="submit">
-                    <Check data-icon="inline-start" aria-hidden="true" />
-                    Guardar
+                    {commentDraft?.editing ? <Check data-icon="inline-start" aria-hidden="true" /> : <MessageSquarePlus data-icon="inline-start" aria-hidden="true" />}
+                    {commentDraft?.editing ? "Guardar" : "Comentar"}
                   </Button>
                 </DialogFooter>
               </form>
