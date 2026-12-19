@@ -397,7 +397,7 @@ export default function CoordinationReviewDetailPage() {
                       Cancelar
                     </Button>
                   </DialogClose>
-                  <Button type="submit" variant="destructive" disabled={correcting}>
+                  <Button type="submit" disabled={correcting}>
                     {correcting ? <Spinner data-icon="inline-start" /> : <Undo2 data-icon="inline-start" aria-hidden="true" />}
                     Solicitar corrección
                   </Button>
