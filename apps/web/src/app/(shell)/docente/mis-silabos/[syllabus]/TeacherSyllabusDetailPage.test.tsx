@@ -1541,7 +1541,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     expect(preview(page)).not.toBeNull()
-    expect(buttonNamed(page, "Ver PDF")?.textContent).toBe("Ver PDF")
+    expect(buttonNamed(page, "Ver PDF")).toBeUndefined()
     expect(buttonNamed(page, "Asistente")).toBeUndefined()
     expect(page.container.querySelector('a[href*="documentos"]')).toBeNull()
     expect(buttonNamed(page, "Firmar")).toBeUndefined()

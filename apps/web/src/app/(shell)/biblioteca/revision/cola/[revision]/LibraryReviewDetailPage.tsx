@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileSignature, FileText, MessageSquareText, Send, UserCheck } from "lucide-react"
+import { ArrowLeft, FileSignature, MessageSquareText, Send, UserCheck } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -28,7 +28,7 @@ import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
 import { libraryListed, libraryStateLabel, libraryStateTone } from "@silabos/shared/lib/libraryStates"
-import { approvedRevisionPdf, openRevisionPdf } from "@/lib/openPdf"
+import { approvedRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
 import { paths } from "@/lib/routes"
@@ -68,7 +68,6 @@ export default function LibraryReviewDetailPage() {
   const otherErrors = errorMessages(commentErrors.other) ?? []
   const returnError = serverMessage(commentErrors) ?? ""
   const [sendingOn, setSendingOn] = useState(false)
-  const [openingPdf, setOpeningPdf] = useState(false)
   const [takeoverFor, setTakeoverFor] = useState<LibraryAction | null>(null)
   const fromHistory = cameFrom(paths.library.history)
   const otherSelected = selectedReasons.includes(OTHER_REASON)
@@ -103,13 +102,6 @@ export default function LibraryReviewDetailPage() {
 
   const load = (): void => {
     void query.refetch()
-  }
-
-  const openPdf = async (revision: string): Promise<void> => {
-    setOpeningPdf(true)
-    const failure = await openRevisionPdf(revision)
-    setOpeningPdf(false)
-    if (failure) toast.error(failure)
   }
 
   const toggleReason = (code: string, checked: boolean | "indeterminate"): void => {
@@ -219,14 +211,6 @@ export default function LibraryReviewDetailPage() {
           ) : null
         }
         meta={review.library_note ? <p className="text-sm text-muted-foreground">{review.library_note}</p> : undefined}
-        tools={
-          approvedDocument ? (
-            <Button type="button" variant="outline" data-labeled-tool disabled={openingPdf} onClick={() => void openPdf(approvedDocument.revision_id)}>
-              {openingPdf ? <Spinner data-icon="inline-start" /> : <FileText data-icon="inline-start" aria-hidden="true" />}
-              Ver PDF
-            </Button>
-          ) : null
-        }
         actions={
           <>
             {review.can_comment ? (
@@ -261,6 +245,7 @@ export default function LibraryReviewDetailPage() {
               queryKey={["library-approved-pdf", approvedDocument.revision_id]}
               load={() => approvedRevisionPdf(approvedDocument.revision_id)}
               title="Documento del sílabo"
+              toolbar
               loading={<PreviewLoading />}
               missing={<SyllabusDocumentPreview presentation={review.presentation} sections={approvedSections} />}
             />

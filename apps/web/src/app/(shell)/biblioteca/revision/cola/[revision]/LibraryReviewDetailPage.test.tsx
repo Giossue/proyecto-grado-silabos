@@ -10,10 +10,9 @@ import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
-const { route, toastSuccess, openRevisionPdf, approvedRevisionPdf } = vi.hoisted(() => ({
+const { route, toastSuccess, approvedRevisionPdf } = vi.hoisted(() => ({
   route: { params: { revision: "revision-2" } as Record<string, string> },
   toastSuccess: vi.fn(),
-  openRevisionPdf: vi.fn(),
   approvedRevisionPdf: vi.fn(),
 }))
 
@@ -24,7 +23,7 @@ vi.mock("@/api/library", async (importOriginal) => ({
   commentLibraryReview: vi.fn(),
   verifyLibraryReview: vi.fn(),
 }))
-vi.mock("@/lib/openPdf", () => ({ openRevisionPdf, approvedRevisionPdf }))
+vi.mock("@/lib/openPdf", () => ({ approvedRevisionPdf }))
 vi.mock("@/lib/toast", () => ({ toast: { success: toastSuccess, error: vi.fn(), info: vi.fn() } }))
 
 const detail = (overrides: Partial<LibraryReviewDetail> = {}): LibraryReviewDetail => ({
@@ -102,7 +101,6 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(commentLibraryReview).mockReset()
     vi.mocked(verifyLibraryReview).mockReset()
     toastSuccess.mockReset()
-    openRevisionPdf.mockReset()
   })
   afterEach(() => {
     trackNavigation("/", null)
@@ -367,28 +365,25 @@ describe("LibraryReviewDetailPage", () => {
     expect(container.textContent).toContain("Bibliografía básica")
   })
 
-  it("con el sílabo aprobado ofrece el botón «Ver PDF» con texto, también en el historial", async () => {
-    openRevisionPdf.mockResolvedValue(null)
+  it("con el sílabo aprobado y su PDF aún sin preparar muestra el documento completo, sin botón «Ver PDF»", async () => {
     approvedRevisionPdf.mockRejectedValue(new ApiError("El PDF aún no está listo", 404))
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", approved_at: "2026-10-02T10:00:00Z", template_variables: {}, sections: [{ key: "datos", title: "Descripción de la asignatura", orientation: "portrait", fields: [{ id: "descripcion", key: "descripcion", label: "Descripción", quien_llena: "carrera", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Contenido de todo el sílabo" }] }] } }] }] }, can_comment: false, can_verify: false, signing_statement: null }) })
     await mountPage()
 
-    fireEvent.click(headerButton("Ver PDF")!)
-
-    expect(openRevisionPdf).toHaveBeenCalledWith("revision-3")
-    expect(headerButton("Ver PDF")!.textContent).toBe("Ver PDF")
+    expect(headerButton("Ver PDF")).toBeUndefined()
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')!.textContent).toContain("Contenido de todo el sílabo")
     expect(document.querySelector('article[aria-label="Bibliografía"]')).toBeNull()
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Aprobado")
   })
 
-  it("con el sílabo aprobado muestra el PDF real del documento, como lo ve el docente", async () => {
+  it("con el sílabo aprobado muestra el PDF real del documento con la barra del navegador para descargar o imprimir", async () => {
     approvedRevisionPdf.mockResolvedValue(new Blob(["%PDF-1.4"], { type: "application/pdf" }))
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", sections: [] } } as never) })
     await mountPage()
     await waitFor(() => expect(document.querySelector('iframe[title="Documento del sílabo"]')).not.toBeNull())
 
     expect(approvedRevisionPdf).toHaveBeenCalledWith("revision-3")
+    await waitFor(() => expect(document.querySelector('iframe[title="Documento del sílabo"]')!.getAttribute("src")).toMatch(/#view=FitH$/))
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
   })
 

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, CheckCheck, FileSignature, FileText, History, MoreHorizontal, RotateCcw, Undo2 } from "lucide-react"
+import { ArrowLeft, CheckCheck, FileSignature, History, MoreHorizontal, RotateCcw, Undo2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useMemo, useState } from "react"
@@ -8,7 +8,6 @@ import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
 import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
-import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -30,7 +29,6 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
-import { openRevisionPdf } from "@/lib/openPdf"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
@@ -91,7 +89,6 @@ export default function CoordinationReviewDetailPage() {
   const correcting = correctionForm.formState.isSubmitting
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
   const correctionErrors = errorMessages(correctionForm.formState.errors.justification) ?? []
-  const [openingPdf, setOpeningPdf] = useState(false)
   const [approving, setApproving] = useState(false)
   const finished = Boolean(data?.convocation_closed && deadline?.state !== "closed")
   const approved = data?.syllabus.state === "aprobado"
@@ -120,15 +117,7 @@ export default function CoordinationReviewDetailPage() {
       ? [{ stage: request.stage ?? "coordinacion", comment: request.justification, commented_at: request.requested_at, commented_by: request.requested_by ?? "", revision_number: data.revision.number }]
       : null
   const canReset = Boolean(!viewed && data?.reset.allowed && data.revision.is_current)
-  const approvedCurrent = data?.history.find((item) => item.id === data.revision.id && item.approved_at) ?? null
   const previewSections = useMemo(() => toPreview(data), [data])
-
-  const openPdf = async (id: string): Promise<void> => {
-    setOpeningPdf(true)
-    const failure = await openRevisionPdf(id)
-    setOpeningPdf(false)
-    if (failure) toast.error(failure)
-  }
 
   const leaveWith = (message: string): void => {
     router.replace(area.reviews)
@@ -246,13 +235,6 @@ export default function CoordinationReviewDetailPage() {
           }
           tools={
             <>
-              {approvedCurrent ? (
-                <IconTooltip label="Ver PDF">
-                  <Button type="button" variant="ghost" size="icon" aria-label="Ver PDF" disabled={openingPdf} onClick={() => void openPdf(data.revision.id)}>
-                    {openingPdf ? <Spinner /> : <FileText aria-hidden="true" />}
-                  </Button>
-                </IconTooltip>
-              ) : null}
               <Button type="button" variant={historyOpen ? "secondary" : "ghost"} aria-expanded={historyOpen} aria-controls={historyOpen ? HISTORY_PANEL : undefined} data-review-history="" onClick={() => setHistoryOpen(!historyOpen)}>
                 <History data-icon="inline-start" aria-hidden="true" />
                 Historial
@@ -309,7 +291,7 @@ export default function CoordinationReviewDetailPage() {
 
           <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-4">
             <div role="region" aria-label="Documento del sílabo" data-review-document="">
-              <DocumentPdf key={shownId} queryKey={pdfKey} load={loadPdf} title="Documento del sílabo" loading={<PreviewLoading />} missing={viewed ? undefined : fallbackPreview} />
+              <DocumentPdf key={shownId} queryKey={pdfKey} load={loadPdf} title="Documento del sílabo" toolbar loading={<PreviewLoading />} missing={viewed ? undefined : fallbackPreview} />
             </div>
             {pdfFailed && !viewed ? fallbackPreview : null}
           </div>

@@ -2,7 +2,7 @@
 
 import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
 import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
-import { ArrowLeft, Copy, Eye, FileSignature, FileText, Send } from "lucide-react"
+import { ArrowLeft, Copy, Eye, FileSignature, Send } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
@@ -45,7 +45,6 @@ import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { attemptKey } from "@/lib/attemptKey"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
-import { openRevisionPdf } from "@/lib/openPdf"
 import { answerOf } from "@/lib/questionAnswers"
 import { paths } from "@/lib/routes"
 import { syllabusConditions } from "@/lib/responseConditions"
@@ -164,7 +163,6 @@ export default function TeacherSyllabusDetailPage() {
   const [conflict, setConflict, conflictRef] = useTracked(false)
   const [previewing, setPreviewing] = useState(false)
   const [savingPreview, setSavingPreview] = useState(false)
-  const [openingPdf, setOpeningPdf] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [validationResults, setValidationResults] = useState<ValidationResult[]>(NO_RESULTS)
@@ -237,13 +235,6 @@ export default function TeacherSyllabusDetailPage() {
 
   const clearFieldValidation = (fieldId: string): void => {
     setValidationResults((current) => (current.some((result) => result.field_id === fieldId) ? current.filter((result) => result.field_id !== fieldId) : current))
-  }
-
-  const openPdf = async (revisionId: string): Promise<void> => {
-    setOpeningPdf(true)
-    const failure = await openRevisionPdf(revisionId)
-    setOpeningPdf(false)
-    if (failure) toast.error(failure)
   }
 
   const showSyllabus = (next: SyllabusDetail): void => {
@@ -736,20 +727,6 @@ export default function TeacherSyllabusDetailPage() {
                 <span className="max-lg:sr-only">Vista previa</span>
               </Button>
             ) : null}
-            {syllabus?.state === "aprobado" && syllabus.approved_revision_id ? (
-              <Button
-                type="button"
-                variant="outline"
-                data-labeled-tool
-                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
-                aria-label="Ver PDF"
-                disabled={openingPdf}
-                onClick={() => void openPdf(syllabus.approved_revision_id!)}
-              >
-                {openingPdf ? <Spinner /> : <FileText aria-hidden="true" />}
-                <span className="max-lg:sr-only">Ver PDF</span>
-              </Button>
-            ) : null}
           </>
         }
         actions={
@@ -849,6 +826,7 @@ export default function TeacherSyllabusDetailPage() {
                           queryKey={teacherKeys.syllabusPdf(syllabusId, syllabus.version_bloqueo)}
                           load={() => getTeacherSyllabusPdf(syllabusId)}
                           title="Documento del sílabo"
+                          toolbar
                           keep={false}
                           loading={PREVIEW_LOADING}
                           missing={showEditor ? undefined : <SyllabusDocumentPreview presentation={syllabus.presentation} sections={syllabus.sections} />}
