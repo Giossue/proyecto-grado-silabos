@@ -26,7 +26,7 @@ export function CommentCard({ comment, children, inField = false }: { comment: P
   const place = inField ? comment.part : correctionCommentPlace(comment)
   return (
     <div data-review-comment="" className="flex flex-col gap-1 rounded-md bg-comment px-3 py-2 text-sm text-comment-foreground ring-1 ring-comment-border">
-      {place || children ? (
+      {place ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-medium">
             <MessageSquareText className="size-4 text-comment-accent" aria-hidden="true" />
@@ -36,13 +36,14 @@ export function CommentCard({ comment, children, inField = false }: { comment: P
         </div>
       ) : null}
       {comment.quote ? <mark className="w-fit bg-comment-border/60 text-comment-foreground">{comment.quote}</mark> : null}
-      {place || children ? (
+      {place ? (
         <p className="break-words whitespace-pre-wrap">{comment.text}</p>
       ) : (
-        <p className="flex items-start gap-1.5 break-words whitespace-pre-wrap">
+        <div className="flex items-start gap-1.5">
           <MessageSquareText className="mt-0.5 size-4 shrink-0 text-comment-accent" aria-hidden="true" />
-          {comment.text}
-        </p>
+          <p className="min-w-0 flex-1 break-words whitespace-pre-wrap">{comment.text}</p>
+          {children ? <span className="shrink-0">{children}</span> : null}
+        </div>
       )}
     </div>
   )
