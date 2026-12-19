@@ -80,14 +80,6 @@ type AssignmentRow = ManagedAssignment & { userId: string }
 
 export function managedUserRepositoryOn(executor: RawExecutor): ManagedUserRepository {
   return {
-    async idNumbers(ids) {
-      if (ids.length === 0) return new Map()
-      const found = await rowsOf<{ id: string; idNumber: string }>(
-        executor,
-        Prisma.sql`select "usuario_id"::text as "id", "cedula_usuario" as "idNumber" from "usuarios" where "usuario_id" in (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))}) and "cedula_usuario" is not null`,
-      )
-      return new Map(found.map((row) => [row.id, row.idNumber]))
-    },
     async page(filters, page, perPage, sort = null) {
       const where = whereClause(conditions(filters))
       const [counted] = await rowsOf<{ count: bigint | number | string }>(executor, Prisma.sql`select count(*) as count from "usuarios"${where}`)

@@ -10,7 +10,7 @@ import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { CoordinatorReplacementConfirm } from "@/components/domain/identity/CoordinatorReplacementConfirm"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -31,7 +31,7 @@ type ManagedUserEditFormProps = {
 
 type Role = ManagedUser["roles"][number]
 
-const formFor = (user: ManagedUser): ManagedUserEditFormValues => ({ ...splitName(user.nombre), correo_electronico: user.correo_electronico, cedula: user.cedula ?? "", role_code: "", career_id: "" })
+const formFor = (user: ManagedUser): ManagedUserEditFormValues => ({ ...splitName(user.nombre), correo_electronico: user.correo_electronico, role_code: "", career_id: "" })
 
 export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, secondary }: ManagedUserEditFormProps) {
   const [processing, setProcessing] = useState(false)
@@ -61,7 +61,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
           (role.codigo === "bibliotecario" && !user.roles.some((current) => current.code === "bibliotecario")),
       )
   const values = form.watch()
-  const unchanged = joinName(values) === savedName && values.correo_electronico === user.correo_electronico && (values.cedula ?? "").trim() === (user.cedula ?? "") && !values.role_code
+  const unchanged = joinName(values) === savedName && values.correo_electronico === user.correo_electronico && !values.role_code
   const nameMessages = [...(errorMessages(errors.nombres) ?? []), ...(errorMessages(errors.apellidos) ?? []), ...(errorMessages((errors as Record<string, never>).nombre) ?? [])]
 
   const removeRole = async (): Promise<void> => {
@@ -81,10 +81,9 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
 
   const send = async (current: ManagedUserEditFormValues, replaceCoordinator = false): Promise<void> => {
     setProcessing(true)
-    const payload: { nombre: string; correo_electronico: string; cedula: string; role_code?: string; career_id?: string | null; replace_coordinator?: boolean } = {
+    const payload: { nombre: string; correo_electronico: string; role_code?: string; career_id?: string | null; replace_coordinator?: boolean } = {
       nombre: joinName(current),
       correo_electronico: current.correo_electronico,
-      cedula: (current.cedula ?? "").trim(),
     }
     if (current.role_code) {
       payload.role_code = current.role_code
@@ -143,20 +142,6 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
                   Correo institucional
                 </FieldLabel>
                 <Input {...field} id={`managed-edit-email-${user.id}`} type="email" aria-required="true" disabled={!user.pending_activation} />
-                <FieldError errors={errorMessages(fieldState.error)} />
-              </Field>
-            )}
-          />
-          <Controller
-            name="cedula"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={`managed-edit-cedula-${user.id}`} required>
-                  Cédula
-                </FieldLabel>
-                <Input {...field} value={field.value ?? ""} id={`managed-edit-cedula-${user.id}`} inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos" aria-required="true" />
-                <FieldDescription>Se compara con la de su certificado al firmar.</FieldDescription>
                 <FieldError errors={errorMessages(fieldState.error)} />
               </Field>
             )}

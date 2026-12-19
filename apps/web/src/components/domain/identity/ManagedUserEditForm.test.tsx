@@ -18,7 +18,6 @@ const user: ManagedUser = {
   id: "u1",
   nombre: "ANA PÉREZ",
   correo_electronico: "ana@ueb.edu.ec",
-  cedula: "0102030400",
   active: true,
   pending_activation: false,
   invitation_expired: false,
@@ -85,43 +84,6 @@ describe("ManagedUserEditForm", () => {
     await flush()
 
     expect(update).toHaveBeenCalledWith("u1", expect.objectContaining({ nombre: "ANA MARÍA Pérez Gómez" }))
-  })
-
-  it("muestra la cédula guardada, la marca obligatoria y la cambia sin espacios", async () => {
-    update.mockResolvedValue({ message: "Cuenta actualizada" })
-    renderWithProviders(<ManagedUserEditForm user={{ ...user, cedula: "0102030400" }} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
-    await flush()
-    const cedula = document.body.querySelector<HTMLInputElement>("#managed-edit-cedula-u1")!
-
-    expect(cedula.value).toBe("0102030400")
-    expect(cedula.getAttribute("aria-required")).toBe("true")
-    fireEvent.change(cedula, { target: { value: " 1710034065 " } })
-    await flush()
-    fireEvent.submit(document.body.querySelector("form")!)
-    await flush()
-    expect(update).toHaveBeenLastCalledWith("u1", expect.objectContaining({ cedula: "1710034065" }))
-  })
-
-  it("no guarda la cuenta mientras la cédula esté vacía", async () => {
-    renderWithProviders(<ManagedUserEditForm user={{ ...user, cedula: null }} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
-    await flush()
-    fireEvent.submit(document.body.querySelector("form")!)
-    await flush()
-
-    expect(update).not.toHaveBeenCalled()
-    expect(document.body.textContent).toContain("El campo cédula es obligatorio")
-  })
-
-  it("no guarda una cédula que no es válida", async () => {
-    renderWithProviders(<ManagedUserEditForm user={user} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
-    await flush()
-    fireEvent.change(document.body.querySelector<HTMLInputElement>("#managed-edit-cedula-u1")!, { target: { value: "12345" } })
-    await flush()
-    fireEvent.submit(document.body.querySelector("form")!)
-    await flush()
-
-    expect(update).not.toHaveBeenCalled()
-    expect(document.body.textContent).toContain("La cédula no es válida: escriba los 10 dígitos")
   })
 
   it("al quitar un rol, el aviso sigue nombrando ese rol mientras se cierra", async () => {

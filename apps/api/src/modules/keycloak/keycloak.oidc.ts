@@ -3,7 +3,7 @@ import type { EnabledKeycloakSettings } from "./keycloak.config"
 
 export type KeycloakFlow = { verifier: string; state: string; nonce: string }
 
-export type KeycloakIdentity = { email: string | null; name: string | null; groups: string[]; idToken: string | null }
+export type KeycloakIdentity = { email: string | null; name: string | null; uid: string | null; groups: string[]; idToken: string | null }
 
 export interface KeycloakOidc {
   authorization(): Promise<{ url: URL; flow: KeycloakFlow }>
@@ -73,7 +73,8 @@ export function keycloakOidc(settings: EnabledKeycloakSettings): KeycloakOidc {
       // Grupos de la UEB que Keycloak manda en el claim `rol` (por ejemplo /D_Titulares o /E_Pregrado).
       const rol = source?.rol ?? claims?.rol
       const groups = Array.isArray(rol) ? rol.filter((group): group is string => typeof group === "string") : []
-      return { email, name: name || null, groups, idToken: tokens.id_token ?? null }
+      const uid = source?.uid ?? claims?.uid
+      return { email, name: name || null, uid: typeof uid === "string" && uid.trim() !== "" ? uid.trim() : null, groups, idToken: tokens.id_token ?? null }
     },
     async endSession(idToken) {
       return client.buildEndSessionUrl(await configuration(), {

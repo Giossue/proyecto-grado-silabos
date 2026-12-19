@@ -83,14 +83,14 @@ export class KeycloakService {
       const callback = new URL(settings.redirectUri)
       callback.search = new URL(web.url).search
       // Keycloak ya autenticó a la persona; recibimos su correo, nombre y grupos.
-      const { email, name, groups, idToken } = await oidc.identity(callback, flow)
+      const { email, name, uid, groups, idToken } = await oidc.identity(callback, flow)
       if (email === null) throw new NoEmail()
       // Primer filtro: el grupo de Keycloak debe ser del personal de la UEB (D_Titulares, D_Contratados,
       // D_Nivelacion o Administrativos). Si lo es, se registra en `usuarios` sin rol (si no existía); si su cuenta
       // está desactivada, no entra. Los roles los asigna el sistema.
       const normalizedEmail = email.trim().toLowerCase()
       // Names are stored in capitals, as when Administración creates the account.
-      const userId = await this.access.authorizedUserId({ email: normalizedEmail, name: name ? normalizeName(name) : normalizedEmail, groups })
+      const userId = await this.access.authorizedUserId({ email: normalizedEmail, name: name ? normalizeName(name) : normalizedEmail, idNumber: uid, groups })
       if (userId === null) throw new NoAccount()
       // Abre la sesión del sistema (cookie httpOnly). Desde aquí mandan nuestros roles, no Keycloak.
       const session = await this.signIn(userId, web)

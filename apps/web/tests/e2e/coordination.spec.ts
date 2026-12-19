@@ -3,7 +3,7 @@ import { expect, test } from "./support/fixtures"
 import { writeDocx, writePdf } from "./support/files"
 import { storageStateOf } from "./support/accounts"
 import { expireInvitation, query } from "./support/db"
-import { chooseFirstOption, chooseOption, lettersOnly, dragBetween, rowNamed, toast, uniqueCedula, uniqueSuffix } from "./support/ui"
+import { chooseFirstOption, chooseOption, lettersOnly, dragBetween, rowNamed, toast, uniqueSuffix } from "./support/ui"
 import { removeTeacherParallel } from "./support/syllabus"
 
 test.use({ storageState: storageStateOf("coordinator") })
@@ -112,7 +112,6 @@ test.describe.serial("coordination", () => {
     await create.getByRole("textbox", { name: "Nombres (obligatorio)" }).fill("PRUEBA ETOE")
     await create.getByRole("textbox", { name: "Apellidos (obligatorio)" }).fill(surname)
     await create.getByRole("textbox", { name: "Correo institucional (obligatorio)" }).fill(email)
-    await create.getByRole("textbox", { name: "Cédula (obligatorio)" }).fill(uniqueCedula())
     await create.getByRole("button", { name: "Crear docente" }).click()
     await expect(create).toBeHidden()
     const row = rowNamed(page, `PRUEBA ETOE ${surname}`, "button")

@@ -14,7 +14,6 @@ const user = {
   id: "u1",
   nombre: "Ana Pérez",
   correo_electronico: "ana@ueb.edu.ec",
-  cedula: null,
   active: true,
   pending_activation: false,
   roles: [{ id: "r1", code: "docente", name: "Docente", career_name: "Software" }],

@@ -2,7 +2,7 @@ import { Prisma } from "../../generated/prisma/client"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { uuid7 } from "../http/uuid7"
 
-export type KeycloakPerson = { email: string; name: string; groups: string[] }
+export type KeycloakPerson = { email: string; name: string; idNumber?: string | null; groups: string[] }
 
 export type InstitutionalAccess = {
   authorizedUserId(person: KeycloakPerson): Promise<string | null>
@@ -20,9 +20,10 @@ export function isUebStaff(groups: string[]): boolean {
 }
 
 // Solo entra el personal de la UEB. Si no existe se registra en `usuarios`; si su cuenta está desactivada, no entra.
+// El `uid` de Keycloak es la cédula: se guarda en la cuenta al entrar (solo si son 10 dígitos y ninguna otra cuenta la tiene).
 export function institutionalAccess(db: Pick<PrismaService, "$transaction">): InstitutionalAccess {
   return {
-    async authorizedUserId({ email, name, groups }) {
+    async authorizedUserId({ email, name, idNumber, groups }) {
       if (!isUebStaff(groups)) return null
       return db.$transaction(async (tx) => {
         await tx.$executeRaw(Prisma.sql`insert into usuarios (usuario_id, nombre_usuario, correo_electronico, correo_verificado_en, usuario_activo)
@@ -31,7 +32,14 @@ export function institutionalAccess(db: Pick<PrismaService, "$transaction">): In
           on conflict (correo_electronico) do nothing`)
         const [user] = await tx.$queryRaw<{ usuario_id: string }[]>(Prisma.sql`select usuario_id from usuarios
           where lower(correo_electronico) = ${email} and usuario_activo = true limit 1`)
-        return user ? String(user.usuario_id) : null
+        if (!user) return null
+        const cedula = (idNumber ?? "").trim()
+        if (/^\d{10}$/.test(cedula)) {
+          await tx.$executeRaw(Prisma.sql`update usuarios set cedula_usuario = ${cedula}
+            where usuario_id = ${String(user.usuario_id)}::uuid and cedula_usuario is distinct from ${cedula}
+              and not exists (select 1 from usuarios otra where otra.cedula_usuario = ${cedula} and otra.usuario_id <> ${String(user.usuario_id)}::uuid)`)
+        }
+        return String(user.usuario_id)
       })
     },
   }

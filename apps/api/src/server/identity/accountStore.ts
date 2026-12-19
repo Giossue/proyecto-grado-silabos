@@ -62,9 +62,6 @@ export function accountTx(db: Db): AccountTx {
     async updateIdentity(id, name, email) {
       await db.$executeRaw`update "usuarios" set "nombre_usuario" = ${name}, "correo_electronico" = ${email} where "usuarios"."usuario_id" = ${id}`
     },
-    async setIdNumber(id, idNumber) {
-      await db.$executeRaw`update "usuarios" set "cedula_usuario" = ${idNumber} where "usuarios"."usuario_id" = ${id}`
-    },
     async setActive(id, active) {
       await db.$executeRaw`update "usuarios" set "usuario_activo" = ${active} where "usuarios"."usuario_id" = ${id}`
     },
@@ -224,17 +221,6 @@ export function accountRepositoryOn(db: Db, transaction: <T>(work: (tx: AccountT
           ? Prisma.sql`"usuarios"."correo_electronico" = ${email}`
           : Prisma.sql`("usuarios"."correo_electronico" = ${email} and "usuarios"."usuario_id" <> ${ignoreUserId})`
       return (await counted(db, Prisma.sql`select count(*) as count from "usuarios" where ${where}`)) > 0
-    },
-    async idNumberTaken(idNumber, ignoreUserId) {
-      const where =
-        ignoreUserId === null
-          ? Prisma.sql`"usuarios"."cedula_usuario" = ${idNumber}`
-          : Prisma.sql`("usuarios"."cedula_usuario" = ${idNumber} and "usuarios"."usuario_id" <> ${ignoreUserId})`
-      return (await counted(db, Prisma.sql`select count(*) as count from "usuarios" where ${where}`)) > 0
-    },
-    async idNumberOwnerEmail(idNumber) {
-      const [row] = await rows<{ email: string }>(db, Prisma.sql`select "correo_electronico" as "email" from "usuarios" where "cedula_usuario" = ${idNumber} limit ${1}`)
-      return row?.email ?? null
     },
     async activeCareer(id) {
       return (await counted(db, Prisma.sql`select count(*) as count from "carreras" where ("carreras"."carrera_id" = ${id} and "carreras"."carrera_activa" = ${true})`)) > 0

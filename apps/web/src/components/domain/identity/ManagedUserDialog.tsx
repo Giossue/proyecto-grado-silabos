@@ -9,7 +9,7 @@ import { ApiError } from "@/api/client"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { CoordinatorReplacementConfirm } from "@/components/domain/identity/CoordinatorReplacementConfirm"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
@@ -28,7 +28,7 @@ type ManagedUserDialogProps = {
   onSaved?: (message: string) => void
 }
 
-const emptyForm = (): ManagedUserFormValues => ({ nombres: "", apellidos: "", correo_electronico: "", cedula: "", role_code: "coordinador", career_id: "" })
+const emptyForm = (): ManagedUserFormValues => ({ nombres: "", apellidos: "", correo_electronico: "", role_code: "coordinador", career_id: "" })
 
 export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = null, showTrigger = true, open, onOpenChange, onSaved }: ManagedUserDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
@@ -41,14 +41,12 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
   const send = async (values: ManagedUserFormValues, replaceCoordinator = false): Promise<void> => {
     setProcessing(true)
     const names = cleanParts(values)
-    const cedula = (values.cedula ?? "").trim()
     try {
       const result = teacherCareer
-        ? await createCareerTeacher({ ...names, correo_electronico: values.correo_electronico, cedula })
+        ? await createCareerTeacher({ ...names, correo_electronico: values.correo_electronico })
         : await createManagedUser({
             ...names,
             correo_electronico: values.correo_electronico,
-            cedula,
             role_code: values.role_code ?? "",
             career_id: roleNeedsCareer(values.role_code ?? "") ? (values.career_id ?? "") : null,
             ...(replaceCoordinator ? { replace_coordinator: true } : {}),
@@ -113,20 +111,6 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                       Correo institucional
                     </FieldLabel>
                     <Input {...field} id="managed-user-email" type="email" placeholder="Ej. ana.perez@ueb.edu.ec" aria-required="true" />
-                    <FieldError errors={errorMessages(fieldState.error)} />
-                  </Field>
-                )}
-              />
-              <Controller
-                name="cedula"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="managed-user-cedula" required>
-                      Cédula
-                    </FieldLabel>
-                    <Input {...field} value={field.value ?? ""} id="managed-user-cedula" inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos" aria-required="true" />
-                    <FieldDescription>Se compara con la de su certificado al firmar.</FieldDescription>
                     <FieldError errors={errorMessages(fieldState.error)} />
                   </Field>
                 )}
