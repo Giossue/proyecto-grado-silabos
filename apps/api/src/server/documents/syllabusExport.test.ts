@@ -84,11 +84,6 @@ function deps(): ExportJobDeps {
         objects.push(row)
         return objectRow(row)
       },
-      replaceObject: async (id, row) => {
-        const index = objects.findIndex((item) => item.id === id)
-        objects[index] = { ...row, id, disk: objects[index]!.disk, path: objects[index]!.path }
-        return objectRow(objects[index]!)
-      },
     },
     async transaction(work) {
       const staged = new Map<string, Artifact>()
@@ -246,15 +241,16 @@ describe("GenerateSyllabusExportJob", () => {
     expect(files.size).toBe(0)
   })
 
-  it("replaces the official PDF of an earlier approval of the same syllabus in the same file, and removes the syllabus previews", async () => {
+  it("keeps the official PDF of an earlier approval as history: a new approval of the same syllabus is saved as -2, and the syllabus previews are removed", async () => {
     objects.push({ id: "old", disk: "private", path: PATH, name: "silabo-revision-1.pdf", mime: "application/pdf", size: 1, fingerprint: "0", classification: "syllabus_export", ownerId: TEACHER, storedAt: 0 })
     const removed: string[] = []
     await generateSyllabusExport(ARTIFACT, { ...deps(), removePreviews: async (folder) => void removed.push(folder) })
 
-    expect(objects).toHaveLength(1)
-    expect(objects[0]).toMatchObject({ id: "old", path: PATH, name: "silabo-revision-3.pdf", size: PDF.length })
-    expect(files.get(PATH)).toBeDefined()
-    expect(artifacts.get(ARTIFACT)).toMatchObject({ state: "completado", objectId: "old" })
+    expect(objects.map((object) => [object.path, object.name])).toEqual([
+      [PATH, "silabo-revision-1.pdf"],
+      ["silabos/2026-2/facultad/sw/biologia-a-2.pdf", "silabo-revision-3.pdf"],
+    ])
+    expect([...files.keys()]).toEqual(["silabos/2026-2/facultad/sw/biologia-a-2.pdf"])
     expect(removed).toEqual(["vistas-previas/2026-2/facultad/sw/biologia-a"])
   })
 

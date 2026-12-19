@@ -89,7 +89,6 @@ export interface ExportJobStore {
   signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
   findObject(disk: string, path: string): Promise<StoredObjectRow | null>
   firstOrCreateObject(row: NewStoredObject): Promise<StoredObjectRow>
-  replaceObject(id: string, row: NewStoredObject): Promise<StoredObjectRow>
 }
 
 export type ExportJobDeps = {
@@ -110,11 +109,17 @@ function ownerOf(subject: ExportSubject): PreviewOwner {
   return previewOwnerOf(subject.snapshot.academic_context) ?? { period: subject.period, faculty: "", career: subject.career, subject: subject.subject, parallel: subject.parallel }
 }
 
-function exportPath(subject: ExportSubject): string {
-  return `silabos/${syllabusFile(ownerOf(subject))}.pdf`
+async function persistObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument): Promise<StoredObjectRow> {
+  const base = `silabos/${syllabusFile(ownerOf(subject))}`
+  const name = `silabo-revision-${subject.revision.number}.${document.extension}`
+  for (let copy = 1; ; copy++) {
+    const path = `${base}${copy === 1 ? "" : `-${copy}`}.pdf`
+    const existing = await deps.store.findObject(EXPORT_DISK, path)
+    if (existing === null || existing.name === name) return storeObject(deps, subject, document, path, existing)
+  }
 }
 
-async function persistObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument, path: string): Promise<StoredObjectRow> {
+async function storeObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument, path: string, existing: StoredObjectRow | null): Promise<StoredObjectRow> {
   const row: NewStoredObject = {
     id: deps.newId(),
     disk: EXPORT_DISK,
@@ -127,12 +132,10 @@ async function persistObject(deps: ExportJobDeps, subject: ExportSubject, docume
     ownerId: subject.requestedBy,
     storedAt: deps.now(),
   }
-  const existing = await deps.store.findObject(EXPORT_DISK, path)
-  const sameRevision = existing !== null && existing.name === row.name
-  if (sameRevision && !document.reproducible) return existing
-  if (sameRevision) assertObjectMatches(existing, document)
+  if (existing !== null && !document.reproducible) return existing
+  if (existing !== null) assertObjectMatches(existing, document)
   await deps.writeObject(EXPORT_DISK, path, document.bytes)
-  const object = existing !== null && !sameRevision ? await deps.store.replaceObject(existing.id, row) : await deps.store.firstOrCreateObject(row)
+  const object = await deps.store.firstOrCreateObject(row)
   assertObjectMatches(object, document)
   return object
 }
@@ -177,7 +180,7 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
   await validateBundle(bundle)
   const unplaced = signatures.filter((signature) => !placedRoles.has(signature.role))
   const stamped = { ...bundle.pdf, bytes: await stampSignatures(bundle.pdf.bytes, unplaced, baseUrl) }
-  const pdf = await persistObject(deps, subject, stamped, exportPath(subject))
+  const pdf = await persistObject(deps, subject, stamped)
   await deps.transaction(async (tx) => {
     const locked = await tx.lockArtifact(artifactId)
     if (locked === null) throw new Error(`No query results for model [App\\Modules\\Documents\\Infrastructure\\Persistence\\Models\\ExportArtifact] ${artifactId}`)

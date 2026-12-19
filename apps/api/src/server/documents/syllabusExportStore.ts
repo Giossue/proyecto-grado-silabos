@@ -176,15 +176,6 @@ export function exportJobStoreOn(executor: Db): ExportJobStore {
       )
       return created ? objectOf(created) : ((await findObject(row.disk, row.path)) as StoredObjectRow)
     },
-    async replaceObject(id, row) {
-      const [updated] = await rowsOf<ObjectRow>(
-        executor,
-        Prisma.sql`update "archivos" set "nombre_archivo" = ${row.name}, "tipo_archivo" = ${row.mime}, "tamano_bytes" = ${row.size}, "hash_archivo" = ${row.fingerprint},
-          "categoria" = ${row.classification}, "subido_por" = ${row.ownerId}::uuid, "almacenado_en" = ${fromEpoch(row.storedAt)}
-        where "archivo_id" = ${id}::uuid returning ${OBJECT}`,
-      )
-      return objectOf(updated as ObjectRow)
-    },
   }
 }
 
