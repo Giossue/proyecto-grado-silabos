@@ -28,7 +28,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   )
 
   const meta = (
-    <span className="text-xs font-normal text-info-soft-foreground/80">
+    <span className="text-xs font-normal text-comment-foreground/80">
       {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
     </span>
   )
@@ -37,7 +37,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   if (onGo && anchored.length > 0) {
     const count = anchored.length
     return (
-      <Alert className="review-comment border-info/30 bg-info-soft px-4 py-3 text-info-soft-foreground [&>svg]:text-info">
+      <Alert className="review-comment border-comment-border bg-comment px-4 py-3 text-comment-foreground [&>svg]:text-comment-accent">
         <MessageSquareWarning aria-hidden="true" />
         <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span>
@@ -54,7 +54,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   }
 
   return (
-    <Alert className="review-comment gap-y-2 border-info/30 bg-info-soft px-4 py-3 text-info-soft-foreground [&>svg]:text-info">
+    <Alert className="review-comment gap-y-2 border-comment-border bg-comment px-4 py-3 text-comment-foreground [&>svg]:text-comment-accent">
       <MessageSquareWarning aria-hidden="true" />
       <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span>{STAGE_NAME[latest.stage]} solicitó correcciones</span>

@@ -139,6 +139,10 @@
     --color-notice: var(--notice);
     --color-notice-border: var(--notice-border);
     --color-notice-foreground: var(--notice-foreground);
+    --color-comment: var(--comment);
+    --color-comment-border: var(--comment-border);
+    --color-comment-foreground: var(--comment-foreground);
+    --color-comment-accent: var(--comment-accent);
 
     --color-border: var(--border);
     --color-input: var(--input);
@@ -415,6 +419,11 @@
     --notice: color-mix(in oklab, oklch(0.773 0.143 80.5) 20%, oklch(0.985 0.002 247.3));
     --notice-border: color-mix(in oklab, oklch(0.773 0.143 80.5) 45%, oklch(0.985 0.002 247.3));
     --notice-foreground: oklch(0.532 0.07 55);
+    /* Correcciones de revisión: el rojo de la UEB (--brand-accent), suave de fondo y oscuro en la letra para que se lea. */
+    --comment: color-mix(in oklab, var(--brand-accent) 8%, oklch(0.995 0 0));
+    --comment-border: color-mix(in oklab, var(--brand-accent) 32%, oklch(0.995 0 0));
+    --comment-foreground: oklch(0.43 0.13 25.1);
+    --comment-accent: var(--brand-accent);
     --border: oklch(0.881 0.003 228.5);
     --input: oklch(0.62 0.004 250);
     --ring: oklch(0.512 0.079 252.5);
@@ -539,6 +548,10 @@
     --notice: oklch(0.26 0.05 80.5);
     --notice-border: rgb(251 191 36 / 0.3);
     --notice-foreground: #f1f2f3;
+    --comment: color-mix(in oklab, var(--brand-accent) 20%, var(--background));
+    --comment-border: color-mix(in oklab, var(--brand-accent) 50%, var(--background));
+    --comment-foreground: oklch(0.86 0.06 25.1);
+    --comment-accent: oklch(0.72 0.15 25.1);
     --border: oklch(0.41 0.022 250);
     --input: oklch(0.58 0.018 250);
     --ring: oklch(0.74 0.075 252.5);
@@ -1682,6 +1695,10 @@ html[data-motion='none'] [class*='animate-spin'] {
     --notice: #ffffff;
     --notice-border: #000000;
     --notice-foreground: #000000;
+    --comment: var(--notice);
+    --comment-border: var(--notice-border);
+    --comment-foreground: var(--notice-foreground);
+    --comment-accent: var(--notice-foreground);
     --border: #000000;
     --input: #000000;
     --input-hover: #000000;
@@ -1761,6 +1778,10 @@ html[data-motion='none'] [class*='animate-spin'] {
     --notice: #000000;
     --notice-border: #ffffff;
     --notice-foreground: #ffffff;
+    --comment: var(--notice);
+    --comment-border: var(--notice-border);
+    --comment-foreground: var(--notice-foreground);
+    --comment-accent: var(--notice-foreground);
     --border: #ffffff;
     --input: #ffffff;
     --input-hover: #ffffff;
