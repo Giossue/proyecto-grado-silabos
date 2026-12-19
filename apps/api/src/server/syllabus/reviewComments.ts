@@ -64,10 +64,26 @@ export function sentDocuments(snapshot: unknown): Map<string, unknown> {
   return documents
 }
 
+/** Left alignment is how text shows anyway: a document saved with or without it is the same document. */
+function withoutDefaultAlignment(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(withoutDefaultAlignment)
+  if (typeof node !== "object" || node === null) return node
+  const result: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "attrs" && typeof value === "object" && value !== null && !Array.isArray(value)) {
+      const attrs = Object.fromEntries(Object.entries(value).filter(([name, attr]) => !(name === "textAlign" && (attr === "left" || attr === null))))
+      if (Object.keys(attrs).length > 0) result[key] = withoutDefaultAlignment(attrs)
+      continue
+    }
+    result[key] = withoutDefaultAlignment(value)
+  }
+  return result
+}
+
 export function withChanges(comments: CorrectionComment[], sent: Map<string, unknown>, current: (fieldKey: string) => unknown): (CorrectionComment & { changed: boolean })[] {
   return comments.map((comment) => {
     const before = sent.get(`${comment.section_key}.${comment.field_key}`)
     const now = current(comment.field_key)
-    return { ...comment, changed: before !== undefined && now !== undefined && canonicalJson(before) !== canonicalJson(now) }
+    return { ...comment, changed: before !== undefined && now !== undefined && canonicalJson(withoutDefaultAlignment(before)) !== canonicalJson(withoutDefaultAlignment(now)) }
   })
 }
