@@ -169,6 +169,16 @@ export type SignedFacts = {
   signatures: SignatureRecord[]
 }
 
+/** The template variables that print a signature, with the role whose signature each one prints. */
+export function signatureVariableRoles(snapshot: PhpRecord): Record<string, string> {
+  const roles: Record<string, string> = {}
+  for (const [key, variable] of Object.entries(snapshotDefinition(snapshot).variables)) {
+    const source = phpString(variable.source)
+    if (source.startsWith("signature.")) roles[key] = source.slice("signature.".length)
+  }
+  return roles
+}
+
 export function signedDocumentVariables(snapshot: PhpRecord, facts: SignedFacts): Record<string, unknown> {
   const definition = snapshotDefinition(snapshot)
   const own = isPhpArray(snapshot.template_variables) ? record(snapshot.template_variables) : {}

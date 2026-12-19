@@ -23,6 +23,7 @@ export type DocumentRenderInput = {
   generatedAt: string
   locale: string
   snapshot: PhpRecord
+  images?: Record<string, Buffer>
 }
 
 export type LogoSource = (source: "institution" | "faculty", facultyId: string | null) => Promise<{ bytes: Buffer; key: string } | null>
@@ -89,22 +90,22 @@ async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buff
   return (await logos("faculty", typeof career.faculty_id === "string" ? career.faculty_id : null))?.bytes ?? null
 }
 
-export async function filledSnapshot(bytes: Buffer, snapshot: PhpRecord, logo: Buffer | null): Promise<Buffer> {
+export async function filledSnapshot(bytes: Buffer, snapshot: PhpRecord, logo: Buffer | null, images?: Record<string, Buffer>): Promise<Buffer> {
   const aligned = await withTableAligns(bytes, tableGrids(storedForm(snapshot.form)))
-  return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo })
+  return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo, images })
 }
 
-export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, templates: WordTemplateSource): Promise<Buffer> {
+export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, templates: WordTemplateSource, images?: Record<string, Buffer>): Promise<Buffer> {
   const template = wordTemplateOf(snapshot)
   if (template === null) throw new Error(WITHOUT_WORD_DOCUMENT)
   const { bytes, sha256 } = await templates(template)
   if (createHash("sha256").update(bytes).digest("hex") !== sha256) throw new Error("El documento de la plantilla no es el que se envió.")
-  return filledSnapshot(bytes, snapshot, await facultyLogo(snapshot, logos))
+  return filledSnapshot(bytes, snapshot, await facultyLogo(snapshot, logos), images)
 }
 
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {
   if (convert === null) throw new Error(WITHOUT_CONVERTER)
-  const docx = await filledTemplate(input.snapshot, logos, templates)
+  const docx = await filledTemplate(input.snapshot, logos, templates, input.images)
   const pdf = await convert(docx, input.generatedAt)
   return {
     docx: { format: "docx", mime: DOCX_MIME, extension: "docx", bytes: docx, reproducible: true },

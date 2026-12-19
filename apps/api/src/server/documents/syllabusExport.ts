@@ -2,10 +2,10 @@ import { MODELS } from "../http/models"
 import { Missing } from "../http/failures"
 import type { PhpRecord } from "../configuration/phpValues"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
-import { signedDocumentVariables, type SignatureRecord, type SignedFacts } from "../syllabus/snapshotDocuments"
+import { signatureVariableRoles, signedDocumentVariables, type SignatureRecord, type SignedFacts } from "../syllabus/snapshotDocuments"
 import { fingerprint, validateBundle, type DocumentBundle, type DocumentRenderInput, type RenderedDocument } from "./syllabusRenderer"
 import { frontendUrl } from "../mail/config"
-import { stampSignatures } from "./signatureStamp"
+import { signatureQr, stampSignatures } from "./signatureStamp"
 import { pathName, stampOf } from "./slug"
 
 export const EXPORT_DISK = "private"
@@ -149,7 +149,16 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
     ...subject.snapshot,
     template_variables: signedDocumentVariables(subject.snapshot, { ...facts, submittedAt: subject.revision.submittedAt, approval, signatures }),
   }
+  const baseUrl = frontendUrl()
+  const placements = signatureVariableRoles(subject.snapshot)
+  const images: Record<string, Buffer> = {}
+  for (const [key, role] of Object.entries(placements)) {
+    const signature = signatures.find((candidate) => candidate.role === role && typeof candidate.code === "string" && candidate.code !== "")
+    if (signature?.code) images[key] = await signatureQr(baseUrl, signature.code)
+  }
+  const placedRoles = new Set(Object.values(placements))
   const bundle = await deps.render({
+    images,
     subject: subject.subject,
     subjectCode: subject.code,
     academicPeriod: subject.period,
@@ -160,7 +169,8 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
     snapshot,
   })
   await validateBundle(bundle)
-  const stamped = { ...bundle.pdf, bytes: await stampSignatures(bundle.pdf.bytes, signatures, frontendUrl()) }
+  const unplaced = signatures.filter((signature) => !placedRoles.has(signature.role))
+  const stamped = { ...bundle.pdf, bytes: await stampSignatures(bundle.pdf.bytes, unplaced, baseUrl) }
   const pdf = await persistObject(deps, subject, stamped, exportPath(subject))
   await deps.transaction(async (tx) => {
     const locked = await tx.lockArtifact(artifactId)

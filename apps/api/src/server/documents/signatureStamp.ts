@@ -17,6 +17,10 @@ function printable(font: PDFFont, text: string): string {
   return [...text].map((char) => (font.getCharacterSet().includes(char.codePointAt(0) ?? 0) ? char : "?")).join("")
 }
 
+export function signatureQr(baseUrl: string, code: string): Promise<Buffer> {
+  return QRCode.toBuffer(verificationUrl(baseUrl, code), { margin: 1, width: 240 })
+}
+
 export async function stampSignatures(pdf: Buffer, signatures: readonly SignatureRecord[], baseUrl: string): Promise<Buffer> {
   const signed = signatures
     .filter((signature): signature is SignatureRecord & { code: string } => typeof signature.code === "string" && signature.code !== "")
@@ -36,7 +40,7 @@ export async function stampSignatures(pdf: Buffer, signatures: readonly Signatur
     page.drawText("Escanee el código QR para verificar cada firma en el sistema de sílabos.", { x: MARGIN, y: height - MARGIN - 34, size: 9, font: regular, color: rgb(0.35, 0.35, 0.35) })
     for (const [index, signature] of signed.slice(start, start + perPage).entries()) {
       const top = height - MARGIN - 56 - index * ROW_HEIGHT
-      const qr = await document.embedPng(await QRCode.toBuffer(verificationUrl(baseUrl, signature.code), { margin: 1, width: 240 }))
+      const qr = await document.embedPng(await signatureQr(baseUrl, signature.code))
       page.drawImage(qr, { x: MARGIN, y: top - QR_SIZE, width: QR_SIZE, height: QR_SIZE })
       const text = MARGIN + QR_SIZE + 16
       const lines: [string, PDFFont, number][] = [

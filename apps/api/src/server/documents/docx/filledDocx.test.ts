@@ -255,6 +255,32 @@ describe("the logo of the faculty", () => {
   })
 })
 
+describe("the QR of an electronic signature", () => {
+  const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAAD0lEQVR4nGP4z8DwHwQBEvwD/QzSyDEAAAAASUVORK5CYII=", "base64")
+
+  it("goes before the text of the signature, in the place of its variable", async () => {
+    const zip = await filled(p(run("Firma: ") + field("sistema:firma_docente") + field("sistema:firma_coordinador")), {}, {
+      variables: { firma_docente: "\n\nFirmado electrónicamente por ANA", firma_coordinador: "\n\nFirmado electrónicamente por LUIS" },
+      images: { firma_docente: PNG },
+    })
+    const body = await zip.file("word/document.xml")!.async("string")
+
+    expect(body.match(/r:embed="[^"]*"/g)).toEqual(['r:embed="rIdFirma1"'])
+    expect(body.indexOf("rIdFirma1")).toBeLessThan(body.indexOf("Firmado electrónicamente por ANA"))
+    expect(body).toContain("Firmado electrónicamente por LUIS")
+    expect(body).toContain('<wp:extent cx="685800" cy="342900"/>')
+    expect(await zip.file("word/_rels/document.xml.rels")!.async("string")).toContain('Id="rIdFirma1"')
+    expect(await zip.file("word/media/firma_1.png")!.async("nodebuffer")).toEqual(PNG)
+  })
+
+  it("leaves only the text when the signature has no QR", async () => {
+    const body = await (await filled(p(field("sistema:firma_docente")), {}, { variables: { firma_docente: "Firmado" } })).file("word/document.xml")!.async("string")
+
+    expect(body).not.toContain("w:drawing")
+    expect(body).toContain("Firmado")
+  })
+})
+
 describe("the tables of a question that is not shown", () => {
   const titled = (clave: string, content: string) => `<w:tbl><w:tblPr><w:tblCaption w:val='{"clave":"formulario:${clave}"}'/></w:tblPr><w:tr><w:tc>${content}</w:tc></w:tr></w:tbl>`
   const untitled = (content: string) => `<w:tbl><w:tr><w:tc>${content}</w:tc></w:tr></w:tbl>`

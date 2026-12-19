@@ -10,6 +10,7 @@ export type DocxValues = {
   tables: Map<string, PrintedCopy[]>
   variables: Record<string, string>
   logo: Buffer | null
+  images?: Record<string, Buffer>
   hidden?: ReadonlySet<string>
 }
 
@@ -328,7 +329,9 @@ function looseCell(values: DocxValues, key: string): PhpRecord[] {
   return place === null ? [] : said(values.tables.get(place.question)?.[0]?.celdas[place.cell] ?? "")
 }
 
-function fillControl(found: Element, doc: Document, values: DocxValues, page: number): void {
+type PlacedImage = { id: string; width: number; height: number; index: number }
+
+function fillControl(found: Element, doc: Document, values: DocxValues, page: number, placed: ReadonlyMap<string, PlacedImage> = new Map()): void {
   const field = fieldOf(found)
   if (field === null || !attached(found)) return
   const control = inlineControl(found, doc)
@@ -341,7 +344,16 @@ function fillControl(found: Element, doc: Document, values: DocxValues, page: nu
     splitParagraph(host, control, scope, content)
     return
   }
-  const runs = only === undefined ? (field.origen === "sistema" ? textRuns(scope, values.variables[field.clave] ?? "", {}) : []) : inlineRuns(scope, nodes(only.content))
+  const image = field.origen === "sistema" ? placed.get(field.clave) : undefined
+  const text = values.variables[field.clave] ?? ""
+  const runs =
+    image !== undefined
+      ? [imageRun(doc, image), ...textRuns(scope, `\n${text.trim()}`, {})]
+      : only === undefined
+        ? field.origen === "sistema"
+          ? textRuns(scope, text, {})
+          : []
+        : inlineRuns(scope, nodes(only.content))
   for (const run of runs) control.parentNode!.insertBefore(run, control)
   control.parentNode!.removeChild(control)
 }
@@ -473,9 +485,9 @@ function fillTables(doc: Document, values: DocxValues, page: number): void {
   }
 }
 
-async function imageRelation(zip: JSZip, part: string, logo: Buffer): Promise<string> {
+async function imageRelation(zip: JSZip, part: string, logo: Buffer, name: string = FACULTY_LOGO, id: string = "rIdLogoFacultad"): Promise<string> {
   const { extension, mime } = imageInfo(logo)
-  const media = `media/${FACULTY_LOGO}.${extension}`
+  const media = `media/${name}.${extension}`
   zip.file(`word/${media}`, logo)
   const types = xmlOf((await zip.file(CONTENT_TYPES)?.async("string")) ?? "")
   if (types !== null) {
@@ -489,15 +501,37 @@ async function imageRelation(zip: JSZip, part: string, logo: Buffer): Promise<st
       zip.file(CONTENT_TYPES, new XMLSerializer().serializeToString(types))
     }
   }
-  const name = part.replace(/^word\/(.*)$/, "word/_rels/$1.rels")
+  const relationsPart = part.replace(/^word\/(.*)$/, "word/_rels/$1.rels")
   const empty = `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${PACKAGE_RELATIONS}"/>`
-  const relations = xmlOf((await zip.file(name)?.async("string")) ?? empty)!
-  const id = "rIdLogoFacultad"
+  const relations = xmlOf((await zip.file(relationsPart)?.async("string")) ?? empty)!
   const relation = relations.createElementNS(PACKAGE_RELATIONS, "Relationship")
   for (const [key, value] of Object.entries({ Id: id, Type: IMAGE_RELATION, Target: media })) relation.setAttribute(key, value)
   relations.documentElement!.appendChild(relation)
-  zip.file(name, new XMLSerializer().serializeToString(relations))
+  zip.file(relationsPart, new XMLSerializer().serializeToString(relations))
   return id
+}
+
+const SIGNATURE_IMAGE_EMU = 685800
+const PICTURE = "http://schemas.openxmlformats.org/drawingml/2006/picture"
+
+function imageRun(doc: Document, image: PlacedImage): Element {
+  const xml = `<w:r xmlns:w="${WORD}"><w:drawing><wp:inline xmlns:wp="${DRAWING_FRAME}" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${image.width}" cy="${image.height}"/><wp:docPr id="${9000 + image.index}" name="Firma ${image.index}" descr="firma_electronica"/><a:graphic xmlns:a="${DRAWING}"><a:graphicData uri="${PICTURE}"><pic:pic xmlns:pic="${PICTURE}"><pic:nvPicPr><pic:cNvPr id="0" name="firma_${image.index}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="${RELATION}" r:embed="${image.id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${image.width}" cy="${image.height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`
+  return doc.importNode(xmlOf(xml)!.documentElement!, true) as Element
+}
+
+async function placeImages(zip: JSZip, part: string, doc: Document, images: Record<string, Buffer> | undefined, start: number): Promise<Map<string, PlacedImage>> {
+  const placed = new Map<string, PlacedImage>()
+  if (images === undefined) return placed
+  for (const control of controlsOf(doc)) {
+    const field = fieldOf(control)
+    const image = field?.origen === "sistema" ? images[field.clave] : undefined
+    if (field === null || image === undefined || placed.has(field.clave)) continue
+    const index = start + placed.size
+    const id = await imageRelation(zip, part, image, `firma_${index}`, `rIdFirma${index}`)
+    const [width, height] = fitted(SIGNATURE_IMAGE_EMU, SIGNATURE_IMAGE_EMU, image)
+    placed.set(field.clave, { id, width, height, index })
+  }
+  return placed
 }
 
 function fitted(width: number, height: number, logo: Buffer): [number, number] {
@@ -583,6 +617,7 @@ async function keepShortLines(zip: JSZip): Promise<void> {
 export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<Buffer> {
   const zip = await JSZip.loadAsync(bytes)
   let page = PAGE_WIDTH
+  let signatureIndex = 1
   for (const part of [BODY, ...marginParts(zip)]) {
     const doc = xmlOf((await zip.file(part)?.async("string")) ?? "")
     if (doc === null) throw new Error("El documento de la plantilla no puede abrirse.")
@@ -593,10 +628,12 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
     const dropped = values.hidden !== undefined && values.hidden.size > 0 && dropHiddenTables(doc, values.hidden)
     const filled = controlsOf(doc).length > 0
     if (filled) fillTables(doc, values, page)
-    for (const control of controlsOf(doc)) fillControl(control, doc, values, page)
+    const placed = await placeImages(zip, part, doc, values.images, signatureIndex)
+    signatureIndex += placed.size
+    for (const control of controlsOf(doc)) fillControl(control, doc, values, page, placed)
     const logo = await placeLogo(zip, part, doc, values.logo)
     const trimmed = part === BODY && dropBlankSheet(doc)
-    if (dropped || filled || logo || trimmed) zip.file(part, new XMLSerializer().serializeToString(doc))
+    if (dropped || filled || logo || trimmed || placed.size > 0) zip.file(part, new XMLSerializer().serializeToString(doc))
   }
   await keepShortLines(zip)
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })

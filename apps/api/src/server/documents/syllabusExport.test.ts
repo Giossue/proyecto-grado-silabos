@@ -190,6 +190,19 @@ describe("GenerateSyllabusExportJob", () => {
     })
   })
 
+  it("puts the QR of each signature in the place of its variable in the Word document, and no extra page for them", async () => {
+    signatures = [
+      { code: "711c60db11304c1f8b1d", role: "coordinacion", name: "María", signedAt: NOW, certificateName: "MARIA", serial: "0A", issuer: "CN=X" },
+      { code: "b2ffb4e27bd84ea9ba48", role: "docente", name: "Ana", signedAt: NOW, certificateName: "ANA", serial: "0B", issuer: "CN=X" },
+      { role: "biblioteca", name: "Luz", signedAt: NOW, certificateName: "LUZ", serial: "0C", issuer: "CN=X" },
+    ]
+    await generateSyllabusExport(ARTIFACT, deps())
+
+    expect(Object.keys(renders[0].images ?? {}).sort()).toEqual(["firma_coordinador", "firma_docente"])
+    expect(renders[0].images?.firma_docente?.subarray(1, 4).toString()).toBe("PNG")
+    expect(files.get(PATH)).toEqual(PDF)
+  })
+
   it("runs again without a second object or a second notice", async () => {
     await generateSyllabusExport(ARTIFACT, deps())
     artifacts.set(ARTIFACT, { state: "en_ejecucion", objectId: null, completedAt: null })
