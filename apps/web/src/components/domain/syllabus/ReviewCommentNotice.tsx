@@ -13,7 +13,7 @@ const STAGE_NAME: Record<ReviewComment["stage"], string> = { biblioteca: "Biblio
 export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewComment[]; onGo?: (comment: CorrectionComment) => void }) {
   const latest = comments[0]!
   const anchored = latest.field_comments ?? []
-  const lines = latest.stage === "biblioteca" ? libraryCommentLines(latest.comment) : []
+  const lines = latest.stage === "biblioteca" && anchored.length === 0 ? libraryCommentLines(latest.comment) : []
   const note = anchored.length === 0 || latest.comment !== correctionCommentsText(anchored) ? latest.comment : null
 
   const place = (line: string): [string, string] => {

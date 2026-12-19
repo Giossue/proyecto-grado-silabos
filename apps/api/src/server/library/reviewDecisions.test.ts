@@ -112,7 +112,10 @@ function deps(): LibraryDecisionDeps {
             log.push(`lock:revision:${id}`)
             return lockedRevision
           },
-          requestCorrection: async (id, justification, requested, actor, now) => void log.push(`correction:${id}:${requested}:${actor}:${now}:${justification}`),
+          requestCorrection: async (id, justification, requested, actor, now, comments) => {
+            log.push(`correction:${id}:${requested}:${actor}:${now}:${justification}`)
+            if (comments && comments.length > 0) log.push(`comments:${JSON.stringify(comments)}`)
+          },
           markCorrectionRequested: async (id, version, now) => void log.push(`syllabus:${id}:correccion_solicitada:${version}:${now}`),
           signed: async (_id, role) => signedRoles.includes(role),
           insertSignature: async (row) => {
@@ -283,8 +286,13 @@ describe("POST library/reviews/{r}/comments", () => {
     })
     expect(response).toMatchObject({ status: 201 })
     expect(log).toContain(
-      `correction:${REVISION}:biblioteca:${golden.userId}:${NOW}:Básica, libro 2: el ISBN es incorrecto y falta la editorial; Complementaria, libro 1: el libro no está disponible en biblioteca.`,
+      `correction:${REVISION}:biblioteca:${golden.userId}:${NOW}:Básica › Libro 2: El ISBN es incorrecto y falta la editorial\nComplementaria › Libro 1: El libro no está disponible en biblioteca`,
     )
+    const stored = JSON.parse(log.find((entry) => entry.startsWith("comments:"))!.slice("comments:".length))
+    expect(stored).toEqual([
+      { section_key: "bibliografia", field_key: "bibliografia", label: "Básica", part: "Libro 2", quote: null, text: "El ISBN es incorrecto y falta la editorial" },
+      { section_key: "bibliografia", field_key: "bibliografia_complementaria", label: "Complementaria", part: "Libro 1", quote: null, text: "El libro no está disponible en biblioteca" },
+    ])
   })
 
   it("with books in the bibliography, asks for a book and takes no general reasons", async () => {

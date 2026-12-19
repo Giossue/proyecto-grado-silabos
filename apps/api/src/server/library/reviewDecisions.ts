@@ -7,7 +7,8 @@ import { validateSchema } from "../http/schemaValidation"
 import { LIBRARY_COMMENT_REASONS, libraryCommentSchema, OTHER_REASON } from "@silabos/shared/schemas/library"
 import { signatureSchema } from "@silabos/shared/schemas/signature"
 import { list, record } from "../configuration/phpValues"
-import { bookCommentLine, libraryBooks } from "@silabos/shared/lib/libraryBooks"
+import { bookPart, bookReasons, libraryBooks } from "@silabos/shared/lib/libraryBooks"
+import { correctionCommentsText, type CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
 import { requestExport, type ExportRequestTx } from "../documents/syllabusExport"
 import { uuid7 } from "../http/uuid7"
@@ -36,7 +37,7 @@ export interface LibraryDecisionTx extends SignatureTx {
   revisionStage(revisionId: string): Promise<string | null>
   markVerified(submissionId: string, actorId: string, now: number): Promise<void>
   lockRevision(id: string): Promise<DecisionRevision | null>
-  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number): Promise<void>
+  requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, comments?: CorrectionComment[] | null): Promise<void>
   markCorrectionRequested(syllabusId: string, version: number, now: number): Promise<void>
 }
 
@@ -103,19 +104,22 @@ const NO_SUCH_BOOK = "El libro elegido no está en la bibliografía."
 const CHOOSE_BOOK = "Elija al menos un libro."
 const REASONS_ON_BOOKS = "Marque los motivos en el libro que corresponde."
 
-function bookLinesFor(snapshot: unknown, input: PhpArray): string[] | Response {
-  const sections = list(record(snapshot).sections ?? [])
-  const known = libraryBooks(sections.flatMap((section) => list(record(section).fields ?? []).map(record)))
+/** Each chosen book becomes a comment on its bibliography field, like Coordinación's comments, so the teacher sees it next to the field. */
+function bookCommentsFor(snapshot: unknown, input: PhpArray): CorrectionComment[] | Response {
+  const sections = list(record(snapshot).sections ?? []).map(record)
+  const sectionOf = new Map(sections.flatMap((section) => list(section.fields ?? []).map((field) => [String(record(field).key ?? ""), String(section.key ?? "")] as const)))
+  const known = libraryBooks(sections.flatMap((section) => list(section.fields ?? []).map(record)))
   if (known.length > 0 && list(input.books ?? []).length === 0) return validationError({ books: [CHOOSE_BOOK] })
   if (known.length > 0 && list(input.reasons ?? []).length > 0) return validationError({ reasons: [REASONS_ON_BOOKS] })
-  const lines: string[] = []
+  const comments: CorrectionComment[] = []
   for (const [position, entry] of list(input.books ?? []).entries()) {
     const item = record(entry)
     const book = known.find((candidate) => candidate.field === item.field && candidate.index === Number(item.index))
     if (book === undefined) return validationError({ [`books.${position}`]: [NO_SUCH_BOOK] })
-    lines.push(bookCommentLine(book, list(item.reasons ?? []) as string[], typeof item.other === "string" ? item.other : null))
+    const text = bookReasons(list(item.reasons ?? []) as string[], typeof item.other === "string" ? item.other : null)
+    comments.push({ section_key: sectionOf.get(book.field) ?? "", field_key: book.field, label: book.label, part: bookPart(book), quote: null, text: `${text.charAt(0).toLocaleUpperCase("es")}${text.slice(1)}` })
   }
-  return lines
+  return comments
 }
 
 async function signedSettle(original: Request, deps: LibraryDecisionDeps, work: () => Promise<Response>): Promise<Response> {
@@ -203,9 +207,9 @@ export async function commentLibraryReview(request: Request, revisionId: string,
 }
 
 export async function commentBoundRevision(original: Request, session: AppSession, { revision }: BoundRevision, input: PhpArray, deps: LibraryDecisionDeps): Promise<Response> {
-  const bookLines = bookLinesFor(await deps.store.snapshot(revision.id), input)
-  if (bookLines instanceof Response) return bookLines
-  const justification = commentText(list(input.reasons ?? []) as string[], typeof input.other === "string" ? input.other : null, bookLines)
+  const comments = bookCommentsFor(await deps.store.snapshot(revision.id), input)
+  if (comments instanceof Response) return comments
+  const justification = comments.length > 0 ? correctionCommentsText(comments) : commentText(list(input.reasons ?? []) as string[], typeof input.other === "string" ? input.other : null)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
       const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)
@@ -218,7 +222,7 @@ export async function commentBoundRevision(original: Request, session: AppSessio
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")
       if ((await tx.revisionStage(revision.id)) !== LIBRARY) rejectRevision("La revisión no está en su etapa; otro revisor la tiene ahora.")
       const now = deps.now()
-      await tx.requestCorrection(revision.id, justification, LIBRARY, session.user.id, now)
+      await tx.requestCorrection(revision.id, justification, LIBRARY, session.user.id, now, comments)
       await tx.markCorrectionRequested(locked.id, locked.version + 1, now)
       await scheduleWorkflowNotification(tx.notifications, {
         syllabusId: locked.id,

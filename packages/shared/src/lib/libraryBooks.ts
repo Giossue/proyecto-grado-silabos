@@ -50,11 +50,19 @@ export function bookName(book: LibraryBook): string {
   return `${book.label}, libro ${book.index + 1}`
 }
 
-export function bookCommentLine(book: LibraryBook, codes: readonly string[], other: string | null): string {
+/** «el libro no está disponible en biblioteca y el ISBN es incorrecto»: the reasons chosen for one book. */
+export function bookReasons(codes: readonly string[], other: string | null): string {
   const reasons = Object.keys(LIBRARY_COMMENT_REASONS)
     .filter((code) => code !== OTHER_REASON && codes.includes(code))
     .map((code) => lowerFirst(LIBRARY_COMMENT_REASONS[code]!))
   const written = withoutSemicolons((other ?? "").trim()).replace(/[. ]+$/, "")
   if (codes.includes(OTHER_REASON) && written) reasons.push(lowerFirst(written))
-  return `${bookName(book)}: ${spanishList(reasons)}`
+  return spanishList(reasons)
 }
+
+export function bookCommentLine(book: LibraryBook, codes: readonly string[], other: string | null): string {
+  return `${bookName(book)}: ${bookReasons(codes, other)}`
+}
+
+/** «Libro 1»: where a book's comment points inside its field, as Coordinación's comments do. */
+export const bookPart = (book: Pick<LibraryBook, "index">): string => `Libro ${book.index + 1}`

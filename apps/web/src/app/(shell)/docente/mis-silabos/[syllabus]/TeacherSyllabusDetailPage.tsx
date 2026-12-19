@@ -203,7 +203,7 @@ export default function TeacherSyllabusDetailPage() {
     (left, right) => new Date(right.commented_at).getTime() - new Date(left.commented_at).getTime(),
   )
   const latestStage = reviewComments[0]?.stage
-  const anchoredSource = syllabus?.state === "correccion_solicitada" && latestStage === "coordinacion" ? reviewComments[0] : undefined
+  const anchoredSource = syllabus?.state === "correccion_solicitada" ? reviewComments[0] : undefined
   const fieldComments: TeacherComment[] = (anchoredSource?.field_comments ?? []).map((comment, index) => ({
     ...comment,
     index,

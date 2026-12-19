@@ -1,6 +1,6 @@
-/** El comentario de Biblioteca guarda sus motivos en una sola línea separados por «; »: aquí vuelven a ser una lista. */
+/** Las líneas de una devolución de Biblioteca: antes iban en una línea separadas por «; », ahora una por renglón como los comentarios de Coordinación.*/
 export const libraryCommentLines = (comment: string): string[] =>
     comment
-        .split(';')
+        .split(/[;\n]/)
         .map((line) => line.trim().replace(/\.$/, '').trim())
         .filter((line) => line !== '');

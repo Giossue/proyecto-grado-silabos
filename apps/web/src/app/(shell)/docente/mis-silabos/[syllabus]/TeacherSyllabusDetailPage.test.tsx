@@ -542,6 +542,38 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("los libros que señala Biblioteca salen igual que los comentarios de Coordinación: en su campo y con el número en la pestaña", async () => {
+    const detail = syllabus("correccion_solicitada")
+    detail.sections.push({
+      id: "section-2",
+      key: "bibliografia",
+      title: "Bibliografía",
+      description: null,
+      orientation: "portrait",
+      fields: [field("field-2", "docente", { key: "bibliografia_basica", label: "Básica" })],
+    } as never)
+    detail.review_comments = [{
+      stage: "biblioteca",
+      comment: "Básica › Libro 1: El libro no está disponible en biblioteca",
+      commented_at: "2026-09-29T09:00:00-05:00",
+      commented_by: "Biblioteca Demo",
+      revision_number: 1,
+      field_comments: [{ section_key: "bibliografia", field_key: "bibliografia_basica", label: "Básica", part: "Libro 1", quote: null, text: "El libro no está disponible en biblioteca", changed: false }],
+    }]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    const page = mountPage()
+    await flush()
+
+    const notice = page.container.querySelector(".review-comment")!
+    expect(notice.textContent).toContain("Biblioteca pidió correcciones")
+    expect(notice.querySelectorAll("li")).toHaveLength(1)
+    const tab = [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes("Bibliografía"))!
+    expect(tab.querySelector("[data-comment-count]")!.textContent).toContain("1")
+    await openTab(page, "Bibliografía")
+    expect(page.container.querySelector('[data-field-key="bibliografia_basica"] [data-review-comment]')!.textContent).toContain("Básica › Libro 1")
+    page.unmount()
+  })
+
   it("muestra cada comentario de coordinación junto a su campo, con su cita y el número en la pestaña, sin «Listo»", async () => {
     const detail = syllabus("correccion_solicitada")
     detail.sections.push({
