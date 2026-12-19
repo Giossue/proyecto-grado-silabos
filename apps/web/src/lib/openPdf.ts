@@ -20,18 +20,29 @@ export const showInPdfWindow = (tab: Window | null, url: string): void => {
   } else window.location.assign(url);
 };
 
+const latestRevisionPdf = async (revisionId: string): Promise<string | null> => {
+  const { artifacts } = await getDocuments(revisionId);
+  const latest = [...artifacts]
+    .filter((artifact) => artifact.estado === 'completado' && artifact.files !== null)
+    .sort((left, right) => new Date(right.requested_at).getTime() - new Date(left.requested_at).getTime())[0];
+  return latest?.id ?? null;
+};
+
+export const approvedRevisionPdf = async (revisionId: string): Promise<Blob> => {
+  const artifactId = await latestRevisionPdf(revisionId);
+  if (artifactId === null) throw new ApiError('El PDF aún no está listo', 404);
+  return downloadDocument(artifactId);
+};
+
 export const openRevisionPdf = async (revisionId: string): Promise<string | null> => {
   const tab = openPdfWindow();
   try {
-    const { artifacts } = await getDocuments(revisionId);
-    const latest = [...artifacts]
-      .filter((artifact) => artifact.estado === 'completado' && artifact.files !== null)
-      .sort((left, right) => new Date(right.requested_at).getTime() - new Date(left.requested_at).getTime())[0];
-    if (!latest) {
+    const artifactId = await latestRevisionPdf(revisionId);
+    if (artifactId === null) {
       tab?.close();
       return 'El PDF aún no está listo';
     }
-    const url = URL.createObjectURL(await downloadDocument(latest.id));
+    const url = URL.createObjectURL(await downloadDocument(artifactId));
     showInPdfWindow(tab, url);
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 

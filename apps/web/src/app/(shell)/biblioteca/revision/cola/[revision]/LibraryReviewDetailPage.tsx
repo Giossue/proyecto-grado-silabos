@@ -14,6 +14,8 @@ import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
 import { appTableOptions } from "@/components/domain/syllabus/appTableOptions"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
+import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -26,7 +28,7 @@ import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
 import { libraryListed, libraryStateLabel, libraryStateTone } from "@silabos/shared/lib/libraryStates"
-import { openRevisionPdf } from "@/lib/openPdf"
+import { approvedRevisionPdf, openRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
 import { paths } from "@/lib/routes"
@@ -254,7 +256,15 @@ export default function LibraryReviewDetailPage() {
         ) : null}
 
         {approvedDocument ? (
-          <SyllabusDocumentPreview presentation={review.presentation} sections={approvedSections} />
+          <div role="region" aria-label="Documento del sílabo aprobado">
+            <DocumentPdf
+              queryKey={["library-approved-pdf", approvedDocument.revision_id]}
+              load={() => approvedRevisionPdf(approvedDocument.revision_id)}
+              title="Documento del sílabo"
+              loading={<PreviewLoading />}
+              missing={<SyllabusDocumentPreview presentation={review.presentation} sections={approvedSections} />}
+            />
+          </div>
         ) : fields.length ? (
           <article className="flex flex-col gap-6" aria-label="Bibliografía">
             {fields.map((field) => (
