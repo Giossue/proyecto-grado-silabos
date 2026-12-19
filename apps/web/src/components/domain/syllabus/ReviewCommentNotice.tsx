@@ -29,7 +29,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
 
   const meta = (
     <span className="text-xs font-normal text-notice-foreground/80">
-      {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
+      <span className="font-semibold">{latest.commented_by}</span> · {formatDateDisplay(latest.commented_at)}
     </span>
   )
 
