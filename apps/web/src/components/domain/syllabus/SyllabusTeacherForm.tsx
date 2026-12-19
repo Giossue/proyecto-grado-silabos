@@ -182,9 +182,9 @@ export function SyllabusTeacherForm({
                     </Badge>
                   ) : null}
                   {pending > 0 ? (
-                    <span data-comment-count="" className="inline-flex items-center">
-                      <span className="size-2 rounded-full bg-brand-accent" aria-hidden="true" />
-                      <span className="sr-only"> {pending} {pending === 1 ? "comentario" : "comentarios"}</span>
+                    <span data-comment-count="" className="inline-flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[0.7rem] font-semibold leading-none text-destructive-foreground tabular-nums">
+                      {pending}
+                      <span className="sr-only"> {pending === 1 ? "comentario" : "comentarios"}</span>
                     </span>
                   ) : null}
                 </TabsTrigger>

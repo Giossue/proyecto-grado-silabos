@@ -223,7 +223,7 @@ export function NotificationsPopover() {
                           <span className="text-sm font-medium">{notification.titulo}</span>
                           <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                             {relativeTime(notification.notificado_en)}
-                            {notification.leido_en === null ? <span className="size-2 rounded-full bg-brand-accent" aria-label="Sin leer" /> : null}
+                            {notification.leido_en === null ? <span className="size-2 rounded-full bg-destructive" aria-label="Sin leer" /> : null}
                           </span>
                         </span>
                         <span className="mt-1 block text-sm text-muted-foreground">{withoutFinalPeriod(notification.mensaje)}</span>
