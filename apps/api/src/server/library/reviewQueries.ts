@@ -101,6 +101,8 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
       where envio_posterior.verificacion_heredada = false and posterior.silabo_id = revision.silabo_id
         and posterior.numero_revision > revision.numero_revision
         and ${reachedLibrary("posterior", "envio_posterior", "aprobacion_posterior")})`,
+    // Biblioteca ve lo que puede revisar y lo que ya aprobó; lo devuelto o reemplazado no sale en sus listas.
+    Prisma.sql`((${STATE_SQL}) = 'pendiente' or envios_biblioteca.verificado_en is not null)`,
   ]
   if (filters.period === "actual") where.push(Prisma.sql`silabo.estado_silabo not in (${Prisma.join(LIBRARY_HIDDEN_SYLLABUS_STATES)})`)
   if (filters.state !== null) where.push(Prisma.sql`(${STATE_SQL}) = ${libraryReviewState(filters.state)}`)

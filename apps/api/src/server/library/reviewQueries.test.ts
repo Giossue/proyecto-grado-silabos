@@ -101,6 +101,11 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     expect(compact(rows.text)).toContain("envios_biblioteca.verificacion_heredada = false")
   })
 
+  it("lists only what the library can review now or already signed: a returned or replaced delivery stays out", async () => {
+    const { count, rows } = await pageQueries()
+    for (const query of [count, rows]) expect(compact(query.text)).toMatch(/= 'pendiente' or envios_biblioteca\.verificado_en is not null\)/)
+  })
+
   it("filters «Pendiente», «Revisado» and «Aprobado» by the shown state, the same way in the count and the rows", async () => {
     for (const state of ["pendiente", "atendido", "firmado"]) {
       const { count, rows } = await pageQueries({ state })
