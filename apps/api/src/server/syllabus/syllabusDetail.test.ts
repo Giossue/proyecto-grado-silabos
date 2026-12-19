@@ -268,7 +268,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect(json!.syllabus).toMatchObject({ state: "sin_iniciar", editable: true, iniciado_en: null, guardado_en: null, copy_sources: [{ id: SOURCE, parallel: "B", state: "borrador" }] })
   })
 
-  it("reports a correction that the teacher has not touched yet with the coordination comments", async () => {
+  it("says a correction is untouched when every answer reads the same as what was sent, whatever the saves", async () => {
     syllabus = draft({ state: "correccion_solicitada", version: 5 })
     revisions = [revision({ correctionRequested: true, versionOrigin: 3 })]
     comments = [{ stage: "coordinacion", comment: "Ajuste la bibliografía.", commented_at: "2026-11-22T10:00:00+00:00", commented_by: "Coordinadora", revision_number: 1 }]
@@ -281,7 +281,11 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       unchanged_since_correction: true,
       copy_sources: [{ id: SOURCE, parallel: "B", state: "borrador" }],
     })
-    syllabus = draft({ state: "correccion_solicitada", version: 6 })
+    const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
+    snapshots = new Map([[REVISION, { sections: [{ key: "descripcion", fields: [{ key: "descripcion", document: text("Curso de biología") }] }] }]])
+    values = new Map([[fieldId(1), text("Curso de biología")]])
+    expect((await show()).json!.syllabus.unchanged_since_correction).toBe(true)
+    values = new Map([[fieldId(1), text("Curso de biología celular")]])
     expect((await show()).json!.syllabus.unchanged_since_correction).toBe(false)
   })
 

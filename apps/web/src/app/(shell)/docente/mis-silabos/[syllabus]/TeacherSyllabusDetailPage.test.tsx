@@ -456,6 +456,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
 
     await click(buttonNamed(page, "Enviar")!)
+    await settle()
     expect(document.body.textContent).toContain("No ha cambiado nada desde que pidieron la corrección")
     expect(dialogButton("Enviar")!.disabled).toBe(false)
     page.unmount()
@@ -463,7 +464,9 @@ describe("TeacherSyllabusDetailPage", () => {
     const edited = mountPage()
     await settle()
     await typeText(edited, "Arreglo pedido")
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...detail, unchanged_since_correction: false } })
     await click(buttonNamed(edited, "Enviar")!)
+    await settle()
     expect(document.body.textContent).not.toContain("No ha cambiado nada desde que pidieron la corrección")
     edited.unmount()
   })

@@ -173,7 +173,7 @@ export default function TeacherSyllabusDetailPage() {
   const [copySource, setCopySource] = useState<CopySource | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [saveStatus, setSaveStatus] = useState<Record<string, SaveStatus>>({})
-  const [editedHere, setEditedHere] = useState(false)
+  const [unchangedSinceCorrection, setUnchangedSinceCorrection] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
   const assistantButton = useRef<HTMLButtonElement>(null)
   const requestedSectionId = useSearchParams().get(SECTION_PARAM)
@@ -211,7 +211,6 @@ export default function TeacherSyllabusDetailPage() {
     latestStage === undefined
       ? "El sílabo pasa a revisión. Asegúrese de que esté completo"
       : `El sílabo pasa a revisión. Asegúrese de haber hecho los arreglos que pidió ${latestStage === "biblioteca" ? "Biblioteca" : "Coordinación"}`
-  const unchangedSinceCorrection = syllabus?.unchanged_since_correction === true && !editedHere
   const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
   const conditions = syllabusConditions(syllabus?.sections ?? [], documentOf)
@@ -400,7 +399,6 @@ export default function TeacherSyllabusDetailPage() {
     const current = syllabusRef.current
     if (!current || !isTeacherField(field) || !canEditNow() || conflictRef.current) return
     setSyllabus(withField(current, field.id, { value }))
-    setEditedHere(true)
     clearFieldValidation(field.id)
     scheduleSave(field.id)
   }
@@ -586,8 +584,22 @@ export default function TeacherSyllabusDetailPage() {
     }
     recoveriesBeforeSending.current = recoveries.current
     setError((current) => (current === CHANGED_WHILE_SENDING ? null : current))
-    if (mustSign) setSignOpen(true)
-    else setConfirmSubmitOpen(true)
+    if (syllabus?.state !== "correccion_solicitada") {
+      setUnchangedSinceCorrection(false)
+      setConfirmSubmitOpen(true)
+      return
+    }
+    // Whether the answers read the same as what was sent is asked fresh, after saving what is pending.
+    void (async () => {
+      let unchanged = false
+      try {
+        if (await flushAutosave()) unchanged = (await queryClient.fetchQuery({ ...teacherSyllabusQuery(syllabusId), staleTime: 0 })).syllabus.unchanged_since_correction === true
+      } catch {
+        unchanged = false
+      }
+      setUnchangedSinceCorrection(unchanged)
+      setConfirmSubmitOpen(true)
+    })()
   }
 
   const confirmSubmit = (): void => {

@@ -11,8 +11,9 @@ import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
 import { isPhpArray, list, phpShape, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
-import { presentDefinition, resolveVariables, syllabusSectionPayload, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
-import { INSTITUTIONAL, responseWithin, TemplateValidationError, unanswered } from "../configuration/templateRuntime"
+import { presentDefinition, resolveVariables, syllabusSectionPayload, templateFields, templatePresentationOf, type TemplateField } from "../configuration/templatePresentation"
+import { INSTITUTIONAL, normalizeFieldDocument, responseWithin, TemplateValidationError, unanswered, withoutOwnOptionsDocument } from "../configuration/templateRuntime"
+import { sameAnswersText } from "./reviewComments"
 import { createTemplateStore, type TemplateStore } from "../shared/templateStore"
 import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus } from "./draftField"
@@ -209,7 +210,15 @@ export async function syllabusPayload(
     review_comments: await deps.store.reviewComments(syllabus.id, null),
     signatures: signatureSummary(signatures),
     teacher_signature_required: !signatures.some((signature) => signature.role === "docente"),
-    unchanged_since_correction: syllabus.state === "correccion_solicitada" && latest !== null && latest.correctionRequested && syllabus.version === latest.versionOrigin + 2,
+    unchanged_since_correction:
+      syllabus.state === "correccion_solicitada" &&
+      frozen === null &&
+      latest !== null &&
+      latest.correctionRequested &&
+      sameAnswersText(await deps.store.revisionSnapshot(latest.id), (key) => {
+        const field = templateFields(template).find((candidate) => candidate.key === key)
+        return field === undefined ? undefined : withoutOwnOptionsDocument(normalizeFieldDocument(values.has(field.id) ? values.get(field.id) : field.content, current))
+      }),
     option_bank: withKnownTargets((await deps.store.optionBank?.(syllabus.id)) ?? [], templateOptionTargets(current, template.sections)),
   }
 }

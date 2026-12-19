@@ -53,3 +53,45 @@ export function storedComments(value: unknown): CorrectionComment[] {
   const parsed = typeof value === "string" ? (JSON.parse(value) as unknown) : value
   return (Array.isArray(parsed) ? parsed : []).filter((item): item is CorrectionComment => typeof item === "object" && item !== null && typeof (item as CorrectionComment).field_key === "string")
 }
+
+/** The words of an answer, without its format: text nodes and what a response holds (lists, tables, choices). */
+export function answerText(node: unknown, words: string[] = []): string[] {
+  if (Array.isArray(node)) {
+    for (const item of node) answerText(item, words)
+    return words
+  }
+  if (typeof node !== "object" || node === null) return words
+  for (const [key, value] of Object.entries(node)) {
+    if (key === "text" && typeof value === "string") words.push(value.trim())
+    else if (key === "value") collectLeaves(value, words)
+    else if (key === "content" || key === "attrs") answerText(value, words)
+  }
+  return words
+}
+
+function collectLeaves(value: unknown, words: string[]): void {
+  if (typeof value === "string" || typeof value === "number") words.push(String(value).trim())
+  else if (Array.isArray(value)) value.forEach((item) => collectLeaves(item, words))
+  else if (typeof value === "object" && value !== null) {
+    for (const key of Object.keys(value).sort()) {
+      const inner = (value as Record<string, unknown>)[key]
+      if (typeof inner === "object" && inner !== null && "type" in inner) answerText(inner, words)
+      else collectLeaves(inner, words)
+    }
+  }
+}
+
+/** True when every answer the sent version had reads the same now: only the words count, not their format. */
+export function sameAnswersText(sentSnapshot: unknown, current: (fieldKey: string) => unknown): boolean {
+  for (const raw of list(record(sentSnapshot).sections ?? [])) {
+    for (const field of list(record(raw).fields ?? []).map(record)) {
+      const key = String(field.key ?? "")
+      if (key === "") continue
+      const now = current(key)
+      if (now === undefined) continue
+      const before = answerText(field.document ?? null).filter(Boolean).join(" ")
+      if (before !== answerText(now).filter(Boolean).join(" ")) return false
+    }
+  }
+  return true
+}
