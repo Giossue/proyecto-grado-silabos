@@ -50,3 +50,46 @@
         display: block !important;
     }
 }
+
+.review-field-icons button::after,
+.review-field-icons button::before {
+    position: absolute;
+    top: 50%;
+    opacity: 0;
+    pointer-events: none;
+    background: var(--review-tooltip-background);
+    transition: opacity 100ms ease-out, transform 100ms ease-out;
+}
+
+.review-field-icons button::after {
+    content: attr(data-tooltip);
+    right: calc(100% + 9px);
+    width: max-content;
+    max-width: 20rem;
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: var(--review-tooltip-foreground);
+    font: 400 12px/16px var(--review-font, system-ui, sans-serif);
+    text-align: start;
+    white-space: normal;
+    transform: translateY(-50%) translateX(8px) scale(0.95);
+}
+
+.review-field-icons button::before {
+    content: "";
+    right: calc(100% + 4px);
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    transform: translateY(-50%) rotate(45deg) scale(0.95);
+}
+
+.review-field-icons button:is(:hover, :focus-visible)::after {
+    opacity: 1;
+    transform: translateY(-50%);
+}
+
+.review-field-icons button:is(:hover, :focus-visible)::before {
+    opacity: 1;
+    transform: translateY(-50%) rotate(45deg);
+}

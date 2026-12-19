@@ -56,6 +56,30 @@ const refuseFile = (event: Event): void => {
   event.stopPropagation()
 }
 
+function shareAppFont(target: ViewerWindow): void {
+  const family = getComputedStyle(document.body).fontFamily
+  const first = family.split(",")[0]?.trim().replace(/^["']|["']$/g, "")
+  if (!first) return
+  for (const sheet of document.styleSheets) {
+    let rules: CSSRuleList
+    try {
+      rules = sheet.cssRules
+    } catch {
+      continue
+    }
+    for (const rule of rules) {
+      if (!(rule instanceof CSSFontFaceRule) || rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim() !== first) continue
+      const face = new (target as unknown as { FontFace: typeof FontFace }).FontFace(first, rule.style.getPropertyValue("src"), {
+        weight: rule.style.getPropertyValue("font-weight") || undefined,
+        style: rule.style.getPropertyValue("font-style") || undefined,
+        unicodeRange: rule.style.getPropertyValue("unicode-range") || undefined,
+      })
+      target.document.fonts.add(face)
+    }
+  }
+  target.document.documentElement.style.setProperty("--review-font", family)
+}
+
 const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
 function paintPage(view: PageView, painting: Painting, icons: { plus: string; text: string }): void {
@@ -71,7 +95,7 @@ function paintPage(view: PageView, painting: Painting, icons: { plus: string; te
     const label = done ? `Comentario en «${field.label}»` : `Comentar «${field.label}»`
     const button = page.ownerDocument.createElement("button")
     button.type = "button"
-    button.title = label
+    button.dataset.tooltip = label
     button.setAttribute("aria-label", label)
     button.dataset.reviewField = field.id
     if (done) button.dataset.commented = "true"
@@ -145,10 +169,11 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
       styles.rel = "stylesheet"
       styles.href = VIEWER_STYLES
       target.document.head.append(styles)
-      for (const [name, value] of [["--review-blue", "--brand-blue"], ["--review-warning", "--warning"], ["--review-warning-foreground", "--warning-foreground"]] as const) {
+      for (const [name, value] of [["--review-blue", "--brand-blue"], ["--review-warning", "--warning"], ["--review-warning-foreground", "--warning-foreground"], ["--review-tooltip-background", "--foreground"], ["--review-tooltip-foreground", "--background"]] as const) {
         target.document.documentElement.style.setProperty(name, token(value))
       }
       app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
+      shareAppFont(target)
       for (const kind of ["dragover", "drop"]) target.document.addEventListener(kind, refuseFile, true)
       await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${fileName}.pdf` })
       target.document.querySelector<HTMLInputElement>("input#fileInput")?.setAttribute("disabled", "")
