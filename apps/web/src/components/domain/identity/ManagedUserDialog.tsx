@@ -41,7 +41,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
   const send = async (values: ManagedUserFormValues, replaceCoordinator = false): Promise<void> => {
     setProcessing(true)
     const names = cleanParts(values)
-    const cedula = values.cedula?.trim() ? values.cedula.trim() : null
+    const cedula = (values.cedula ?? "").trim()
     try {
       const result = teacherCareer
         ? await createCareerTeacher({ ...names, correo_electronico: values.correo_electronico, cedula })
@@ -122,8 +122,10 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="managed-user-cedula">Cédula</FieldLabel>
-                    <Input {...field} value={field.value ?? ""} id="managed-user-cedula" inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos" />
+                    <FieldLabel htmlFor="managed-user-cedula" required>
+                      Cédula
+                    </FieldLabel>
+                    <Input {...field} value={field.value ?? ""} id="managed-user-cedula" inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos" aria-required="true" />
                     <FieldDescription>Se compara con la de su certificado al firmar.</FieldDescription>
                     <FieldError errors={errorMessages(fieldState.error)} />
                   </Field>

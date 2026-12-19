@@ -278,7 +278,7 @@ export const createCareerTeacher = (payload: {
   nombres: string;
   apellidos: string;
   correo_electronico: string;
-  cedula?: string | null;
+  cedula: string;
 }) =>
   api<{ message: string }>(careerAcademicPath("/teachers"), {
     method: "POST",

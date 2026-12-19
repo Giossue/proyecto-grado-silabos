@@ -59,6 +59,7 @@ export interface AccountRepository {
   findGrant(id: string): Promise<RoleGrant | null>
   emailTaken(email: string, ignoreUserId: string | null): Promise<boolean>
   idNumberTaken(idNumber: string, ignoreUserId: string | null): Promise<boolean>
+  idNumberOwnerEmail(idNumber: string): Promise<string | null>
   activeCareer(id: string): Promise<boolean>
   hasEffectiveRole(userId: string, role: string, careerId: string): Promise<boolean>
   direct<T>(work: (tx: AccountTx) => Promise<T>): Promise<T>

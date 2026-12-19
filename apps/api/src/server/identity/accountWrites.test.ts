@@ -46,10 +46,19 @@ describe("POST /api/v1/admin/users", () => {
     expect(test.identity.accounts.at(-1)).toMatchObject({ email: "luz@silabos.test", idNumber: "0102030400" })
   })
 
-  it.each([null, "", undefined])("creates the account without cédula when it is %j", async (cedula) => {
+  it.each([null, "", "  ", undefined])("requires the cédula when it is %j and creates nothing", async (cedula) => {
     const test = seeded()
-    expect((await create(test, withCedula(cedula))).status).toBe(201)
-    expect(test.identity.accounts.at(-1)?.idNumber ?? null).toBeNull()
+    const response = await create(test, withCedula(cedula))
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ errors: { cedula: ["El campo cédula es obligatorio."] } })
+    expect(test.identity.accounts.some((row) => row.email === "luz@silabos.test")).toBe(false)
+  })
+
+  it("requires the cédula even when the request does not have the field", async () => {
+    const test = seeded()
+    const response = await create(test, { nombres: "Nueva Luz", apellidos: "Docente Prueba", correo_electronico: "luz@silabos.test", role_code: "docente", career_id: CAREER })
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ errors: { cedula: ["El campo cédula es obligatorio."] } })
   })
 
   it("rejects a cédula that is not valid", async () => {
@@ -74,6 +83,7 @@ describe("POST /api/v1/admin/users", () => {
       nombres: "Nueva  Luz",
       apellidos: "Docente Prueba",
       correo_electronico: "Nueva.Docente@silabos.test",
+      cedula: "0102030400",
       role_code: "docente",
       career_id: CAREER,
     })
@@ -98,7 +108,7 @@ describe("POST /api/v1/admin/users", () => {
 
   it("requires an active career for a scoped role and writes nothing", async () => {
     const test = seeded()
-    const response = await create(test, { nombres: "Docente Luz", apellidos: "Carrera Prueba", correo_electronico: "sin.carrera@silabos.test", role_code: "docente" })
+    const response = await create(test, { nombres: "Docente Luz", apellidos: "Carrera Prueba", correo_electronico: "sin.carrera@silabos.test", cedula: "0102030400", role_code: "docente" })
     expect(response.status).toBe(422)
     expect(await response.json()).toEqual({ message: "Seleccione la carrera que limita este rol.", errors: { career_id: ["Seleccione la carrera que limita este rol."] } })
     expect(test.identity.accounts).toHaveLength(4)
@@ -106,7 +116,7 @@ describe("POST /api/v1/admin/users", () => {
 
   it("reports the name columns, the repeated email and the forbidden fields like Laravel", async () => {
     const test = seeded()
-    const response = await create(test, { nombres: "Ana2", apellidos: "", correo_electronico: "docente@silabos.test", role_code: "rector", nombre: "X", faculty_id: "f" })
+    const response = await create(test, { nombres: "Ana2", apellidos: "", correo_electronico: "docente@silabos.test", cedula: "0102030400", role_code: "rector", nombre: "X", faculty_id: "f" })
     expect(await response.json()).toEqual({
       message: "Los nombres solo admiten letras, espacios, apóstrofo y guion. (y 6 errores más)",
       errors: {
@@ -123,13 +133,13 @@ describe("POST /api/v1/admin/users", () => {
 
   it("accepts the addresses the RFC parser accepts, such as a quoted local part", async () => {
     const test = seeded()
-    const response = await create(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: '"ana paz"@silabos.test', role_code: "bibliotecario" })
+    const response = await create(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: '"ana paz"@silabos.test', cedula: "0102030400", role_code: "bibliotecario" })
     expect(response.status).toBe(201)
   })
 
   it("is forbidden without the administrator role", async () => {
     const test = harness({ role: "coordinador", careerId: CAREER })
-    const response = await create(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test", role_code: "docente", career_id: CAREER })
+    const response = await create(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test", cedula: "0102030400", role_code: "docente", career_id: CAREER })
     expect(response.status).toBe(403)
     expect(await response.text()).toBe(FORBIDDEN)
   })
@@ -138,15 +148,17 @@ describe("POST /api/v1/admin/users", () => {
 describe("PATCH /api/v1/admin/users/{user}", () => {
   const update = (test: ReturnType<typeof harness>, id: string, body: unknown) => updateManagedUser(jsonRequest(`/api/v1/admin/users/${id}`, "PATCH", body), id, test.deps)
 
-  it("sets, changes and clears the cédula of an account", async () => {
+  it("sets and changes the cédula of an account but does not clear it", async () => {
     const test = seeded()
     const row = test.identity.accounts.find((candidate) => candidate.id === TEACHER)!
     expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "0102030400" })).status).toBe(200)
     expect(row.idNumber).toBe("0102030400")
     expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "1710034065" })).status).toBe(200)
     expect(row.idNumber).toBe("1710034065")
-    expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "" })).status).toBe(200)
-    expect(row.idNumber).toBeNull()
+    const cleared = await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "" })
+    expect(cleared.status).toBe(422)
+    expect(await cleared.json()).toMatchObject({ errors: { cedula: ["El campo cédula es obligatorio."] } })
+    expect(row.idNumber).toBe("1710034065")
   })
 
   it("keeps the cédula when the request does not mention it", async () => {

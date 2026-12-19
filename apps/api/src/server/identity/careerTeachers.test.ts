@@ -53,7 +53,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
 
   it("creates only a teacher of the current career and is idempotent", async () => {
     const test = coordination()
-    const first = await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "  Nueva.Docente@Silabos.test " })
+    const first = await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "  Nueva.Docente@Silabos.test ", cedula: "0102030400" })
     expect(await first.text()).toBe('{"message":"Docente creado para su carrera. Recibirá un enlace de activación por correo."}')
     const created = test.identity.accounts.at(-1)
     expect(created).toMatchObject({ name: "Nueva Docente Uno", email: "nueva.docente@silabos.test", verified: false })
@@ -61,7 +61,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
     expect(test.identity.mails.map((mail) => [mail.to, mail.data])).toEqual([
       ["nueva.docente@silabos.test", expect.objectContaining({ roleName: "Docente", careerName: "Software" })],
     ])
-    const again = await store(test, { nombres: "Otro", apellidos: "Nombre", correo_electronico: "nueva.docente@silabos.test" })
+    const again = await store(test, { nombres: "Otro", apellidos: "Nombre", correo_electronico: "nueva.docente@silabos.test", cedula: "0102030400" })
     expect(await again.json()).toEqual({ message: "El docente ya está disponible en su carrera. Conserva su nombre y acceso actuales." })
     expect(test.identity.accounts.filter((row) => row.email === "nueva.docente@silabos.test")).toHaveLength(1)
     expect(test.identity.mails).toHaveLength(1)
@@ -69,7 +69,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
 
   it("incorporates a verified teacher of another career without touching its identity", async () => {
     const test = coordination()
-    const response = await store(test, { nombres: "Cualquier", apellidos: "Nombre", correo_electronico: "derecho@silabos.test" })
+    const response = await store(test, { nombres: "Cualquier", apellidos: "Nombre", correo_electronico: "derecho@silabos.test", cedula: "0102030400" })
     expect(await response.json()).toEqual({ message: "Docente incorporado a su carrera. Conserva su nombre y acceso actuales." })
     expect(test.identity.accounts.find((row) => row.id === FOREIGN)?.name).toBe("DOCENTE DERECHO")
     expect(test.identity.grants.filter((row) => row.userId === FOREIGN && row.active).map((row) => [row.role, row.careerId])).toContainEqual(["docente", CAREER])
@@ -79,7 +79,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
   it("sends a new link to a pending teacher whose invitation expired", async () => {
     const test = coordination()
     test.identity.invitations.push({ userId: PENDING, hash: "old", expiresAt: NOW - 1, issuerId: ACTOR, createdAt: NOW - 9, usedAt: null, invalidatedAt: null })
-    await store(test, { nombres: "Docente", apellidos: "Pendiente", correo_electronico: "pendiente@silabos.test" })
+    await store(test, { nombres: "Docente", apellidos: "Pendiente", correo_electronico: "pendiente@silabos.test", cedula: "0102030400" })
     expect(test.identity.invitations.map((row) => [row.userId, row.invalidatedAt])).toEqual([
       [PENDING, NOW],
       [PENDING, null],
@@ -90,7 +90,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
   it("reactivates a removed teacher and refuses administrators, librarians and disabled accounts", async () => {
     const test = coordination()
     test.identity.grants.find((row) => row.id === TEACHER_ROLE)!.active = false
-    const back = await store(test, { nombres: "Docente", apellidos: "Demo", correo_electronico: "docente@silabos.test" })
+    const back = await store(test, { nombres: "Docente", apellidos: "Demo", correo_electronico: "docente@silabos.test", cedula: "0102030400" })
     expect((await back.json()).message).toBe("Docente incorporado a su carrera. Conserva su nombre y acceso actuales.")
     expect(test.identity.grants.find((row) => row.id === TEACHER_ROLE)?.active).toBe(true)
     test.identity.accounts.push(
@@ -102,7 +102,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
       grant({ id: "01a1c5bc-2222-7000-8000-0000000000ba", userId: "01a1c5bc-2222-7000-8000-00000000000a", role: "administrador", careerId: null }),
       grant({ id: "01a1c5bc-2222-7000-8000-0000000000bb", userId: "01a1c5bc-2222-7000-8000-00000000000b", role: "bibliotecario", careerId: null }),
     )
-    const errors = async (email: string) => (await (await store(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: email })).json()).errors
+    const errors = async (email: string) => (await (await store(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: email, cedula: "0102030400" })).json()).errors
     expect(await errors("admin2@silabos.test")).toEqual({ correo_electronico: ["No se puede incorporar como docente una cuenta con el rol Administrador."] })
     expect(await errors("biblio@silabos.test")).toEqual({ correo_electronico: ["No se puede incorporar como docente una cuenta con el rol Bibliotecario."] })
     expect(await errors("inactivo@silabos.test")).toEqual({
@@ -115,6 +115,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
     const response = await store(test, {
       nombre: "Ana Paz",
       correo_electronico: "ana@silabos.test",
+      cedula: "0102030400",
       password: "x",
       role_code: "administrador",
       career_id: OTHER_CAREER,
@@ -141,10 +142,10 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
 
   it("is forbidden for other roles and for an inactive career", async () => {
     const teacher = harness({ role: "docente", careerId: CAREER })
-    expect(await (await store(teacher, { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test" })).text()).toBe(FORBIDDEN)
+    expect(await (await store(teacher, { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test", cedula: "0102030400" })).text()).toBe(FORBIDDEN)
     const test = coordination()
     test.identity.careers[0].active = false
-    expect((await store(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test" })).status).toBe(403)
+    expect((await store(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test", cedula: "0102030400" })).status).toBe(403)
   })
 })
 
@@ -285,7 +286,7 @@ describe("career teachers through /api/v1/admin/careers/{career}/academic/teache
 
   it("lets the administrator add and remove teachers of the requested career", async () => {
     const test = administration()
-    const created = await storeCareerTeacher(jsonRequest(adminPath(OTHER_CAREER), "POST", { nombres: "Nueva", apellidos: "Docente", correo_electronico: "nueva@silabos.test" }), test.deps, OTHER_CAREER)
+    const created = await storeCareerTeacher(jsonRequest(adminPath(OTHER_CAREER), "POST", { nombres: "Nueva", apellidos: "Docente", correo_electronico: "nueva@silabos.test", cedula: "0102030400" }), test.deps, OTHER_CAREER)
     expect(created.status).toBe(200)
     const account = test.identity.accounts.find((row) => row.email === "nueva@silabos.test")
     expect(test.identity.grants.filter((row) => row.userId === account?.id).map((row) => [row.role, row.careerId])).toEqual([["docente", OTHER_CAREER]])
@@ -296,12 +297,12 @@ describe("career teachers through /api/v1/admin/careers/{career}/academic/teache
 
   it("keeps refusing the administrator on the coordinator routes", async () => {
     const test = administration()
-    expect(await (await storeCareerTeacher(jsonRequest("/api/v1/coordination/academic/teachers", "POST", { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test" }), test.deps)).text()).toBe(FORBIDDEN)
+    expect(await (await storeCareerTeacher(jsonRequest("/api/v1/coordination/academic/teachers", "POST", { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test", cedula: "0102030400" }), test.deps)).text()).toBe(FORBIDDEN)
   })
 
   it("refuses a coordinator who sends another career and changes nothing", async () => {
     const test = coordination()
-    const created = await storeCareerTeacher(jsonRequest(adminPath(OTHER_CAREER), "POST", { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test" }), test.deps, OTHER_CAREER)
+    const created = await storeCareerTeacher(jsonRequest(adminPath(OTHER_CAREER), "POST", { nombres: "Ana", apellidos: "Paz", correo_electronico: "ana@silabos.test", cedula: "0102030400" }), test.deps, OTHER_CAREER)
     expect(await created.text()).toBe(FORBIDDEN)
     const removed = await destroyCareerTeacher(jsonRequest(adminPath(OTHER_CAREER, `/${FOREIGN}`), "DELETE", undefined), FOREIGN, test.deps, OTHER_CAREER)
     expect(removed.status).toBe(403)

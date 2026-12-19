@@ -64,6 +64,7 @@ describe("ManagedUserDialog", () => {
 
     await type("nombres", "ana 2")
     await type("email", "ana@ueb.edu.ec")
+    await type("cedula", "0102030400")
     await submit()
     expect(createCareerTeacher).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain("Los nombres solo admiten letras, espacios, apóstrofo y guion")
@@ -72,10 +73,10 @@ describe("ManagedUserDialog", () => {
     await type("nombres", "María  José")
     await type("apellidos", "De la Cruz-O'Neil")
     await submit()
-    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "María José", apellidos: "De la Cruz-O'Neil", correo_electronico: "ana@ueb.edu.ec", cedula: null })
+    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "María José", apellidos: "De la Cruz-O'Neil", correo_electronico: "ana@ueb.edu.ec", cedula: "0102030400" })
   })
 
-  it("la cédula es opcional, se revisa antes de enviar y se manda sin espacios", async () => {
+  it("la cédula es obligatoria, se revisa antes de enviar y se manda sin espacios", async () => {
     createCareerTeacher.mockClear()
     renderWithProviders(<ManagedUserDialog open teacherCareer={teacherCareer} />)
     await flush()
@@ -88,10 +89,14 @@ describe("ManagedUserDialog", () => {
       await flush()
     }
 
-    expect(document.querySelector("#managed-user-cedula")?.getAttribute("aria-required")).toBeNull()
+    expect(document.querySelector("#managed-user-cedula")?.getAttribute("aria-required")).toBe("true")
     await type("nombres", "Ana")
     await type("apellidos", "Pérez")
     await type("email", "ana@ueb.edu.ec")
+    await submit()
+    expect(createCareerTeacher).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("El campo cédula es obligatorio")
+
     await type("cedula", "0102030406")
     await submit()
     expect(createCareerTeacher).not.toHaveBeenCalled()

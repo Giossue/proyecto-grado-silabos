@@ -232,6 +232,10 @@ export function accountRepositoryOn(db: Db, transaction: <T>(work: (tx: AccountT
           : Prisma.sql`("usuarios"."cedula_usuario" = ${idNumber} and "usuarios"."usuario_id" <> ${ignoreUserId})`
       return (await counted(db, Prisma.sql`select count(*) as count from "usuarios" where ${where}`)) > 0
     },
+    async idNumberOwnerEmail(idNumber) {
+      const [row] = await rows<{ email: string }>(db, Prisma.sql`select "correo_electronico" as "email" from "usuarios" where "cedula_usuario" = ${idNumber} limit ${1}`)
+      return row?.email ?? null
+    },
     async activeCareer(id) {
       return (await counted(db, Prisma.sql`select count(*) as count from "carreras" where ("carreras"."carrera_id" = ${id} and "carreras"."carrera_activa" = ${true})`)) > 0
     },

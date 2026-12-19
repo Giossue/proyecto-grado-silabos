@@ -46,11 +46,14 @@ export function nameColumnField(key: keyof typeof NAME_SUBJECTS) {
 export const CEDULA_MESSAGE = "La cédula no es válida: escriba los 10 dígitos."
 export const CEDULA_TAKEN_MESSAGE = "Ya existe una cuenta con esta cédula."
 
-export function cedulaField(unique?: UniqueCheck) {
-  return anyValue<string | null>()
-    .optional()
+export const CEDULA_REQUIRED_MESSAGE = messages.required("cédula")
+
+export function cedulaField(unique?: UniqueCheck, mode: "required" | "when_sent" = "required") {
+  const base = anyValue<string | null | undefined>()
+  return (mode === "required" ? base.prefault(null) : base.optional())
     .superRefine(async (value, context) => {
-      if (isBlank(value)) return
+      if (value === undefined && mode === "when_sent") return
+      if (isBlank(value)) return addIssues(context, [CEDULA_REQUIRED_MESSAGE])
       const cedula = typeof value === "string" ? value.trim() : ""
       if (!isValidCedula(cedula)) return addIssues(context, [CEDULA_MESSAGE])
       if (unique && !(await unique(cedula))) addIssues(context, [CEDULA_TAKEN_MESSAGE])
@@ -141,7 +144,7 @@ export function managedUserSchema({ roleCode, unique, uniqueCedula, careerExists
       addIssues(context, failed)
     }),
     correo_electronico: TEACHER_EMAIL(unique, "Ya existe otra cuenta con este correo."),
-    cedula: cedulaField(uniqueCedula),
+    cedula: cedulaField(uniqueCedula, "when_sent"),
     active: requiredBoolean(messages.required("activo"), messages.boolean("activo")).optional(),
     role_code: roleCodeField().optional(),
     career_id: isBlank(roleCode)
@@ -154,16 +157,18 @@ export function managedUserSchema({ roleCode, unique, uniqueCedula, careerExists
 
 export type ManagedUserValues = z.input<ReturnType<typeof managedUserSchema>>
 
-export function importedUserSchema({ roleCode, unique, careerExists }: ManagedUserContext) {
+export function importedUserSchema({ roleCode, unique, uniqueCedula, careerExists }: ManagedUserContext) {
   return z.object({
     nombre: requiredText(messages.required("nombre"), messages.string("nombre")).refine((value) => codePointLength(value) <= 180, { message: messages.max("nombre", 180) }),
     correo_electronico: TEACHER_EMAIL(unique, "Ya existe una cuenta con este correo."),
+    cedula: cedulaField(uniqueCedula),
     role_code: roleCodeField(),
     career_id: careerField({ required: requiresCareer(roleCode), requiredMessage: "Seleccione la carrera que limita este rol.", exists: careerExists }),
   })
 }
 
-export const importedTeacherSchema = importedUserSchema({ roleCode: "administrador" }).pick({ nombre: true, correo_electronico: true })
+export const importedTeacherSchema = (uniqueCedula?: UniqueCheck) =>
+  importedUserSchema({ roleCode: "administrador", uniqueCedula }).pick({ nombre: true, correo_electronico: true, cedula: true })
 
 export const MANAGED_USER_STATUSES = ["active", "pending", "inactive"] as const
 

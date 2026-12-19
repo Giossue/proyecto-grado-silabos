@@ -195,6 +195,7 @@ export function fakeAccounts(world: FakeIdentity): AccountRepository {
     },
     emailTaken: async (email, ignore) => world.accounts.some((row) => row.email === email && row.id !== ignore),
     idNumberTaken: async (idNumber, ignore) => world.accounts.some((row) => row.idNumber === idNumber && row.id !== ignore),
+    idNumberOwnerEmail: async (idNumber) => world.accounts.find((row) => row.idNumber === idNumber)?.email ?? null,
     activeCareer: async (id) => world.careers.some((career) => career.id === id && career.active),
     hasEffectiveRole: async (userId, role, careerId) => world.grants.some((row) => row.userId === userId && row.active && row.role === role && row.careerId === careerId),
     direct: (work) => work(fakeTx(world)),
