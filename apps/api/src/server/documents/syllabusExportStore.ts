@@ -1,3 +1,4 @@
+import { cachedPdf, type PdfCacheStorage } from "./pdfCache"
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -218,12 +219,13 @@ function storedWordTemplates(executor: Db, choice: WordChoice): WordTemplateSour
   }
 }
 
-export function snapshotPdfOn(executor: Db): (snapshot: PhpRecord, word?: WordChoice) => Promise<Buffer> {
+export function snapshotPdfOn(executor: Db, storage: PdfCacheStorage = storageWriter()): (snapshot: PhpRecord, word?: WordChoice) => Promise<Buffer> {
   const logos = storedLogoSource(createLogoStore(executor))
   return async (snapshot, word = "pinned") => {
     const settings = gotenbergSettings()
     if (!gotenbergEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
-    return convertFile(await filledTemplate(snapshot, logos, storedWordTemplates(executor, word)), "silabo.docx", settings)
+    const docx = await filledTemplate(snapshot, logos, storedWordTemplates(executor, word))
+    return cachedPdf(docx, () => convertFile(docx, "silabo.docx", settings), storage)
   }
 }
 
