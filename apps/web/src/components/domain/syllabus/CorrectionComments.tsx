@@ -25,7 +25,7 @@ export const reviewRenderOptions: RenderOptions = {
 export function CommentCard({ comment, children, inField = false }: { comment: Pick<CorrectionComment, "label" | "part" | "quote" | "text">; children?: ReactNode; inField?: boolean }) {
   const place = inField ? comment.part : correctionCommentPlace(comment)
   return (
-    <div data-review-comment="" className="flex flex-col gap-1 rounded-md bg-muted px-3 py-2 text-sm text-foreground ring-1 ring-border [&_svg]:text-primary">
+    <div data-review-comment="" className="flex flex-col gap-1 rounded-md bg-notice px-3 py-2 text-sm text-notice-foreground ring-1 ring-notice-border">
       {place || children ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-medium">
@@ -35,7 +35,7 @@ export function CommentCard({ comment, children, inField = false }: { comment: P
           {children}
         </div>
       ) : null}
-      {comment.quote ? <mark className="w-fit bg-primary/10 text-foreground">{comment.quote}</mark> : null}
+      {comment.quote ? <mark className="w-fit bg-warning/20 text-foreground">{comment.quote}</mark> : null}
       {place || children ? (
         <p className="break-words whitespace-pre-wrap text-foreground">{comment.text}</p>
       ) : (
