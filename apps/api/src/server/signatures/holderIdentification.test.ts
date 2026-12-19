@@ -3,7 +3,7 @@ import { webcrypto } from "node:crypto"
 import * as asn1js from "asn1js"
 import * as pkijs from "pkijs"
 import { describe, expect, it } from "vitest"
-import { certificateCedula, isValidCedula } from "./holderIdentification"
+import { certificateCedula } from "./holderIdentification"
 
 const engine = new pkijs.CryptoEngine({ name: "node", crypto: webcrypto as unknown as Crypto })
 const VALID = "0102030400"
@@ -40,12 +40,6 @@ async function certificate(subjectSerial: string | null, otherNames: string[] = 
   await cert.sign(keys.privateKey, "SHA-256", engine)
   return pkijs.Certificate.fromBER(cert.toSchema(true).toBER(false))
 }
-
-describe("isValidCedula", () => {
-  it.each([VALID, OTHER_VALID])("acepta %s", (value) => expect(isValidCedula(value)).toBe(true))
-
-  it.each(["", "123", "0102030406", "9902030405", "0162030405", "01020304050", "010203040a"])("rechaza «%s»", (value) => expect(isValidCedula(value)).toBe(false))
-})
 
 describe("certificateCedula", () => {
   it("la lee del número de serie del titular con el prefijo de la entidad", async () => {

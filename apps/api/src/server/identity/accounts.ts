@@ -25,6 +25,7 @@ export interface AccountTx {
   lockAccountByEmail(email: string): Promise<Account | null>
   insertAccount(account: { name: string; email: string; passwordHash: string }): Promise<Account>
   updateIdentity(id: string, name: string, email: string): Promise<void>
+  setIdNumber(id: string, idNumber: string | null): Promise<void>
   setActive(id: string, active: boolean): Promise<void>
   effectiveRoles(userId: string): Promise<string[]>
   lockEffectiveGrants(userId: string): Promise<RoleGrant[]>
@@ -57,6 +58,7 @@ export interface AccountRepository {
   findAccount(id: string): Promise<Account | null>
   findGrant(id: string): Promise<RoleGrant | null>
   emailTaken(email: string, ignoreUserId: string | null): Promise<boolean>
+  idNumberTaken(idNumber: string, ignoreUserId: string | null): Promise<boolean>
   activeCareer(id: string): Promise<boolean>
   hasEffectiveRole(userId: string, role: string, careerId: string): Promise<boolean>
   direct<T>(work: (tx: AccountTx) => Promise<T>): Promise<T>

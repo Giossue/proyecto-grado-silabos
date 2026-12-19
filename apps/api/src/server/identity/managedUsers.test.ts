@@ -12,6 +12,7 @@ let rows: ManagedUserRow[]
 let calls: { filters: ManagedUserFilters; page: number; perPage: number }[]
 
 const repository = (): ManagedUserRepository => ({
+  idNumbers: async () => new Map(),
   async page(filters, page, perPage) {
     calls.push({ filters, page, perPage })
     return { total: rows.length, items: rows.slice((page - 1) * perPage, page * perPage) }
@@ -59,6 +60,7 @@ describe("GET admin/users", () => {
         id: "90000000-0000-4000-8000-000000000001",
         nombre: "Ana Pérez",
         correo_electronico: "ana@ueb.edu.ec",
+        cedula: null,
         active: true,
         pending_activation: false,
         invitation_expired: false,

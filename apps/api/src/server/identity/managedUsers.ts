@@ -24,6 +24,7 @@ export type ManagedUserRow = {
 export interface ManagedUserRepository {
   page(filters: ManagedUserFilters, page: number, perPage: number, sort?: ListSort<ManagedUserSort>): Promise<{ total: number; items: ManagedUserRow[] }>
   careers(): Promise<{ id: string; nombre: string }[]>
+  idNumbers(ids: string[]): Promise<Map<string, string>>
 }
 
 export type ManagedUserDeps = { bridge: BridgeDeps; users: ManagedUserRepository }
@@ -61,12 +62,14 @@ export async function managedUsers(request: Request, deps: ManagedUserDeps): Pro
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
   const sort = listSortOf(MANAGED_USER_SORTS, input.sort, input.dir)
   const { total, items } = await deps.users.page({ search: falsy(search) ? null : search, status, role, career }, currentPage, PER_PAGE, sort)
+  const idNumbers = await deps.users.idNumbers(items.map((user) => user.id))
   const data = items.map((user) => {
     const effective = user.assignments.filter((assignment) => assignment.active)
     return {
       id: user.id,
       nombre: user.name,
       correo_electronico: user.email,
+      cedula: idNumbers.get(user.id) ?? null,
       active: user.active,
       pending_activation: !user.verified,
       invitation_expired: !user.verified && !user.invitationActive,

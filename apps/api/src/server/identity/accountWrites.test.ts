@@ -38,6 +38,36 @@ const identityOf = (id: string, test: ReturnType<typeof harness>) => {
 describe("POST /api/v1/admin/users", () => {
   const create = (test: ReturnType<typeof harness>, body: unknown) => storeManagedUser(jsonRequest("/api/v1/admin/users", "POST", body), test.deps)
 
+  const withCedula = (cedula: unknown) => ({ nombres: "Nueva Luz", apellidos: "Docente Prueba", correo_electronico: "luz@silabos.test", cedula, role_code: "docente", career_id: CAREER })
+
+  it("stores the cédula of the new account without spaces", async () => {
+    const test = seeded()
+    expect((await create(test, withCedula(" 0102030400 "))).status).toBe(201)
+    expect(test.identity.accounts.at(-1)).toMatchObject({ email: "luz@silabos.test", idNumber: "0102030400" })
+  })
+
+  it.each([null, "", undefined])("creates the account without cédula when it is %j", async (cedula) => {
+    const test = seeded()
+    expect((await create(test, withCedula(cedula))).status).toBe(201)
+    expect(test.identity.accounts.at(-1)?.idNumber ?? null).toBeNull()
+  })
+
+  it("rejects a cédula that is not valid", async () => {
+    const test = seeded()
+    const response = await create(test, withCedula("0102030406"))
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ errors: { cedula: ["La cédula no es válida: escriba los 10 dígitos."] } })
+    expect(test.identity.accounts.some((row) => row.email === "luz@silabos.test")).toBe(false)
+  })
+
+  it("rejects a cédula that already belongs to another account", async () => {
+    const test = seeded()
+    Object.assign(test.identity.accounts.find((row) => row.id === TEACHER)!, { idNumber: "0102030400" })
+    const response = await create(test, withCedula("0102030400"))
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ errors: { cedula: ["Ya existe una cuenta con esta cédula."] } })
+  })
+
   it("creates the account with its scoped role and queues the activation mail after commit", async () => {
     const test = seeded()
     const response = await create(test, {
@@ -107,6 +137,33 @@ describe("POST /api/v1/admin/users", () => {
 
 describe("PATCH /api/v1/admin/users/{user}", () => {
   const update = (test: ReturnType<typeof harness>, id: string, body: unknown) => updateManagedUser(jsonRequest(`/api/v1/admin/users/${id}`, "PATCH", body), id, test.deps)
+
+  it("sets, changes and clears the cédula of an account", async () => {
+    const test = seeded()
+    const row = test.identity.accounts.find((candidate) => candidate.id === TEACHER)!
+    expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "0102030400" })).status).toBe(200)
+    expect(row.idNumber).toBe("0102030400")
+    expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "1710034065" })).status).toBe(200)
+    expect(row.idNumber).toBe("1710034065")
+    expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "" })).status).toBe(200)
+    expect(row.idNumber).toBeNull()
+  })
+
+  it("keeps the cédula when the request does not mention it", async () => {
+    const test = seeded()
+    const row = test.identity.accounts.find((candidate) => candidate.id === TEACHER)!
+    Object.assign(row, { idNumber: "0102030400" })
+    expect((await update(test, TEACHER, identityOf(TEACHER, test))).status).toBe(200)
+    expect(row.idNumber).toBe("0102030400")
+  })
+
+  it("lets the account keep its own cédula but not take another account's", async () => {
+    const test = seeded()
+    Object.assign(test.identity.accounts.find((candidate) => candidate.id === TEACHER)!, { idNumber: "0102030400" })
+    Object.assign(test.identity.accounts.find((candidate) => candidate.id === COORDINATOR)!, { idNumber: "1710034065" })
+    expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "0102030400" })).status).toBe(200)
+    expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), cedula: "1710034065" })).status).toBe(422)
+  })
 
   it("edits the identity and deactivates the account in one save", async () => {
     const test = seeded()

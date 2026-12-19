@@ -41,6 +41,7 @@ function freshState(test: Harness): State {
   test.identity.invitations.push({ userId: PENDING, hash: "h", expiresAt: NOW - 10, issuerId: ACTOR, createdAt: NOW - 100, usedAt: null, invalidatedAt: null })
   const { identity, deps } = test
   const users: ManagedUserRepository = {
+    idNumbers: async () => new Map(),
     async page(_filters, page, perPage) {
       const rows = identity.accounts.map((row) => ({
         id: row.id,

@@ -13,7 +13,7 @@ export const CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c699"
 export const OTHER_CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c6aa"
 export const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
 
-export type FakeAccount = Account & { passwordHash: string }
+export type FakeAccount = Account & { passwordHash: string; idNumber?: string | null }
 export type FakeInvitation = { userId: string; hash: string; expiresAt: number; issuerId: string; createdAt: number; usedAt: number | null; invalidatedAt: number | null }
 
 export type FakeIdentity = {
@@ -96,6 +96,9 @@ function fakeTx(world: FakeIdentity): AccountTx {
     },
     async updateIdentity(id, name, email) {
       Object.assign(find(id) as FakeAccount, { name, email })
+    },
+    async setIdNumber(id, idNumber) {
+      Object.assign(find(id) as FakeAccount, { idNumber })
     },
     async setActive(id, active) {
       Object.assign(find(id) as FakeAccount, { active })
@@ -191,6 +194,7 @@ export function fakeAccounts(world: FakeIdentity): AccountRepository {
       return row ? { ...row } : null
     },
     emailTaken: async (email, ignore) => world.accounts.some((row) => row.email === email && row.id !== ignore),
+    idNumberTaken: async (idNumber, ignore) => world.accounts.some((row) => row.idNumber === idNumber && row.id !== ignore),
     activeCareer: async (id) => world.careers.some((career) => career.id === id && career.active),
     hasEffectiveRole: async (userId, role, careerId) => world.grants.some((row) => row.userId === userId && row.active && row.role === role && row.careerId === careerId),
     direct: (work) => work(fakeTx(world)),

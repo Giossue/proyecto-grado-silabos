@@ -17,6 +17,7 @@ const user: ManagedUser = {
   id: "u1",
   nombre: "Ana Pérez",
   correo_electronico: "ana@ueb.edu.ec",
+  cedula: null,
   active: true,
   pending_activation: false,
   invitation_expired: false,

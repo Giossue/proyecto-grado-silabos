@@ -32,6 +32,25 @@ const resend = (test: ReturnType<typeof harness>, id: string) =>
   resendCareerTeacherActivation(jsonRequest(`/api/v1/coordination/academic/teachers/${id}/resend-activation`, "POST", undefined), id, test.deps)
 
 describe("POST /api/v1/coordination/academic/teachers", () => {
+  it("stores the cédula of a new teacher and leaves the one of an existing account alone", async () => {
+    const test = coordination()
+    await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "nueva@silabos.test", cedula: " 0102030400 " })
+    const created = test.identity.accounts.at(-1)
+    expect(created).toMatchObject({ email: "nueva@silabos.test", idNumber: "0102030400" })
+    await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "nueva@silabos.test", cedula: "1710034065" })
+    expect(created?.idNumber).toBe("0102030400")
+  })
+
+  it("rejects a teacher whose cédula is not valid or belongs to another account", async () => {
+    const test = coordination()
+    const invalid = await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "nueva@silabos.test", cedula: "12345" })
+    expect(invalid.status).toBe(422)
+    Object.assign(test.identity.accounts[0]!, { idNumber: "0102030400" })
+    const taken = await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "nueva@silabos.test", cedula: "0102030400" })
+    expect(taken.status).toBe(422)
+    expect(test.identity.accounts.some((row) => row.email === "nueva@silabos.test")).toBe(false)
+  })
+
   it("creates only a teacher of the current career and is idempotent", async () => {
     const test = coordination()
     const first = await store(test, { nombres: "Nueva", apellidos: "Docente Uno", correo_electronico: "  Nueva.Docente@Silabos.test " })

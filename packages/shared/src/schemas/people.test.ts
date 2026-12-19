@@ -80,3 +80,34 @@ describe("managedUserFiltersSchema", () => {
     expect(await schemaErrors(managedUserFiltersSchema, { page: "abc" })).toEqual({ page: ["El campo página debe ser un número entero."] })
   })
 })
+
+describe("cédula del usuario", () => {
+  const base = { nombres: "Ana", apellidos: "Pérez", correo_electronico: "ana@ueb.edu.ec", role_code: "docente", career_id: CAREER }
+  const errorsOf = (schema: ReturnType<typeof newManagedUserSchema>, cedula: unknown) => schemaErrors(schema, { ...base, cedula })
+
+  it.each([undefined, null, "", "  "])("no es obligatoria: %j", async (cedula) => {
+    expect(await errorsOf(newManagedUserSchema({ roleCode: "docente" }), cedula)).toEqual({})
+  })
+
+  it("acepta una cédula válida con espacios alrededor", async () => {
+    expect(await errorsOf(newManagedUserSchema({ roleCode: "docente" }), " 0102030400 ")).toEqual({})
+  })
+
+  it.each(["0102030406", "12345", "01020304aa", 102030400])("rechaza %j", async (cedula) => {
+    expect(await errorsOf(newManagedUserSchema({ roleCode: "docente" }), cedula)).toEqual({ cedula: ["La cédula no es válida: escriba los 10 dígitos."] })
+  })
+
+  it("rechaza una cédula que ya tiene otra cuenta", async () => {
+    const schema = newManagedUserSchema({ roleCode: "docente", uniqueCedula: async (value) => value !== "0102030400" })
+
+    expect(await errorsOf(schema, "0102030400")).toEqual({ cedula: ["Ya existe una cuenta con esta cédula."] })
+    expect(await errorsOf(schema, "1710034065")).toEqual({})
+  })
+
+  it("se revisa igual en el alta de docentes de la carrera y en los formularios", async () => {
+    expect(await schemaErrors(careerTeacherSchema(), { nombres: "Ana", apellidos: "Pérez", correo_electronico: "ana@ueb.edu.ec", cedula: "1" })).toEqual({ cedula: ["La cédula no es válida: escriba los 10 dígitos."] })
+    expect(await schemaErrors(managedUserEditFormSchema({ checkNames: false, roleCode: "" }), { nombres: "", apellidos: "", correo_electronico: "ana@ueb.edu.ec", cedula: "1", role_code: "", career_id: "" })).toEqual({
+      cedula: ["La cédula no es válida: escriba los 10 dígitos."],
+    })
+  })
+})

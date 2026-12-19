@@ -1,3 +1,4 @@
+import { isValidCedula } from "@silabos/shared/lib/cedula"
 import * as asn1js from "asn1js"
 import type * as pkijs from "pkijs"
 import { nameEntries } from "./certificateFields"
@@ -5,20 +6,7 @@ import { nameEntries } from "./certificateFields"
 const SUBJECT_ALT_NAME = "2.5.29.17"
 const OTHER_NAME = 0
 const CONTEXT_SPECIFIC = 3
-const COEFFICIENTS = [2, 1, 2, 1, 2, 1, 2, 1, 2]
 const TEN_DIGITS = /(?<!\d)\d{10}(?!\d)/g
-
-export function isValidCedula(value: string): boolean {
-  if (!/^\d{10}$/.test(value)) return false
-  const province = Number(value.slice(0, 2))
-  if ((province < 1 || province > 24) && province !== 30) return false
-  if (Number(value[2]) > 5) return false
-  const total = COEFFICIENTS.reduce((sum, coefficient, index) => {
-    const product = coefficient * Number(value[index])
-    return sum + (product > 9 ? product - 9 : product)
-  }, 0)
-  return (10 - (total % 10)) % 10 === Number(value[9])
-}
 
 function cedulaIn(text: string): string | null {
   return (text.match(TEN_DIGITS) ?? []).find(isValidCedula) ?? null

@@ -18,6 +18,7 @@ const user: ManagedUser = {
   id: "u1",
   nombre: "ANA PÉREZ",
   correo_electronico: "ana@ueb.edu.ec",
+  cedula: null,
   active: true,
   pending_activation: false,
   invitation_expired: false,
@@ -84,6 +85,38 @@ describe("ManagedUserEditForm", () => {
     await flush()
 
     expect(update).toHaveBeenCalledWith("u1", expect.objectContaining({ nombre: "ANA MARÍA Pérez Gómez" }))
+  })
+
+  it("muestra la cédula guardada, la cambia sin espacios y la quita al dejarla vacía", async () => {
+    update.mockResolvedValue({ message: "Cuenta actualizada" })
+    renderWithProviders(<ManagedUserEditForm user={{ ...user, cedula: "0102030400" }} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
+    await flush()
+    const cedula = document.body.querySelector<HTMLInputElement>("#managed-edit-cedula-u1")!
+    const submit = async () => {
+      fireEvent.submit(document.body.querySelector("form")!)
+      await flush()
+    }
+
+    expect(cedula.value).toBe("0102030400")
+    fireEvent.change(cedula, { target: { value: " 1710034065 " } })
+    await submit()
+    expect(update).toHaveBeenLastCalledWith("u1", expect.objectContaining({ cedula: "1710034065" }))
+
+    fireEvent.change(cedula, { target: { value: "" } })
+    await submit()
+    expect(update).toHaveBeenLastCalledWith("u1", expect.objectContaining({ cedula: null }))
+  })
+
+  it("no guarda una cédula que no es válida", async () => {
+    renderWithProviders(<ManagedUserEditForm user={user} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
+    await flush()
+    fireEvent.change(document.body.querySelector<HTMLInputElement>("#managed-edit-cedula-u1")!, { target: { value: "12345" } })
+    await flush()
+    fireEvent.submit(document.body.querySelector("form")!)
+    await flush()
+
+    expect(update).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("La cédula no es válida: escriba los 10 dígitos")
   })
 
   it("al quitar un rol, el aviso sigue nombrando ese rol mientras se cierra", async () => {
