@@ -21,18 +21,29 @@ export const reviewRenderOptions: RenderOptions = {
     ) : undefined,
 }
 
-export function CommentCard({ comment, children }: { comment: Pick<CorrectionComment, "label" | "part" | "quote" | "text">; children?: ReactNode }) {
+/** `inField`: the card sits right under its field's name, so it only names the part («Libro 1»), not the field again. */
+export function CommentCard({ comment, children, inField = false }: { comment: Pick<CorrectionComment, "label" | "part" | "quote" | "text">; children?: ReactNode; inField?: boolean }) {
+  const place = inField ? comment.part : correctionCommentPlace(comment)
   return (
     <div data-review-comment="" className="flex flex-col gap-1 rounded-md bg-notice px-3 py-2 text-sm text-notice-foreground ring-1 ring-notice-border">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 font-medium">
-          <MessageSquareText className="size-3.5" aria-hidden="true" />
-          {correctionCommentPlace(comment)}
-        </span>
-        {children}
-      </div>
+      {place || children ? (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5 font-medium">
+            <MessageSquareText className="size-3.5" aria-hidden="true" />
+            {place}
+          </span>
+          {children}
+        </div>
+      ) : null}
       {comment.quote ? <mark className="w-fit bg-warning/20 text-foreground">{comment.quote}</mark> : null}
-      <p className="break-words whitespace-pre-wrap text-foreground">{comment.text}</p>
+      {place || children ? (
+        <p className="break-words whitespace-pre-wrap text-foreground">{comment.text}</p>
+      ) : (
+        <p className="flex items-start gap-1.5 break-words whitespace-pre-wrap text-foreground">
+          <MessageSquareText className="mt-0.5 size-3.5 shrink-0 text-notice-foreground" aria-hidden="true" />
+          {comment.text}
+        </p>
+      )}
     </div>
   )
 }

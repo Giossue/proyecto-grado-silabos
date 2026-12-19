@@ -570,7 +570,9 @@ describe("TeacherSyllabusDetailPage", () => {
     const tab = [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes("Bibliografía"))!
     expect(tab.querySelector("[data-comment-count]")!.textContent).toContain("1")
     await openTab(page, "Bibliografía")
-    expect(page.container.querySelector('[data-field-key="bibliografia_basica"] [data-review-comment]')!.textContent).toContain("Básica › Libro 1")
+    const card = page.container.querySelector('[data-field-key="bibliografia_basica"] [data-review-comment]')!
+    expect(card.textContent).toContain("Libro 1")
+    expect(card.textContent).not.toContain("Básica")
     page.unmount()
   })
 
