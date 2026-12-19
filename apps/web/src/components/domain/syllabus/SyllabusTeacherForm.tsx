@@ -182,7 +182,7 @@ export function SyllabusTeacherForm({
                     </Badge>
                   ) : null}
                   {pending > 0 ? (
-                    <Badge variant="outline" className="border-notice-border bg-notice text-foreground [&>svg]:text-notice-foreground" data-comment-count="">
+                    <Badge variant="outline" className="border-notice-border bg-notice text-notice-foreground" data-comment-count="">
                       <MessageSquareText aria-hidden="true" />
                       {pending}
                       <span className="sr-only"> {pending === 1 ? "comentario" : "comentarios"}</span>

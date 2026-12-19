@@ -22,13 +22,13 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   }
   const item = (label: string, text: string) => (
     <>
-      {label ? <span className="font-medium text-foreground">{label}: </span> : null}
-      <span className="text-foreground">{text}</span>
+      {label ? <span className="font-medium">{label}: </span> : null}
+      <span>{text}</span>
     </>
   )
 
   const meta = (
-    <span className="text-xs font-normal text-muted-foreground">
+    <span className="text-xs font-normal text-notice-foreground/80">
       {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
     </span>
   )
@@ -37,7 +37,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   if (onGo && anchored.length > 0) {
     const count = anchored.length
     return (
-      <Alert className="review-comment border-notice-border bg-notice px-4 py-3 text-sm text-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
+      <Alert className="review-comment border-notice-border bg-notice px-4 py-3 text-sm text-notice-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
         <MessageSquareText aria-hidden="true" />
         <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
           <span>
@@ -48,13 +48,13 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
             Ir a la primera
           </Button>
         </AlertTitle>
-        {note !== null ? <AlertDescription className="break-words whitespace-pre-wrap text-foreground">{note}</AlertDescription> : null}
+        {note !== null ? <AlertDescription className="break-words whitespace-pre-wrap">{note}</AlertDescription> : null}
       </Alert>
     )
   }
 
   return (
-    <Alert className="gap-y-2 review-comment border-notice-border bg-notice px-4 py-3 text-sm text-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
+    <Alert className="gap-y-2 review-comment border-notice-border bg-notice px-4 py-3 text-sm text-notice-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
       <MessageSquareText aria-hidden="true" />
       <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
         <span>{STAGE_NAME[latest.stage]} solicitó correcciones</span>
@@ -70,7 +70,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
             ))}
           </ul>
         ) : note !== null ? (
-          <p className="break-words whitespace-pre-wrap text-foreground">{note}</p>
+          <p className="break-words whitespace-pre-wrap">{note}</p>
         ) : null}
         {anchored.length ? (
           <ul className="flex flex-col divide-y">
