@@ -285,7 +285,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect((await show()).json!.syllabus.unchanged_since_correction).toBe(false)
   })
 
-  it("marks each anchored coordination comment as changed only when its field differs from the sent revision", async () => {
+  it("hands the teacher the anchored comments as they were written, without judging whether each field changed", async () => {
     const definition = goldenTemplate().definition!
     const text = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
     const sent = (value: string) => withoutOwnOptionsDocument(normalizeFieldDocument(text(value), definition))
@@ -319,8 +319,8 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     ]
     const { json } = await show()
     expect((json!.syllabus.review_comments as ReviewComment[])[0].field_comments).toEqual([
-      { ...anchored("descripcion", "descripcion", "Descripción"), changed: true },
-      { ...anchored("objetivo_general", "objetivos", "Objetivo general"), changed: false },
+      anchored("descripcion", "descripcion", "Descripción"),
+      anchored("objetivo_general", "objetivos", "Objetivo general"),
     ])
   })
 

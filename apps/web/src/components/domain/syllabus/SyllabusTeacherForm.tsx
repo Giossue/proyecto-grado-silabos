@@ -249,9 +249,7 @@ export function SyllabusTeacherForm({
                     ) : null}
                     <div className="flex flex-col gap-3">
                       {commentsOn(field).map((comment) => (
-                        <CommentCard key={comment.index} comment={comment} inField>
-                          {comment.changed ? <Badge variant="success">Cambiado</Badge> : null}
-                        </CommentCard>
+                        <CommentCard key={comment.index} comment={comment} inField />
                       ))}
                       {isTeacherField(field) ? (
                         <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>

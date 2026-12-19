@@ -618,11 +618,11 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(card.textContent).not.toContain("Listo")
 
     await openTab(page, "Bibliografía")
-    expect(page.container.querySelector('[data-field-key="bibliografia_basica"] [data-review-comment]')!.textContent).toContain("Cambiado")
+    expect(page.container.querySelector('[data-field-key="bibliografia_basica"] [data-review-comment]')!.textContent).not.toContain("Cambiado")
     page.unmount()
   })
 
-  it("marca «Cambiado» en cuanto el docente edita el campo comentado", async () => {
+  it("al editar el campo comentado no marca «Cambiado»: el comentario se queda igual", async () => {
     const detail = syllabus("correccion_solicitada")
     detail.review_comments = [{
       stage: "coordinacion",
@@ -630,16 +630,16 @@ describe("TeacherSyllabusDetailPage", () => {
       commented_at: "2026-09-29T09:00:00-05:00",
       commented_by: "Coordinación Demo",
       revision_number: 1,
-      field_comments: [{ section_key: "descripcion", field_key: "contenido", label: "Contenido", part: null, quote: null, text: "Amplíe la descripción", changed: false }],
+      field_comments: [{ section_key: "descripcion", field_key: "contenido", label: "Contenido", part: null, quote: null, text: "Amplíe la descripción" }],
     }]
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
     vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: "2026-09-30T10:00:00Z", state: "correccion_solicitada" } as never)
     const page = mountPage()
     await flush()
-    expect(page.container.querySelector(".review-comment")!.textContent).toContain("Revise el contenido completo")
-    expect(page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!.textContent).not.toContain("Cambiado")
     await typeText(page, "Descripción ampliada")
-    expect(page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!.textContent).toContain("Cambiado")
+    const card = page.container.querySelector('[data-field-key="contenido"] [data-review-comment]')!
+    expect(card.textContent).toContain("Amplíe la descripción")
+    expect(card.textContent).not.toContain("Cambiado")
     page.unmount()
   })
 

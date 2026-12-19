@@ -174,7 +174,6 @@ export default function TeacherSyllabusDetailPage() {
   const [saveFailed, setSaveFailed] = useState(false)
   const [saveStatus, setSaveStatus] = useState<Record<string, SaveStatus>>({})
   const [editedHere, setEditedHere] = useState(false)
-  const [editedKeys, setEditedKeys] = useState<ReadonlySet<string>>(() => new Set())
   const [assistantOpen, setAssistantOpen] = useState(false)
   const assistantButton = useRef<HTMLButtonElement>(null)
   const requestedSectionId = useSearchParams().get(SECTION_PARAM)
@@ -207,7 +206,6 @@ export default function TeacherSyllabusDetailPage() {
   const fieldComments: TeacherComment[] = (anchoredSource?.field_comments ?? []).map((comment, index) => ({
     ...comment,
     index,
-    changed: comment.changed === true || editedKeys.has(comment.field_key),
   }))
   const submitNote =
     latestStage === undefined
@@ -403,7 +401,6 @@ export default function TeacherSyllabusDetailPage() {
     if (!current || !isTeacherField(field) || !canEditNow() || conflictRef.current) return
     setSyllabus(withField(current, field.id, { value }))
     setEditedHere(true)
-    setEditedKeys((keys) => new Set([...keys, field.key]))
     clearFieldValidation(field.id)
     scheduleSave(field.id)
   }
