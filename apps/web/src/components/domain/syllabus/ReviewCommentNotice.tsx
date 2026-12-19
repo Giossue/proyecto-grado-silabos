@@ -16,38 +16,53 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
   const lines = latest.stage === "biblioteca" ? libraryCommentLines(latest.comment) : []
   const note = anchored.length === 0 || latest.comment !== correctionCommentsText(anchored) ? latest.comment : null
 
+  const place = (line: string): [string, string] => {
+    const cut = line.indexOf(": ")
+    return cut > 0 ? [line.slice(0, cut), line.slice(cut + 2)] : ["", line]
+  }
+  const item = (label: string, text: string) => (
+    <>
+      {label ? <span className="font-medium text-foreground">{label}: </span> : null}
+      <span className="text-foreground">{text}</span>
+    </>
+  )
+
   return (
-    <Alert className="review-comment bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning-soft-foreground">
+    <Alert className="review-comment gap-y-2 border-l-4 border-l-warning px-4 py-3 [&>svg]:text-warning-soft-foreground">
       <MessageSquareWarning aria-hidden="true" />
-      <AlertTitle>{STAGE_NAME[latest.stage]} pidió correcciones</AlertTitle>
-      <AlertDescription className="flex flex-col gap-1 text-notice-foreground/80">
+      <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+        <span>{STAGE_NAME[latest.stage]} pidió correcciones</span>
+        <span className="text-xs font-normal text-muted-foreground">
+          {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
+        </span>
+      </AlertTitle>
+      <AlertDescription className="flex flex-col gap-2">
         {lines.length ? (
-          <ul className="list-disc break-words pl-5 text-foreground">
+          <ul className="flex flex-col divide-y break-words">
             {lines.map((line) => (
-              <li key={line}>{line}</li>
+              <li key={line} className="py-1.5 first:pt-0 last:pb-0">
+                {item(...place(line))}
+              </li>
             ))}
           </ul>
         ) : note !== null ? (
           <p className="break-words whitespace-pre-wrap text-foreground">{note}</p>
         ) : null}
         {anchored.length ? (
-          <ul className="flex flex-col items-start gap-1 text-foreground">
+          <ul className="flex flex-col divide-y">
             {anchored.map((comment, index) => (
-              <li key={index}>
+              <li key={index} className="py-1.5 first:pt-0 last:pb-0">
                 {onGo ? (
-                  <Button type="button" variant="link" className="h-auto p-0 text-left whitespace-normal text-current" onClick={() => onGo(comment)}>
-                    {correctionCommentPlace(comment)}: {comment.text}
+                  <Button type="button" variant="link" className="h-auto p-0 text-left font-normal whitespace-normal" onClick={() => onGo(comment)}>
+                    {item(correctionCommentPlace(comment), comment.text)}
                   </Button>
                 ) : (
-                  `${correctionCommentPlace(comment)}: ${comment.text}`
+                  item(correctionCommentPlace(comment), comment.text)
                 )}
               </li>
             ))}
           </ul>
         ) : null}
-        <p className="text-xs">
-          {latest.commented_by} · {formatDateDisplay(latest.commented_at)}
-        </p>
       </AlertDescription>
     </Alert>
   )
