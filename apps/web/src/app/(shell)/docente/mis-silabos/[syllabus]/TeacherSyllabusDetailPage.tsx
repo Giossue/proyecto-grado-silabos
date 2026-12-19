@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
-import { parallelLabel } from "@/lib/parallelLabel"
+import { parallelWithShift } from "@/lib/parallelLabel"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
@@ -691,7 +691,7 @@ export default function TeacherSyllabusDetailPage() {
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? parallelLabel(syllabus) : ""}
+        description={syllabus ? parallelWithShift(syllabus) : ""}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? ["w-9 lg:w-32", ...assistantSkeleton, "w-24"] : []}
         headerClass="syllabus-editor-header"

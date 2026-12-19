@@ -170,9 +170,8 @@ export default function TeacherSyllabiPage() {
                   <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
                     {syllabus.subject}
                   </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {parallelLabel(syllabus)}
-                  </p>
+                  <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
+                  {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1 text-sm">
                   <SyllabusStateBadge state={syllabus.state} />
