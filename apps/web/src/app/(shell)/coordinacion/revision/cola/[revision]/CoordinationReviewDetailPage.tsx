@@ -72,7 +72,6 @@ const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>
 const HISTORY_PANEL = "review-history"
 
 export default function CoordinationReviewDetailPage() {
-  useHiddenSidebar()
   const router = useRouter()
   const revisionId = String(useParams<{ revision: string }>().revision)
   const area = reviewAreaPaths()
@@ -97,6 +96,7 @@ export default function CoordinationReviewDetailPage() {
   const [approving, setApproving] = useState(false)
   const finished = Boolean(data?.convocation_closed && deadline?.state !== "closed")
   const approved = data?.syllabus.state === "aprobado"
+  useHiddenSidebar(!approved)
   const fromHistory = cameFrom(area.periodHistory) || (finished && approved)
 
   const load = (): void => {
