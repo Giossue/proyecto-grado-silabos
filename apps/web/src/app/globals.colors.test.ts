@@ -93,7 +93,7 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(resolve(light, "primary")).toBe("oklch(0.391 0.06 248)")
     expect(resolve(light, "button-primary")).toBe("oklch(0.391 0.06 248)")
     expect(resolve(light, "warning")).toBe("oklch(0.773 0.143 80.5)")
-    expect(resolve(light, "input")).toBe("oklch(0.62 0.004 250)")
+    expect(resolve(light, "input")).toBe("oklch(0.8 0.004 250)")
     expect(resolve(dark, "destructive")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(dark, "success")).toBe("oklch(0.47 0.12 129.7)")
     expect(resolve(light, "sidebar-background")).toBe("oklch(0.2 0.045 250)")
