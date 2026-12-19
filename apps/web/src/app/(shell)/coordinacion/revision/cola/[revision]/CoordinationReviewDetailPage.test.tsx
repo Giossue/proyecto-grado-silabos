@@ -228,13 +228,15 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.textContent).toContain("Volver al historial")
   })
 
-  it("la cabecera muestra el estado y solo el docente, sin dónde está el sílabo ni el periodo", async () => {
+  it("la cabecera muestra el estado y la revisión con su fecha de envío, sin el docente ni el periodo, que ya salen en el sílabo", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
     expect(header.querySelector("h1")!.parentElement!.textContent).toContain("En revisión")
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Docente Demo"])
+    const [line] = [...header.querySelectorAll("p")].map((item) => item.textContent)
+    expect(line).toMatch(/^Revisión N\.º \d+ · enviada el /)
+    expect(header.textContent).not.toContain("Docente Demo")
     expect(header.textContent).not.toContain("En coordinación")
     expect(header.textContent).not.toContain("2026-2027")
   })
