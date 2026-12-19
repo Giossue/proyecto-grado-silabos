@@ -19,6 +19,7 @@ out/
 
 # production
 build/
+!apps/web/public/pdfjs/build/
 dist/
 !packages/ui-core/dist/
 
