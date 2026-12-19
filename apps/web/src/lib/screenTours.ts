@@ -148,12 +148,12 @@ export const screenTours: Record<string, TourStep[]> = {
   '/docente/mis-silabos/:syllabus': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
     step('.review-comment', 'Correcciones', 'Lo que le pidieron cambiar. Pulse un comentario para ir a su campo', 'bottom'),
-    step('[data-review-comment]', 'Comentario', 'Corrija el campo. «Cambiado» indica que ya no es igual al enviado', 'top'),
+    step('[data-review-comment]', 'Comentario', 'Lo que piden corregir en este campo', 'top'),
     step('[aria-label="Secciones del sílabo"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. «Enviar» está al final del último punto', 'bottom'),
     step('.teacher-form', 'Su parte', 'Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo y junto a cada una verá «Guardado»', 'top'),
-    step('[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Material que su coordinación dejó para sus materias', 'bottom'),
-    step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
     step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Revise las respuestas y no escriba datos personales', 'bottom'),
+    step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
+    step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo de su coordinación y copiar desde otro paralelo', 'bottom'),
     step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo', 'top'),
   ],
   '/docente/historial': [

@@ -1,7 +1,7 @@
-import { fireEvent, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { downloadSupportDocument, getTeacherSupportDocuments, viewSupportDocument, type SupportDocument } from "@/api/support-documents"
-import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
+import { SyllabusToolsMenu } from "@/components/domain/syllabus/SyllabusToolsMenu"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/support-documents", () => ({
@@ -20,17 +20,22 @@ const doc = (id: string, title: string, view: SupportDocument["view"] = "lista")
   ai_readable: true,
 })
 const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]')
-const mountButton = async () => {
-  renderWithProviders(<SupportDocumentsButton />)
+const mountButton = async (copySources: Array<{ id: string; parallel: string }> = [], onCopy = vi.fn()) => {
+  renderWithProviders(<SyllabusToolsMenu copySources={copySources} copyDisabled={false} onCopy={onCopy} supportDocuments />)
   await flush()
 }
+const openMenu = async () => {
+  await act(async () => {
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Más acciones" }), { button: 0, ctrlKey: false, pointerType: "mouse" })
+  })
+}
 const openList = async () => {
-  expect(screen.getByRole("button", { name: "Documentos de apoyo" }).textContent).toBe("Documentos de apoyo")
-  fireEvent.click(screen.getByRole("button", { name: "Documentos de apoyo" }))
+  await openMenu()
+  fireEvent.click(screen.getByRole("menuitem", { name: "Documentos de apoyo" }))
   await flush()
 }
 
-describe("Botón «Documentos de apoyo» del docente", () => {
+describe("Menú de tres puntos del sílabo del docente", () => {
   beforeEach(() => {
     URL.createObjectURL = vi.fn(() => "blob:vista")
     URL.revokeObjectURL = vi.fn()
@@ -39,21 +44,32 @@ describe("Botón «Documentos de apoyo» del docente", () => {
     vi.restoreAllMocks()
   })
 
-  it("no aparece si la coordinación no subió documentos", async () => {
+  it("no aparece si no hay de dónde copiar y la coordinación no subió documentos", async () => {
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [] })
     await mountButton()
 
-    expect(screen.queryByRole("button", { name: "Documentos de apoyo" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Más acciones" })).toBeNull()
   })
 
-  it("no aparece si la lista no se pudo cargar", async () => {
+  it("no aparece si la lista de documentos no se pudo cargar", async () => {
     vi.mocked(getTeacherSupportDocuments).mockRejectedValue(new Error("sin red"))
     await mountButton()
 
-    expect(screen.queryByRole("button", { name: "Documentos de apoyo" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Más acciones" })).toBeNull()
   })
 
-  it("con documentos, el botón abre un modal con cada archivo y cada uno se abre en una ventana aparte", async () => {
+  it("sin documentos, ofrece solo «Copiar desde paralelo» y avisa qué paralelo se eligió", async () => {
+    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [] })
+    const onCopy = vi.fn()
+    await mountButton([{ id: "s2", parallel: "B" }], onCopy)
+    await openMenu()
+
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Copiar desde paralelo B"])
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copiar desde paralelo B" }))
+    expect(onCopy).toHaveBeenCalledWith({ id: "s2", parallel: "B" })
+  })
+
+  it("con documentos, el menú abre un modal con cada archivo y cada uno se abre en una ventana aparte", async () => {
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera"), doc("d2", "Guía TIC y TAC")] })
     const tab = { location: { href: "" }, close: vi.fn(), focus: vi.fn() }
     vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window)

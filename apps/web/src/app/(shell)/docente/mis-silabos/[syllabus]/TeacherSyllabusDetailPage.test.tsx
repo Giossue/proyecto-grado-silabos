@@ -139,6 +139,30 @@ const click = async (element: Element): Promise<void> => {
   await settle()
 }
 
+const openMoreMenu = async (page: Page): Promise<boolean> => {
+  const trigger = buttonNamed(page, "Más acciones")
+  if (!trigger) return false
+  await act(async () => {
+    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" })
+  })
+  return true
+}
+
+/** Opciones del menú de tres puntos de la cabecera; lo cierra después de leerlas. */
+const moreMenuItems = async (page: Page): Promise<string[]> => {
+  if (!(await openMoreMenu(page))) return []
+  const items = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) => item.textContent?.trim() ?? "")
+  await act(async () => {
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" })
+  })
+  return items
+}
+
+const chooseMoreMenuItem = async (page: Page, name: string): Promise<void> => {
+  await openMoreMenu(page)
+  await click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.trim() === name)!)
+}
+
 const dialogButton = (name: string): HTMLButtonElement | undefined =>
   [...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === name)
 
@@ -266,10 +290,10 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(buttonNamed(page, "Enviar")).toBeUndefined()
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("true")
-    expect(buttonNamed(page, "Documentos de apoyo")).toBeUndefined()
+    expect(buttonNamed(page, "Más acciones")).toBeUndefined()
 
     await click(buttonNamed(page, "Vista previa")!)
-    expect(buttonNamed(page, "Documentos de apoyo")).toBeDefined()
+    expect(await moreMenuItems(page)).toContain("Documentos de apoyo")
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("false")
     expect(preview(page)).toBeNull()
     expect(page.container.querySelector("#field-field-1")).not.toBeNull()
@@ -955,7 +979,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: corrected })
     const page = mountPage()
     await flush()
-    expect(buttonNamed(page, "Copiar desde paralelo B")).toBeDefined()
+    expect(await moreMenuItems(page)).toContain("Copiar desde paralelo B")
     page.unmount()
   })
 
@@ -969,12 +993,12 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
-    await click(buttonNamed(page, "Copiar desde paralelo B")!)
+    await chooseMoreMenuItem(page, "Copiar desde paralelo B")
     expect(document.body.textContent).toContain("¿Copiar desde el paralelo B?")
     await click([...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.includes("Copiar contenido"))!)
 
     expect(copyTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", "syllabus-2", 2)
-    expect(buttonNamed(page, "Copiar desde paralelo B")).toBeUndefined()
+    expect(await moreMenuItems(page)).not.toContain("Copiar desde paralelo B")
     page.unmount()
   })
 
@@ -1074,7 +1098,7 @@ describe("TeacherSyllabusDetailPage", () => {
       const page = mountPage()
       await flush()
 
-      expect(Boolean(buttonNamed(page, "Documentos de apoyo")), state).toBe(offered)
+      expect((await moreMenuItems(page)).includes("Documentos de apoyo"), state).toBe(offered)
       page.unmount()
     }
   })
@@ -1596,7 +1620,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(copyTeacherSyllabus).mockResolvedValue({ message: "Contenido copiado", syllabus: syllabus("borrador") })
     const page = mountPage()
     await flush()
-    await click(buttonNamed(page, "Copiar desde paralelo B")!)
+    await chooseMoreMenuItem(page, "Copiar desde paralelo B")
     const dialog = (): HTMLElement => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')].find((item) => item.textContent?.includes("Copiar contenido"))!
 
     await click([...dialog().querySelectorAll("button")].find((button) => button.textContent?.includes("Copiar contenido"))!)

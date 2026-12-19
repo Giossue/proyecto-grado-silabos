@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, FolderOpen } from "lucide-react"
+import { FileText } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type SupportDocument } from "@/api/support-documents"
@@ -12,16 +12,16 @@ import { Spinner } from "@/components/ui/spinner"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { teacherSupportDocumentsQuery } from "@/queries/supportDocuments"
 
-export function SupportDocumentsButton() {
+/** Documentos que la coordinación compartió con el docente; `refresh` los vuelve a pedir al abrir la ventana. */
+export function useSupportDocuments(): { documents: SupportDocument[]; refresh: () => void } {
   const query = useQuery(teacherSupportDocumentsQuery())
-  const documents: SupportDocument[] = query.data?.data ?? []
-  const [open, setOpen] = useState(false)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  return { documents: query.data?.data ?? [], refresh: () => void query.refetch() }
+}
 
-  const changeOpen = (value: boolean): void => {
-    setOpen(value)
-    if (value) void query.refetch()
-  }
+type SupportDocumentsDialogProps = { documents: SupportDocument[]; open: boolean; onOpenChange: (open: boolean) => void }
+
+export function SupportDocumentsDialog({ documents, open, onOpenChange }: SupportDocumentsDialogProps) {
+  const [busyId, setBusyId] = useState<string | null>(null)
 
   const view = async (document: SupportDocument): Promise<void> => {
     if (busyId) return
@@ -31,7 +31,7 @@ export function SupportDocumentsButton() {
     }
     setBusyId(document.id)
     const opening = openSupportDocument(document)
-    setOpen(false)
+    onOpenChange(false)
     try {
       await opening
     } finally {
@@ -39,15 +39,8 @@ export function SupportDocumentsButton() {
     }
   }
 
-  if (documents.length === 0 && !open) return null
-
   return (
-    <>
-      <Button type="button" variant="subtle" data-labeled-tool className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0" aria-label="Documentos de apoyo" onClick={() => changeOpen(true)}>
-        <FolderOpen aria-hidden="true" />
-        <span className="max-lg:sr-only">Documentos de apoyo</span>
-      </Button>
-      <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Documentos de apoyo</DialogTitle>
@@ -92,6 +85,5 @@ export function SupportDocumentsButton() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
   )
 }

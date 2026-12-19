@@ -1,7 +1,6 @@
 "use client"
 
 import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
-import { SupportDocumentsButton } from "@/components/domain/academic/SupportDocumentsButton"
 import { ArrowLeft, Copy, Eye, FileSignature, Send } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -33,6 +32,7 @@ import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentN
 import type { TeacherComment } from "@/lib/reviewComments"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
+import { SyllabusToolsMenu } from "@/components/domain/syllabus/SyllabusToolsMenu"
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { OptionBankProvider } from "@/components/domain/syllabus/OptionBankContext"
@@ -705,7 +705,7 @@ export default function TeacherSyllabusDetailPage() {
         title={syllabus?.subject ?? ""}
         description={syllabus ? parallelWithShift(syllabus) : ""}
         loading={loading}
-        actionsSkeleton={loading && !previewHint ? ["w-9 lg:w-32", ...assistantSkeleton, "w-24"] : []}
+        actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"
         eyebrow={
           <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
@@ -716,22 +716,6 @@ export default function TeacherSyllabusDetailPage() {
         titleBadge={syllabus ? <SyllabusStateBadge state={syllabus.state} /> : undefined}
         tools={
           <>
-            {previewing ? null : copySources.map((source) => (
-              <Button
-                key={source.id}
-                type="button"
-                variant="subtle"
-                data-labeled-tool
-                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0"
-                aria-label={`Copiar desde paralelo ${source.parallel}`}
-                disabled={processingAction || conflict}
-                onClick={() => setCopySource(source)}
-              >
-                <Copy aria-hidden="true" />
-                <span className="max-lg:sr-only">Copiar desde paralelo {source.parallel}</span>
-              </Button>
-            ))}
-            {showEditor && !previewing ? <SupportDocumentsButton /> : null}
             {assistantShown && !previewing ? (
               <TeacherAssistantButton
                 ref={assistantButton}
@@ -755,6 +739,9 @@ export default function TeacherSyllabusDetailPage() {
                 <span className="max-lg:sr-only">Vista previa</span>
               </Button>
             ) : null}
+            {previewing ? null : (
+              <SyllabusToolsMenu copySources={copySources} copyDisabled={processingAction || conflict} onCopy={setCopySource} supportDocuments={showEditor} />
+            )}
           </>
         }
         actions={

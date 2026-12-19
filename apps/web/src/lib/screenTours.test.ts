@@ -80,7 +80,7 @@ describe('screenTours', () => {
 
   it('la guía del sílabo del docente señala el botón «Asistente IA» de la cabecera después de «Vista previa»', () => {
     const steps = screenTours['/docente/mis-silabos/:syllabus'] ?? [];
-    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Su parte', 'Documentos de apoyo', 'Vista previa', 'Asistente IA', 'Enviar']);
+    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Su parte', 'Asistente IA', 'Vista previa', 'Más acciones', 'Enviar']);
     expect(steps.find((item) => item.title === 'Asistente IA')).toMatchObject({ selector: '[data-tour="teacher-assistant"]', side: 'bottom' });
     expect(steps.find((item) => item.title === 'Asistente IA')?.description).toContain('ventana a la derecha');
   });
@@ -93,13 +93,13 @@ describe('screenTours', () => {
     expect(steps.filter((item) => /asistente|template-assistant/i.test(`${item.selector} ${item.description}`))).toEqual([]);
   });
 
-  it('la guía de la revisión señala las acciones y el PDF, donde se comenta el texto seleccionado, y la del sílabo explica «Cambiado»', () => {
+  it('la guía de la revisión señala las acciones y el PDF, donde se comenta el texto seleccionado, y la del sílabo señala el comentario de cada campo', () => {
     const review = screenTours['/coordinacion/revision/cola/:revision'] ?? [];
     expect(review.map((item) => item.selector)).toEqual(['[data-tour="page-actions"]', '[data-review-history]', '[data-review-document]']);
     expect(review[0]?.description).toContain('nota para el docente');
     expect(review[2]?.description).toContain('ícono de comentar al lado de un campo');
     expect(JSON.stringify(review)).not.toMatch(/«Agregar»|comparar|previous-comments/i);
-    expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toContain('«Cambiado»');
+    expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toBe('Lo que piden corregir en este campo');
   });
 
   it('la guía de la plantilla no señala «Ajustes», «Datos», «Diseño», «Más» ni el JSON', () => {

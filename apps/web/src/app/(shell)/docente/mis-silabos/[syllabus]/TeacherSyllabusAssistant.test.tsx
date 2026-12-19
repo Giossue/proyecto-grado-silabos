@@ -176,7 +176,7 @@ describe("«Asistente IA» en el sílabo del docente: disponibilidad", () => {
     const page = await open()
     await advance(60_000)
 
-    expect(toolButtons(page).map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Documentos de apoyo", "Vista previa"])
+    expect(toolButtons(page).map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Vista previa", "Más acciones"])
     expect(panel()).toBeNull()
     expect(page.container.textContent).not.toContain("Asistente")
     expect(getTeacherAssistant).toHaveBeenCalledTimes(1)
@@ -185,11 +185,11 @@ describe("«Asistente IA» en el sílabo del docente: disponibilidad", () => {
     page.unmount()
   })
 
-  it("disponible: el botón «Asistente IA» va en la cabecera entre «Documentos de apoyo» y «Vista previa», sin abrir nada", async () => {
+  it("disponible: el botón «Asistente IA» va en la cabecera antes de «Vista previa» y los tres puntos, sin abrir nada", async () => {
     const page = await open()
     const button = assistantButton(page)!
 
-    expect(toolButtons(page).map((item) => item.getAttribute("aria-label") ?? item.textContent)).toEqual(["Documentos de apoyo", "Asistente IA", "Vista previa"])
+    expect(toolButtons(page).map((item) => item.getAttribute("aria-label") ?? item.textContent)).toEqual(["Asistente IA", "Vista previa", "Más acciones"])
     expect(button.closest('[data-tour="page-header"]')).not.toBeNull()
     expect(button.textContent).toBe("Asistente IA")
     expect(button.querySelector("svg")).not.toBeNull()
