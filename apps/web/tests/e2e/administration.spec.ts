@@ -4,7 +4,7 @@ import { accounts, storageStateOf } from "./support/accounts"
 import { expireInvitation, query, snapshotDatabase, userName } from "./support/db"
 import { appendWorkbookRow, describeWorkbook } from "./support/files"
 import { expect, test } from "./support/fixtures"
-import { chooseOption, lettersOnly, rowNamed, toast, uniqueSuffix } from "./support/ui"
+import { chooseOption, lettersOnly, rowNamed, toast, uniqueCedula, uniqueSuffix } from "./support/ui"
 
 test.use({ storageState: storageStateOf("admin") })
 
@@ -86,6 +86,7 @@ test.describe.serial("administration: faculties and careers", () => {
     await dialog.getByRole("textbox", { name: "Nombres (obligatorio)" }).fill("PRUEBA")
     await dialog.getByRole("textbox", { name: "Apellidos (obligatorio)" }).fill(surname)
     await dialog.getByRole("textbox", { name: "Correo institucional (obligatorio)" }).fill(emailOf(surname))
+    await dialog.getByRole("textbox", { name: "Cédula (obligatorio)" }).fill(uniqueCedula())
     await chooseOption(page, dialog.getByRole("combobox", { name: "Rol inicial (obligatorio)" }), role)
     await chooseOption(page, dialog.getByRole("combobox", { name: "Carrera (obligatorio)" }), career)
     await dialog.getByRole("button", { name: "Crear cuenta" }).click()
@@ -176,7 +177,7 @@ test.describe.serial("administration: faculties and careers", () => {
     testInfo.annotations.push({ type: "users-template", description: await describeWorkbook(template) })
     const filled = path.join(testInfo.outputDir, "usuarios-completo.xlsx")
     const surname = `IMPORTA ${suffix}`
-    await appendWorkbookRow(template, filled, /correo/i, { Nombres: "PRUEBA", Apellidos: surname, Correo: emailOf(surname), Rol: "Docente", Carrera: `E2E-${suffix}` })
+    await appendWorkbookRow(template, filled, /correo/i, { Nombres: "PRUEBA", Apellidos: surname, Correo: emailOf(surname), Cédula: uniqueCedula(), Rol: "Docente", Carrera: `E2E-${suffix}` })
     await dialog.locator("#import-spreadsheet-file").setInputFiles(filled)
     await dialog.getByRole("button").filter({ hasText: /Revisar|Validar|Vista previa/ }).first().click()
     await expect(dialog.getByRole("table")).toBeVisible()

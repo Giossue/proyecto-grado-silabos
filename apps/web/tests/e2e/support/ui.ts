@@ -31,6 +31,15 @@ export async function dragBetween(page: Page, from: Locator, to: Locator): Promi
   await page.mouse.up()
 }
 
+export const uniqueCedula = (): string => {
+  const body = `17${Math.floor(Math.random() * 1e7).toString().padStart(7, "0")}`
+  const total = [...body].reduce((sum, digit, index) => {
+    const product = Number(digit) * (index % 2 === 0 ? 2 : 1)
+    return sum + (product > 9 ? product - 9 : product)
+  }, 0)
+  return `${body}${(10 - (total % 10)) % 10}`
+}
+
 export const uniqueSuffix = (): string => Date.now().toString(36).slice(-5).toUpperCase()
 
 export const lettersOnly = (value: string): string => value.replace(/\d/g, (digit) => "ABCDEFGHIJ"[Number(digit)] ?? "A")

@@ -64,6 +64,7 @@ describe("ManagedUserDialog", () => {
 
     await type("nombres", "ana 2")
     await type("email", "ana@ueb.edu.ec")
+    await type("cedula", "0102030400")
     await submit()
     expect(createCareerTeacher).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain("Los nombres solo admiten letras, espacios, apóstrofo y guion")
@@ -72,6 +73,37 @@ describe("ManagedUserDialog", () => {
     await type("nombres", "María  José")
     await type("apellidos", "De la Cruz-O'Neil")
     await submit()
-    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "María José", apellidos: "De la Cruz-O'Neil", correo_electronico: "ana@ueb.edu.ec" })
+    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "María José", apellidos: "De la Cruz-O'Neil", correo_electronico: "ana@ueb.edu.ec", cedula: "0102030400" })
+  })
+
+  it("la cédula es obligatoria, se revisa antes de enviar y se manda sin espacios", async () => {
+    createCareerTeacher.mockClear()
+    renderWithProviders(<ManagedUserDialog open teacherCareer={teacherCareer} />)
+    await flush()
+    const type = async (id: string, value: string) => {
+      fireEvent.change(document.querySelector<HTMLInputElement>(`#managed-user-${id}`)!, { target: { value } })
+      await flush()
+    }
+    const submit = async () => {
+      fireEvent.submit(document.querySelector<HTMLFormElement>('[role="dialog"] form')!)
+      await flush()
+    }
+
+    expect(document.querySelector("#managed-user-cedula")?.getAttribute("aria-required")).toBe("true")
+    await type("nombres", "Ana")
+    await type("apellidos", "Pérez")
+    await type("email", "ana@ueb.edu.ec")
+    await submit()
+    expect(createCareerTeacher).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("El campo cédula es obligatorio")
+
+    await type("cedula", "0102030406")
+    await submit()
+    expect(createCareerTeacher).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("La cédula no es válida: escriba los 10 dígitos")
+
+    await type("cedula", " 0102030400 ")
+    await submit()
+    expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "Ana", apellidos: "Pérez", correo_electronico: "ana@ueb.edu.ec", cedula: "0102030400" })
   })
 })

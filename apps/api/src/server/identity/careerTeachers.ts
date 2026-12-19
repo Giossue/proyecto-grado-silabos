@@ -9,7 +9,7 @@ import { careerTeacherSchema } from "@silabos/shared/schemas/people"
 import { validateSchema } from "../http/schemaValidation"
 import { collapseNameColumns, fullName, ROLE_ADMINISTRATOR, ROLE_COORDINATOR, ROLE_TEACHER } from "./accountRules"
 import { createCareerTeacher, RESEND, removeCareerTeacher, resendActivation, type Account } from "./accounts"
-import { bindAccount, perform, stringOf, type IdentityWriteDeps } from "./accountWrites"
+import { bindAccount, blank, perform, stringOf, type IdentityWriteDeps } from "./accountWrites"
 
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
@@ -37,11 +37,16 @@ export async function storeCareerTeacher(request: Request, deps: IdentityWriteDe
   if (careerId instanceof Response) return careerId
   const input = collapseNameColumns(await requestInput(request))
   if (typeof input.correo_electronico === "string") input.correo_electronico = input.correo_electronico.replace(PHP_TRIM, "").toLowerCase()
-  const { errors } = await validateSchema(careerTeacherSchema(), input)
+  const { errors } = await validateSchema(careerTeacherSchema(async (cedula) => ((await deps.accounts.idNumberOwnerEmail(cedula)) ?? stringOf(input.correo_electronico)) === stringOf(input.correo_electronico)), input)
   if (errors !== null) return validationError(errors)
-  const outcome = await perform(deps, original, session, (ctx) =>
-    createCareerTeacher(ctx, { name: fullName(stringOf(input.nombres), stringOf(input.apellidos)), email: stringOf(input.correo_electronico) }, careerId),
-  )
+  const outcome = await perform(deps, original, session, async (ctx) => {
+    const result = await createCareerTeacher(ctx, { name: fullName(stringOf(input.nombres), stringOf(input.apellidos)), email: stringOf(input.correo_electronico) }, careerId)
+    if (result.created && !blank(input.cedula)) {
+      const account = await ctx.tx.lockAccountByEmail(stringOf(input.correo_electronico))
+      if (account !== null) await ctx.tx.setIdNumber(account.id, stringOf(input.cedula).trim())
+    }
+    return result
+  })
   if (outcome instanceof Response) return outcome
   const { created, attached } = outcome.value
   const message = created

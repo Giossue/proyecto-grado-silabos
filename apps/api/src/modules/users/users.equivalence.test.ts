@@ -26,7 +26,7 @@ const PENDING = "01a1c5bc-79ca-7331-8f0f-000000000001"
 const TEACHER = "01a1c5bc-79ca-7331-8f0f-000000000002"
 const TEACHER_GRANT = "01a1c5bc-79ca-7331-8f0f-000000000003"
 const MISSING = "01a1c5bc-79ca-7331-8f0f-000000000009"
-const USERS = ["Nombres", "Apellidos", "Correo", "Rol", "Carrera"]
+const USERS = ["Nombres", "Apellidos", "Correo", "Cédula", "Rol", "Carrera"]
 
 type State = Harness & { runtime: IdentityRuntime; users: ManagedUserRepository; store: IdentityImportStore }
 
@@ -41,6 +41,7 @@ function freshState(test: Harness): State {
   test.identity.invitations.push({ userId: PENDING, hash: "h", expiresAt: NOW - 10, issuerId: ACTOR, createdAt: NOW - 100, usedAt: null, invalidatedAt: null })
   const { identity, deps } = test
   const users: ManagedUserRepository = {
+    idNumbers: async () => new Map(),
     async page(_filters, page, perPage) {
       const rows = identity.accounts.map((row) => ({
         id: row.id,
@@ -256,9 +257,9 @@ describe("account management served by Nest answers exactly like the route handl
   it("creates, updates, resends, removes a role and deletes accounts with the same writes", async () => {
     const answers = await expectSame(
       asAdmin,
-      { method: "POST", path: "/api/v1/admin/users", body: { nombres: "Luis", apellidos: "Mora", correo_electronico: "luis@silabos.test", role_code: "docente", career_id: CAREER } },
+      { method: "POST", path: "/api/v1/admin/users", body: { nombres: "Luis", apellidos: "Mora", correo_electronico: "luis@silabos.test", cedula: "0102030400", role_code: "docente", career_id: CAREER } },
       { method: "POST", path: "/api/v1/admin/users", body: { nombres: "", apellidos: "", correo_electronico: "docente@silabos.test", role_code: "otro" } },
-      { method: "POST", path: "/api/v1/admin/users", body: { nombres: "Eva", apellidos: "Ruiz", correo_electronico: "eva@silabos.test", role_code: "bibliotecario", career_id: OTHER_CAREER } },
+      { method: "POST", path: "/api/v1/admin/users", body: { nombres: "Eva", apellidos: "Ruiz", correo_electronico: "eva@silabos.test", cedula: "1710034065", role_code: "bibliotecario", career_id: OTHER_CAREER } },
       { method: "PATCH", path: `/api/v1/admin/users/${TEACHER}`, body: { nombre: "DOCENTE CAMBIADO", correo_electronico: "docente@silabos.test", role_code: "coordinador", career_id: OTHER_CAREER } },
       { method: "PATCH", path: `/api/v1/admin/users/${TEACHER}`, body: { nombre: "DOCENTE CAMBIADO", correo_electronico: "docente@silabos.test", active: false } },
       { method: "PATCH", path: `/api/v1/admin/users/${ACTOR}`, body: { nombre: "ADMIN", correo_electronico: "admin@silabos.test", active: false } },
@@ -303,8 +304,8 @@ describe("account management served by Nest answers exactly like the route handl
   })
 
   it("downloads the template and previews, refuses and imports a spreadsheet the same way", async () => {
-    const good = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "Ana.Uno@silabos.test", "Docente", "software"], ["Luis Pedro", "Dos Tres", "luis.dos@silabos.test", "bibliotecario", ""]])
-    const bad = await xlsx([USERS, ["Ana", "Uno", "ana.uno@silabos.test", "Docente", "Carrera inexistente"]])
+    const good = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "Ana.Uno@silabos.test", "0102030400", "Docente", "software"], ["Luis Pedro", "Dos Tres", "luis.dos@silabos.test", "1710034065", "bibliotecario", ""]])
+    const bad = await xlsx([USERS, ["Ana", "Uno", "ana.uno@silabos.test", "0102030400", "Docente", "Carrera inexistente"]])
     const answers = await expectSame(
       asAdmin,
       { method: "GET", path: "/api/v1/admin/users/import-template" },

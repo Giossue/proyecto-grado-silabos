@@ -136,24 +136,33 @@ export function uniqueEmail(deps: IdentityWriteDeps, ignore: string | null): Uni
   return async (value) => !(await deps.accounts.emailTaken(stringOf(value), ignore))
 }
 
+export function uniqueIdNumber(deps: IdentityWriteDeps, ignore: string | null): UniqueCheck {
+  return async (value) => !(await deps.accounts.idNumberTaken(stringOf(value).trim(), ignore))
+}
+
+const idNumberOf = (input: PhpArray): string | null => (blank(input.cedula) ? null : stringOf(input.cedula).trim())
+
 export async function storeManagedUser(request: Request, deps: IdentityWriteDeps): Promise<Response> {
   const original = request.clone()
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
   if (!isAdministrator(session)) return forbidden()
   const input = collapseNameColumns(await requestInput(request))
-  const { errors } = await validateSchema(newManagedUserSchema({ roleCode: input.role_code, unique: uniqueEmail(deps, null), careerExists: careerExists(deps) }), input)
+  const { errors } = await validateSchema(newManagedUserSchema({ roleCode: input.role_code, unique: uniqueEmail(deps, null), uniqueCedula: uniqueIdNumber(deps, null), careerExists: careerExists(deps) }), input)
   if (errors !== null) return validationError(errors)
-  const outcome = await perform(deps, original, session, (ctx) =>
-    createManagedUser(ctx, {
+  const outcome = await perform(deps, original, session, async (ctx) => {
+    const account = await createManagedUser(ctx, {
       name: fullName(stringOf(input.nombres), stringOf(input.apellidos)),
       email: stringOf(input.correo_electronico),
       roleCode: stringOf(input.role_code),
       careerId: blank(input.career_id) ? null : stringOf(input.career_id),
       replaceCoordinator: phpBoolean(input.replace_coordinator),
       confirmed: requestBoolean(input.confirm_purge),
-    }),
-  )
+    })
+    const idNumber = idNumberOf(input)
+    if (idNumber !== null) await ctx.tx.setIdNumber(account.id, idNumber)
+    return account
+  })
   if (outcome instanceof Response) return outcome
   const created = outcome.value
   return apiJson({ message: "Cuenta creada con su rol inicial.", user: { id: created.id, nombre: created.name, correo_electronico: created.email } }, 201)
@@ -167,12 +176,13 @@ export async function updateManagedUser(request: Request, id: string, deps: Iden
   const governance = "active" in input || "role_code" in input
   if (!isAdministrator(session) || (governance && session.user.id === target.id)) return forbidden()
   const { errors } = await validateSchema(
-    managedUserSchema({ roleCode: input.role_code, unique: uniqueEmail(deps, target.id), careerExists: careerExists(deps), currentName: target.name }),
+    managedUserSchema({ roleCode: input.role_code, unique: uniqueEmail(deps, target.id), uniqueCedula: uniqueIdNumber(deps, target.id), careerExists: careerExists(deps), currentName: target.name }),
     input,
   )
   if (errors !== null) return validationError(errors)
   const outcome = await perform(deps, original, session, async (ctx) => {
     await updateManagedUserProfile(ctx, target, { name: stringOf(input.nombre), email: stringOf(input.correo_electronico) })
+    if ("cedula" in input) await ctx.tx.setIdNumber(target.id, idNumberOf(input))
     if ("role_code" in input) {
       await assignRole(ctx, target, {
         roleCode: stringOf(input.role_code),

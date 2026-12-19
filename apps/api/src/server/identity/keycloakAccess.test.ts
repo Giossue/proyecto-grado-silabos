@@ -17,7 +17,7 @@ function database(found: boolean) {
 }
 
 const staff = ["/D_Titulares"]
-const saved = (statements: { sql: string }[]) => statements.filter((statement) => statement.sql.includes("cedula_usuario"))
+const saved = (statements: { sql: string; values: unknown[] }[]) => statements.filter((statement) => statement.sql.includes("cedula_usuario"))
 
 describe("institutionalAccess", () => {
   it("guarda el uid de Keycloak como cédula de la cuenta al entrar", async () => {
