@@ -12,7 +12,7 @@ export type BucketPlan = { moves: FileMove[]; removedKeys: string[] }
 export type ReorganizationInput = { files: StoredFileRow[]; supportDocuments: SupportDocumentRow[]; exports: ExportRow[]; bucketKeys: string[] }
 
 const ROOT_DISKS = ["private", "local"]
-const TEMPLATE_WORD = /^plantillas\/plantilla-(.+)\.docx$/
+const TEMPLATE_WORD = /^plantillas\/(?:plantilla|formato-silabo)-(.+)\.docx$/
 const basename = (path: string): string => path.slice(path.lastIndexOf("/") + 1)
 
 const isNewPreview = (key: string): boolean => key.startsWith(`${PREVIEW_ROOT}/`) && key.split("/").length > 3
@@ -56,7 +56,7 @@ export function planBucketReorganization(input: ReorganizationInput): BucketPlan
 
   for (const file of files.values()) {
     const word = TEMPLATE_WORD.exec(file.path)
-    if (word !== null && !targets.has(file.id)) targets.set(file.id, `plantillas/formato-silabo-${word[1]}.docx`)
+    if (word !== null && !targets.has(file.id)) targets.set(file.id, `formato-silabo/plantilla-${word[1]}.docx`)
   }
 
   const kept = new Set([...files.values()].map((file) => targets.get(file.id) ?? file.path))

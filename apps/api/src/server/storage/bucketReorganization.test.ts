@@ -41,7 +41,7 @@ describe("planBucketReorganization", () => {
       { id: "view", from: "documentos-apoyo/c1/d1/vista.pdf", to: "documentos-apoyo/ciencias-administrativas/software/reglamento/vista.pdf" },
       { id: "same", from: "documentos-apoyo/c1/d2/o9/original.pdf", to: "documentos-apoyo/ciencias-administrativas/software/reglamento-2/original.pdf" },
       { id: "pdf", from: "silabos/enero-mayo-2027/sw/biologia-a-revision-1-2026-12-18.pdf", to: "silabos/enero-mayo-2027/ciencias-administrativas/software/biologia-a.pdf" },
-      { id: "word", from: "plantillas/plantilla-2026-12-13-20-31-48.docx", to: "plantillas/formato-silabo-2026-12-13-20-31-48.docx" },
+      { id: "word", from: "plantillas/plantilla-2026-12-13-20-31-48.docx", to: "formato-silabo/plantilla-2026-12-13-20-31-48.docx" },
     ])
     expect(plan.removedKeys).toEqual(["logos/facultades/ciencias/logo-0.png", "logos/facultades/facultad-e2e-x/logo.png", "vistas-previas/abc.pdf"])
   })
