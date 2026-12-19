@@ -51,8 +51,7 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
   useOpened(isOpen, () => form.reset({ due_at: "" }))
 
   const finalized = process.state === "cerrado"
-  const submitLabel = finalized ? "Prorrogar y reabrir" : "Prorrogar entrega"
-  const ordinal = `Prórroga ${Math.min(process.extensions_used + 1, process.extensions_max)} de ${process.extensions_max}`
+  const submitLabel = finalized ? "Reabrir" : "Prorrogar entrega"
   const limit = formatDateDisplay(process.extension_limit_on, { dateStyle: "medium" })
 
   const extend = async (flags: Partial<DeadlineExtensionPayload> = {}): Promise<void> => {
@@ -77,18 +76,17 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
         onOpenChange={setOpen}
         triggerLabel="Prorrogar plazo"
         showTrigger={display !== "menu"}
-        title="Prorrogar el plazo de entrega"
-        description="Mueve la fecha límite de entrega hacia adelante para todos los procesos de sílabos"
+        title={finalized ? "Reabrir el proceso de sílabos" : "Prorrogar el plazo de entrega"}
+        description={finalized ? "Fije la nueva fecha límite de entrega" : "Mueve la fecha límite de entrega hacia adelante para todos los procesos de sílabos"}
         trigger={<Button variant="outline">Prorrogar plazo</Button>}
       >
         {({ close }) => (
           <form noValidate onSubmit={form.handleSubmit(submit)}>
             <FieldGroup>
-              <p className="text-sm font-medium">{ordinal}</p>
               {finalized ? (
                 <Alert>
                   <RefreshCcw aria-hidden="true" />
-                  <AlertDescription>Al prorrogar, el proceso de sílabos se vuelve a abrir con la nueva fecha y sus sílabos reciben los cambios pendientes</AlertDescription>
+                  <AlertDescription>Al reabrir, el proceso de sílabos se vuelve a abrir con la nueva fecha y sus sílabos reciben los cambios pendientes</AlertDescription>
                 </Alert>
               ) : null}
               <Field data-invalid={errors.due_at !== undefined}>

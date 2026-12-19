@@ -70,6 +70,29 @@ export async function closeProcess(request: Request, id: string, deps: ClosingDe
   return closeBoundProcess(bound.session, bound.process, await requestInput(request), deps)
 }
 
+async function finalizeLocked(tx: ClosingTx, processId: string, state: string): Promise<void> {
+  await tx.closeProcess(processId, state === PROCESS_PAUSED)
+  for (const syllabus of await tx.lockOpenSyllabi(processId)) {
+    await tx.storeClosedDocument(syllabus.id, await tx.snapshot(syllabus.id))
+  }
+  await tx.closeConvocations(processId)
+}
+
+/** Finalizes, like the «Finalizar» button, every open or paused process whose academic period already ended. */
+export async function finalizeEndedProcesses(ended: () => Promise<string[]>, transaction: ClosingDeps["transaction"]): Promise<number> {
+  let finalized = 0
+  for (const id of await ended()) {
+    const closed = await transaction(async (tx) => {
+      const state = await tx.lockProcess(id)
+      if (state === null || !CLOSABLE.includes(state)) return false
+      await finalizeLocked(tx, id, state)
+      return true
+    })
+    if (closed) finalized += 1
+  }
+  return finalized
+}
+
 export async function closeBoundProcess(session: AppSession, process: ProcessRow, input: PhpArray, deps: Pick<ClosingDeps, "transaction">): Promise<Response> {
   if (!hasRole(session, ROLE_ADMINISTRATOR) || !CLOSABLE.includes(process.state)) return forbidden()
   const { errors } = await validateSchema(redoConfirmationSchema, input)
@@ -79,11 +102,7 @@ export async function closeBoundProcess(session: AppSession, process: ProcessRow
       const state = await tx.lockProcess(process.id)
       if (state === null) throw new Missing(MODELS.process, process.id)
       if (!CLOSABLE.includes(state)) throw new StateChanged()
-      await tx.closeProcess(process.id, state === PROCESS_PAUSED)
-      for (const syllabus of await tx.lockOpenSyllabi(process.id)) {
-        await tx.storeClosedDocument(syllabus.id, await tx.snapshot(syllabus.id))
-      }
-      await tx.closeConvocations(process.id)
+      await finalizeLocked(tx, process.id, state)
     })
   } catch (error) {
     if (error instanceof StateChanged) return validationError({ process: ["El proceso no está en un estado que admita esta acción."] })

@@ -5,9 +5,9 @@ import { phpJsonDecode } from "../configuration/phpValues"
 import { canonicalJson } from "../documents/canonicalJson"
 import { buildSyllabusSnapshot } from "../documents/syllabusSnapshot"
 import { snapshotSourceOn } from "../documents/syllabusSnapshotStore"
-import { systemNow } from "../shared/clock"
+import { institutionToday, systemNow } from "../shared/clock"
 import { type WriteOptions } from "../notifications/queries"
-import { CLOSED_DOCUMENT, type ClosingDeps, type ClosingTx } from "./processClosing"
+import { CLOSED_DOCUMENT, finalizeEndedProcesses, type ClosingDeps, type ClosingTx } from "./processClosing"
 import { lockProcessState, processRepositoryOn, processTx } from "./processQueries"
 import { withAfterCommit } from "../queue/afterCommit"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
@@ -64,4 +64,19 @@ export function closingDepsOn(executor: Db, transaction: TransactionRunner, opti
 
 export function createClosingDeps(prisma: PrismaService): Omit<ClosingDeps, "bridge"> {
   return closingDepsOn(prisma, dbTransaction(prisma))
+}
+
+/** Open or paused processes whose academic period ended before today (institution day). */
+export async function endedProcessesOn(executor: Db, today: string): Promise<string[]> {
+  const rows = await rowsOf<{ id: string }>(
+    executor,
+    Prisma.sql`select proceso.convocatoria_universidad_id::text as id from convocatorias_universidad proceso
+      inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
+      where proceso.estado_convocatoria_universidad in ('abierto', 'pausado') and periodo.fecha_fin_periodo < ${today}::date`,
+  )
+  return rows.map((row) => row.id)
+}
+
+export function finalizeEndedProcessesOn(prisma: PrismaService, today: () => string = institutionToday): Promise<number> {
+  return finalizeEndedProcesses(() => endedProcessesOn(prisma, today()), createClosingDeps(prisma).transaction)
 }

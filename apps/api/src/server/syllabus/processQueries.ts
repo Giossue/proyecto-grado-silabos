@@ -16,7 +16,9 @@ const PROCESS_COLUMNS = Prisma.sql`convocatorias_universidad.convocatoria_univer
   ${institutionDateSql(Prisma.raw("convocatorias_universidad.fecha_entrega"))} as "dueOn",
   ((select count(*) from convocatorias_carreras where convocatorias_universidad.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id
     and exists (select 1 from convocatorias_universidad vigente where vigente.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)))::int as "convocationsCount",
-  convocatorias_universidad.cantidad_prorrogas as extensions`
+  convocatorias_universidad.cantidad_prorrogas as extensions,
+  (select count(*) from silabos inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
+    where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int as "startedCount"`
 
 function processes(executor: Db, tail: Prisma.Sql): Promise<ProcessRow[]> {
   return rowsOf<ProcessRow>(

@@ -45,6 +45,7 @@ const row = (overrides: Partial<ProcessRow> = {}): ProcessRow => ({
   dueOn: "2026-12-10",
   convocationsCount: 2,
   extensions: 0,
+  startedCount: 0,
   ...overrides,
 })
 
@@ -175,6 +176,7 @@ function writeTx(notifications: ProcessWriteTx["notifications"]): ProcessWriteTx
       record("lock:convocations")
       return [CONVOCATION]
     },
+    startedSyllabi: async () => 0,
     lockSyllabi: async () => {
       record("lock:syllabi")
       return SYLLABI

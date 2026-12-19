@@ -36,6 +36,7 @@ const process = (overrides: Partial<ProcessRow> = {}): ProcessRow => ({
   dueOn: "2026-12-10",
   convocationsCount: 2,
   extensions: 0,
+  startedCount: 0,
   ...overrides,
 })
 
@@ -135,8 +136,8 @@ describe("GET /api/v1/admin/processes", () => {
             convocations_count: 2,
             configurable: false,
             deletable: true,
+            delete_block_reason: null,
             extensions_used: 0,
-            extensions_max: 2,
             extension_limit_on: "2027-03-20",
             extension_block_reason: null,
           },
@@ -152,8 +153,8 @@ describe("GET /api/v1/admin/processes", () => {
             convocations_count: 0,
             configurable: false,
             deletable: false,
+            delete_block_reason: "Un proceso finalizado no se elimina: queda como historial",
             extensions_used: 1,
-            extensions_max: 2,
             extension_limit_on: "2026-08-30",
             extension_block_reason: "Las clases del período terminaron el 30/08/2026.",
           },
@@ -165,12 +166,19 @@ describe("GET /api/v1/admin/processes", () => {
     )
   })
 
+  it("only lets a process be deleted while no teacher has started a syllabus", async () => {
+    rows = [process({ startedCount: 3 })]
+    const listed = JSON.parse((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text).processes[0]
+    expect(listed.deletable).toBe(false)
+    expect(listed.delete_block_reason).toBe("Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo")
+  })
+
   it("explains every extension block in Laravel's order", async () => {
     const reasons = async (row: Partial<ProcessRow>) => {
       rows = [process(row)]
       return (JSON.parse((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text).processes[0] as { extension_block_reason: unknown }).extension_block_reason
     }
-    expect(await reasons({ extensions: 2 })).toBe("Ya se usaron las 2 prórrogas de este proceso de sílabos.")
+    expect(await reasons({ extensions: 7 })).toBeNull()
     expect(await reasons({ dueOn: "2027-03-20" })).toBe("El plazo ya llega al último día de clases (20/03/2027).")
     rows = [process({ state: "cerrado" }), process({ id: CLOSED, state: "pausado" })]
     const blocked = JSON.parse((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text)

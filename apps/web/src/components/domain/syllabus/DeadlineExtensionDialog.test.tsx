@@ -48,7 +48,7 @@ const process = (extensionsUsed = 0, state: SyllabusProcess["state"] = "abierto"
   configurable: false,
   deletable: true,
   extensions_used: extensionsUsed,
-  extensions_max: 2,
+  delete_block_reason: null,
   extension_limit_on: "2027-02-26",
   extension_block_reason: null,
 })
@@ -122,17 +122,11 @@ describe("DeadlineExtensionDialog", () => {
     unmount()
   })
 
-  it("dice qué prórroga es de las dos", async () => {
-    const first = mountDialog(process(0))
+  it("no cuenta prórrogas: no hay un máximo", async () => {
+    const { unmount } = mountDialog(process(4))
     await flush()
-    expect(document.body.textContent).toContain("Prórroga 1 de 2")
-    first.unmount()
-    document.body.innerHTML = ""
-
-    const second = mountDialog(process(1))
-    await flush()
-    expect(document.body.textContent).toContain("Prórroga 2 de 2")
-    second.unmount()
+    expect(document.body.textContent).not.toMatch(/Prórroga \d+ de/)
+    unmount()
   })
 
   it("no deja elegir después del último día de clases y lo dice", async () => {
@@ -154,13 +148,14 @@ describe("DeadlineExtensionDialog", () => {
     unmount()
   })
 
-  it("en un proceso de sílabos finalizado avisa que prorrogar la vuelve a abrir y pasa el mensaje del servidor", async () => {
+  it("en un proceso de sílabos finalizado ofrece reabrirlo y pasa el mensaje del servidor", async () => {
     vi.mocked(extendProcessDeadline).mockResolvedValueOnce({ message: "Plazo prorrogado y proceso reabierto." })
     const { unmount, onSaved } = mountDialog(process(0, "cerrado"))
     await flush()
 
-    expect(document.body.textContent).toContain("Al prorrogar, el proceso de sílabos se vuelve a abrir con la nueva fecha")
-    expect(submitButton().textContent).toContain("Prorrogar y reabrir")
+    expect(document.body.textContent).toContain("Reabrir el proceso de sílabos")
+    expect(document.body.textContent).toContain("Al reabrir, el proceso de sílabos se vuelve a abrir con la nueva fecha")
+    expect(submitButton().textContent).toContain("Reabrir")
     await chooseDate("2027-02-15")
     await submit()
 

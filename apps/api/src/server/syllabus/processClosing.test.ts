@@ -4,7 +4,7 @@ import { Missing } from "../http/failures"
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { closeProcess, type ClosingDeps } from "./processClosing"
+import { closeProcess, finalizeEndedProcesses, type ClosingDeps } from "./processClosing"
 import type { ProcessRow } from "./processes"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
@@ -65,7 +65,7 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "administrador", careerId: null, careerLabel: null })],
   }
-  process = { id: PROCESS, state: "abierto", period: "2026-2", periodId: "p", periodEndsOn: "2027-03-01", startsOn: "2026-11-01", dueOn: "2026-12-01", convocationsCount: 2, extensions: 0 }
+  process = { id: PROCESS, state: "abierto", period: "2026-2", periodId: "p", periodEndsOn: "2027-03-01", startsOn: "2026-11-01", dueOn: "2026-12-01", convocationsCount: 2, extensions: 0, startedCount: 0 }
   lockedState = "abierto"
   syllabi = [
     { id: DRAFT, context: { career: { name: "Software" } } },
@@ -128,3 +128,22 @@ describe("POST admin/processes/{p}/cerrar", () => {
     expect(log).not.toContain("commit")
   })
 })
+
+describe("finalizeEndedProcesses", () => {
+  it("finalizes, like «Finalizar», each open or paused process whose period ended", async () => {
+    syllabi = [{ id: DRAFT, context: {} }]
+    snapshot = () => ({ version: 1 })
+    lockedState = "pausado"
+    expect(await finalizeEndedProcesses(async () => [PROCESS], deps().transaction)).toBe(1)
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, `close:${PROCESS}:true`, `lock:syllabi:${PROCESS}`, `closed:${DRAFT}:{"version":1}`, `convocations:${PROCESS}`, "commit"])
+  })
+
+  it("skips a process that someone finalized or deleted in the meantime", async () => {
+    lockedState = "cerrado"
+    expect(await finalizeEndedProcesses(async () => [PROCESS], deps().transaction)).toBe(0)
+    lockedState = null
+    expect(await finalizeEndedProcesses(async () => [PROCESS], deps().transaction)).toBe(0)
+    expect(log.filter((entry) => entry.startsWith("close:"))).toEqual([])
+  })
+})
+

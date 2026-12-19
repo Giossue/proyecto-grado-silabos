@@ -25,6 +25,7 @@ let world: FakeWorld
 let notices: NotificationWorld
 let row: ProcessRow | null
 let locked: LockedSyllabusProcess | null
+let started: number
 let problem: string | null
 let hasDocument: boolean
 let templateChange: TemplateChange | null
@@ -57,6 +58,7 @@ function deps(): ProcessWriteDeps {
               log.push("lock:convocations")
               return [CONVOCATION]
             },
+            startedSyllabi: async () => started,
             lockSyllabi: async () => {
               log.push("lock:syllabi")
               return SYLLABI
@@ -160,7 +162,7 @@ beforeEach(() => {
     users: [recipient(TEACHER), recipient(COORDINATOR), recipient(LIBRARIAN), recipient(golden.userId)],
     periods: new Map([[`convocatoria:${CONVOCATION}`, PERIOD], [`proceso_silabos:${PROCESS}`, PERIOD]]),
   })
-  row = { id: PROCESS, state: "abierto", period: "2026-2", periodId: PERIOD, periodEndsOn: "2027-03-12", startsOn: "2026-11-10", dueOn: "2026-12-10", convocationsCount: 1, extensions: 0 }
+  row = { id: PROCESS, state: "abierto", period: "2026-2", periodId: PERIOD, periodEndsOn: "2027-03-12", startsOn: "2026-11-10", dueOn: "2026-12-10", convocationsCount: 1, extensions: 0, startedCount: 0 }
   locked = {
     id: PROCESS,
     state: "abierto",
@@ -171,6 +173,7 @@ beforeEach(() => {
     periodEndsOn: "2027-03-12",
     finalized: false,
   }
+  started = 0
   problem = null
   hasDocument = true
   templateChange = null
@@ -204,6 +207,13 @@ describe("DELETE /api/v1/admin/processes/{process}", () => {
     row = { ...(row as ProcessRow), state: "cerrado" }
     expect((await destroy()).text).toBe(FORBIDDEN)
     expect(log).toEqual([])
+  })
+
+  it("refuses to erase a process once a teacher started a syllabus", async () => {
+    started = 1
+    expect((await destroy()).json?.errors).toEqual({ process: ["Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo."] })
+    expect(log).not.toContain("purge:2")
+    expect(log).toContain("rollback")
   })
 
   it("leaves a process closed under the lock untouched", async () => {
@@ -342,8 +352,8 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
     expect((await extend({ due_at: "2026-11-17" })).json?.errors).toEqual({ due_at: ["La nueva fecha ya pasó."] })
     expect((await extend({ due_at: "2026-12-10" })).json?.errors).toEqual({ due_at: ["La nueva fecha debe ser posterior a la vigente, que es el 10/12/2026."] })
     expect((await extend({ due_at: "2027-03-13" })).json?.errors).toEqual({ due_at: ["La nueva fecha no puede pasar del último día de clases (12/03/2027)."] })
-    locked = { ...(locked as LockedSyllabusProcess), extensions: 2 }
-    expect((await extend({ due_at: "2026-12-20" })).json?.errors).toEqual({ process: ["Ya se usaron las 2 prórrogas de este proceso de sílabos."] })
+    locked = { ...(locked as LockedSyllabusProcess), extensions: 9 }
+    expect((await extend({ due_at: "2026-12-20" })).status).toBe(200)
   })
 
   describe("reopening a closed process", () => {

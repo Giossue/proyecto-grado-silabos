@@ -1,6 +1,6 @@
 "use client"
 
-import { CalendarClock, CalendarPlus, Lock, Pause, Play, Trash2 } from "lucide-react"
+import { CalendarClock, CalendarPlus, Lock, Pause, Play, RefreshCcw, Trash2 } from "lucide-react"
 import { Fragment } from "react"
 import type { DialogAction } from "@/components/domain/DialogActions"
 import type { ConvocationRow } from "@/components/domain/syllabus/convocationRows"
@@ -16,7 +16,8 @@ const EFFECTS: Record<string, string> = {
   pausar: "Nadie edita, envía ni revisa hasta que lo reanude",
   reanudar: "Se vuelve a editar, enviar y revisar",
   prorrogar: "Mueve la fecha de entrega hacia adelante",
-  cerrar: "Los sílabos quedan solo para consulta",
+  reabrir: "Fije una nueva fecha de entrega y se vuelve a editar",
+  cerrar: "Los sílabos quedan solo para consulta; se puede reabrir mientras dure el periodo",
   eliminar: "Borra todos los sílabos de este periodo",
 }
 
@@ -32,19 +33,16 @@ const actionsFor = (row: ConvocationRow): DialogAction[] => {
     ]
   }
   const active = process.state === "abierto" || process.state === "pausado"
+  const extension = { disabled: Boolean(process.extension_block_reason), disabledReason: process.extension_block_reason ?? undefined }
+
+  if (!active) return [{ key: "reabrir", label: "Reabrir", icon: RefreshCcw, ...extension }]
 
   return [
     ...(process.state === "abierto" ? [{ key: "pausar", label: "Pausar", icon: Pause }] : []),
     ...(process.state === "pausado" ? [{ key: "reanudar", label: "Reanudar", icon: Play }] : []),
-    {
-      key: "prorrogar",
-      label: "Prorrogar plazo",
-      icon: CalendarClock,
-      disabled: Boolean(process.extension_block_reason),
-      disabledReason: process.extension_block_reason ?? undefined,
-    },
-    ...(active ? [{ key: "cerrar", label: "Finalizar", icon: Lock, destructive: true }] : []),
-    ...(active ? [{ key: "eliminar", label: "Eliminar", icon: Trash2, destructive: true }] : []),
+    { key: "prorrogar", label: "Prorrogar plazo", icon: CalendarClock, ...extension },
+    { key: "cerrar", label: "Finalizar", icon: Lock, destructive: true },
+    { key: "eliminar", label: "Eliminar", icon: Trash2, destructive: true, disabled: !process.deletable, disabledReason: process.delete_block_reason ?? undefined },
   ]
 }
 

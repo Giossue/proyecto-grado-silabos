@@ -62,6 +62,14 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
       )
       return rows.map((row) => row.id)
     },
+    async startedSyllabi(syllabusIds) {
+      if (syllabusIds.length === 0) return 0
+      const [row] = await rowsOf<{ total: number }>(
+        executor,
+        Prisma.sql`select count(*)::int as total from silabos where silabos.silabo_id in (${uuidList(syllabusIds)}) and silabos.estado_silabo <> 'sin_iniciar'`,
+      )
+      return Number(row?.total ?? 0)
+    },
     teachersForProcess: (id) => recipients.teachersForProcess(id),
     coordinatorsForProcess: (id) => recipients.coordinatorsForProcess(id),
     librarians: () => recipients.librarians(),

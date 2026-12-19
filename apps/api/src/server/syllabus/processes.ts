@@ -28,6 +28,7 @@ export type ProcessRow = {
   dueOn: string
   convocationsCount: number
   extensions: number
+  startedCount: number
 }
 
 export interface ProcessTx {
@@ -53,7 +54,6 @@ export type ProcessDeps = { bridge: BridgeDeps; processes: ProcessRepository; te
 
 export type ProcessCoreDeps = Omit<ProcessDeps, "bridge">
 
-const MAX_EXTENSIONS = 2
 const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este"
 const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
 export const TEMPLATE_WITHOUT_QUESTIONS = "La plantilla todavía no tiene preguntas. Agréguelas en «Formulario»."
@@ -84,12 +84,18 @@ export function templateProblem(template: SyllabusTemplate, definition: Template
 }
 
 function blockReason(process: ProcessRow, all: ProcessRow[], ready: boolean, today: string): string | null {
-  if (process.extensions >= MAX_EXTENSIONS) return `Ya se usaron las ${MAX_EXTENSIONS} prórrogas de este proceso de sílabos.`
   const limitOn = process.periodEndsOn
   if (process.dueOn >= limitOn) return `El plazo ya llega al último día de clases (${display(limitOn)}).`
   if (limitOn < today) return `Las clases del período terminaron el ${display(limitOn)}.`
   if (process.state === "cerrado" && all.some((other) => other.id !== process.id && IN_PROGRESS.includes(other.state))) return ANOTHER_IN_PROGRESS
   return process.state === "cerrado" && !ready ? TEMPLATE_NOT_READY : null
+}
+
+export const STARTED_SYLLABI = "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo"
+
+function deleteBlockReason(process: ProcessRow): string | null {
+  if (process.state === "cerrado") return "Un proceso finalizado no se elimina: queda como historial"
+  return process.startedCount > 0 ? STARTED_SYLLABI : null
 }
 
 async function administrator(request: Request, deps: ProcessDeps): Promise<AppSession | Response> {
@@ -122,9 +128,9 @@ export async function processList(deps: ProcessCoreDeps): Promise<Response> {
       due_at: process.dueOn,
       convocations_count: process.convocationsCount,
       configurable: process.state === PROCESS_PAUSED,
-      deletable: process.state !== "cerrado",
+      deletable: deleteBlockReason(process) === null,
+      delete_block_reason: deleteBlockReason(process),
       extensions_used: process.extensions,
-      extensions_max: MAX_EXTENSIONS,
       extension_limit_on: process.periodEndsOn,
       extension_block_reason: blockReason(process, rows, ready, today),
     }))

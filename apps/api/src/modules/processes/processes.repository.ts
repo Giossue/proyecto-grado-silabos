@@ -20,7 +20,9 @@ function processRows(where: Prisma.Sql, tail: Prisma.Sql = Prisma.empty): Prisma
       to_char(cu.fecha_inicio at time zone ${timezone}, 'YYYY-MM-DD') as "startsOn", to_char(cu.fecha_entrega at time zone ${timezone}, 'YYYY-MM-DD') as "dueOn",
       (select count(*) from convocatorias_carreras where cu.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id
         and exists (select 1 from convocatorias_universidad vigente where vigente.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id))::int as "convocationsCount",
-      cu.cantidad_prorrogas as "extensions"
+      cu.cantidad_prorrogas as "extensions",
+      (select count(*) from silabos inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
+        where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int as "startedCount"
     from convocatorias_universidad cu inner join periodos_academicos p on p.periodo_academico_id = cu.periodo_academico_id
     ${where} ${tail}`
 }

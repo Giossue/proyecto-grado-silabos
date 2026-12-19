@@ -7,6 +7,7 @@ import { createRedis, redisPrefix, redisUrl } from "../../server/redis/connectio
 import { maxRunSeconds, QUEUE_NAMES, queuePrefix, retryAfterSeconds } from "../../server/queue/config"
 import { PrismaService } from "../../prisma/prisma.service"
 import { registeredJobsOn } from "../../server/queue/registry"
+import { finalizeEndedProcessesOn } from "../../server/syllabus/processClosingStore"
 import { createWorkers } from "../../server/queue/workers"
 
 @Injectable()
@@ -26,7 +27,12 @@ export class QueueWorkersService implements OnApplicationBootstrap, OnApplicatio
     this.workers = createWorkers({ jobs, connectionUrl: redisUrl(), prefix: queuePrefix(), lockPrefix: redisPrefix(), redis: this.redis, retryAfter })
     const digest = digestDepsOn(this.prisma, this.redis)
     this.digestTimer = setInterval(() => {
-      this.digestRun ??= runDailyDigest(digest)
+      this.digestRun ??= finalizeEndedProcessesOn(this.prisma)
+        .then((finalized) => {
+          if (finalized > 0) console.info(JSON.stringify({ message: "ended-processes-finalized", finalized }))
+        })
+        .catch((error: unknown) => this.logger.error(`Finalizing ended processes failed: ${String(error)}`))
+        .then(() => runDailyDigest(digest))
         .then((sent) => {
           if (sent > 0) console.info(JSON.stringify({ message: "daily-summary-queued", sent }))
         })

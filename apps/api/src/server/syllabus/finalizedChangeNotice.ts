@@ -12,7 +12,6 @@ import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 export const FINALIZED_MODE = "convocatoria_finalizada"
 export const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este"
 export const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
-export const MAX_EXTENSIONS = 2
 const REOPEN_PATHS = ["parallel.code", "parallel.shift", "scheduled_subject.period"]
 
 export type ExtensibleProcess = { id: string; state: string; dueAt: number; extensions: number; periodEndsOn: string }
@@ -44,7 +43,6 @@ export function reopenFactsOn(executor: Executor): ReopenFacts {
 }
 
 export async function deadlineBlockReason(facts: ReopenFacts, process: ExtensibleProcess, now: number): Promise<string | null> {
-  if (process.extensions >= MAX_EXTENSIONS) return `Ya se usaron las ${MAX_EXTENSIONS} prórrogas de este proceso de sílabos.`
   const limitOn = process.periodEndsOn
   if (institutionDay(process.dueAt) >= limitOn) return `El plazo ya llega al último día de clases (${displayDay(limitOn)}).`
   if (limitOn < institutionDay(now)) return `Las clases del período terminaron el ${displayDay(limitOn)}.`

@@ -31,7 +31,7 @@ const process = (state: SyllabusProcess["state"], blockReason: string | null = n
   configurable: state === "pausado",
   deletable: state !== "cerrado",
   extensions_used: blockReason ? 2 : 0,
-  extensions_max: 2,
+  delete_block_reason: null,
   extension_limit_on: "2027-03-01",
   extension_block_reason: blockReason,
 })
@@ -106,24 +106,40 @@ describe("ConvocationOptionsDialog", () => {
     expect(view.container.querySelector("#option-effect-prorrogar")!.textContent).toBe("El plazo ya llega al último día de clases (01/03/2027)")
   })
 
+  it("con sílabos empezados desactiva eliminar y dice por qué", () => {
+    const view = render(
+      <ConvocationOptionsDialog
+        open
+        row={{
+          id: "period-1", code: "Octubre-Enero 2026-2027", starts_on: "2026-10-01", ends_on: "2027-03-01",
+          status: "proximo", status_label: "Próximo", institutional_process: null, lock_reason: null,
+          process: { ...process("abierto", null), deletable: false, delete_block_reason: "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo" },
+        }}
+      />,
+    )
+    const remove = [...view.baseElement.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.includes("Eliminar"))
+    expect(remove!.disabled).toBe(true)
+    expect(document.body.querySelector("#option-effect-eliminar")!.textContent).toBe("Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo")
+  })
+
   it("un periodo académico cerrado no ofrece finalizar", () => {
     expect(labels(mountDialog("cerrado"))).not.toContain("Finalizar")
   })
 
-  it("un periodo académico finalizado ofrece prorrogar el plazo para reabrirlo", () => {
+  it("un periodo académico finalizado solo ofrece reabrirlo", () => {
     const view = mountDialog("cerrado")
-    const extend = option(view, "Prorrogar plazo")!
+    const reopen = option(view, "Reabrir")!
 
-    expect(labels(view)).toEqual(["Prorrogar plazo"])
-    expect(extend.disabled).toBe(false)
-    fireEvent.click(extend)
-    expect(view.onAction.mock.calls).toEqual([["prorrogar"]])
+    expect(labels(view)).toEqual(["Reabrir"])
+    expect(reopen.disabled).toBe(false)
+    fireEvent.click(reopen)
+    expect(view.onAction.mock.calls).toEqual([["reabrir"]])
   })
 
-  it("un periodo académico finalizado que no se puede reabrir desactiva prorrogar y muestra el motivo", () => {
+  it("un periodo académico finalizado que no se puede reabrir desactiva reabrir y muestra el motivo", () => {
     const view = mountDialog("cerrado", "Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este.")
 
-    expect(option(view, "Prorrogar plazo")!.disabled).toBe(true)
-    expect(view.container.querySelector("#option-effect-prorrogar")!.textContent).toBe("Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este")
+    expect(option(view, "Reabrir")!.disabled).toBe(true)
+    expect(view.container.querySelector("#option-effect-reabrir")!.textContent).toBe("Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este")
   })
 })

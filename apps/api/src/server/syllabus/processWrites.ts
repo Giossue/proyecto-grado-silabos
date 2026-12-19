@@ -9,7 +9,7 @@ import { validateSchema } from "../http/schemaValidation"
 import { notificationDate, storeInternalNotifications, type NotificationScope } from "../notifications/store"
 import { notifyConvocationResumed, timestampMs } from "./convocationWrites"
 import { hasRole, ROLE_ADMINISTRATOR } from "./policy"
-import { display, processDay, processInstant, TEMPLATE_WITHOUT_DOCUMENT, type ProcessRow } from "./processes"
+import { display, processDay, processInstant, STARTED_SYLLABI, TEMPLATE_WITHOUT_DOCUMENT, type ProcessRow } from "./processes"
 import { createProcessWriteDeps } from "./processWriteStore"
 import { deadlineBlockReason } from "./finalizedChangeNotice"
 import { requestBoolean } from "./inProgressWorkHelpers"
@@ -37,6 +37,7 @@ export interface ProcessWriteTx {
   lockProcess(id: string): Promise<LockedSyllabusProcess | null>
   lockConvocations(processId: string): Promise<string[]>
   lockSyllabi(convocationIds: string[]): Promise<string[]>
+  startedSyllabi(syllabusIds: string[]): Promise<number>
   teachersForProcess(processId: string): Promise<string[]>
   coordinatorsForProcess(processId: string): Promise<string[]>
   librarians(): Promise<string[]>
@@ -120,6 +121,7 @@ export async function deleteBoundProcess(original: Request, session: AppSession,
       if (locked.state === "cerrado") reject({ process: ["Un proceso de sílabos cerrado no se elimina: queda como historial."] })
       const convocations = await tx.lockConvocations(locked.id)
       const syllabi = await tx.lockSyllabi(convocations)
+      if ((await tx.startedSyllabi(syllabi)) > 0) reject({ process: [`${STARTED_SYLLABI}.`] })
       const people = [...new Set([...(await tx.teachersForProcess(locked.id)), ...(await tx.coordinatorsForProcess(locked.id)), ...(await tx.librarians())])]
       const recipients = people.filter((person) => person !== session.user.id)
       await tx.purge(syllabi)

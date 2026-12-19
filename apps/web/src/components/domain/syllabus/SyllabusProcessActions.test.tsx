@@ -54,7 +54,7 @@ const process = (): SyllabusProcess => ({
   configurable: false,
   deletable: false,
   extensions_used: 0,
-  extensions_max: 2,
+  delete_block_reason: null,
   extension_limit_on: "2027-02-26",
   extension_block_reason: null,
 })
@@ -75,6 +75,7 @@ type Mounted = ReturnType<typeof mountActions>
 
 const menuItems = (view: Mounted) => [...view.container.querySelectorAll<HTMLButtonElement>(".menu-item")]
 const menuItem = (view: Mounted, label: string) => menuItems(view).find((item) => item.textContent?.includes(label))
+const confirmButton = (label: string) => [...document.body.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button')].find((button) => button.textContent?.trim() === label)
 
 describe("SyllabusProcessActions", () => {
   afterEach(() => {
@@ -87,15 +88,37 @@ describe("SyllabusProcessActions", () => {
     vi.mocked(transitionProcess).mockReset()
   })
 
-  it("elimina el periodo académico al primer clic, sin modal ni mensaje", async () => {
+  it("eliminar pide confirmación y solo borra al confirmar", async () => {
     const view = mountActions(openProcess())
 
     fireEvent.click(menuItem(view, "Eliminar")!)
     await flush()
+    const dialog = document.body.querySelector('[role="alertdialog"]')
+    expect(dialog?.textContent).toContain("¿Eliminar el proceso de sílabos?")
+    expect(deleteProcess).not.toHaveBeenCalled()
 
-    expect(view.container.querySelector('[role="dialog"]')).toBeNull()
+    fireEvent.click(confirmButton("Eliminar")!)
+    await flush()
     expect(deleteProcess).toHaveBeenCalledWith("process-1")
     expect(view.onCompleted.mock.calls).toEqual([["Periodo académico eliminado."]])
+  })
+
+  it("al cancelar la confirmación no elimina", async () => {
+    const view = mountActions(openProcess())
+
+    view.run("eliminar")
+    await flush()
+    fireEvent.click(confirmButton("Cancelar")!)
+    await flush()
+    expect(deleteProcess).not.toHaveBeenCalled()
+  })
+
+  it("con sílabos empezados no deja eliminar y dice por qué", () => {
+    const view = mountActions({ ...openProcess(), deletable: false, delete_block_reason: "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo" })
+    const remove = menuItem(view, "Eliminar")
+
+    expect(remove?.disabled).toBe(true)
+    expect(remove?.textContent).toContain("Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo")
   })
 
   it("si el servidor rechaza eliminar lo avisa", async () => {
@@ -103,6 +126,8 @@ describe("SyllabusProcessActions", () => {
     const view = mountActions(pausedProcess())
 
     view.run("eliminar")
+    await flush()
+    fireEvent.click(confirmButton("Eliminar")!)
     await flush()
 
     expect(toast.error).toHaveBeenCalledWith("Un periodo académico cerrado no se elimina: queda como historial")
@@ -132,15 +157,18 @@ describe("SyllabusProcessActions", () => {
     expect(view.onCompleted).not.toHaveBeenCalled()
   })
 
-  it("finaliza el periodo académico al primer clic, sin modal ni frase", async () => {
+  it("finalizar pide confirmación y solo finaliza al confirmar", async () => {
     vi.mocked(transitionProcess).mockResolvedValue({ message: "Periodo académico cerrado." })
     const view = mountActions(openProcess())
 
     expect(menuItems(view).some((item) => item.textContent?.includes("Cerrar"))).toBe(false)
     fireEvent.click(menuItem(view, "Finalizar")!)
     await flush()
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain("¿Finalizar el proceso de sílabos?")
+    expect(transitionProcess).not.toHaveBeenCalled()
 
-    expect(view.container.querySelector('[role="dialog"]')).toBeNull()
+    fireEvent.click(confirmButton("Finalizar")!)
+    await flush()
     expect(transitionProcess).toHaveBeenCalledWith("process-1", "cerrar")
     expect(view.onCompleted.mock.calls).toEqual([["Periodo académico cerrado."]])
   })
@@ -156,9 +184,9 @@ describe("SyllabusProcessActions", () => {
     expect(menuItems(view).some((item) => item.textContent?.includes("Eliminar"))).toBe(false)
   })
 
-  it("un periodo académico finalizado ofrece prorrogar el plazo para reabrirlo", () => {
+  it("un periodo académico finalizado ofrece reabrirlo con una nueva fecha", () => {
     const view = mountActions()
-    const extend = menuItem(view, "Prorrogar plazo")
+    const extend = menuItem(view, "Reabrir")
 
     expect(extend).toBeDefined()
     expect(extend!.disabled).toBe(false)
@@ -167,9 +195,9 @@ describe("SyllabusProcessActions", () => {
     expect(stubs.extension!.process).toMatchObject({ id: "process-1", state: "cerrado" })
   })
 
-  it("un periodo académico finalizado que no se puede reabrir desactiva prorrogar y dice por qué", () => {
+  it("un periodo académico finalizado que no se puede reabrir desactiva reabrir y dice por qué", () => {
     const view = mountActions({ ...process(), extension_block_reason: "Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este." })
-    const extend = menuItem(view, "Prorrogar plazo")
+    const extend = menuItem(view, "Reabrir")
 
     expect(extend?.disabled).toBe(true)
     expect(extend?.textContent).toContain("Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este")
@@ -199,12 +227,10 @@ describe("SyllabusProcessActions", () => {
     expect(menuItem(view, "Prorrogar plazo")?.disabled).toBe(false)
   })
 
-  it("sin prórrogas disponibles desactiva prorrogar y dice por qué", () => {
-    const view = mountActions({ ...openProcess(), extensions_used: 2, extension_block_reason: "Ya se usaron las 2 prórrogas de este periodo académico." })
-    const extend = menuItem(view, "Prorrogar plazo")
+  it("no limita la cantidad de prórrogas", () => {
+    const view = mountActions({ ...openProcess(), extensions_used: 5 })
 
-    expect(extend?.disabled).toBe(true)
-    expect(extend?.textContent).toContain("Ya se usaron las 2 prórrogas de este periodo académico")
+    expect(menuItem(view, "Prorrogar plazo")?.disabled).toBe(false)
   })
 
   it("un periodo académico en curso ofrece eliminar aunque tenga sílabos enviados", () => {
