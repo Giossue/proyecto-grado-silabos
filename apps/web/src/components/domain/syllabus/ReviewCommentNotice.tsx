@@ -40,7 +40,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
       <Alert className="review-comment border-notice-border bg-notice px-4 py-3 text-sm text-notice-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
         <MessageSquareText aria-hidden="true" />
         <AlertTitle className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span>
+          <span className="font-semibold">
             {STAGE_NAME[latest.stage]} solicitó {count === 1 ? "1 corrección" : `${count} correcciones`}
           </span>
           {meta}
@@ -57,7 +57,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
     <Alert className="gap-y-2 review-comment border-notice-border bg-notice px-4 py-3 text-sm text-notice-foreground [&>svg]:size-4 [&>svg]:text-notice-foreground">
       <MessageSquareText aria-hidden="true" />
       <AlertTitle className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <span>{STAGE_NAME[latest.stage]} solicitó correcciones</span>
+        <span className="font-semibold">{STAGE_NAME[latest.stage]} solicitó correcciones</span>
         {meta}
       </AlertTitle>
       <AlertDescription className="flex flex-col gap-2">
