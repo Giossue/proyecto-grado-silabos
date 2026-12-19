@@ -39,3 +39,14 @@
     width: 16px;
     height: 16px;
 }
+
+#secondaryOpenFile,
+#secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
+    display: none !important;
+}
+
+@media all and (max-width: 750px) {
+    #secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
+        display: block !important;
+    }
+}

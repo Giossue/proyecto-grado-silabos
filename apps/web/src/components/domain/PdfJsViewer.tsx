@@ -7,7 +7,7 @@ import { placeFields, stackedSpots, type FieldSpot, type PdfTextItem, type Revie
 
 const VIEWER = "/pdfjs/web/viewer.html"
 
-const ICON_STYLES = "/pdfjs/review-icons.css"
+const VIEWER_STYLES = "/pdfjs/app.css"
 
 const EDITORS_OFF = -1
 
@@ -50,6 +50,11 @@ async function pageText(doc: PdfDocument, number: number): Promise<PdfTextItem[]
 }
 
 const pageTexts = (doc: PdfDocument): Promise<PdfTextItem[][]> => Promise.all(Array.from({ length: doc.numPages }, (_, index) => pageText(doc, index + 1)))
+
+const refuseFile = (event: Event): void => {
+  event.preventDefault()
+  event.stopPropagation()
+}
 
 const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 
@@ -138,13 +143,15 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
       await app.initializedPromise
       const styles = target.document.createElement("link")
       styles.rel = "stylesheet"
-      styles.href = ICON_STYLES
+      styles.href = VIEWER_STYLES
       target.document.head.append(styles)
       for (const [name, value] of [["--review-blue", "--brand-blue"], ["--review-warning", "--warning"], ["--review-warning-foreground", "--warning-foreground"]] as const) {
         target.document.documentElement.style.setProperty(name, token(value))
       }
       app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
+      for (const kind of ["dragover", "drop"]) target.document.addEventListener(kind, refuseFile, true)
       await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${fileName}.pdf` })
+      target.document.querySelector<HTMLInputElement>("input#fileInput")?.setAttribute("disabled", "")
       setViewer(app)
     } catch {
       setFailed(true)
