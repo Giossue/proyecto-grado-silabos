@@ -68,8 +68,21 @@ describe("placeFields", () => {
     expect(placeFields(pages, [{ id: "corto", label: "Facultad", texts: ["Sí"] }, { id: "otro", label: "Otro", texts: ["No está en el documento"] }])).toEqual(new Map([["corto", { page: 1, y: 0.1 }]]))
   })
 
-  it("pone lado a lado los íconos que quedan a la misma altura", () => {
-    const spots = new Map([["a", { page: 1, y: 0.5 }], ["b", { page: 1, y: 0.505 }], ["c", { page: 1, y: 0.7 }], ["d", { page: 2, y: 0.7 }]])
+  it("sigue el orden del formulario: el campo siguiente se busca después de todo el anterior", () => {
+    const bibliography = [[
+      { text: "Básica", y: 0.1 }, { text: "Autor", y: 0.12 }, { text: "García Rubio", y: 0.14 }, { text: "Calidad de sistemas de información (4a. ed.)", y: 0.14 }, { text: "e-libro", y: 0.14 },
+      { text: "Báez Pérez", y: 0.2 }, { text: "e-libro", y: 0.2 },
+      { text: "Complementaria", y: 0.5 }, { text: "Piattini Velthuis", y: 0.54 }, { text: "Calidad de sistemas de información (5 ed.)", y: 0.54 }, { text: "e-libro", y: 0.54 },
+    ]]
+    const spots = placeFields(bibliography, [
+      { id: "basica", label: "Básica", texts: ["García Rubio", "Calidad de sistemas de información (4a. ed.)"] },
+      { id: "complementaria", label: "Complementaria", texts: ["e-libro", "Calidad de sistemas de información (5 ed.)", "Piattini Velthuis"] },
+    ])
+    expect(spots).toEqual(new Map([["basica", { page: 1, y: 0.1 }], ["complementaria", { page: 1, y: 0.5 }]]))
+  })
+
+  it("pone lado a lado solo los íconos de la misma línea; los de la fila de abajo quedan en su altura", () => {
+    const spots = new Map([["a", { page: 1, y: 0.38 }], ["b", { page: 1, y: 0.382 }], ["c", { page: 1, y: 0.4 }], ["d", { page: 2, y: 0.38 }]])
     expect(stackedSpots(spots)).toEqual(new Map([["a", 0], ["b", 1], ["c", 0], ["d", 0]]))
   })
 })

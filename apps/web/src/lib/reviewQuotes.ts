@@ -8,7 +8,9 @@ export type FieldSpot = { page: number; y: number }
 
 const KEY_LENGTH = 20
 
-const MIN_KEY = 6
+const MIN_LABEL = 6
+
+const MIN_TEXT = 10
 
 const CANDIDATES = 12
 
@@ -39,7 +41,7 @@ export function commentableFields(sections: SnapshotSection[]): ReviewField[] {
   )
 }
 
-export function stackedSpots(spots: Map<string, FieldSpot>, gap = 0.02): Map<string, number> {
+export function stackedSpots(spots: Map<string, FieldSpot>, gap = 0.008): Map<string, number> {
   const columns = new Map<string, number>()
   const placed = [...spots.entries()].sort(([, one], [, other]) => one.page - other.page || one.y - other.y)
   placed.forEach(([id, spot], index) => {
@@ -56,7 +58,7 @@ const firstAfter = (joined: string, keys: string[], from: number): { at: number;
     return at !== -1 && (best === null || at < best.at) ? { at, key } : best
   }, null)
 
-const keysOf = (texts: string[]): string[] => [...new Set(texts.map((text) => loose(text).slice(0, KEY_LENGTH)).filter((key) => key.length >= MIN_KEY))].slice(0, CANDIDATES)
+const keysOf = (texts: string[], minimum: number): string[] => [...new Set(texts.map((text) => loose(text).slice(0, KEY_LENGTH)).filter((key) => key.length >= minimum))].slice(0, CANDIDATES)
 
 export function placeFields(pages: PdfTextItem[][], fields: Pick<ReviewField, "id" | "label" | "texts">[]): Map<string, FieldSpot> {
   const owners: FieldSpot[] = []
@@ -71,13 +73,15 @@ export function placeFields(pages: PdfTextItem[][], fields: Pick<ReviewField, "i
   const spots = new Map<string, FieldSpot>()
   let cursor = 0
   for (const field of fields) {
-    const texts = keysOf(field.texts)
-    const label = keysOf([field.label])
-    const found = firstAfter(joined, texts, cursor) ?? firstAfter(joined, texts, 0) ?? firstAfter(joined, label, cursor) ?? firstAfter(joined, label, 0)
+    const keys = [...keysOf([field.label], MIN_LABEL), ...keysOf(field.texts, MIN_TEXT)]
+    const found = firstAfter(joined, keys, cursor) ?? firstAfter(joined, keys, 0)
     const spot = found === null ? undefined : owners[found.at]
     if (found === null || spot === undefined) continue
     spots.set(field.id, spot)
-    cursor = found.at + found.key.length
+    cursor = Math.max(...keys.map((key) => {
+      const at = joined.indexOf(key, found.at)
+      return at === -1 ? found.at + found.key.length : at + key.length
+    }))
   }
   return spots
 }
