@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import golden from "./__fixtures__/laravel-signatures-golden.json"
-import { SignatureRejected, type SignatureSettings } from "./cmsVerifier"
+import { SignatureRejected, signatureSettings, type SignatureSettings } from "./cmsVerifier"
 import { decisionSignatureFrom } from "./decisionSignature"
+import { signingStatement } from "../syllabus/snapshotDocuments"
 import { signDecision, type SignatureRow, type SignatureTx } from "./signDecision"
 
 const SYLLABUS = "01a2094b-56da-719b-a847-c1c9a1aa0584"
@@ -23,6 +24,7 @@ function fakeTx(signed: string[] = []) {
   return { tx, rows }
 }
 
+const expectedStatement = () => signingStatement(SYLLABUS, "docente", FINGERPRINT)
 const revision = { id: REVISION, syllabusId: SYLLABUS, number: 2, fingerprint: FINGERPRINT }
 const actor = { id: "a0000000-0000-4000-8000-000000000001", name: "Ana María Pérez López" }
 
@@ -117,5 +119,44 @@ describe("SignSyllabusDecision", () => {
         signedAt: 1_800_000_123,
       },
     ])
+  })
+})
+
+describe("holder check", () => {
+  const verified = (idNumber: string | null) => async () => ({ holder: "ANA", serial: "1", issuer: "CN=x", validTo: 2, idNumber })
+  const signWith = (holderCheck: SignatureSettings["holderCheck"], account: string | null, idNumber: string | null) => {
+    const { tx } = fakeTx()
+    tx.accountIdNumber = async () => account
+    const signature = { statement: expectedStatement(), cms: "cms" }
+    return rejection(() => signDecision(tx, { revision, role: "docente", signature, actor, now: 1 }, { ...settings, holderCheck }, verified(idNumber)))
+  }
+
+  it("accepts any certificate when the check is off", async () => {
+    expect(await signWith("off", "0102030400", "1710034065")).toBe("accepted")
+    expect(await signWith(undefined, "0102030400", null)).toBe("accepted")
+  })
+
+  it("accepts a certificate whose cédula is the one of the account", async () => {
+    expect(await signWith("when_registered", "0102030400", "0102030400")).toBe("accepted")
+  })
+
+  it("rejects a certificate of another person", async () => {
+    expect(await signWith("when_registered", "0102030400", "1710034065")).toBe("La cédula del certificado no coincide con la de su cuenta. Firme con su propio certificado.")
+  })
+
+  it("rejects a certificate without cédula when the account has one", async () => {
+    expect(await signWith("when_registered", "0102030400", null)).toBe("El certificado no trae la cédula de su titular.")
+  })
+
+  it("lets an account without cédula sign unless it is required", async () => {
+    expect(await signWith("when_registered", null, "1710034065")).toBe("accepted")
+    expect(await signWith("required", null, "1710034065")).toBe("Su cuenta no tiene la cédula registrada. Pídala a Administración.")
+  })
+
+  it("reads the mode from the environment", () => {
+    expect(signatureSettings({ APP_ENV: "production" }).holderCheck).toBe("when_registered")
+    expect(signatureSettings({ APP_ENV: "local" }).holderCheck).toBe("off")
+    expect(signatureSettings({ SIGNATURE_HOLDER_CHECK: "required" }).holderCheck).toBe("required")
+    expect(() => signatureSettings({ SIGNATURE_HOLDER_CHECK: "siempre" })).toThrow()
   })
 })

@@ -3,11 +3,13 @@ import { createHash, webcrypto } from "node:crypto"
 import * as asn1js from "asn1js"
 import * as pkijs from "pkijs"
 import { distinguishedName, mbSubstr, nameEntries, phpTrim, secondsOf, serialHex } from "./certificateFields"
+import { certificateCedula } from "./holderIdentification"
 import { certificateRevocation, fetchRevocationData, revocationMode, type RevocationFetcher, type RevocationMode } from "./revocation"
 
 export class SignatureRejected extends Error {}
 
-export type SignerCertificate = { holder: string; serial: string; issuer: string; validTo: number }
+export type SignerCertificate = { holder: string; serial: string; issuer: string; validTo: number; idNumber?: string | null }
+export type HolderCheck = "off" | "when_registered" | "required"
 
 export type SignatureSettings = {
   trustedBundle: string | null
@@ -15,10 +17,18 @@ export type SignatureSettings = {
   now: () => number
   testCertificateSha256?: string | null
   revocation?: RevocationMode
+  holderCheck?: HolderCheck
   revocationFetcher?: RevocationFetcher
 }
 
 type Env = Record<string, string | undefined>
+
+export function holderCheckMode(value: string | undefined, production: boolean): HolderCheck {
+  const mode = value?.trim().toLowerCase()
+  if (mode === undefined || mode === "") return production ? "when_registered" : "off"
+  if (mode === "off" || mode === "when_registered" || mode === "required") return mode
+  throw new Error("SIGNATURE_HOLDER_CHECK debe ser off, when_registered o required.")
+}
 
 export function signatureSettings(env: Env = process.env): SignatureSettings {
   const bundle = env.SIGNATURE_TRUSTED_CA_BUNDLE
@@ -31,6 +41,7 @@ export function signatureSettings(env: Env = process.env): SignatureSettings {
     production,
     now: () => Date.now() / 1000,
     revocation: revocationMode(env.SIGNATURE_REVOCATION_CHECK, production),
+    holderCheck: holderCheckMode(env.SIGNATURE_HOLDER_CHECK, production),
   }
 }
 
@@ -289,6 +300,7 @@ function described(certificate: pkijs.Certificate, now: number): SignerCertifica
     serial: mbSubstr(serialHex(certificate), 255),
     issuer: mbSubstr(distinguishedName(nameEntries(certificate.issuer)), 500),
     validTo,
+    idNumber: certificateCedula(certificate),
   }
 }
 

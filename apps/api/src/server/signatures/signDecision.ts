@@ -18,6 +18,7 @@ export type SignatureRow = {
 
 export interface SignatureTx {
   signed(syllabusId: string, role: string, revisionId?: string): Promise<boolean>
+  accountIdNumber?(userId: string): Promise<string | null>
   insertSignature(row: SignatureRow): Promise<string>
 }
 
@@ -28,6 +29,18 @@ export type Verifier = (content: string, signature: string, settings: SignatureS
 
 export async function signatureRequired(tx: Pick<SignatureTx, "signed">, syllabusId: string, role: string, revisionId?: string): Promise<boolean> {
   return !(await tx.signed(syllabusId, role, revisionId))
+}
+
+async function assertHolderIsAccount(tx: SignatureTx, userId: string, certificate: SignerCertificate, settings: SignatureSettings): Promise<void> {
+  const mode = settings.holderCheck ?? "off"
+  if (mode === "off") return
+  const registered = (await tx.accountIdNumber?.(userId)) ?? null
+  if (registered === null) {
+    if (mode === "required") throw new SignatureRejected("Su cuenta no tiene la cédula registrada. Pídala a Administración.")
+    return
+  }
+  if ((certificate.idNumber ?? null) === null) throw new SignatureRejected("El certificado no trae la cédula de su titular.")
+  if (certificate.idNumber !== registered) throw new SignatureRejected("La cédula del certificado no coincide con la de su cuenta. Firme con su propio certificado.")
 }
 
 export async function signDecision(
@@ -42,6 +55,7 @@ export async function signDecision(
   const expected = signingStatement(revision.syllabusId, role, revision.fingerprint)
   if (expected !== signature.statement) throw new SignatureRejected("La declaración firmada no corresponde. Vuelva a firmar.")
   const certificate = await verify(expected, signature.cms, settings)
+  await assertHolderIsAccount(tx, actor.id, certificate, settings)
   const id = await tx.insertSignature({
     syllabusId: revision.syllabusId,
     revisionId: revision.id,

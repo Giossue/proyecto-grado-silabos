@@ -581,11 +581,13 @@ model silabos {
   @@index([paralelo_id])
 }
 
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model usuarios {
   usuario_id                                                                       String                    @id @db.Uuid
   nombre_usuario                                                                   String                    @db.VarChar(255)
   correo_electronico                                                               String                    @unique(map: "usuarios_correo_electronico_unica") @db.VarChar(255)
   correo_verificado_en                                                             DateTime?                 @db.Timestamptz(0)
+  cedula_usuario                                                                   String?                   @unique(map: "usuarios_cedula_usuario_unica") @db.VarChar(10)
   usuario_activo                                                                   Boolean                   @default(true)
   preferencias_correo_usuario                                                      Json?
   creado_en                                                                        DateTime                  @default(now()) @db.Timestamptz(6)

@@ -14,6 +14,10 @@ export function signatureTxOn(executor: Db): SignatureTx {
       )
       return row !== undefined
     },
+    async accountIdNumber(userId) {
+      const [row] = await rowsOf<{ id: string | null }>(executor, Prisma.sql`select "cedula_usuario" as id from "usuarios" where "usuario_id" = ${userId}::uuid limit 1`)
+      return row?.id ?? null
+    },
     async insertSignature(row) {
       const id = uuid7()
       await executor.$executeRaw`insert into "firmas_silabo" ("firma_silabo_id", "silabo_id", "revision_silabo_id", "firmado_como", "usuario_id", "declaracion_firmada", "firma_cms",
