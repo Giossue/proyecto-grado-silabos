@@ -3,12 +3,20 @@ import { createHash, webcrypto } from "node:crypto"
 import * as asn1js from "asn1js"
 import * as pkijs from "pkijs"
 import { distinguishedName, mbSubstr, nameEntries, phpTrim, secondsOf, serialHex } from "./certificateFields"
+import { certificateRevocation, fetchRevocationData, revocationMode, type RevocationFetcher, type RevocationMode } from "./revocation"
 
 export class SignatureRejected extends Error {}
 
 export type SignerCertificate = { holder: string; serial: string; issuer: string; validTo: number }
 
-export type SignatureSettings = { trustedBundle: string | null; production: boolean; now: () => number; testCertificateSha256?: string | null }
+export type SignatureSettings = {
+  trustedBundle: string | null
+  production: boolean
+  now: () => number
+  testCertificateSha256?: string | null
+  revocation?: RevocationMode
+  revocationFetcher?: RevocationFetcher
+}
 
 type Env = Record<string, string | undefined>
 
@@ -16,11 +24,13 @@ export function signatureSettings(env: Env = process.env): SignatureSettings {
   const bundle = env.SIGNATURE_TRUSTED_CA_BUNDLE
   const fingerprint = env.SIGNATURE_TEST_CERT_SHA256?.replace(/[:\s]/g, "").toLowerCase() ?? ""
   if (fingerprint && !/^[a-f0-9]{64}$/.test(fingerprint)) throw new Error("La huella del certificado de prueba no es válida.")
+  const production = (env.APP_ENV ?? "production") === "production"
   return {
     trustedBundle: bundle === undefined || bundle === "" ? null : bundle,
     testCertificateSha256: fingerprint || null,
-    production: (env.APP_ENV ?? "production") === "production",
+    production,
     now: () => Date.now() / 1000,
+    revocation: revocationMode(env.SIGNATURE_REVOCATION_CHECK, production),
   }
 }
 
@@ -240,6 +250,32 @@ async function assertTrustedChain(signers: pkijs.Certificate[], others: pkijs.Ce
   if (!trusted && !(await issuedByListedAuthority(signers[0], authorities, now))) fail("El certificado no es de una entidad reconocida.")
 }
 
+async function issuerOf(signer: pkijs.Certificate, candidates: pkijs.Certificate[]): Promise<pkijs.Certificate | null> {
+  const issuer = JSON.stringify(nameEntries(signer.issuer))
+  for (const candidate of candidates) {
+    if (JSON.stringify(nameEntries(candidate.subject)) !== issuer) continue
+    try {
+      if (await signer.verify(candidate, engine)) return candidate
+    } catch {
+      continue
+    }
+  }
+  return null
+}
+
+async function assertNotRevoked(signer: pkijs.Certificate, others: pkijs.Certificate[], settings: SignatureSettings): Promise<void> {
+  const mode = settings.revocation ?? "off"
+  if (mode === "off") return
+  const fingerprint = settings.testCertificateSha256
+  if (fingerprint && createHash("sha256").update(Buffer.from(signer.toSchema().toBER())).digest("hex") === fingerprint) return
+  const bundle = settings.trustedBundle
+  const listed = bundle && (await fileExists(bundle)) ? ((await readFile(bundle, "latin1")).match(PEM_CERTIFICATE) ?? []).map(parsePem).filter((item): item is pkijs.Certificate => item !== null) : []
+  const issuer = (await issuerOf(signer, others)) ?? (await issuerOf(signer, listed))
+  const status = issuer === null ? "unknown" : await certificateRevocation(signer, issuer, settings.revocationFetcher ?? fetchRevocationData, settings.now())
+  if (status === "revoked") fail("El certificado fue revocado por su entidad certificadora.")
+  if (status === "unknown" && mode === "required") fail("No se pudo comprobar si el certificado fue revocado. Intente de nuevo en unos minutos.")
+}
+
 function described(certificate: pkijs.Certificate, now: number): SignerCertificate {
   const validFrom = secondsOf(certificate.notBefore.value)
   const validTo = secondsOf(certificate.notAfter.value)
@@ -265,5 +301,6 @@ export async function verifyCmsSignature(content: string, signature: string, set
   const signers = signedData === null ? null : await signerCertificates(signedData, bytes)
   if (signedData === null || signers === null) fail("La firma no corresponde a la declaración.")
   await assertTrustedChain(signers, certificatesOf(signedData), settings)
+  await assertNotRevoked(signers[0], certificatesOf(signedData), settings)
   return described(signers[0], settings.now())
 }

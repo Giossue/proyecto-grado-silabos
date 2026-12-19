@@ -66,6 +66,36 @@ describe("CmsSignatureVerifier", () => {
     expect(await outcome(item.content, item.cms, { ...settings, now: () => 9_000_000_000 })).toHaveProperty("error")
   })
 
+  describe("revocation check", () => {
+    const valid = () => golden.cases[0]
+    const settings = (revocation: SignatureSettings["revocation"]): SignatureSettings => ({ trustedBundle: bundles.root, production: false, now: () => golden.now, revocation })
+
+    it("accepts a certificate whose revocation cannot be checked unless it is required", async () => {
+      expect(await outcome(valid().content, valid().cms, settings("off"))).toHaveProperty("holder")
+      expect(await outcome(valid().content, valid().cms, settings("best_effort"))).toHaveProperty("holder")
+    })
+
+    it("rejects a certificate whose revocation cannot be checked when it is required", async () => {
+      expect(await outcome(valid().content, valid().cms, settings("required"))).toEqual({ error: "No se pudo comprobar si el certificado fue revocado. Intente de nuevo en unos minutos." })
+    })
+
+    it("does not require the check for the pinned test certificate", async () => {
+      const bytes = Buffer.from(valid().cms, "base64")
+      const asn = asn1js.fromBER(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
+      const cms = new pkijs.SignedData({ schema: new pkijs.ContentInfo({ schema: asn.result }).content })
+      const certificate = cms.certificates?.find((entry) => entry instanceof pkijs.Certificate) as pkijs.Certificate
+      const fingerprint = createHash("sha256").update(Buffer.from(certificate.toSchema().toBER())).digest("hex")
+
+      expect(await outcome(valid().content, valid().cms, { ...settings("required"), trustedBundle: null, testCertificateSha256: fingerprint })).toHaveProperty("holder")
+    })
+
+    it("reads the revocation mode from the environment", () => {
+      expect(signatureSettings({ APP_ENV: "production" }).revocation).toBe("best_effort")
+      expect(signatureSettings({ APP_ENV: "local" }).revocation).toBe("off")
+      expect(signatureSettings({ APP_ENV: "production", SIGNATURE_REVOCATION_CHECK: "required" }).revocation).toBe("required")
+    })
+  })
+
   it("normalizes a configured fingerprint and rejects malformed values", () => {
     const pairs = Array(32).fill("AB").join(":")
     expect(signatureSettings({ SIGNATURE_TEST_CERT_SHA256: pairs }).testCertificateSha256).toBe("ab".repeat(32))
