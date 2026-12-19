@@ -23,6 +23,7 @@ export interface ClosingTx {
   snapshot(syllabusId: string): Promise<PhpRecord>
   storeClosedDocument(syllabusId: string, snapshot: PhpRecord): Promise<void>
   closeConvocations(processId: string): Promise<void>
+  periodCode(processId: string): Promise<string | null>
 }
 
 export type ClosingDeps = {
@@ -30,6 +31,7 @@ export type ClosingDeps = {
   processes: Pick<ProcessRepository, "find">
   now: () => number
   transaction<T>(work: (tx: ClosingTx) => Promise<T>): Promise<T>
+  removePreviews?(period: string): Promise<void>
 }
 
 export function defaultClosingDeps(prisma: PrismaService): ClosingDeps {
@@ -70,44 +72,51 @@ export async function closeProcess(request: Request, id: string, deps: ClosingDe
   return closeBoundProcess(bound.session, bound.process, await requestInput(request), deps)
 }
 
-async function finalizeLocked(tx: ClosingTx, processId: string, state: string): Promise<void> {
+async function finalizeLocked(tx: ClosingTx, processId: string, state: string): Promise<string | null> {
   await tx.closeProcess(processId, state === PROCESS_PAUSED)
   for (const syllabus of await tx.lockOpenSyllabi(processId)) {
     await tx.storeClosedDocument(syllabus.id, await tx.snapshot(syllabus.id))
   }
   await tx.closeConvocations(processId)
+  return tx.periodCode(processId)
 }
 
-/** Finalizes, like the «Finalizar» button, every open or paused process whose academic period already ended. */
-export async function finalizeEndedProcesses(ended: () => Promise<string[]>, transaction: ClosingDeps["transaction"]): Promise<number> {
+async function removePeriodPreviews(deps: Pick<ClosingDeps, "removePreviews">, period: string | null): Promise<void> {
+  if (period !== null && deps.removePreviews !== undefined) await deps.removePreviews(period).catch(() => undefined)
+}
+
+export async function finalizeEndedProcesses(ended: () => Promise<string[]>, deps: Pick<ClosingDeps, "transaction" | "removePreviews">): Promise<number> {
   let finalized = 0
   for (const id of await ended()) {
-    const closed = await transaction(async (tx) => {
+    const closed = await deps.transaction(async (tx) => {
       const state = await tx.lockProcess(id)
-      if (state === null || !CLOSABLE.includes(state)) return false
-      await finalizeLocked(tx, id, state)
-      return true
+      if (state === null || !CLOSABLE.includes(state)) return { done: false, period: null }
+      return { done: true, period: await finalizeLocked(tx, id, state) }
     })
-    if (closed) finalized += 1
+    if (!closed.done) continue
+    finalized += 1
+    await removePeriodPreviews(deps, closed.period)
   }
   return finalized
 }
 
-export async function closeBoundProcess(session: AppSession, process: ProcessRow, input: PhpArray, deps: Pick<ClosingDeps, "transaction">): Promise<Response> {
+export async function closeBoundProcess(session: AppSession, process: ProcessRow, input: PhpArray, deps: Pick<ClosingDeps, "transaction" | "removePreviews">): Promise<Response> {
   if (!hasRole(session, ROLE_ADMINISTRATOR) || !CLOSABLE.includes(process.state)) return forbidden()
   const { errors } = await validateSchema(redoConfirmationSchema, input)
   if (errors !== null) return validationError(errors)
+  let period: string | null
   try {
-    await deps.transaction(async (tx) => {
+    period = await deps.transaction(async (tx) => {
       const state = await tx.lockProcess(process.id)
       if (state === null) throw new Missing(MODELS.process, process.id)
       if (!CLOSABLE.includes(state)) throw new StateChanged()
-      await finalizeLocked(tx, process.id, state)
+      return finalizeLocked(tx, process.id, state)
     })
   } catch (error) {
     if (error instanceof StateChanged) return validationError({ process: ["El proceso no está en un estado que admita esta acción."] })
     if (error instanceof HttpFailure) return error.response
     throw error
   }
+  await removePeriodPreviews(deps, period)
   return apiJson({ message: "Proceso de sílabos cerrado." })
 }

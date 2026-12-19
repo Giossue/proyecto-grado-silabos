@@ -1,4 +1,4 @@
-import { cachedPdf, type PdfCacheStorage } from "./pdfCache"
+import { cachedPdf, PDF_CACHE_DISK, previewOwnerOf, type PdfCacheStorage } from "./pdfCache"
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -92,12 +92,12 @@ export function exportJobTxOn(executor: Db, afterCommit: AfterCommit, now: numbe
   }
 }
 
-type ObjectRow = { id: string; mime: string; size: bigint | number; fingerprint: string }
+type ObjectRow = { id: string; name: string; mime: string; size: bigint | number; fingerprint: string }
 
-const OBJECT = Prisma.sql`"archivo_id"::text as id, "tipo_archivo" as mime, "tamano_bytes" as size, "hash_archivo" as fingerprint`
+const OBJECT = Prisma.sql`"archivo_id"::text as id, "nombre_archivo" as name, "tipo_archivo" as mime, "tamano_bytes" as size, "hash_archivo" as fingerprint`
 
 function objectOf(row: ObjectRow): StoredObjectRow {
-  return { id: row.id, mime: row.mime, size: Number(row.size), fingerprint: row.fingerprint.trimEnd() }
+  return { id: row.id, name: row.name, mime: row.mime, size: Number(row.size), fingerprint: row.fingerprint.trimEnd() }
 }
 
 export function exportJobStoreOn(executor: Db): ExportJobStore {
@@ -176,6 +176,15 @@ export function exportJobStoreOn(executor: Db): ExportJobStore {
       )
       return created ? objectOf(created) : ((await findObject(row.disk, row.path)) as StoredObjectRow)
     },
+    async replaceObject(id, row) {
+      const [updated] = await rowsOf<ObjectRow>(
+        executor,
+        Prisma.sql`update "archivos" set "nombre_archivo" = ${row.name}, "tipo_archivo" = ${row.mime}, "tamano_bytes" = ${row.size}, "hash_archivo" = ${row.fingerprint},
+          "categoria" = ${row.classification}, "subido_por" = ${row.ownerId}::uuid, "almacenado_en" = ${fromEpoch(row.storedAt)}
+        where "archivo_id" = ${id}::uuid returning ${OBJECT}`,
+      )
+      return objectOf(updated as ObjectRow)
+    },
   }
 }
 
@@ -225,7 +234,7 @@ export function snapshotPdfOn(executor: Db, storage: PdfCacheStorage = storageWr
     const settings = gotenbergSettings()
     if (!gotenbergEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
     const docx = await filledTemplate(snapshot, logos, storedWordTemplates(executor, word))
-    return cachedPdf(docx, () => convertFile(docx, "silabo.docx", settings), storage)
+    return cachedPdf(docx, () => convertFile(docx, "silabo.docx", settings), storage, previewOwnerOf(snapshot.academic_context))
   }
 }
 
@@ -245,6 +254,7 @@ export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, op
         return renderSyllabusDocuments(input, logos, gotenbergEnabled(settings) ? (docx, generatedAt) => convertDocx(docx, generatedAt, settings) : null, templates)
       }),
     writeObject: options.writeObject ?? writePrivateObject,
+    removePreviews: (folder) => storageWriter().deleteDirectory(PDF_CACHE_DISK, folder),
     now,
     newId: uuid7,
   }

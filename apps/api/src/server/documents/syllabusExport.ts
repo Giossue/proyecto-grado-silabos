@@ -6,7 +6,7 @@ import { signatureVariableRoles, signedDocumentVariables, type SignatureRecord, 
 import { fingerprint, validateBundle, type DocumentBundle, type DocumentRenderInput, type RenderedDocument } from "./syllabusRenderer"
 import { frontendUrl } from "../mail/config"
 import { signatureQr, stampSignatures } from "./signatureStamp"
-import { pathName, stampOf } from "./slug"
+import { previewFolder, previewOwnerOf, syllabusFile, type PreviewOwner } from "./pdfCache"
 
 export const EXPORT_DISK = "private"
 export const NOT_APPROVED = "Solo una revisión aprobada puede generar documentos."
@@ -69,7 +69,7 @@ export type ExportSubject = {
   snapshot: PhpRecord
 }
 
-export type StoredObjectRow = { id: string; mime: string; size: number; fingerprint: string }
+export type StoredObjectRow = { id: string; name: string; mime: string; size: number; fingerprint: string }
 export type NewStoredObject = { id: string; disk: string; path: string; name: string; mime: string; size: number; fingerprint: string; classification: string; ownerId: string; storedAt: number }
 
 export interface ExportJobTx {
@@ -89,6 +89,7 @@ export interface ExportJobStore {
   signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
   findObject(disk: string, path: string): Promise<StoredObjectRow | null>
   firstOrCreateObject(row: NewStoredObject): Promise<StoredObjectRow>
+  replaceObject(id: string, row: NewStoredObject): Promise<StoredObjectRow>
 }
 
 export type ExportJobDeps = {
@@ -96,6 +97,7 @@ export type ExportJobDeps = {
   transaction<T>(work: (tx: ExportJobTx) => Promise<T>): Promise<T>
   render(input: DocumentRenderInput): Promise<DocumentBundle>
   writeObject(disk: string, path: string, bytes: Buffer): Promise<void>
+  removePreviews?(folder: string): Promise<void>
   now: () => number
   newId: () => string
 }
@@ -104,15 +106,15 @@ function assertObjectMatches(object: StoredObjectRow, document: RenderedDocument
   if (object.mime !== document.mime || object.size !== document.bytes.length || object.fingerprint !== fingerprint(document)) throw new Error(OBJECT_MISMATCH)
 }
 
+function ownerOf(subject: ExportSubject): PreviewOwner {
+  return previewOwnerOf(subject.snapshot.academic_context) ?? { period: subject.period, faculty: "", career: subject.career, subject: subject.subject, parallel: subject.parallel }
+}
+
 function exportPath(subject: ExportSubject): string {
-  const name = `${pathName(subject.subject, "silabo")}-${pathName(subject.parallel, "paralelo")}-revision-${subject.revision.number}-${stampOf(subject.requestedAt)}.pdf`
-  return `silabos/${pathName(subject.period, "periodo")}/${pathName(subject.career, "carrera")}/${name}`
+  return `silabos/${syllabusFile(ownerOf(subject))}.pdf`
 }
 
 async function persistObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument, path: string): Promise<StoredObjectRow> {
-  const existing = await deps.store.findObject(EXPORT_DISK, path)
-  if (existing !== null && !document.reproducible) return existing
-  if (existing !== null) assertObjectMatches(existing, document)
   const row: NewStoredObject = {
     id: deps.newId(),
     disk: EXPORT_DISK,
@@ -125,8 +127,12 @@ async function persistObject(deps: ExportJobDeps, subject: ExportSubject, docume
     ownerId: subject.requestedBy,
     storedAt: deps.now(),
   }
+  const existing = await deps.store.findObject(EXPORT_DISK, path)
+  const sameRevision = existing !== null && existing.name === row.name
+  if (sameRevision && !document.reproducible) return existing
+  if (sameRevision) assertObjectMatches(existing, document)
   await deps.writeObject(EXPORT_DISK, path, document.bytes)
-  const object = await deps.store.firstOrCreateObject(row)
+  const object = existing !== null && !sameRevision ? await deps.store.replaceObject(existing.id, row) : await deps.store.firstOrCreateObject(row)
   assertObjectMatches(object, document)
   return object
 }
@@ -187,6 +193,7 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
       artifactId,
     })
   })
+  if (deps.removePreviews !== undefined) await deps.removePreviews(previewFolder(ownerOf(subject))).catch(() => undefined)
 }
 
 export async function failSyllabusExport(artifactId: string, deps: Pick<ExportJobDeps, "transaction">): Promise<void> {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import JSZip from "jszip"
 import { describe, expect, it, vi } from "vitest"
-import { cachedPdf, cachedPdfPath, docxFingerprint, PDF_CACHE_DISK, type PdfCacheStorage } from "./pdfCache"
+import { cachedPdf, cachedPdfPath, docxFingerprint, PDF_CACHE_DISK, previewOwnerOf, previewPeriodFolder, type PdfCacheStorage } from "./pdfCache"
 
 const word = async (text: string, date: Date): Promise<Buffer> => {
   const zip = new JSZip()
@@ -67,5 +67,31 @@ describe("cachedPdf", () => {
     }
     const docx = await word("Sílabo", new Date("2026-01-01T10:00:00Z"))
     expect((await cachedPdf(docx, async () => Buffer.from("%PDF-dos"), storage)).toString()).toBe("%PDF-dos")
+  })
+})
+
+describe("carpeta de la vista previa", () => {
+  const context = {
+    career: { name: "Software", faculty: "Ciencias Administrativas, Gestión Empresarial e Informática" },
+    subject: { name: "Algoritmos y Lógica de Programación" },
+    parallel: { code: "A" },
+    scheduled_subject: { period: "ENERO-MAYO 2027" },
+  }
+
+  it("guarda cada PDF en la carpeta de su sílabo, con nombres que se leen: periodo, facultad, carrera y materia-paralelo", async () => {
+    const storage = memory()
+    const docx = await word("Sílabo", new Date("2026-01-01T10:00:00Z"))
+    await cachedPdf(docx, async () => Buffer.from("%PDF"), storage, previewOwnerOf(context))
+
+    expect([...storage.files.keys()]).toEqual([
+      `${PDF_CACHE_DISK}/vistas-previas/enero-mayo-2027/ciencias-administrativas-gestion-empresarial-e-informatica/software/algoritmos-y-logica-de-programacion-a/${await docxFingerprint(docx)}.pdf`,
+    ])
+    expect(previewPeriodFolder("ENERO-MAYO 2027")).toBe("vistas-previas/enero-mayo-2027")
+  })
+
+  it("sin periodo o sin materia no hay dueño y la copia queda en la raíz de vistas-previas", () => {
+    expect(previewOwnerOf({ ...context, subject: {} })).toBeNull()
+    expect(previewOwnerOf(null)).toBeNull()
+    expect(cachedPdfPath("abc")).toBe("vistas-previas/abc.pdf")
   })
 })

@@ -27,6 +27,7 @@ function deps(): ClosingDeps {
     bridge: fakeDeps(world),
     processes: { find: async (id) => (process !== null && process.id === id ? process : null) },
     now: () => NOW,
+    removePreviews: async (period) => void log.push(`previews:${period}`),
     async transaction(work) {
       log.push("begin")
       const result = await work({
@@ -42,6 +43,7 @@ function deps(): ClosingDeps {
         snapshot: async (id) => snapshot(id),
         storeClosedDocument: async (id, document) => void log.push(`closed:${id}:${JSON.stringify(document)}`),
         closeConvocations: async (id) => void log.push(`convocations:${id}`),
+        periodCode: async () => "ENERO-MAYO 2027",
       })
       log.push("commit")
       return result
@@ -76,7 +78,7 @@ beforeEach(() => {
 })
 
 describe("POST admin/processes/{p}/cerrar", () => {
-  it("freezes the unsent syllabi, closes the convocations and the process", async () => {
+  it("freezes the unsent syllabi, closes the convocations and the process, then removes the period previews", async () => {
     expect(await close()).toMatchObject({ status: 200, json: { message: "Proceso de sílabos cerrado." } })
     expect(log).toEqual([
       "begin",
@@ -87,6 +89,7 @@ describe("POST admin/processes/{p}/cerrar", () => {
       `closed:${UNSTARTED}:${JSON.stringify({ schema_version: 9, syllabus: UNSTARTED })}`,
       `convocations:${PROCESS}`,
       "commit",
+      "previews:ENERO-MAYO 2027",
     ])
   })
 
@@ -134,16 +137,16 @@ describe("finalizeEndedProcesses", () => {
     syllabi = [{ id: DRAFT, context: {} }]
     snapshot = () => ({ version: 1 })
     lockedState = "pausado"
-    expect(await finalizeEndedProcesses(async () => [PROCESS], deps().transaction)).toBe(1)
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, `close:${PROCESS}:true`, `lock:syllabi:${PROCESS}`, `closed:${DRAFT}:{"version":1}`, `convocations:${PROCESS}`, "commit"])
+    expect(await finalizeEndedProcesses(async () => [PROCESS], deps())).toBe(1)
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, `close:${PROCESS}:true`, `lock:syllabi:${PROCESS}`, `closed:${DRAFT}:{"version":1}`, `convocations:${PROCESS}`, "commit", "previews:ENERO-MAYO 2027"])
   })
 
   it("skips a process that someone finalized or deleted in the meantime", async () => {
     lockedState = "cerrado"
-    expect(await finalizeEndedProcesses(async () => [PROCESS], deps().transaction)).toBe(0)
+    expect(await finalizeEndedProcesses(async () => [PROCESS], deps())).toBe(0)
     lockedState = null
-    expect(await finalizeEndedProcesses(async () => [PROCESS], deps().transaction)).toBe(0)
-    expect(log.filter((entry) => entry.startsWith("close:"))).toEqual([])
+    expect(await finalizeEndedProcesses(async () => [PROCESS], deps())).toBe(0)
+    expect(log.filter((entry) => entry.startsWith("close:") || entry.startsWith("previews:"))).toEqual([])
   })
 })
 

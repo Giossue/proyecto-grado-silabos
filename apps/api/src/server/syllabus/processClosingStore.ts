@@ -3,6 +3,8 @@ import type { Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { phpJsonDecode } from "../configuration/phpValues"
 import { canonicalJson } from "../documents/canonicalJson"
+import { PDF_CACHE_DISK, previewPeriodFolder } from "../documents/pdfCache"
+import { storageWriter } from "../http/storageWriter"
 import { buildSyllabusSnapshot } from "../documents/syllabusSnapshot"
 import { snapshotSourceOn } from "../documents/syllabusSnapshotStore"
 import { institutionToday, systemNow } from "../shared/clock"
@@ -44,6 +46,15 @@ function closingTx(executor: Db): ClosingTx {
           else '{}'::jsonb end) || jsonb_build_object(${CLOSED_DOCUMENT}::text, ${canonicalJson(snapshot)}::jsonb)
         where silabo_id = ${syllabusId}::uuid`)
     },
+    async periodCode(processId) {
+      const [row] = await rowsOf<{ code: string }>(
+        executor,
+        Prisma.sql`select periodo.codigo_periodo_academico as code from convocatorias_universidad proceso
+          inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
+          where proceso.convocatoria_universidad_id = ${processId}::uuid`,
+      )
+      return row?.code ?? null
+    },
     async closeConvocations(processId) {
       await executor.$executeRaw`update convocatorias_carreras set estado_convocatoria_carrera = ${"cerrado"},
         estado_previo_cierre_convocatoria_carrera = convocatorias_carreras.estado_convocatoria_carrera
@@ -59,6 +70,7 @@ export function closingDepsOn(executor: Db, transaction: TransactionRunner, opti
     processes: processRepositoryOn(executor, (work) => withAfterCommit((afterCommit) => transaction((inner) => work(processTx(inner, afterCommit, now()))))),
     now,
     transaction: (work) => transaction((inner) => work(closingTx(inner))),
+    removePreviews: (period) => storageWriter().deleteDirectory(PDF_CACHE_DISK, previewPeriodFolder(period)),
   }
 }
 
@@ -66,7 +78,6 @@ export function createClosingDeps(prisma: PrismaService): Omit<ClosingDeps, "bri
   return closingDepsOn(prisma, dbTransaction(prisma))
 }
 
-/** Open or paused processes whose academic period ended before today (institution day). */
 export async function endedProcessesOn(executor: Db, today: string): Promise<string[]> {
   const rows = await rowsOf<{ id: string }>(
     executor,
@@ -78,5 +89,5 @@ export async function endedProcessesOn(executor: Db, today: string): Promise<str
 }
 
 export function finalizeEndedProcessesOn(prisma: PrismaService, today: () => string = institutionToday): Promise<number> {
-  return finalizeEndedProcesses(() => endedProcessesOn(prisma, today()), createClosingDeps(prisma).transaction)
+  return finalizeEndedProcesses(() => endedProcessesOn(prisma, today()), createClosingDeps(prisma))
 }

@@ -28,7 +28,7 @@ const ARTIFACT = "e1000000-0000-4000-8000-000000000001"
 const TEACHER = "a1000000-0000-4000-8000-000000000001"
 const ADMIN = "ad000000-0000-4000-8000-000000000001"
 const COORDINATOR = "c1000000-0000-4000-8000-000000000001"
-const PATH = "silabos/2026-2/sw/biologia-a-revision-3-2026-11-24-10-00-00.pdf"
+const PATH = "silabos/2026-2/facultad/sw/biologia-a.pdf"
 const PDF = Buffer.from("%PDF-1.7\nsílabo\n%%EOF\n")
 const SECRET = "SECRET=/srv/private/documento.docx"
 
@@ -49,7 +49,7 @@ let pdf: Buffer
 const snapshot: PhpRecord = { template_definition: golden.definition, template_variables: { nombre_asignatura: "Biología" }, sections: [] }
 
 function objectRow(object: StoredObject): StoredObjectRow {
-  return { id: object.id, mime: object.mime, size: object.size, fingerprint: object.fingerprint }
+  return { id: object.id, name: object.name, mime: object.mime, size: object.size, fingerprint: object.fingerprint }
 }
 
 function deps(): ExportJobDeps {
@@ -83,6 +83,11 @@ function deps(): ExportJobDeps {
         if (existing) return objectRow(existing)
         objects.push(row)
         return objectRow(row)
+      },
+      replaceObject: async (id, row) => {
+        const index = objects.findIndex((item) => item.id === id)
+        objects[index] = { ...row, id, disk: objects[index]!.disk, path: objects[index]!.path }
+        return objectRow(objects[index]!)
       },
     },
     async transaction(work) {
@@ -230,7 +235,7 @@ describe("GenerateSyllabusExportJob", () => {
   })
 
   it("refuses an existing private object that does not match a reproducible document", async () => {
-    objects.push({ id: "old", disk: "private", path: PATH, name: "x", mime: "application/pdf", size: 1, fingerprint: "0", classification: "syllabus_export", ownerId: TEACHER, storedAt: 0 })
+    objects.push({ id: "old", disk: "private", path: PATH, name: "silabo-revision-3.pdf", mime: "application/pdf", size: 1, fingerprint: "0", classification: "syllabus_export", ownerId: TEACHER, storedAt: 0 })
     const reproducible = deps()
     const render = reproducible.render
     reproducible.render = async (input) => {
@@ -239,6 +244,32 @@ describe("GenerateSyllabusExportJob", () => {
     }
     await expect(generateSyllabusExport(ARTIFACT, reproducible)).rejects.toThrow("El objeto privado existente no coincide con la exportación esperada.")
     expect(files.size).toBe(0)
+  })
+
+  it("replaces the official PDF of an earlier approval of the same syllabus in the same file, and removes the syllabus previews", async () => {
+    objects.push({ id: "old", disk: "private", path: PATH, name: "silabo-revision-1.pdf", mime: "application/pdf", size: 1, fingerprint: "0", classification: "syllabus_export", ownerId: TEACHER, storedAt: 0 })
+    const removed: string[] = []
+    await generateSyllabusExport(ARTIFACT, { ...deps(), removePreviews: async (folder) => void removed.push(folder) })
+
+    expect(objects).toHaveLength(1)
+    expect(objects[0]).toMatchObject({ id: "old", path: PATH, name: "silabo-revision-3.pdf", size: PDF.length })
+    expect(files.get(PATH)).toBeDefined()
+    expect(artifacts.get(ARTIFACT)).toMatchObject({ state: "completado", objectId: "old" })
+    expect(removed).toEqual(["vistas-previas/2026-2/facultad/sw/biologia-a"])
+  })
+
+  it("names the official PDF and the previews with the names of the syllabus academic data", async () => {
+    const removed: string[] = []
+    const named = deps()
+    const subject = named.store.subject
+    named.store.subject = async (id) => {
+      const found = await subject(id)
+      return found && { ...found, snapshot: { ...found.snapshot, academic_context: { career: { name: "Software", faculty: "Ciencias Administrativas" }, subject: { name: "Biología" }, parallel: { code: "A" }, scheduled_subject: { period: "ENERO-MAYO 2027" } } } }
+    }
+    await generateSyllabusExport(ARTIFACT, { ...named, removePreviews: async (folder) => void removed.push(folder) })
+
+    expect([...files.keys()]).toEqual(["silabos/enero-mayo-2027/ciencias-administrativas/software/biologia-a.pdf"])
+    expect(removed).toEqual(["vistas-previas/enero-mayo-2027/ciencias-administrativas/software/biologia-a"])
   })
 
   it("prints the Word document of the template that the revision holds", async () => {
