@@ -267,7 +267,7 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={[data.syllabus.teachers.join(", "), parallelWithShift({ parallels: data.syllabus.parallels ?? [], shift: data.syllabus.shift })].filter(Boolean).join(" · ")}
+          description={parallelWithShift({ parallels: data.syllabus.parallels ?? [], shift: data.syllabus.shift })}
           eyebrow={backLink}
           titleBadge={
             <>
