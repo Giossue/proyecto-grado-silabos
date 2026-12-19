@@ -90,6 +90,22 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
     return row?.carrera_id ?? null
   }
 
+  async careerNames(careerId: string): Promise<{ faculty: string; career: string }> {
+    const row = await this.prisma.carreras.findFirst({ where: { carrera_id: careerId }, select: { nombre_carrera: true, facultades: { select: { nombre_facultad: true } } } })
+    return { faculty: row?.facultades?.nombre_facultad ?? "", career: row?.nombre_carrera ?? "" }
+  }
+
+  async documentFolder(id: string): Promise<string | null> {
+    const row = await this.prisma.documentos_apoyo.findFirst({ where: { documento_apoyo_id: id }, select: { archivos_documentos_apoyo_archivo_idToarchivos: { select: { ruta_archivo: true } } } })
+    const stored = row?.archivos_documentos_apoyo_archivo_idToarchivos?.ruta_archivo
+    return stored === undefined ? null : stored.slice(0, stored.lastIndexOf("/"))
+  }
+
+  async storedPaths(prefix: string): Promise<string[]> {
+    const rows = await this.prisma.archivos.findMany({ where: { ruta_archivo: { startsWith: prefix } }, select: { ruta_archivo: true } })
+    return rows.map((row) => row.ruta_archivo)
+  }
+
   async readable(id: string): Promise<ReadableDocument | null> {
     const row = await this.prisma.documentos_apoyo.findFirst({
       where: { documento_apoyo_id: id },

@@ -45,6 +45,12 @@ let converterEnabled: boolean
 const store = (): SupportDocumentWriteStore => ({
   careerActive: async (id) => [CAREER, OTHER_CAREER].includes(id),
   documentCareer: async (id) => documents.get(id)?.careerId ?? null,
+  careerNames: async (id) => ({ faculty: "Ciencias Administrativas", career: id === CAREER ? "Software" : "Turismo" }),
+  documentFolder: async (id) => {
+    const stored = objects.get(documents.get(id)?.objectId ?? "")?.path
+    return stored === undefined ? null : path.dirname(stored)
+  },
+  storedPaths: async (prefix) => [...objects.values()].map((object) => object.path).filter((stored) => stored.startsWith(prefix)),
   async readable(id) {
     const document = documents.get(id)
     if (!document) return null
@@ -188,7 +194,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
       status: 201,
       text: `{"message":"Documento subido.","document":{"id":"${id}","title":"Proyecto de carrera","size":${PDF.length},"view":"lista","uploaded_at":"2027-01-15T08:00:00+00:00","ai_readable":true}}`,
     })
-    const stored = `documentos-apoyo/${CAREER}/${id}/original.pdf`
+    const stored = "documentos-apoyo/ciencias-administrativas/software/proyecto-de-carrera/original.pdf"
     expect(readFileSync(storage.path("private", stored), "latin1")).toBe(PDF)
     expect(statSync(storage.path("private", stored)).mode & 0o777).toBe(0o600)
     expect(statSync(path.dirname(storage.path("private", stored))).mode & 0o777).toBe(0o700)
@@ -219,6 +225,18 @@ describe("POST /api/v1/coordination/support-documents", () => {
     expect(Buffer.from(await view.arrayBuffer()).toString("latin1")).toBe(PDF)
   })
 
+  it("guarda cada documento en una carpeta con el nombre de su facultad, su carrera y su título; si el título se repite, la segunda lleva -2", async () => {
+    asRole("coordinador")
+    await storeSupportDocument(upload("Reglamento", { name: "a.pdf", content: PDF }), deps())
+    ids++
+    await storeSupportDocument(upload("Reglamento", { name: "b.pdf", content: PDF }), deps())
+
+    expect([...objects.values()].map((object) => object.path)).toEqual([
+      "documentos-apoyo/ciencias-administrativas/software/reglamento/original.pdf",
+      "documentos-apoyo/ciencias-administrativas/software/reglamento-2/original.pdf",
+    ])
+  })
+
   it("converts Word documents to PDF for the view", async () => {
     asRole("coordinador")
     const created = JSON.parse((await read(await storeSupportDocument(upload("Habilidades blandas", { name: "habilidades.docx", content: fixture("habilidades.docx") }), deps()))).text)
@@ -233,7 +251,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
     const document = documents.get(id) as SupportDocumentInput
     expect(document.view).toBe("lista")
     const preview = objects.get(document.previewId as string) as StoredObjectInput
-    expect(preview).toMatchObject({ classification: "documento_apoyo_vista", name: "habilidades.pdf", mime: "application/pdf", path: `documentos-apoyo/${CAREER}/${id}/vista.pdf` })
+    expect(preview).toMatchObject({ classification: "documento_apoyo_vista", name: "habilidades.pdf", mime: "application/pdf", path: "documentos-apoyo/ciencias-administrativas/software/habilidades-blandas/vista.pdf" })
     expect(readFileSync(storage.path("private", preview.path), "latin1")).toBe(PDF)
     expect(texted).toEqual([id])
     expect((await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps())).status).toBe(200)
@@ -472,7 +490,7 @@ describe("PATCH /api/v1/coordination/support-documents/{document}/ai-reading", (
 describe("POST /api/v1/coordination/support-documents/{document}", () => {
   const ID = "00000001-81b0-45fa-b5a4-70f744af0244"
   const URL = `/api/v1/coordination/support-documents/${ID}`
-  const base = `documentos-apoyo/${CAREER}/${ID}`
+  const base = "documentos-apoyo/ciencias-administrativas/software/guia"
 
   function change(title: string, file: { name: string; content: Buffer | string } | null = null): Request {
     const form = new FormData()

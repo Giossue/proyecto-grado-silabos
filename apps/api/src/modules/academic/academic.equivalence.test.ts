@@ -202,7 +202,7 @@ const fakes = {
   supportDocumentWrites: () => ({
     bridge,
     limiter,
-    store: { careerActive, documentCareer: async () => null, readable: async () => null, transaction: rejectTransaction },
+    store: { careerActive, documentCareer: async () => null, careerNames: async () => ({ faculty: "", career: "" }), documentFolder: async () => null, storedPaths: async () => [], readable: async () => null, transaction: rejectTransaction },
     storage: { put: rejectTransaction, delete: rejectTransaction },
     now: () => NOW,
     newDocumentId: () => "d-2",

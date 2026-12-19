@@ -2,7 +2,7 @@ import { MODELS } from "../http/models"
 import { createHash, randomUUID } from "node:crypto"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
-import { strSlug } from "../documents/slug"
+import { pathName, strSlug } from "../documents/slug"
 import { clientExtension, requestBody, postMaxSize, postTooLarge, type UploadedFile } from "../files/uploads"
 import { detectMimeType, guessExtension } from "../files/mimeType"
 import { spreadsheetProblem } from "../files/spreadsheetCells"
@@ -73,6 +73,9 @@ export interface SupportDocumentTx {
 export interface SupportDocumentWriteStore {
   careerActive(careerId: string): Promise<boolean>
   documentCareer(id: string): Promise<string | null>
+  careerNames(careerId: string): Promise<{ faculty: string; career: string }>
+  documentFolder(id: string): Promise<string | null>
+  storedPaths(prefix: string): Promise<string[]>
   readable(id: string): Promise<ReadableDocument | null>
   transaction<T>(work: (tx: SupportDocumentTx, afterCommit: (callback: () => unknown) => void) => Promise<T>): Promise<T>
 }
@@ -282,7 +285,24 @@ function storedOriginal(upload: UploadedFile, objectId: string, path: string, ow
   }
 }
 
-const documentDirectory = (careerId: string, id: string): string => `documentos-apoyo/${careerId}/${id}`
+async function documentFolder(deps: SupportDocumentWriteDeps, careerId: string, title: string, own: string | null): Promise<string> {
+  const names = await deps.store.careerNames(careerId)
+  const parent = `documentos-apoyo/${pathName(names.faculty, "facultad")}/${pathName(names.career, "carrera")}`
+  const taken = new Set((await deps.store.storedPaths(`${parent}/`)).map((stored) => stored.slice(parent.length + 1).split("/")[0]))
+  const base = pathName(title, "documento")
+  for (let copy = 1; ; copy++) {
+    const name = copy === 1 ? base : `${base}-${copy}`
+    if (!taken.has(name) || `${parent}/${name}` === own) return `${parent}/${name}`
+  }
+}
+
+async function freeOriginal(deps: SupportDocumentWriteDeps, folder: string, extension: string): Promise<string> {
+  const taken = new Set(await deps.store.storedPaths(`${folder}/`))
+  for (let copy = 1; ; copy++) {
+    const candidate = `${folder}/${copy === 1 ? "original" : `original-${copy}`}.${extension}`
+    if (!taken.has(candidate)) return candidate
+  }
+}
 
 export async function storeSupportDocument(request: Request, deps: SupportDocumentWriteDeps): Promise<Response> {
   const tooLarge = postTooLarge(request, deps.maxPostSize)
@@ -310,7 +330,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   const content = upload.bytes
   const extension = clientExtension(upload.originalName).toLowerCase()
   const id = deps.newDocumentId()
-  const path = `${documentDirectory(careerId, id)}/original.${extension}`
+  const path = `${await documentFolder(deps, careerId, title as string, null)}/original.${extension}`
   const isPdf = extension === "pdf"
   const readsItself = isPdf || extension === "xlsx"
   await deps.storage.put(SUPPORT_DISK, path, content)
@@ -367,11 +387,14 @@ export async function updateSupportDocument(request: Request, documentId: string
   const isPdf = extension === "pdf"
   const readsItself = isPdf || extension === "xlsx"
   const objectId = upload === null ? null : deps.newObjectId()
-  const directory = documentDirectory(careerId, documentId)
-  const path = upload === null ? null : `${directory}/${objectId}/original.${extension}`
+  const own = upload === null ? null : await deps.store.documentFolder(documentId)
+  const directory = upload === null ? null : await documentFolder(deps, careerId, title as string, own)
+  const path = upload === null || directory === null ? null : await freeOriginal(deps, directory, extension)
   if (upload !== null) await deps.storage.put(SUPPORT_DISK, path as string, upload.bytes)
   const discard = async () => {
-    if (path !== null) await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
+    if (path === null) return
+    if (directory === own) await deps.storage.delete(SUPPORT_DISK, path)
+    else await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
   }
 
   let committed = false
@@ -435,7 +458,6 @@ export async function destroySupportDocument(request: Request, documentId: strin
           await deps.storage.delete(object.disk, object.path)
           await deps.storage.deleteDirectory(object.disk, phpDirname(object.path))
         }
-        await deps.storage.deleteDirectory(SUPPORT_DISK, documentDirectory(locked.careerId, locked.id))
       })
     })
     return apiJson({ message: "Documento eliminado." })
