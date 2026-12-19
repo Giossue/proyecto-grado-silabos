@@ -174,6 +174,7 @@ export default function AdminTemplatePage() {
   )
 
   const lockNotice = payload?.processLock ? <ProcessLockAlert banner lock={payload.processLockDetail} /> : undefined
+  const lockBar = payload?.processLock ? <ProcessLockAlert bar lock={payload.processLockDetail} /> : null
 
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
@@ -221,7 +222,6 @@ export default function AdminTemplatePage() {
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : undefined}
           className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
-          banner={editing ? undefined : lockNotice}
           actions={
             previewing || formatView ? (
               <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-template-edit onClick={() => open(previewing ? "formulario" : "documento")}>
@@ -246,6 +246,8 @@ export default function AdminTemplatePage() {
               </Alert>
             ) : null}
           </div>
+
+          {editing ? null : lockBar}
 
           {editing ? (
             <Suspense fallback={<TemplateBuilderLoadingSkeleton document={editsDocument} />}>
