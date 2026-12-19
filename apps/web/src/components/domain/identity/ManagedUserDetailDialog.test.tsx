@@ -45,6 +45,18 @@ describe("ManagedUserDetailDialog", () => {
     expect(document.body.querySelector("#managed-edit-nombres-u1")).toBeNull()
   })
 
+  it("muestra la cédula de la cuenta, o un guion cuando todavía no la tiene", async () => {
+    const { unmount } = renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} user={{ ...user, cedula: "1700000019" }} />)
+    await flush()
+    const cedula = () => [...document.body.querySelectorAll("dt")].find((item) => item.textContent === "Cédula")?.nextElementSibling?.textContent
+    expect(cedula()).toBe("1700000019")
+    unmount()
+
+    renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} user={{ ...user, cedula: null }} />)
+    await flush()
+    expect(cedula()).toBe("—")
+  })
+
   it("no ofrece editar cuando no corresponde, como en la propia cuenta", async () => {
     renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} />)
     await flush()

@@ -113,6 +113,10 @@ export function ManagedUserDetailDialog({ user, roles, careers, canEdit, open, o
                 <dd>{user.nombre}</dd>
               </div>
               <div className="flex flex-col gap-1">
+                <dt className="font-semibold">Cédula</dt>
+                <dd>{user.cedula ?? <span className="text-muted-foreground">—</span>}</dd>
+              </div>
+              <div className="flex flex-col gap-1">
                 <dt className="font-semibold">Correo institucional</dt>
                 <dd>{user.correo_electronico}</dd>
               </div>
