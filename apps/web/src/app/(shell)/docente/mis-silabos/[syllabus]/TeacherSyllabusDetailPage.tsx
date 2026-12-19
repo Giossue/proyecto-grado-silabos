@@ -706,7 +706,6 @@ export default function TeacherSyllabusDetailPage() {
         titleBadge={syllabus ? <SyllabusStateBadge state={syllabus.state} /> : undefined}
         tools={
           <>
-            {showEditor ? <SupportDocumentsButton /> : null}
             {copySources.map((source) => (
               <Button
                 key={source.id}
@@ -722,6 +721,7 @@ export default function TeacherSyllabusDetailPage() {
                 <span className="max-lg:sr-only">Copiar desde paralelo {source.parallel}</span>
               </Button>
             ))}
+            {showEditor ? <SupportDocumentsButton /> : null}
             {assistantShown ? (
               <TeacherAssistantButton
                 ref={assistantButton}
