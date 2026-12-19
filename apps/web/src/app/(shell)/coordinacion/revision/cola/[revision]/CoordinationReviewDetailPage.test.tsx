@@ -14,10 +14,23 @@ import { sidebarHidden } from "@/state/sidebarHidden"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
 const route = vi.hoisted(() => ({ params: { revision: "revision-1" } as Record<string, string> }))
+const pdfSelection = vi.hoisted(() => ({ text: "" }))
 
 vi.mock("next/navigation", async () => ({ ...(await import("@/test/nextNavigation")), useParams: () => route.params }))
 vi.mock("@/components/domain/RoleDeadlineBanner", () => ({ RoleDeadlineBanner: () => <div data-testid="role-deadline-banner" /> }))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
+vi.mock("@/components/domain/syllabus/ReviewPdfViewer", () => ({
+  ReviewPdfViewer: ({ marks, onComment, onOpenMark }: { marks: Array<{ id: string; label: string }>; onComment: (selection: { text: string; page: number; rects: unknown[] }) => void; onOpenMark: (id: string) => void }) => (
+    <div data-testid="review-pdf">
+      <button type="button" data-select-text="" onClick={() => onComment({ text: pdfSelection.text, page: 1, rects: [{ x: 0.1, y: 0.2, width: 0.3, height: 0.02 }] })}>
+        Seleccionar
+      </button>
+      {marks.map((mark) => (
+        <button key={mark.id} type="button" data-review-mark={mark.id} aria-label={mark.label} onClick={() => onOpenMark(mark.id)} />
+      ))}
+    </div>
+  ),
+}))
 vi.mock("@/api/reviews", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/reviews")>()),
   approveReview: vi.fn(),
@@ -351,6 +364,69 @@ describe("CoordinationReviewDetailPage", () => {
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
+  it("comenta el texto seleccionado en el PDF, lo resalta y lo envía con la corrección sin nota", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    vi.mocked(requestCorrection).mockResolvedValue({ message: "Corrección solicitada" })
+    await mountPage()
+    await waitFor(() => expect(document.querySelector('[data-testid="review-pdf"]')).not.toBeNull())
+
+    pdfSelection.text = "Contenido\nenviado"
+    fireEvent.click(document.querySelector<HTMLButtonElement>("[data-select-text]")!)
+    await flush()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.textContent).toContain("Comentar")
+    expect(dialog.textContent).toContain("El docente lo verá junto a «Objetivo general»")
+    expect(dialog.querySelector("mark")!.textContent).toBe("Contenido enviado")
+    type("#review-comment", "Precise el objetivo")
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#review-comment-form")!)
+    await flush()
+
+    const mark = document.querySelector<HTMLButtonElement>("[data-review-mark]")!
+    expect(mark.getAttribute("aria-label")).toBe("Comentario en Objetivo general: Precise el objetivo")
+
+    fireEvent.click(headerButton("Solicitar corrección")!)
+    await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("El sílabo vuelve al docente con sus comentarios")
+    expect(document.querySelector('ul[aria-label="Comentarios en el documento"]')!.textContent).toContain("Precise el objetivo")
+    expect(document.querySelector("#correction-justification")!.getAttribute("aria-required")).toBe("false")
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
+    await flush()
+
+    expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
+      justification: "",
+      comments: [{ section_key: "descripcion", field_key: "objetivo", part: null, quote: "Contenido enviado", text: "Precise el objetivo" }],
+    })
+  })
+
+  it("cambia o quita un comentario al pulsar su resaltado y avisa si el texto no es del docente", async () => {
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    await mountPage()
+    await waitFor(() => expect(document.querySelector('[data-testid="review-pdf"]')).not.toBeNull())
+
+    const info = vi.spyOn(toast, "info").mockClear()
+    pdfSelection.text = "Texto institucional"
+    fireEvent.click(document.querySelector<HTMLButtonElement>("[data-select-text]")!)
+    await flush()
+    expect(info).toHaveBeenCalledWith("Ese texto no lo escribe el docente: pídalo en la nota de «Solicitar corrección»")
+    expect(document.querySelector('[role="dialog"]')).toBeNull()
+
+    pdfSelection.text = "Semana 1"
+    fireEvent.click(document.querySelector<HTMLButtonElement>("[data-select-text]")!)
+    await flush()
+    type("#review-comment", "Falta el tema")
+    fireEvent.submit(document.querySelector<HTMLFormElement>("#review-comment-form")!)
+    await flush()
+
+    fireEvent.click(document.querySelector<HTMLButtonElement>("[data-review-mark]")!)
+    await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("Editar comentario")
+    expect(document.querySelector<HTMLTextAreaElement>("#review-comment")!.value).toBe("Falta el tema")
+    fireEvent.click(buttonNamed("Quitar")!)
+    await flush()
+
+    expect(document.querySelector("[data-review-mark]")).toBeNull()
+  })
+
   it("solicita corrección con la nota para el docente", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     vi.mocked(requestCorrection).mockResolvedValue({ message: "Corrección solicitada" })
@@ -367,6 +443,7 @@ describe("CoordinationReviewDetailPage", () => {
 
     expect(requestCorrection).toHaveBeenCalledWith("revision-1", {
       justification: "Debe precisar el resultado observado",
+      comments: [],
     })
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
   })
@@ -413,14 +490,21 @@ describe("CoordinationReviewDetailPage", () => {
     expect(sidebarHidden.value).toBe(0)
   })
 
-  it("muestra el PDF de la revisión dentro de la página", async () => {
+  it("muestra el PDF de la revisión dentro de la página: para comentar mientras decide y con la barra del navegador si no", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
-    const { container } = await mountPage()
+    const deciding = await mountPage()
 
     expect(getReviewPdf).toHaveBeenCalledWith("revision-1")
+    expect(deciding.container.querySelector('[data-testid="review-pdf"]')).not.toBeNull()
+    expect(deciding.container.querySelector("iframe[data-document-pdf]")).toBeNull()
+    deciding.unmount()
+
+    vi.mocked(getReview).mockResolvedValue(detail(false))
+    const { container } = await mountPage()
     const frame = container.querySelector<HTMLIFrameElement>("iframe[data-document-pdf]")!
     expect(frame.title).toBe("Documento del sílabo")
-    expect(frame.src).toContain("blob:pdf")
+    expect(frame.src).toMatch(/^blob:pdf#view=FitH$/)
+    expect(container.querySelector('[data-testid="review-pdf"]')).toBeNull()
     expect(container.querySelector(".free-text-table")).toBeNull()
   })
 

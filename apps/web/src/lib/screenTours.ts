@@ -84,7 +84,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/coordinacion/revision/cola/:revision': [
     step(ACTIONS, 'Qué puede hacer', 'Pida una corrección con una nota para el docente o firme y apruebe el sílabo con la «Fecha de revisión»', 'bottom'),
     step('[data-review-history]', 'Historial', 'Abre las versiones del sílabo; pulse una para ver su PDF', 'bottom'),
-    step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente', 'top'),
+    step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente. Seleccione un texto del docente y pulse «Comentar»: queda en amarillo y el docente lo ve junto a ese campo', 'top'),
   ],
   '/coordinacion/materias-asignaciones': [
     step(MALLA, 'Malla', 'Se ve una malla a la vez. Elija aquí cuál', 'bottom'),

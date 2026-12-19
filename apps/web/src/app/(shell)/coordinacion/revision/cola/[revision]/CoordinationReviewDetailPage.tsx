@@ -1,9 +1,9 @@
 "use client"
 
-import { ArrowLeft, CheckCheck, FileSignature, History, MoreHorizontal, RotateCcw, Undo2 } from "lucide-react"
+import { ArrowLeft, Check, CheckCheck, FileSignature, History, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
 import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
@@ -15,7 +15,8 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
-import { reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
+import { CommentCard, reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
+import { ReviewPdfViewer, type PdfRect, type PdfSelection } from "@/components/domain/syllabus/ReviewPdfViewer"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { ReviewVersions } from "@/components/domain/syllabus/ReviewVersions"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -33,12 +34,21 @@ import { goBack } from "@/lib/goBack"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
-import { changeRequestSchema } from "@silabos/shared/schemas/syllabus"
+import { anchorOfSelection, type QuoteAnchor } from "@/lib/reviewQuotes"
+import { changeRequestSchema, correctionCommentFormSchema, CORRECTION_COMMENT_MAX, type CorrectionCommentInput } from "@silabos/shared/schemas/syllabus"
 import { useDeadline } from "@/state/deadline"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
 const CORRECTION_FAILED = "No se pudo solicitar la corrección. Intente de nuevo"
+
+const NOT_TEACHER_TEXT = "Ese texto no lo escribe el docente: pídalo en la nota de «Solicitar corrección»"
+
+type DraftComment = QuoteAnchor & { id: string; page: number; rects: PdfRect[]; text: string }
+
+type CommentDraft = { id: string | null; anchor: QuoteAnchor; page: number; rects: PdfRect[] }
+
+const commentInputs = (comments: DraftComment[]): CorrectionCommentInput[] => comments.map(({ section_key, field_key, quote, text }) => ({ section_key, field_key, part: null, quote, text }))
 
 const cameFrom = (listPath: string): boolean => {
   let back = false
@@ -91,6 +101,11 @@ export default function CoordinationReviewDetailPage() {
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
   const correctionErrors = errorMessages(correctionForm.formState.errors.justification) ?? []
   const [approving, setApproving] = useState(false)
+  const [comments, setComments] = useState<DraftComment[]>([])
+  const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null)
+  const commentForm = useSchemaForm(correctionCommentFormSchema, { defaultValues: { text: "" } })
+  const commentText = String(commentForm.watch("text") ?? "")
+  const commentErrors = errorMessages(commentForm.formState.errors.text) ?? []
   const finished = Boolean(data?.convocation_closed && deadline?.state !== "closed")
   const approved = data?.syllabus.state === "aprobado"
   const fromHistory = cameFrom(area.periodHistory) || (finished && approved)
@@ -119,6 +134,44 @@ export default function CoordinationReviewDetailPage() {
       : null
   const canReset = Boolean(!viewed && data?.reset.allowed && data.revision.is_current)
   const previewSections = useMemo(() => toPreview(data), [data])
+  const marks = comments.map((comment) => ({ id: comment.id, page: comment.page, rects: comment.rects, label: `Comentario en ${comment.label}: ${comment.text}` }))
+
+  useEffect(() => {
+    if (comments.length === 0) return
+    const warn = (event: BeforeUnloadEvent): void => event.preventDefault()
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [comments.length])
+
+  const startComment = (selection: PdfSelection): void => {
+    const anchor = data ? anchorOfSelection(data.revision.snapshot.sections, selection.text) : null
+    if (!anchor) {
+      toast.info(NOT_TEACHER_TEXT)
+      return
+    }
+    commentForm.reset({ text: "" })
+    setCommentDraft({ id: null, anchor, page: selection.page, rects: selection.rects })
+  }
+
+  const openComment = (id: string): void => {
+    const found = comments.find((comment) => comment.id === id)
+    if (!found) return
+    commentForm.reset({ text: found.text })
+    setCommentDraft({ id, anchor: found, page: found.page, rects: found.rects })
+  }
+
+  const saveComment = ({ text }: { text?: string }): void => {
+    if (!commentDraft) return
+    const { section_key, field_key, label, quote } = commentDraft.anchor
+    const saved: DraftComment = { id: commentDraft.id ?? crypto.randomUUID(), section_key, field_key, label, quote, page: commentDraft.page, rects: commentDraft.rects, text: (text ?? "").trim() }
+    setComments((current) => (commentDraft.id ? current.map((comment) => (comment.id === commentDraft.id ? saved : comment)) : [...current, saved]))
+    setCommentDraft(null)
+  }
+
+  const removeComment = (id: string): void => {
+    setComments((current) => current.filter((comment) => comment.id !== id))
+    setCommentDraft(null)
+  }
 
   const leaveWith = (message: string): void => {
     router.replace(area.reviews)
@@ -147,13 +200,15 @@ export default function CoordinationReviewDetailPage() {
 
   const openCorrection = (): void => {
     correctionForm.clearErrors()
+    correctionForm.setValue("comments", commentInputs(comments))
     setCorrectionOpen(true)
   }
 
   const submitCorrection = async (): Promise<void> => {
     if (!data) return
     try {
-      const result = await requestCorrection(data.revision.id, { justification: correctionJustification })
+      const result = await requestCorrection(data.revision.id, { justification: correctionJustification, comments: commentInputs(comments) })
+      setComments([])
       setCorrectionOpen(false)
       await afterDialogExit()
       leaveWith(result.message)
@@ -293,7 +348,20 @@ export default function CoordinationReviewDetailPage() {
 
           <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-4">
             <div role="region" aria-label="Documento del sílabo" data-review-document="">
-              <DocumentPdf key={shownId} queryKey={pdfKey} load={loadPdf} title="Documento del sílabo" toolbar loading={<PreviewLoading />} missing={viewed ? undefined : fallbackPreview} />
+              <DocumentPdf
+                key={shownId}
+                queryKey={pdfKey}
+                load={loadPdf}
+                title="Documento del sílabo"
+                toolbar
+                loading={<PreviewLoading />}
+                missing={viewed ? undefined : fallbackPreview}
+                viewer={
+                  canReviewCurrent
+                    ? (pdf) => <ReviewPdfViewer pdf={pdf} title="Documento del sílabo" marks={marks} loading={<PreviewLoading />} onComment={startComment} onOpenMark={openComment} />
+                    : undefined
+                }
+              />
             </div>
             {pdfFailed && !viewed ? fallbackPreview : null}
           </div>
@@ -302,16 +370,30 @@ export default function CoordinationReviewDetailPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Solicitar corrección</DialogTitle>
-                <DialogDescription>El sílabo vuelve al docente con su nota</DialogDescription>
+                <DialogDescription>{comments.length ? "El sílabo vuelve al docente con sus comentarios" : "El sílabo vuelve al docente con su nota"}</DialogDescription>
               </DialogHeader>
               <form id="correction-form" className="flex flex-col gap-4" noValidate onSubmit={correctionForm.handleSubmit(submitCorrection)}>
+                {comments.length ? (
+                  <ul aria-label="Comentarios en el documento" className="flex flex-col gap-2">
+                    {comments.map((comment) => (
+                      <li key={comment.id}>
+                        <CommentCard comment={{ ...comment, part: null }}>
+                          <Button type="button" variant="ghost" size="sm" onClick={() => removeComment(comment.id)}>
+                            <Trash2 data-icon="inline-start" aria-hidden="true" />
+                            Quitar
+                          </Button>
+                        </CommentCard>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
                 <Field data-invalid={correctionErrors.length > 0}>
-                  <FieldLabel htmlFor="correction-justification" required>
+                  <FieldLabel htmlFor="correction-justification" required={comments.length === 0}>
                     Nota para el docente
                   </FieldLabel>
                   <Textarea
                     id="correction-justification"
-                    aria-required="true"
+                    aria-required={comments.length === 0}
                     value={correctionJustification}
                     rows={4}
                     placeholder="Ej. Revise los resultados de aprendizaje de la unidad 2"
@@ -328,6 +410,50 @@ export default function CoordinationReviewDetailPage() {
                   <Button type="submit" variant="destructive" disabled={correcting}>
                     {correcting ? <Spinner data-icon="inline-start" /> : <Undo2 data-icon="inline-start" aria-hidden="true" />}
                     Solicitar corrección
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={commentDraft !== null} onOpenChange={(open) => !open && setCommentDraft(null)}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>{commentDraft?.id ? "Editar comentario" : "Comentar"}</DialogTitle>
+                <DialogDescription>{commentDraft ? `El docente lo verá junto a «${commentDraft.anchor.label}»` : null}</DialogDescription>
+              </DialogHeader>
+              <form id="review-comment-form" className="flex flex-col gap-4" noValidate onSubmit={commentForm.handleSubmit(saveComment)}>
+                {commentDraft?.anchor.quote ? <mark className="w-fit max-w-full break-words whitespace-pre-wrap bg-warning/20 text-foreground">{commentDraft.anchor.quote}</mark> : null}
+                <Field data-invalid={commentErrors.length > 0}>
+                  <FieldLabel htmlFor="review-comment" required>
+                    Comentario
+                  </FieldLabel>
+                  <Textarea
+                    id="review-comment"
+                    aria-required="true"
+                    autoFocus
+                    value={commentText}
+                    rows={3}
+                    maxLength={CORRECTION_COMMENT_MAX}
+                    placeholder="Ej. Agregue un resultado que se pueda medir"
+                    onChange={(event) => commentForm.setValue("text", event.target.value)}
+                  />
+                  <FieldError errors={commentErrors} />
+                </Field>
+                <DialogFooter>
+                  {commentDraft?.id ? (
+                    <Button type="button" variant="outline" className="sm:mr-auto" onClick={() => removeComment(commentDraft.id ?? "")}>
+                      <Trash2 data-icon="inline-start" aria-hidden="true" />
+                      Quitar
+                    </Button>
+                  ) : null}
+                  <DialogClose asChild>
+                    <Button type="button" variant="outline">
+                      Cancelar
+                    </Button>
+                  </DialogClose>
+                  <Button type="submit">
+                    <Check data-icon="inline-start" aria-hidden="true" />
+                    Guardar
                   </Button>
                 </DialogFooter>
               </form>
