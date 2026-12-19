@@ -3,7 +3,7 @@
 import { Plus, Trash2 } from "lucide-react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react"
-import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
+import { useFieldOptionGroups } from "@/components/domain/syllabus/OptionBankContext"
 import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -28,7 +28,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
   const [crowded, setCrowded] = useState(false)
   const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)
-  const bankOptions = useFieldOptions()
+  const bankGroups = useFieldOptionGroups()
 
   if (synced !== incomingKey) {
     setSynced(incomingKey)
@@ -80,7 +80,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
       <ul ref={list} className="flex flex-col gap-2">
         {rows.map((row, index) => (
           <li key={index} className="flex min-w-0 items-start gap-2">
-            <TextOptionsField options={disabled ? [] : bankOptions} className="flex-1" onValueChange={(next) => write(index, next.slice(0, RESPONSE_TEXT_LENGTH))}>
+            <TextOptionsField groups={disabled ? [] : bankGroups} className="flex-1" onValueChange={(next) => write(index, next.slice(0, RESPONSE_TEXT_LENGTH))}>
               <Textarea
                 className="min-h-(--control-height) w-full min-w-0 resize-none py-[calc((var(--control-height)-1lh-2px)/2)]"
                 rows={1}

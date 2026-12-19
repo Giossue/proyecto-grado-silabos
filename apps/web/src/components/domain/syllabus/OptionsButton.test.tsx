@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { flush } from "@/test/render"
 
 const LONG = "Estudio de casos con un texto largo que debe verse completo"
-const bank = ["Aula invertida", LONG, "Debate"]
+const bank = [{ name: "Metodologías activas", options: ["Aula invertida", LONG, "Debate"] }]
 const opciones = () => screen.queryByRole("button", { name: "Opciones" })
 
 function Cell({ onValue }: { onValue?: (value: string) => void }) {
@@ -17,7 +17,7 @@ function Cell({ onValue }: { onValue?: (value: string) => void }) {
     onValue?.(next)
   }
   return (
-    <TextOptionsField options={bank} onValueChange={change}>
+    <TextOptionsField groups={bank} onValueChange={change}>
       <Textarea aria-label="Metodología" value={value} onChange={(event) => change(event.target.value)} />
     </TextOptionsField>
   )
@@ -44,7 +44,7 @@ describe("botón «Opciones»", () => {
 
   it("sin opciones no aparece", () => {
     render(
-      <OptionsField options={[]} onPick={vi.fn()}>
+      <OptionsField groups={[]} onPick={vi.fn()}>
         <input aria-label="Libre" />
       </OptionsField>,
     )
@@ -52,7 +52,7 @@ describe("botón «Opciones»", () => {
     expect(opciones()).toBeNull()
   })
 
-  it("muestra todas las opciones en una sola lista, en orden y sin títulos", async () => {
+  it("muestra todas las opciones en una sola lista, en orden y sin título cuando hay un solo grupo", async () => {
     const user = userEvent.setup()
     render(<Cell />)
     await user.click(screen.getByRole("textbox", { name: "Metodología" }))
@@ -60,6 +60,31 @@ describe("botón «Opciones»", () => {
     const panel = screen.getByRole("dialog", { name: "Opciones para pegar" })
     expect([...panel.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Aula invertida", LONG, "Debate"])
     expect(panel.querySelector("h3")).toBeNull()
+    expect(screen.queryByText("Metodologías activas")).toBeNull()
+  })
+
+  it("con varios grupos pone el nombre de cada uno como una etiqueta pequeña sobre sus opciones", async () => {
+    const user = userEvent.setup()
+    const groups = [
+      { name: "Metodologías activas", options: ["Aula invertida", "Debate"] },
+      { name: null, options: ["Clase magistral"] },
+      { name: "Evaluación", options: ["Rúbrica"] },
+    ]
+    render(
+      <TextOptionsField groups={groups} onValueChange={vi.fn()}>
+        <Textarea aria-label="Metodología" defaultValue="" />
+      </TextOptionsField>,
+    )
+    await user.click(screen.getByRole("textbox", { name: "Metodología" }))
+    await user.click(opciones()!)
+    const panel = screen.getByRole("dialog", { name: "Opciones para pegar" })
+
+    expect([...panel.querySelectorAll('[role="group"]')].map((group) => [group.getAttribute("aria-label"), group.querySelector("p")?.textContent, [...group.querySelectorAll("button")].map((button) => button.textContent)])).toEqual([
+      ["Metodologías activas", "Metodologías activas", ["Aula invertida", "Debate"]],
+      ["Otras opciones", "Otras opciones", ["Clase magistral"]],
+      ["Evaluación", "Evaluación", ["Rúbrica"]],
+    ])
+    expect(screen.getByRole("button", { name: "Rúbrica" })).toBeTruthy()
   })
 
   it("lista las opciones con su texto completo y pega varias en el cursor sin cerrarse", async () => {

@@ -7,7 +7,7 @@ import { ClearChoice } from "@/components/domain/ChoiceGroup"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { GuardedNumberInput } from "@/components/domain/GuardedNumberInput"
 import { LinearScale } from "@/components/domain/syllabus/LinearScale"
-import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
+import { useFieldOptionGroups } from "@/components/domain/syllabus/OptionBankContext"
 import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
 import { ResponseTable } from "@/components/domain/syllabus/ResponseTable"
@@ -103,7 +103,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
   const optional = !responseRequired(attrs)
   const limits = limitsOf(attrs)
   const dateId = useId()
-  const bankOptions = useFieldOptions()
+  const bankGroups = useFieldOptionGroups()
   const text = attrs.kind === FREE_TEXT_KIND && schema?.type === "string" && !("oneOf" in schema && schema.oneOf) ? schema : null
   const oneLine = text !== null && attrs.singleLine === true
   const written = typeof attrs.value === "string" ? attrs.value : ""
@@ -155,7 +155,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
       ) : attrs.kind === NUMBER_KIND ? (
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} align={align} onValueChange={onValueChange} />
       ) : oneLine && !inCell ? (
-        <TextOptionsField options={disabled ? [] : bankOptions} className="w-full" onValueChange={(next) => onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))}>
+        <TextOptionsField groups={disabled ? [] : bankGroups} className="w-full" onValueChange={(next) => onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))}>
           <Input
             className="w-full"
             placeholder={placeholder}

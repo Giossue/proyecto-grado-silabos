@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appliesToSubject, optionsForTarget, optionTargets, withKnownSubjects, withKnownTargets, type OptionTargetSection } from './optionBank';
+import { appliesToSubject, optionGroupsForTarget, optionsForTarget, optionTargets, withKnownSubjects, withKnownTargets, type OptionTargetSection } from './optionBank';
 
 const doc = (...content: unknown[]) => ({ type: 'doc', content });
 const paragraph = (...content: unknown[]) => ({ type: 'paragraph', ...(content.length ? { content } : {}) });
@@ -77,5 +77,36 @@ describe('para qué materias es un grupo', () => {
 
     it('quita las materias que ya no están, sin tocar los ciclos', () => {
         expect(withKnownSubjects([{ id: 'g', cycles: [2], subjects: ['algebra', 'borrada'] }], [{ id: 'algebra' }])).toEqual([{ id: 'g', cycles: [2], subjects: ['algebra'] }]);
+    });
+});
+
+describe('opciones por grupo', () => {
+    const bank = [
+        { id: 'a', name: 'Metodologías', options: ['Debate', 'Aula invertida'], targets: ['resumen'] },
+        { id: 'b', name: '  ', options: ['Debate', 'Taller'], targets: ['resumen', 'tema'] },
+        { id: 'c', name: 'Evaluación', options: ['Rúbrica'], targets: ['tema'] },
+        { id: 'd', name: 'Repetido', options: ['Debate'], targets: ['resumen'] },
+    ];
+
+    it('devuelve un grupo por entrada del banco, en orden, con su nombre', () => {
+        expect(optionGroupsForTarget(bank, 'tema')).toEqual([
+            { name: null, options: ['Debate', 'Taller'] },
+            { name: 'Evaluación', options: ['Rúbrica'] },
+        ]);
+    });
+
+    it('no repite una opción ya ofrecida por un grupo anterior y quita los grupos que quedan vacíos', () => {
+        expect(optionGroupsForTarget(bank, 'resumen')).toEqual([
+            { name: 'Metodologías', options: ['Debate', 'Aula invertida'] },
+            { name: null, options: ['Taller'] },
+        ]);
+    });
+
+    it('ofrece las mismas opciones que la lista plana, sin repetir', () => {
+        expect(optionGroupsForTarget(bank, 'resumen').flatMap((group) => group.options)).toEqual(optionsForTarget(bank, 'resumen'));
+    });
+
+    it('da una lista vacía para un campo que ningún grupo usa', () => {
+        expect(optionGroupsForTarget(bank, 'otro')).toEqual([]);
     });
 });

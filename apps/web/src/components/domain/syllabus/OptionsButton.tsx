@@ -2,6 +2,7 @@
 
 import { ListPlus } from "lucide-react"
 import { useRef, useState, type FocusEvent, type ReactNode, type Ref } from "react"
+import { OPTION_GROUP_FALLBACK, type OptionGroup } from "@silabos/shared/lib/optionBank"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
@@ -29,17 +30,18 @@ export function useFocusWithin() {
 }
 
 type OptionsButtonProps = {
-  options: readonly string[]
+  groups: readonly OptionGroup[]
   focused: boolean
   onPick: (text: string) => void
   onReturn?: () => void
   className?: string
 }
 
-export function OptionsButton({ options, focused, onPick, onReturn, className }: OptionsButtonProps) {
+export function OptionsButton({ groups, focused, onPick, onReturn, className }: OptionsButtonProps) {
   const [open, setOpen] = useState(false)
   const escaped = useRef(false)
-  if (options.length === 0 || (!focused && !open)) return null
+  if (groups.length === 0 || (!focused && !open)) return null
+  const labelled = groups.length > 1
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -69,10 +71,15 @@ export function OptionsButton({ options, focused, onPick, onReturn, className }:
         }}
       >
         <p className="px-2 py-1 text-xs text-muted-foreground">Clic para pegar en el cursor</p>
-        {options.map((text) => (
-          <Button key={text} type="button" variant="ghost" size="sm" className="h-auto justify-start py-1.5 text-left font-normal whitespace-normal" onClick={() => onPick(text)}>
-            {text}
-          </Button>
+        {groups.map((group, index) => (
+          <div key={`${index}-${group.name ?? ""}`} role="group" aria-label={labelled ? (group.name ?? OPTION_GROUP_FALLBACK) : undefined} className="flex flex-col gap-0.5">
+            {labelled ? <p className="px-2 pt-2 text-xs font-medium text-muted-foreground">{group.name ?? OPTION_GROUP_FALLBACK}</p> : null}
+            {group.options.map((text) => (
+              <Button key={text} type="button" variant="ghost" size="sm" className="h-auto justify-start py-1.5 text-left font-normal whitespace-normal" onClick={() => onPick(text)}>
+                {text}
+              </Button>
+            ))}
+          </div>
         ))}
       </PopoverContent>
     </Popover>
@@ -80,7 +87,7 @@ export function OptionsButton({ options, focused, onPick, onReturn, className }:
 }
 
 type OptionsFieldProps = {
-  options: readonly string[]
+  groups: readonly OptionGroup[]
   onPick: (text: string) => void
   onReturn?: () => void
   className?: string
@@ -88,24 +95,24 @@ type OptionsFieldProps = {
   children: ReactNode
 }
 
-export function OptionsField({ options, onPick, onReturn, className, ref, children }: OptionsFieldProps) {
+export function OptionsField({ groups, onPick, onReturn, className, ref, children }: OptionsFieldProps) {
   const { focused, focusProps } = useFocusWithin()
   return (
     <div ref={ref} className={cn("relative min-w-0", className)} {...focusProps}>
       {children}
-      <OptionsButton options={options} focused={focused} onPick={onPick} onReturn={onReturn} />
+      <OptionsButton groups={groups} focused={focused} onPick={onPick} onReturn={onReturn} />
     </div>
   )
 }
 
 type TextOptionsFieldProps = {
-  options: readonly string[]
+  groups: readonly OptionGroup[]
   onValueChange: (value: string) => void
   className?: string
   children: ReactNode
 }
 
-export function TextOptionsField({ options, onValueChange, className, children }: TextOptionsFieldProps) {
+export function TextOptionsField({ groups, onValueChange, className, children }: TextOptionsFieldProps) {
   const root = useRef<HTMLDivElement | null>(null)
   const control = (): TextControl | null => root.current?.querySelector<TextControl>("input, textarea") ?? null
   const pick = (text: string): void => {
@@ -117,7 +124,7 @@ export function TextOptionsField({ options, onValueChange, className, children }
     window.setTimeout(() => control()?.setSelectionRange(next.caret, next.caret), 0)
   }
   return (
-    <OptionsField ref={root} options={options} onPick={pick} onReturn={() => control()?.focus()} className={className}>
+    <OptionsField ref={root} groups={groups} onPick={pick} onReturn={() => control()?.focus()} className={className}>
       {children}
     </OptionsField>
   )

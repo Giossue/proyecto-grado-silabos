@@ -7,7 +7,8 @@ export const OPTION_ENTRY_OPTIONS_MAX = 50;
 export const OPTION_NAME_MAX = 120;
 
 export type OptionTarget = { id: string; label: string; group: string };
-export type OptionBankEntry = { id: string; options: string[]; targets: string[] };
+export type OptionBankEntry = { id: string; name?: string | null; options: string[]; targets: string[] };
+export type OptionGroup = { name: string | null; options: string[] };
 export type OptionScope = { cycles: number[]; subjects: string[] };
 export type NamedOptionEntry = OptionBankEntry & OptionScope & { name: string | null };
 export type OptionSubject = { id: string; code: string; name: string; cycle: number | null; malla: string };
@@ -15,6 +16,20 @@ export type OptionTargetField = { key: string; label: string; quien_llena: strin
 export type OptionTargetSection = { title: string; fields: OptionTargetField[] };
 
 const WRITTEN_KINDS: readonly unknown[] = [FREE_TEXT_KIND, LIST_KIND];
+
+export const OPTION_GROUP_FALLBACK = 'Otras opciones';
+
+/** The options for a field, one group per entry of the bank in its order; an option already offered by an earlier group is not offered again, and a group left empty is dropped. */
+export const optionGroupsForTarget = (bank: readonly Pick<OptionBankEntry, 'name' | 'options' | 'targets'>[], targetId: string): OptionGroup[] => {
+    const offered = new Set<string>();
+    return bank
+        .filter((entry) => entry.targets.includes(targetId))
+        .flatMap((entry) => {
+            const options = entry.options.filter((option) => !offered.has(option));
+            options.forEach((option) => offered.add(option));
+            return options.length === 0 ? [] : [{ name: entry.name?.trim() ? entry.name.trim() : null, options }];
+        });
+};
 
 export const optionsForTarget = (bank: readonly Pick<OptionBankEntry, 'options' | 'targets'>[], targetId: string): string[] => [
     ...new Set(bank.filter((entry) => entry.targets.includes(targetId)).flatMap((entry) => entry.options)),

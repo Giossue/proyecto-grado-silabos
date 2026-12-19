@@ -23,7 +23,7 @@ import { DOCUMENT_CELL_COLORS, paintCell } from "@/lib/documentPalette"
 import { RESPONSE_NODE, type TeacherOptions } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode, TemplateVariable } from "@silabos/shared/lib/templateDocument"
 import { cn } from "@/lib/utils"
-import { useFieldOptions } from "@/components/domain/syllabus/OptionBankContext"
+import { useFieldOptionGroups } from "@/components/domain/syllabus/OptionBankContext"
 import { OptionsButton, useFocusWithin } from "@/components/domain/syllabus/OptionsButton"
 import { emptyDocument } from "@/types/configuration"
 import "./FreeTextEditor.css"
@@ -203,7 +203,7 @@ export function FreeTextEditor({
   ref,
 }: FreeTextEditorProps) {
   const [slash, setSlash] = useState<Slash>(CLOSED)
-  const bankOptions = useFieldOptions()
+  const bankGroups = useFieldOptionGroups()
   const { focused, focusProps } = useFocusWithin()
   const pasted = useRef<{ from: number; to: number; text: string } | null>(null)
 
@@ -350,7 +350,7 @@ export function FreeTextEditor({
     const end = editor.state.selection.from
     pasted.current = { from: end - text.length, to: end, text }
   }
-  const offered = bankOptions.length > 0 && !readOnly
+  const offered = bankGroups.length > 0 && !readOnly
   const pickBankOption = (text: string): void => {
     if (editor && !readOnly) pasteText(editor, text, false)
   }
@@ -500,7 +500,7 @@ export function FreeTextEditor({
           </Button>
         </div>
       ) : null}
-      {offered ? <OptionsButton options={bankOptions} focused={focused} onPick={pickBankOption} onReturn={() => editor?.commands.focus()} /> : null}
+      {offered ? <OptionsButton groups={bankGroups} focused={focused} onPick={pickBankOption} onReturn={() => editor?.commands.focus()} /> : null}
       {slash.open && slashItems.length ? (
         <div
           role="listbox"
