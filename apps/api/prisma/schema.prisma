@@ -235,7 +235,6 @@ model opciones_banco_carrera {
   destinos_opcion Json     @default("[]")
   ciclos_opcion   Json     @default("[]")
   asignaturas_opcion Json  @default("[]")
-  posicion_opcion Int      @default(0)
   creado_en       DateTime @default(now()) @db.Timestamptz(6)
   actualizado_en  DateTime @default(now()) @db.Timestamptz(6)
   carreras        carreras @relation(fields: [carrera_id], references: [carrera_id], onDelete: Cascade, onUpdate: NoAction, map: "opciones_banco_carrera_carrera_id_fk")

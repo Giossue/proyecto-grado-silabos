@@ -17,7 +17,7 @@ export async function optionBankFor(db: Db, careerId: string): Promise<NamedOpti
   const rows = await db.$queryRaw<EntryRow[]>`select ${COLUMNS}
     from opciones_banco_carrera
     where carrera_id = ${careerId}::uuid
-    order by posicion_opcion asc, creado_en asc, opcion_banco_id asc`
+    order by creado_en asc, opcion_banco_id asc`
   return rows.map(entryOf)
 }
 
@@ -44,10 +44,9 @@ export async function optionBankCareer(db: Db, optionId: string): Promise<string
 }
 
 export async function insertOptionBankEntry(db: Db, optionId: string, careerId: string, input: OptionBankInput): Promise<NamedOptionEntry> {
-  const [row] = await db.$queryRaw<EntryRow[]>`insert into opciones_banco_carrera (opcion_banco_id, carrera_id, nombre_opcion, textos_opcion, destinos_opcion, ciclos_opcion, asignaturas_opcion, posicion_opcion)
+  const [row] = await db.$queryRaw<EntryRow[]>`insert into opciones_banco_carrera (opcion_banco_id, carrera_id, nombre_opcion, textos_opcion, destinos_opcion, ciclos_opcion, asignaturas_opcion)
     select ${optionId}::uuid, ${careerId}::uuid, ${input.name}, ${JSON.stringify(input.options)}::jsonb, ${JSON.stringify(input.targets)}::jsonb,
-      ${JSON.stringify(input.cycles)}::jsonb, ${JSON.stringify(input.subjects)}::jsonb,
-      coalesce((select max(posicion_opcion) + 1 from opciones_banco_carrera where carrera_id = ${careerId}::uuid), 0)
+      ${JSON.stringify(input.cycles)}::jsonb, ${JSON.stringify(input.subjects)}::jsonb
     returning ${COLUMNS}`
   return entryOf(row)
 }
