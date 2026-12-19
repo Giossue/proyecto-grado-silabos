@@ -241,12 +241,12 @@ export default function LibraryReviewsPage() {
                       {item.career}
                     </TableCardLine>
                     <TableCardLine>
-                      <LibraryStateBadge state={item.state} note={item.library_note} />
+                      <LibraryStateBadge state={item.state} />
                     </TableCardLine>
                   </TableCell>
                   <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
                   <TableCell data-card-hide="true">
-                    <LibraryStateBadge state={item.state} note={item.library_note} />
+                    <LibraryStateBadge state={item.state} />
                   </TableCell>
                 </TableRow>
               ))}

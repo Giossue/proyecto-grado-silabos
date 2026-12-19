@@ -1,4 +1,3 @@
-import { libraryNote } from "@silabos/shared/lib/libraryStates"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import { HttpFailure } from "../http/failures"
 import type { AppSession } from "../auth/types"
@@ -95,7 +94,6 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         syllabus_state: syllabus.state,
         review_stage: syllabus.state === "en_revision" ? revisionStage(latest) : null,
         newer_submission: newer,
-        library_note: libraryNote({ state: submission.state, syllabusState: syllabus.state, verified: submission.verifiedAt !== null, newer }),
         responsible,
         assigned_to_other: submission.state === "pendiente" && submission.responsibleId !== null && submission.responsibleId !== session.user.id,
         can_comment: reviewable,

@@ -20,7 +20,7 @@ describe("library list order", () => {
 
   it("sorts the state by the label shown in the table", () => {
     const { text, values } = libraryOrder({ column: "state", direction: "asc" })
-    expect(values).toEqual(["pendiente", "Pendiente", "atendido", "Revisado", "firmado", "Aprobado"])
+    expect(values).toEqual(["pendiente", "Pendiente", "atendido", "Devuelto", "firmado", "Aprobado"])
     expect(text).not.toContain("silabo.estado_silabo when")
     expect(text).toMatch(/ asc nulls last, revision\.enviado_en desc, envios_biblioteca\.envio_biblioteca_id asc$/)
   })
@@ -88,7 +88,7 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     expect(compact(STATE_SQL.text)).toContain("OR silabo.estado_silabo = 'aprobado' THEN 'firmado'")
   })
 
-  it("a delivery the library returned to the teacher is «Revisado»", () => {
+  it("a delivery the library returned to the teacher is «Devuelto»", () => {
     expect(compact(OUTCOME_SQL.text)).toMatch(/THEN 'firmado' WHEN revision\.correccion_etapa = 'biblioteca' THEN 'devuelto'/)
     expect(compact(STATE_SQL.text)).toMatch(/ELSE 'atendido' END$/)
   })
@@ -106,7 +106,7 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     for (const query of [count, rows]) expect(compact(query.text)).toMatch(/= 'pendiente' or envios_biblioteca\.verificado_en is not null\)/)
   })
 
-  it("filters «Pendiente», «Revisado» and «Aprobado» by the shown state, the same way in the count and the rows", async () => {
+  it("filters «Pendiente», «Devuelto» and «Aprobado» by the shown state, the same way in the count and the rows", async () => {
     for (const state of ["pendiente", "atendido", "firmado"]) {
       const { count, rows } = await pageQueries({ state })
       expect(compact(count.text)).toContain("THEN 'firmado' ELSE 'atendido' END) = ")
@@ -124,7 +124,7 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     }
   })
 
-  it("counts «Pendiente», «Revisado» and «Aprobado» with the shown state, for the current process", async () => {
+  it("counts «Pendiente», «Devuelto» and «Aprobado» with the shown state, for the current process", async () => {
     const { db, queries } = fakeDb((query) =>
       query.text.includes("group by estado")
         ? [
@@ -138,27 +138,6 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     const text = compact(queries.at(-1)!.text)
     expect(text).toMatch(REACHED)
     expect(text).toContain("THEN 'firmado' ELSE 'atendido' END as estado")
-  })
-
-  it("adds a short note to each «Revisado» row, from the data of its delivery", async () => {
-    const base = { revisionId: "r", syllabusId: "s", revisionNumber: 1, sentBy: "u1", signedBy: null, sentAt: "x", outcome: "firmado", responsibleId: null, latestApproved: true, latestVerified: true }
-    const { db, queries } = fakeDb((query) => {
-      if (query.text.includes("count(*)::int as total")) return [{ total: 4 }]
-      if (query.text.includes('as "latestApproved"')) {
-        return [
-          { ...base, state: "atendido", syllabusState: "en_revision", verified: true, newer: false },
-          { ...base, state: "atendido", syllabusState: "correccion_solicitada", verified: false, newer: false },
-          { ...base, state: "atendido", syllabusState: "en_revision", verified: false, newer: true },
-          { ...base, state: "pendiente", syllabusState: "en_revision", verified: false, newer: false },
-        ]
-      }
-      return []
-    })
-    const { items } = await createLibraryReviewRepository(db).page(NO_FILTERS, 1, 20)
-    expect(items.map((item) => item.libraryNote)).toEqual(["Falta la firma del docente", "Devuelto al docente", "Devuelto al docente", null])
-    const text = compact(queries[2].text)
-    expect(text).toContain("envios_biblioteca.verificado_en is not null as verified")
-    expect(text).toContain("exists (select 1 from revisiones_silabo as mas_nueva where mas_nueva.silabo_id = revision.silabo_id and mas_nueva.numero_revision > revision.numero_revision) as newer")
   })
 
   it("leaves out of the list and of the counts a syllabus back in draft or not started", async () => {

@@ -202,7 +202,6 @@ export default function LibraryReviewDetailPage() {
         size={approvedDocument ? "full" : "narrow"}
         eyebrow={backLink}
         titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
-        meta={review.library_note ? <p className="text-sm text-muted-foreground">{review.library_note}</p> : undefined}
         actions={
           <>
             {review.can_comment ? (

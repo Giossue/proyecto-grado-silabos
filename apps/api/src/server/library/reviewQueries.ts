@@ -1,4 +1,4 @@
-import { LIBRARY_HIDDEN_SYLLABUS_STATES, LIBRARY_STATE_LABELS, libraryNote, libraryReviewState } from "@silabos/shared/lib/libraryStates"
+import { LIBRARY_HIDDEN_SYLLABUS_STATES, LIBRARY_STATE_LABELS, libraryReviewState } from "@silabos/shared/lib/libraryStates"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
 import type { LibrarySort, ListSort } from "@silabos/shared/schemas/listSort"
 import { Prisma } from "../../generated/prisma/client"
@@ -147,13 +147,11 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
   )
 }
 
-type PageRow = Omit<ReviewRow, "sentBy" | "signedBy" | "reviewStage" | "libraryNote"> & {
+type PageRow = Omit<ReviewRow, "sentBy" | "signedBy" | "reviewStage"> & {
   sentBy: string
   signedBy: string | null
   latestApproved: boolean
   latestVerified: boolean
-  verified: boolean
-  newer: boolean
 }
 
 type SummaryRow = { id: string; subject: string; code: string; parallel: string; faculty: string | null; career: string; period: string }
@@ -172,9 +170,7 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
       const found = await db.$queryRaw<PageRow[]>`select revision.revision_silabo_id::text as "revisionId", revision.silabo_id::text as "syllabusId",
           revision.numero_revision as "revisionNumber", revision.enviado_por::text as "sentBy", envios_biblioteca.verificado_por::text as "signedBy",
           ${isoText(Prisma.raw("revision.enviado_en"))} as "sentAt", ${STATE_SQL} as state, ${OUTCOME_SQL} as outcome, silabo.estado_silabo as "syllabusState", (${RESPONSIBLE_SQL})::text as "responsibleId",
-          ${LATEST_APPROVED_SQL} as "latestApproved", ${LATEST_VERIFIED_SQL} as "latestVerified",
-          envios_biblioteca.verificado_en is not null as verified,
-          exists (select 1 from revisiones_silabo as mas_nueva where mas_nueva.silabo_id = revision.silabo_id and mas_nueva.numero_revision > revision.numero_revision) as newer
+          ${LATEST_APPROVED_SQL} as "latestApproved", ${LATEST_VERIFIED_SQL} as "latestVerified"
         ${LIBRARY_FROM}
         where ${where}
         order by ${libraryOrder(sort)}
@@ -195,7 +191,6 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
             outcome: row.outcome,
             syllabusState: row.syllabusState,
             reviewStage: row.syllabusState === "en_revision" ? reviewStage({ approved: row.latestApproved === true, verified: row.latestVerified === true }) : null,
-            libraryNote: libraryNote({ state: row.state, syllabusState: row.syllabusState, verified: row.verified === true, newer: row.newer === true }),
           }),
         ),
       }

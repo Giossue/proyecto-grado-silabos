@@ -109,7 +109,7 @@ describe("LibraryReviewsPage", () => {
     const badge = container.querySelector('[data-slot="badge"]')
     expect(badge !== null && badge.textContent!.startsWith("Período")).toBe(false)
     expect(row.textContent).not.toContain("N.º")
-    expect(row.textContent).toContain("Revisado")
+    expect(row.textContent).toContain("Devuelto")
     expect(row.textContent).not.toContain("Corrección solicitada")
     expect(container.querySelector('[aria-label="Historial"]')).toBeNull()
 

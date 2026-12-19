@@ -62,7 +62,6 @@ const detail = (overrides: Partial<LibraryReviewDetail> = {}): LibraryReviewDeta
   ...overrides,
 }) as LibraryReviewDetail
 
-const noteLine = (text: string) => [...document.querySelectorAll("p")].find((line) => line.textContent === text)
 
 const mountPage = async () => {
   const view = renderWithProviders(<LibraryReviewDetailPage />)
@@ -392,7 +391,7 @@ describe("LibraryReviewDetailPage", () => {
     await mountPage()
 
     expect(headerButton("Ver PDF")).toBeUndefined()
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Revisado")
+    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Devuelto")
     expect(document.body.textContent).not.toContain("En revisión")
     expect(document.body.textContent).not.toContain("Firma del docente")
     expect(document.body.textContent).not.toContain("Aprobado")
@@ -439,40 +438,31 @@ describe("LibraryReviewDetailPage", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Sílabo devuelto al docente")
   })
 
-  it("una revisión con un envío más reciente dice «Revisado», sin aviso de envío más reciente", async () => {
+  it("una revisión con un envío más reciente dice «Devuelto», sin aviso de envío más reciente", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", newer_submission: true, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
     const { container } = await mountPage()
 
     expect(container.textContent).not.toContain("envío más reciente")
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Revisado")
+    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Devuelto")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("En biblioteca")
   })
 
-  it("lo firmado por Biblioteca dice «Revisado» y debajo del título «Falta la firma del docente»", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", library_note: "Falta la firma del docente", can_comment: false, can_verify: false, signing_statement: null }) })
+  it("lo devuelto al docente dice «Devuelto», sin una nota que lo repita", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", syllabus_state: "correccion_solicitada", can_comment: false, can_verify: false, signing_statement: null }) })
     await mountPage()
 
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Revisado")
-    expect(noteLine("Falta la firma del docente")?.className).toContain("text-muted-foreground")
-  })
-
-  it("lo devuelto al docente dice «Revisado» y debajo del título «Devuelto al docente»", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", syllabus_state: "correccion_solicitada", library_note: "Devuelto al docente", can_comment: false, can_verify: false, signing_statement: null }) })
-    await mountPage()
-
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Revisado")
-    expect(noteLine("Devuelto al docente")?.className).toContain("text-muted-foreground")
+    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Devuelto")
+    expect(document.body.textContent).not.toContain("Devuelto al docente")
   })
 
   it("un sílabo que volvió a borrador ya no sale en la lista: su revisión se abre sin estado ni nota", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", syllabus_state: "borrador", library_note: null, can_comment: false, can_verify: false, signing_statement: null }) })
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", syllabus_state: "borrador", can_comment: false, can_verify: false, signing_statement: null }) })
     await mountPage()
 
     expect(document.querySelector("h1")!.textContent).toBe("Arquitectura de Software")
     expect(document.querySelector('[data-slot="badge"]')).toBeNull()
-    expect(document.body.textContent).not.toContain("Revisado")
-    expect(document.body.textContent).not.toContain("Devuelto al docente")
+    expect(document.body.textContent).not.toContain("Devuelto")
   })
 
   it("lo que Biblioteca puede firmar ahora dice «Pendiente»", async () => {
@@ -487,7 +477,7 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", newer_submission: false, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Revisado")
+    expect(container.textContent).toContain("Devuelto")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("solo consulta")
   })
