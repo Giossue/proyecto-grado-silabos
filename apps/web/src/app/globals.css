@@ -1847,17 +1847,22 @@ html[data-motion='none'] [class*='animate-spin'] {
     color: color-mix(in srgb, var(--sidebar-foreground) 75%, transparent);
 }
 
-/* Template card builder: soft motion when sections fold and cards appear. Off with reduced motion or the app's motion setting.
+/* The teacher's repeatable tables fold with the builder's motion below, not with the accordion keyframes. */
+[data-table-copies] [data-fold] {
+    animation: none;
+}
+
+/* Template card builder and the teacher's repeatable tables: soft motion when parts fold and cards appear. Off with reduced motion or the app's motion setting.
    Folding parts slide: what is below follows their edge. min-height: 0 lets a flex item shrink below its content. */
 @media (prefers-reduced-motion: no-preference) {
-    html:not([data-motion='none']) [data-form-builder] [data-fold] {
+    html:not([data-motion='none']) :is([data-form-builder], [data-table-copies]) [data-fold] {
         --fold-motion: var(--motion-duration-slow) var(--motion-ease-layout);
         interpolate-size: allow-keywords;
         min-height: 0;
         transition: height var(--fold-motion), margin-top var(--fold-motion), display var(--fold-motion) allow-discrete, overflow var(--motion-duration-slow) step-end allow-discrete;
     }
 
-    html:not([data-motion='none']) [data-form-builder] [data-fold]:is([hidden], .hidden) {
+    html:not([data-motion='none']) :is([data-form-builder], [data-table-copies]) [data-fold]:is([hidden], .hidden) {
         height: 0;
         margin-top: calc(-1 * var(--fold-gap, 0px));
         overflow: clip;

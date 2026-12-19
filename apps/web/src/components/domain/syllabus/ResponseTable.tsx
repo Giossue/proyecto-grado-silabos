@@ -243,7 +243,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
                     </IconTooltip>
                   ) : null}
                 </div>
-                <AccordionContent forceMount hidden={!open.includes(String(copy.index))} className="pt-1 pb-4">
+                <AccordionContent forceMount hidden={!open.includes(String(copy.index))} data-fold="" className="pt-1 pb-4">
                   {copyTable(copy)}
                 </AccordionContent>
               </AccordionItem>
