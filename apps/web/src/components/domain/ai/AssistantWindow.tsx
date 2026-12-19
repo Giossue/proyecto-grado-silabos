@@ -113,7 +113,7 @@ export function AssistantButton({ open, busy = false, controls, tour, size = "de
     <Button
       ref={ref}
       type="button"
-      variant={open ? "secondary" : "outline"}
+      variant="subtle"
       size={size}
       className={cn("ai-button", className)}
       data-tour={tour}

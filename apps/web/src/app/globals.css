@@ -1036,14 +1036,18 @@
 :root:not([data-a11y-theme='high-contrast']) .ai-button {
   --ai-sweep: conic-gradient(from var(--ai-angle), var(--surface-ring) 0 55%, oklch(0.6 0.14 260 / 0.85) 70%, oklch(0.66 0.16 25 / 0.85) 80%, var(--surface-ring) 95%);
   border: 1px solid transparent;
-  background: linear-gradient(var(--card), var(--card)) padding-box, var(--ai-sweep) border-box;
+  /* Same soft fill as the other toolbar buttons (variant subtle), with the AI's turning border. */
+  --ai-fill: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, var(--ai-sweep) border-box;
   animation: ai-border-turn 6s linear infinite;
 }
 :root:not([data-a11y-theme='high-contrast']) .ai-button:hover {
-  background: linear-gradient(var(--accent), var(--accent)) padding-box, var(--ai-sweep) border-box;
+  --ai-fill: color-mix(in oklab, var(--foreground) 10%, var(--background));
+  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, var(--ai-sweep) border-box;
 }
 :root:not([data-a11y-theme='high-contrast']) .ai-button[aria-expanded='true'] {
-  background: linear-gradient(var(--secondary), var(--secondary)) padding-box, var(--ai-sweep) border-box;
+  --ai-fill: color-mix(in oklab, var(--foreground) 15%, var(--background));
+  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, var(--ai-sweep) border-box;
 }
 @keyframes ai-border-turn {
   to {
