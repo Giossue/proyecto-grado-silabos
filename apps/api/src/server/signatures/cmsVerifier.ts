@@ -1,7 +1,9 @@
 import { readFile, stat } from "node:fs/promises"
+import { join } from "node:path"
 import { createHash, webcrypto } from "node:crypto"
 import * as asn1js from "asn1js"
 import * as pkijs from "pkijs"
+import { workspaceRoot } from "../../config/workspace"
 import { distinguishedName, mbSubstr, nameEntries, phpTrim, secondsOf, serialHex } from "./certificateFields"
 import { certificateCedula } from "./holderIdentification"
 import { certificateRevocation, fetchRevocationData, revocationMode, type RevocationFetcher, type RevocationMode } from "./revocation"
@@ -30,13 +32,15 @@ export function holderCheckMode(value: string | undefined, production: boolean):
   throw new Error("SIGNATURE_HOLDER_CHECK debe ser off, when_registered o required.")
 }
 
+export const ECUADOR_AUTHORITIES = join(workspaceRoot(), "apps", "api", "certificados", "entidades-ecuador.pem")
+
 export function signatureSettings(env: Env = process.env): SignatureSettings {
   const bundle = env.SIGNATURE_TRUSTED_CA_BUNDLE
   const fingerprint = env.SIGNATURE_TEST_CERT_SHA256?.replace(/[:\s]/g, "").toLowerCase() ?? ""
   if (fingerprint && !/^[a-f0-9]{64}$/.test(fingerprint)) throw new Error("La huella del certificado de prueba no es válida.")
   const production = (env.APP_ENV ?? "production") === "production"
   return {
-    trustedBundle: bundle === undefined || bundle === "" ? null : bundle,
+    trustedBundle: bundle !== undefined && bundle !== "" ? bundle : production ? ECUADOR_AUTHORITIES : null,
     testCertificateSha256: fingerprint || null,
     production,
     now: () => Date.now() / 1000,

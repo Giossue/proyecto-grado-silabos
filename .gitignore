@@ -24,6 +24,7 @@ dist/
 # misc
 .DS_Store
 *.pem
+!apps/api/certificados/entidades-ecuador.pem
 
 # debug
 npm-debug.log*

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createHash } from "node:crypto"
 import * as asn1js from "asn1js"
 import * as pkijs from "pkijs"
@@ -7,7 +7,7 @@ import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import golden from "./__fixtures__/laravel-signatures-golden.json"
-import { SignatureRejected, signatureSettings, verifyCmsSignature, type SignatureSettings } from "./cmsVerifier"
+import { ECUADOR_AUTHORITIES, SignatureRejected, signatureSettings, verifyCmsSignature, type SignatureSettings } from "./cmsVerifier"
 import { holderMatches } from "./holderMatcher"
 
 let root: string
@@ -87,6 +87,15 @@ describe("CmsSignatureVerifier", () => {
       const fingerprint = createHash("sha256").update(Buffer.from(certificate.toSchema().toBER())).digest("hex")
 
       expect(await outcome(valid().content, valid().cms, { ...settings("required"), trustedBundle: null, testCertificateSha256: fingerprint })).toHaveProperty("holder")
+    })
+
+    it("in production trusts the Ecuadorian authorities taken from FirmaEC unless another bundle is configured", async () => {
+      expect(signatureSettings({ APP_ENV: "production" }).trustedBundle).toBe(ECUADOR_AUTHORITIES)
+      expect(signatureSettings({ APP_ENV: "production", SIGNATURE_TRUSTED_CA_BUNDLE: "/otra/lista.pem" }).trustedBundle).toBe("/otra/lista.pem")
+      expect(signatureSettings({ APP_ENV: "local" }).trustedBundle).toBeNull()
+      const bundle = await readFile(ECUADOR_AUTHORITIES, "latin1")
+      expect(bundle.match(/-----BEGIN CERTIFICATE-----/g)?.length ?? 0).toBeGreaterThanOrEqual(60)
+      expect(bundle).toContain("-----END CERTIFICATE-----")
     })
 
     it("reads the revocation mode from the environment", () => {
