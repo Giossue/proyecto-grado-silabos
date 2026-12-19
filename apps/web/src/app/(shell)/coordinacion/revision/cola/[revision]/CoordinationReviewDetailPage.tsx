@@ -29,7 +29,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { formatDateDisplay } from "@/lib/dateDisplay"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
 import { reviewAreaPaths } from "@/lib/routes"
@@ -267,7 +266,7 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={`Revisión N.º ${(viewed ?? data.revision).number} · enviada el ${formatDateDisplay((viewed ?? data.revision).submitted_at, { dateStyle: "medium" })}`}
+          description={data.syllabus.teachers.join(", ")}
           eyebrow={backLink}
           titleBadge={
             <>
