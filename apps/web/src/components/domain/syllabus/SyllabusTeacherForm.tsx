@@ -122,7 +122,7 @@ export function SyllabusTeacherForm({
   const saveStatusNode = (status: "saving" | "saved" | undefined): ReactNode =>
     status ? (
       <IconTooltip label={status === "saving" ? "Guardando…" : "Guardado"}>
-        <span data-save-status="" role="status" className="inline-flex items-center text-muted-foreground">
+        <span data-save-status="" role="status" className="inline-flex items-center text-muted-foreground/75">
           {status === "saving" ? <LoaderCircle data-slot="spinner" className="size-4 animate-spin" aria-hidden="true" /> : <SaveCheck className="size-4" aria-hidden="true" />}
           <span className="sr-only">{status === "saving" ? "Guardando…" : "Guardado"}</span>
         </span>
