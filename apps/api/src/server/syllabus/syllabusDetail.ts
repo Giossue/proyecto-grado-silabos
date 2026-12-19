@@ -18,7 +18,7 @@ import { createTemplateStore, type TemplateStore } from "../shared/templateStore
 import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus } from "./draftField"
 import { isoFromSeconds } from "./draftField"
-import { dataGet, identificationOf, type IdentificationSource } from "./identificationCard"
+import { dataGet, identificationOf, shiftLabel, type IdentificationSource } from "./identificationCard"
 import { isRunning, mayEdit, mayStart, mayView } from "./policy"
 import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
@@ -188,6 +188,7 @@ export async function syllabusPayload(
     guardado_en: syllabus.savedAt,
     ...editable.fields,
     parallels: [syllabus.parallel],
+    shift: shiftLabel(dataGet(syllabus.context, "parallel.shift")),
     copy_sources: editable.allowed && COPYABLE_STATES.includes(syllabus.state) ? await deps.store.copySources(syllabus, session.user.id) : [],
     teachers: [...new Set(await deps.store.teachers(syllabus.id))],
     approved_revision_id: approved?.id ?? null,

@@ -1,3 +1,4 @@
+import { shiftLabel } from "./identificationCard"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { PrismaService } from "../../prisma/prisma.service"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -24,6 +25,7 @@ export type TeacherSyllabusRow = {
   state: string
   startedAt: string | null
   parallel: string
+  shift?: string | null
   savedAt: string | null
 }
 
@@ -94,6 +96,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
     state: item.state,
     iniciado_en: item.startedAt,
     parallels: [item.parallel],
+    shift: shiftLabel(item.shift),
     guardado_en: item.savedAt,
   }))
   return apiJson({

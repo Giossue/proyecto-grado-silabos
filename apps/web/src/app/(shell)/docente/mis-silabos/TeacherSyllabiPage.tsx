@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
+import { parallelLabel } from "@/lib/parallelLabel"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -170,7 +171,7 @@ export default function TeacherSyllabiPage() {
                     {syllabus.subject}
                   </h2>
                   <p className="text-sm text-muted-foreground">
-                    {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"}: {syllabus.parallels.join(", ")}
+                    {parallelLabel(syllabus)}
                   </p>
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1 text-sm">

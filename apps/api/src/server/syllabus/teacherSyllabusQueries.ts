@@ -61,6 +61,7 @@ function teacherRow(row: SyllabusDetailRow): TeacherSyllabusRow {
     state: row.state,
     startedAt: row.started_at,
     parallel: row.parallel,
+    shift: row.parallel_shift,
     savedAt: row.saved_at,
   }
 }

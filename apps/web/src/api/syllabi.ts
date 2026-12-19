@@ -28,6 +28,8 @@ export type SyllabusRow = {
     | "aprobado";
   iniciado_en: string | null;
   parallels: string[];
+  /** Jornada del paralelo («Matutina», «Vespertina»…). */
+  shift?: string | null;
   guardado_en: string | null;
 };
 
@@ -63,6 +65,7 @@ export type SyllabusDetail = {
   approved_revision_id?: string | null;
   iniciado_en: string | null;
   parallels: string[];
+  shift?: string | null;
   copy_sources?: Array<{ id: string; parallel: string; state: SyllabusRow["state"] }>;
   teachers: string[];
   template_variables?: Record<string, string>;

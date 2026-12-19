@@ -36,10 +36,11 @@ function contextText(path: string[], fallback: string): Prisma.Sql {
 export const SUBJECT_NAME = contextText(["subject", "name"], "asignatura.nombre_asignatura")
 export const SUBJECT_CODE = contextText(["subject", "code"], "asignatura.codigo_asignatura")
 export const PARALLEL_CODE = contextText(["parallel", "code"], "paralelo.codigo_paralelo")
+export const PARALLEL_SHIFT = contextText(["parallel", "shift"], "paralelo.jornada_paralelo::text")
 
 export const SYLLABUS_DETAIL_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.estado_silabo as state,
   convocatoria.convocatoria_carrera_id::text as convocation_id, convocatoria.carrera_id::text as career_id, ${careerLabelSql("carrera")} as career, carrera.codigo_carrera as career_code,
-  ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code, ${PARALLEL_CODE} as parallel, asignatura.nombre_asignatura as live_subject, asignatura.malla_id::text as malla_id,
+  ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code, ${PARALLEL_CODE} as parallel, ${PARALLEL_SHIFT} as parallel_shift, asignatura.nombre_asignatura as live_subject, asignatura.malla_id::text as malla_id,
   periodo.codigo_periodo_academico as period, to_char(periodo.fecha_fin_periodo, 'YYYY-MM-DD') as period_ends_on,
   ${iso8601(Prisma.raw("silabos.iniciado_en"))} as started_at, ${iso8601(Prisma.raw("silabos.guardado_en"))} as saved_at`
 
@@ -53,6 +54,7 @@ export type SyllabusDetailRow = {
   subject: string
   code: string
   parallel: string
+  parallel_shift: string | null
   live_subject: string
   malla_id: string
   period: string

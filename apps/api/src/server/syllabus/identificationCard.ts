@@ -14,6 +14,12 @@ export type IdentificationSource = {
 }
 
 const SHIFT_LABELS: Record<string, string> = { matutina: "Matutina", vespertina: "Vespertina", nocturna: "Nocturna" }
+
+/** «Matutina», «Vespertina»… for a parallel's shift, or null when it has none. */
+export function shiftLabel(shift: unknown): string | null {
+  if (typeof shift !== "string" || shift.trim() === "") return null
+  return SHIFT_LABELS[shift] ?? ucfirst(shift)
+}
 const CYCLES = ["", "Primero", "Segundo", "Tercero", "Cuarto", "Quinto", "Sexto", "Séptimo", "Octavo", "Noveno", "Décimo"]
 const PHP_NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/
 const ACCENTS: Record<string, string> = { á: "a", é: "e", í: "i", ó: "o", ú: "u", Á: "A", É: "E", Í: "I", Ó: "O", Ú: "U" }
