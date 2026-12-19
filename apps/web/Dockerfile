@@ -6,10 +6,13 @@ RUN corepack enable
 WORKDIR /app
 
 FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+ARG NPM_TOKEN=""
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile --filter @silabos/web...
+RUN cp .npmrc .npmrc.repo \
+  && if [ -n "$NPM_TOKEN" ]; then printf '//npm.pkg.github.com/:_authToken=%s\n' "$NPM_TOKEN" >> .npmrc; fi \
+  && pnpm install --frozen-lockfile --filter @silabos/web...; status=$?; mv .npmrc.repo .npmrc; exit $status
 
 FROM deps AS build
 ARG API_INTERNAL_URL=http://api:8000
