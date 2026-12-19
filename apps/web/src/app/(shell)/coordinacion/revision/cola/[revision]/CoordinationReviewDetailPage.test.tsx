@@ -370,7 +370,7 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
     const dialog = document.querySelector('[role="dialog"]')!
     expect(dialog.textContent).toContain("Comentar")
-    expect(dialog.textContent).toContain("El docente lo verá junto a «Objetivo general»")
+    expect(dialog.textContent).toContain("El docente lo verá junto a la pregunta")
     type("#review-comment", "Precise el objetivo")
     fireEvent.submit(document.querySelector<HTMLFormElement>("#review-comment-form")!)
     await flush()

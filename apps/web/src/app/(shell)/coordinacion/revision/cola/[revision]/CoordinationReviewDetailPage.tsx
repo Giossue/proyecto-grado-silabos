@@ -409,7 +409,7 @@ export default function CoordinationReviewDetailPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>{commentDraft?.editing ? "Editar comentario" : "Comentar"}</DialogTitle>
-                <DialogDescription>{commentDraft ? `El docente lo verá junto a «${commentDraft.field.label}»` : null}</DialogDescription>
+                <DialogDescription>El docente lo verá junto a la pregunta</DialogDescription>
               </DialogHeader>
               <form id="review-comment-form" className="flex flex-col gap-4" noValidate onSubmit={commentForm.handleSubmit(saveComment)}>
                 <Field data-invalid={commentErrors.length > 0}>
