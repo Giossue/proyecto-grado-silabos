@@ -94,7 +94,7 @@ describe("Documentos de apoyo", () => {
     expect(tab.focus).toHaveBeenCalled()
   })
 
-  it("ordena por documento al pulsar el encabezado; el tamaño y la fecha ya no son columnas sino una línea bajo el nombre", async () => {
+  it("el tamaño y la fecha van en sus propias columnas, y las tres se ordenan al pulsar el encabezado", async () => {
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({
       data: [
         { ...doc("d1", "Proyecto de carrera"), size: 4096, uploaded_at: "2026-11-02T15:00:00Z" },
@@ -105,13 +105,18 @@ describe("Documentos de apoyo", () => {
     await mountPanel("teacher")
     const titles = () => [...document.body.querySelectorAll("tbody tr td:first-child button")].map((button) => button.textContent)
 
-    expect(screen.queryByRole("columnheader", { name: "Tamaño" })).toBeNull()
-    expect(screen.queryByRole("columnheader", { name: "Actualizado" })).toBeNull()
-    expect(document.querySelector("tbody tr td:first-child")!.textContent).toContain("4 KB")
+    expect(screen.getByRole("columnheader", { name: "Tamaño" })).toBeTruthy()
+    expect(screen.getByRole("columnheader", { name: "Subido" })).toBeTruthy()
+    expect(document.querySelector("tbody tr td:first-child")!.textContent).not.toContain("4 KB")
+    expect(document.querySelector("tbody tr td:nth-child(2)")!.textContent).toBe("4 KB")
     expect(titles()).toEqual(["Proyecto de carrera", "Reglamento", "Guía"])
     fireEvent.click(screen.getByRole("button", { name: "Documento" }))
     expect(titles()).toEqual(["Guía", "Proyecto de carrera", "Reglamento"])
     expect(screen.getByRole("columnheader", { name: "Documento" }).getAttribute("aria-sort")).toBe("ascending")
+    fireEvent.click(screen.getByRole("button", { name: "Tamaño" }))
+    expect(titles()).toEqual(["Reglamento", "Proyecto de carrera", "Guía"])
+    fireEvent.click(screen.getByRole("button", { name: "Subido" }))
+    expect(titles()).toEqual(["Reglamento", "Proyecto de carrera", "Guía"])
   })
 
   it("un documento sin vista previa no se abre al pulsar la fila, y su nombre y «Descargar» bajan el original", async () => {
