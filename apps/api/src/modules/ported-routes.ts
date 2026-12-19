@@ -16,6 +16,7 @@ import { KeycloakController } from "./keycloak/keycloak.controller"
 import { LibraryController } from "./library/library.controller"
 import { NotificationsController } from "./notifications/notifications.controller"
 import { ProcessesController } from "./processes/processes.controller"
+import { SignatureVerificationController } from "./signatures/signature-verification.controller"
 import { SettingsController } from "./settings/settings.controller"
 import { CoordinationConvocationsController } from "./syllabus/coordination-convocations.controller"
 import { CoordinationReviewsController } from "./syllabus/coordination-reviews.controller"
@@ -48,6 +49,7 @@ export const PORTED_CONTROLLERS: readonly Type<unknown>[] = [
   SettingsController,
   ProcessesController,
   KeycloakController,
+  SignatureVerificationController,
 ]
 
 export const ROUTE_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]

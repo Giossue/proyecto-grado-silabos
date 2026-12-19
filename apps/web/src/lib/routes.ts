@@ -174,6 +174,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'login', path: paths.login, component: 'LoginPage', guest: true },
   { name: 'password-recovery', path: paths.passwordRecovery, component: 'PasswordRecoveryPage', guest: true },
   { name: 'password-reset', path: paths.passwordReset, component: 'ResetPasswordPage' },
+  { name: 'signature-verification', path: '/verificar/firma/:code', component: 'SignatureVerificationPage' },
   { name: 'email-verification-required', path: paths.emailVerificationRequired, component: 'VerifyEmailPage', ...authenticated },
   { name: 'role-selection', path: paths.roleSelection, component: 'WorkspacePage', ...authenticated },
   { name: 'dashboard', path: paths.dashboard, component: 'WorkspacePage', shortcut: 'panel', ...authenticated },

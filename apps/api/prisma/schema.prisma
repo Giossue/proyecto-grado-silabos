@@ -328,6 +328,7 @@ model firmas_silabo {
   entidad_emisora          String            @db.VarChar(500)
   certificado_valido_hasta DateTime          @db.Timestamptz(0)
   firmado_en               DateTime          @db.Timestamptz(0)
+  codigo_verificacion      String            @unique(map: "firmas_silabo_codigo_verificacion_unica") @default(dbgenerated("substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 20)")) @db.VarChar(20)
   revisiones_silabo        revisiones_silabo @relation(fields: [revision_silabo_id, silabo_id], references: [revision_silabo_id, silabo_id], onUpdate: NoAction, map: "firmas_silabo_revision_silabo_id_silabo_id_fk")
   usuarios                 usuarios          @relation(fields: [usuario_id], references: [usuario_id], onUpdate: NoAction, map: "firmas_silabo_usuario_id_fk")
 
