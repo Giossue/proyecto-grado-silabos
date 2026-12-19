@@ -26,7 +26,7 @@ const PENDING = "01a1c5bc-79ca-7331-8f0f-000000000001"
 const TEACHER = "01a1c5bc-79ca-7331-8f0f-000000000002"
 const TEACHER_GRANT = "01a1c5bc-79ca-7331-8f0f-000000000003"
 const MISSING = "01a1c5bc-79ca-7331-8f0f-000000000009"
-const USERS = ["Nombres", "Apellidos", "Correo", "Cédula", "Rol", "Carrera"]
+const USERS = ["Nombres", "Apellidos", "Cédula", "Correo", "Rol", "Carrera"]
 
 type State = Harness & { runtime: IdentityRuntime; users: ManagedUserRepository; store: IdentityImportStore }
 
@@ -304,8 +304,8 @@ describe("account management served by Nest answers exactly like the route handl
   })
 
   it("downloads the template and previews, refuses and imports a spreadsheet the same way", async () => {
-    const good = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "Ana.Uno@silabos.test", "0102030400", "Docente", "software"], ["Luis Pedro", "Dos Tres", "luis.dos@silabos.test", "1710034065", "bibliotecario", ""]])
-    const bad = await xlsx([USERS, ["Ana", "Uno", "ana.uno@silabos.test", "0102030400", "Docente", "Carrera inexistente"]])
+    const good = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "0102030400", "Ana.Uno@silabos.test", "Docente", "software"], ["Luis Pedro", "Dos Tres", "1710034065", "luis.dos@silabos.test", "bibliotecario", ""]])
+    const bad = await xlsx([USERS, ["Ana", "Uno", "0102030400", "ana.uno@silabos.test", "Docente", "Carrera inexistente"]])
     const answers = await expectSame(
       asAdmin,
       { method: "GET", path: "/api/v1/admin/users/import-template" },

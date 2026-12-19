@@ -22,9 +22,9 @@ import { careerExists, isAdministrator, perform, uniqueEmail, uniqueIdNumber, ty
 
 const PERSON_COLUMNS = { nombres: "Nombres", apellidos: "Apellidos" }
 
-export const TEACHER_COLUMNS = { ...PERSON_COLUMNS, correo: "Correo", cedula: "Cédula" }
+export const TEACHER_COLUMNS = { ...PERSON_COLUMNS, cedula: "Cédula", correo: "Correo" }
 
-export const USER_COLUMNS = { ...PERSON_COLUMNS, correo: "Correo", cedula: "Cédula", rol: "Rol", carrera: "Carrera" }
+export const USER_COLUMNS = { ...PERSON_COLUMNS, cedula: "Cédula", correo: "Correo", rol: "Rol", carrera: "Carrera" }
 
 const CEDULA_NOTE = "Cédula: los 10 dígitos, sin guiones ni espacios; no puede repetirse."
 

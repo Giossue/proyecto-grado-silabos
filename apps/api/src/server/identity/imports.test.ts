@@ -4,8 +4,8 @@ import { readBook, xlsx } from "../excel/testing"
 import { importTeachers, importUsers, teacherImportTemplate, userImportTemplate, type IdentityImportDeps } from "./imports"
 import { account, ACTOR, CAREER, COOKIE, FORBIDDEN, grant, harness, NOW, OTHER_CAREER, type Harness } from "./testing"
 
-const USERS = ["Nombres", "Apellidos", "Correo", "Cédula", "Rol", "Carrera"]
-const TEACHERS = ["Nombres", "Apellidos", "Correo", "Cédula"]
+const USERS = ["Nombres", "Apellidos", "Cédula", "Correo", "Rol", "Carrera"]
+const TEACHERS = ["Nombres", "Apellidos", "Cédula", "Correo"]
 
 function importDeps(test: Harness): IdentityImportDeps {
   return {
@@ -47,11 +47,11 @@ function coordination(): Harness {
 describe("POST /api/v1/admin/users/import", () => {
   it("previews, then imports the users in one transaction with their invitations after commit", async () => {
     const test = harness()
-    const file = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "Ana.Uno@silabos.test", "0102030426", "Docente", "software"], ["Luis Pedro", "Dos Tres", "luis.dos@silabos.test", "0102030434", "bibliotecario", ""]])
+    const file = await xlsx([USERS, ["Ana Luz", "Uno Cinco", "0102030426", "Ana.Uno@silabos.test", "Docente", "software"], ["Luis Pedro", "Dos Tres", "0102030434", "luis.dos@silabos.test", "bibliotecario", ""]])
     const preview = await users(test, file)
     expect(await preview.text()).toBe(
-      '{"rows":[{"line":2,"values":{"nombre":"Ana Luz Uno Cinco","correo":"Ana.Uno@silabos.test","cedula":"0102030426","rol":"Docente","carrera":"software"},"errors":[]},' +
-        '{"line":3,"values":{"nombre":"Luis Pedro Dos Tres","correo":"luis.dos@silabos.test","cedula":"0102030434","rol":"bibliotecario","carrera":""},"errors":[]}],"valid":true,"created":0}',
+      '{"rows":[{"line":2,"values":{"nombre":"Ana Luz Uno Cinco","cedula":"0102030426","correo":"Ana.Uno@silabos.test","rol":"Docente","carrera":"software"},"errors":[]},' +
+        '{"line":3,"values":{"nombre":"Luis Pedro Dos Tres","cedula":"0102030434","correo":"luis.dos@silabos.test","rol":"bibliotecario","carrera":""},"errors":[]}],"valid":true,"created":0}',
     )
     expect(emails(test)).not.toContain("ana.uno@silabos.test")
     const created = await json(await users(test, file, { confirm: "1" }))
@@ -66,11 +66,11 @@ describe("POST /api/v1/admin/users/import", () => {
     const test = harness()
     const file = await xlsx([
       USERS,
-      ["Ana", "Uno", "ana.uno@silabos.test", "0102030426", "Docente", "Carrera inexistente"],
-      ["Luis Pedro", "Dos Tres", "luis.dos@silabos.test", "0102030434", "Bibliotecario", ""],
-      ["Eva Pedro", "", "eva.dos@silabos.test", "0102030442", "Bibliotecario", ""],
-      ["Rita", "Cuatro", "admin@silabos.test", "0102030459", "Rector", ""],
-      ["Pía", "Siete", "ANA.UNO@silabos.test", "0102030426", "Coordinador", ""],
+      ["Ana", "Uno", "0102030426", "ana.uno@silabos.test", "Docente", "Carrera inexistente"],
+      ["Luis Pedro", "Dos Tres", "0102030434", "luis.dos@silabos.test", "Bibliotecario", ""],
+      ["Eva Pedro", "", "0102030442", "eva.dos@silabos.test", "Bibliotecario", ""],
+      ["Rita", "Cuatro", "0102030459", "admin@silabos.test", "Rector", ""],
+      ["Pía", "Siete", "0102030426", "ANA.UNO@silabos.test", "Coordinador", ""],
     ])
     const body = await json(await users(test, file, { confirm: "1" }))
     expect(body).toMatchObject({ valid: false, created: 0 })
@@ -87,7 +87,7 @@ describe("POST /api/v1/admin/users/import", () => {
 
   it("rejects names over the form limit", async () => {
     const test = harness()
-    const file = await xlsx([USERS, ["Ana Luz", "B".repeat(91), "largo2@silabos.test", "0102030418", "Administrador", ""]])
+    const file = await xlsx([USERS, ["Ana Luz", "B".repeat(91), "0102030418", "largo2@silabos.test", "Administrador", ""]])
     const body = await json(await users(test, file, { confirm: "1" }))
     expect(errorsOf(body)).toEqual([["Los apellidos admiten hasta 90 caracteres."]])
     expect(body.created).toBe(0)
@@ -97,12 +97,12 @@ describe("POST /api/v1/admin/users/import", () => {
     const test = harness()
     test.identity.accounts.push(account({ id: "01a1c5bc-3333-7000-8000-000000000001", name: "COORDINADORA ACTUAL", email: "actual@silabos.test" }))
     test.identity.grants.push(grant({ id: "01a1c5bc-3333-7000-8000-0000000000a1", userId: "01a1c5bc-3333-7000-8000-000000000001", role: "coordinador", careerId: CAREER }))
-    const file = await xlsx([USERS, ["Luis", "Dos", "luis.dos@silabos.test", "0102030434", "Bibliotecario", ""], ["Nuevo", "Coordinador", "nuevo@silabos.test", "0102030467", "Coordinador", "Software"]])
+    const file = await xlsx([USERS, ["Luis", "Dos", "0102030434", "luis.dos@silabos.test", "Bibliotecario", ""], ["Nuevo", "Coordinador", "0102030467", "nuevo@silabos.test", "Coordinador", "Software"]])
     const rejected = await users(test, file, { confirm: "1" })
     expect(rejected.status).toBe(422)
     expect(emails(test)).not.toContain("luis.dos@silabos.test")
     expect(test.identity.mails).toEqual([])
-    const unusual = await xlsx([USERS, ["Ana", "Uno", "ana+uno@[127.0.0.1]", "0102030475", "Bibliotecario", ""]])
+    const unusual = await xlsx([USERS, ["Ana", "Uno", "0102030475", "ana+uno@[127.0.0.1]", "Bibliotecario", ""]])
     expect((await users(test, unusual)).status).toBe(200)
   })
 
@@ -110,15 +110,15 @@ describe("POST /api/v1/admin/users/import", () => {
     const test = harness()
     const file = await xlsx([
       USERS,
-      ["Ana", "Uno", "ana.uno@silabos.test", "", "Bibliotecario", ""],
-      ["Eva", "Dos", "eva.dos@silabos.test", "0102030406", "Bibliotecario", ""],
-      ["Luz", "Tres", "luz.tres@silabos.test", "102030400", "Bibliotecario", ""],
+      ["Ana", "Uno", "", "ana.uno@silabos.test", "Bibliotecario", ""],
+      ["Eva", "Dos", "0102030406", "eva.dos@silabos.test", "Bibliotecario", ""],
+      ["Luz", "Tres", "102030400", "luz.tres@silabos.test", "Bibliotecario", ""],
     ])
     const body = await json(await users(test, file, { confirm: "1" }))
     expect(errorsOf(body)).toEqual([["El campo cédula es obligatorio."], ["La cédula no es válida: escriba los 10 dígitos."], []])
     expect(body.created).toBe(0)
 
-    const fixed = await xlsx([USERS, ["Luz", "Tres", "luz.tres@silabos.test", "102030400", "Bibliotecario", ""]])
+    const fixed = await xlsx([USERS, ["Luz", "Tres", "102030400", "luz.tres@silabos.test", "Bibliotecario", ""]])
     expect(await json(await users(test, fixed, { confirm: "1" }))).toMatchObject({ valid: true, created: 1 })
     expect(test.identity.accounts.find((row) => row.email === "luz.tres@silabos.test")).toMatchObject({ idNumber: "0102030400" })
   })
@@ -128,9 +128,9 @@ describe("POST /api/v1/admin/users/import", () => {
     Object.assign(test.identity.accounts[0]!, { idNumber: "0102030400" })
     const file = await xlsx([
       USERS,
-      ["Ana", "Uno", "ana.uno@silabos.test", "0102030400", "Bibliotecario", ""],
-      ["Eva", "Dos", "eva.dos@silabos.test", "1710034065", "Bibliotecario", ""],
-      ["Luz", "Tres", "luz.tres@silabos.test", "1710034065", "Bibliotecario", ""],
+      ["Ana", "Uno", "0102030400", "ana.uno@silabos.test", "Bibliotecario", ""],
+      ["Eva", "Dos", "1710034065", "eva.dos@silabos.test", "Bibliotecario", ""],
+      ["Luz", "Tres", "1710034065", "luz.tres@silabos.test", "Bibliotecario", ""],
     ])
     expect(errorsOf(await json(await users(test, file)))).toEqual([["Ya existe una cuenta con esta cédula."], [], ["La cédula se repite en la fila 3."]])
   })
@@ -138,7 +138,7 @@ describe("POST /api/v1/admin/users/import", () => {
   it("is only for administrators, after validating the upload", async () => {
     const test = coordination()
     expect((await users(test, null)).status).toBe(422)
-    const file = await xlsx([USERS, ["Ana", "Uno", "ana@silabos.test", "0102030483", "Bibliotecario", ""]])
+    const file = await xlsx([USERS, ["Ana", "Uno", "0102030483", "ana@silabos.test", "Bibliotecario", ""]])
     expect(await (await users(test, file)).text()).toBe(FORBIDDEN)
   })
 })
@@ -162,9 +162,9 @@ describe("GET /api/v1/admin/users/import-template", () => {
 describe("POST /api/v1/coordination/academic/teachers/import", () => {
   it("imports teachers of the coordination career and others cannot", async () => {
     const test = coordination()
-    const repeated = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "doc.uno@silabos.test", "3001234503"], ["Doc Ana", "Dos Mía", "doc.uno@silabos.test", "3001234503"]])
+    const repeated = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "3001234503", "doc.uno@silabos.test"], ["Doc Ana", "Dos Mía", "3001234503", "doc.uno@silabos.test"]])
     expect(await json(await teachers(test, repeated, { confirm: "1" }))).toMatchObject({ valid: false, created: 0 })
-    const file = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "doc.uno@silabos.test", "3001234503"]])
+    const file = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "3001234503", "doc.uno@silabos.test"]])
     expect(await json(await teachers(test, file, { confirm: "1" }))).toMatchObject({ valid: true, created: 1 })
     const created = test.identity.accounts.find((row) => row.email === "doc.uno@silabos.test")!
     expect(test.identity.grants.find((row) => row.userId === created.id)).toMatchObject({ role: "docente", careerId: CAREER })
@@ -177,7 +177,7 @@ describe("POST /api/v1/coordination/academic/teachers/import", () => {
     const test = coordination()
     test.identity.accounts.push(account({ id: "01a1c5bc-5555-7000-8000-000000000001", email: "existente@silabos.test" }))
     Object.assign(test.identity.accounts.at(-1)!, { idNumber: "3001234560" })
-    const file = await xlsx([TEACHERS, ["Doc", "Nuevo", "nuevo@silabos.test", "0102030400"], ["Doc", "Existente", "existente@silabos.test", "3001234560"]])
+    const file = await xlsx([TEACHERS, ["Doc", "Nuevo", "0102030400", "nuevo@silabos.test"], ["Doc", "Existente", "3001234560", "existente@silabos.test"]])
     expect(await json(await teachers(test, file, { confirm: "1" }))).toMatchObject({ valid: true, created: 2 })
     expect(test.identity.accounts.find((row) => row.email === "nuevo@silabos.test")).toMatchObject({ idNumber: "0102030400" })
     expect(test.identity.accounts.find((row) => row.email === "existente@silabos.test")).toMatchObject({ idNumber: "3001234560" })
@@ -187,12 +187,12 @@ describe("POST /api/v1/coordination/academic/teachers/import", () => {
     const test = coordination()
     const file = await xlsx([
       TEACHERS,
-      ["", "Uno Dos", "sin.nombres@silabos.test", "3001234511"],
-      ["Ana", "", "sin.apellidos@silabos.test", "3001234529"],
-      ["Ana2", "Uno", "con.numero@silabos.test", "3001234537"],
-      ["María José", "De la Cruz-O'Neil", "compuesto@silabos.test", "3001234545"],
-      ["Ana", "Uno", "un.nombre.un.apellido@silabos.test", "3001234552"],
-      ["A".repeat(91), "Uno Dos", "largo@silabos.test", "1710034107"],
+      ["", "Uno Dos", "3001234511", "sin.nombres@silabos.test"],
+      ["Ana", "", "3001234529", "sin.apellidos@silabos.test"],
+      ["Ana2", "Uno", "3001234537", "con.numero@silabos.test"],
+      ["María José", "De la Cruz-O'Neil", "3001234545", "compuesto@silabos.test"],
+      ["Ana", "Uno", "3001234552", "un.nombre.un.apellido@silabos.test"],
+      ["A".repeat(91), "Uno Dos", "1710034107", "largo@silabos.test"],
     ])
     const body = await json(await teachers(test, file, { confirm: "1" }))
     expect(body).toMatchObject({ valid: false, created: 0 })
@@ -220,10 +220,10 @@ describe("POST /api/v1/coordination/academic/teachers/import", () => {
     )
     const file = await xlsx([
       TEACHERS,
-      ["Ana Luz", "Uno Dos", "inactivo@silabos.test", "0102030491"],
-      ["Ada Luz", "Uno Dos", "Admin@Silabos.test", "0102030459"],
-      ["Eva Luz", "Uno Dos", "nuevo.docente@silabos.test", "1710034115"],
-      ["Otra", "Carrera", "docente@silabos.test", "1710034123"],
+      ["Ana Luz", "Uno Dos", "0102030491", "inactivo@silabos.test"],
+      ["Ada Luz", "Uno Dos", "0102030459", "Admin@Silabos.test"],
+      ["Eva Luz", "Uno Dos", "1710034115", "nuevo.docente@silabos.test"],
+      ["Otra", "Carrera", "1710034123", "docente@silabos.test"],
     ])
     const body = await json(await teachers(test, file, { confirm: "1" }))
     expect(errorsOf(body)).toEqual([
@@ -252,7 +252,7 @@ describe("teacher import through /api/v1/admin/careers/{career}/academic/teacher
 
   it("imports teachers into the requested career for the administrator", async () => {
     const test = harness()
-    const file = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "doc.admin@silabos.test", "3001234511"]])
+    const file = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "3001234511", "doc.admin@silabos.test"]])
     expect(await json(await importTeachers(upload(path(OTHER_CAREER), file, { confirm: "1" }), importDeps(test), OTHER_CAREER))).toMatchObject({ valid: true, created: 1 })
     const created = test.identity.accounts.find((row) => row.email === "doc.admin@silabos.test")!
     expect(test.identity.grants.find((row) => row.userId === created.id)).toMatchObject({ role: "docente", careerId: OTHER_CAREER })
@@ -261,7 +261,7 @@ describe("teacher import through /api/v1/admin/careers/{career}/academic/teacher
 
   it("refuses a coordinator who sends another career and creates nothing", async () => {
     const test = coordination()
-    const file = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "doc.otra@silabos.test", "3001234529"]])
+    const file = await xlsx([TEACHERS, ["Doc Ana", "Uno Mía", "3001234529", "doc.otra@silabos.test"]])
     expect(await (await importTeachers(upload(path(OTHER_CAREER), file, { confirm: "1" }), importDeps(test), OTHER_CAREER)).text()).toBe(FORBIDDEN)
     expect(emails(test)).not.toContain("doc.otra@silabos.test")
   })

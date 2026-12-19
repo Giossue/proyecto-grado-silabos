@@ -9,7 +9,7 @@ import { ApiError } from "@/api/client"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { CoordinatorReplacementConfirm } from "@/components/domain/identity/CoordinatorReplacementConfirm"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
@@ -105,19 +105,6 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                 ))}
               </div>
               <Controller
-                name="correo_electronico"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="managed-user-email" required>
-                      Correo institucional
-                    </FieldLabel>
-                    <Input {...field} id="managed-user-email" type="email" placeholder="Ej. ana.perez@ueb.edu.ec" aria-required="true" />
-                    <FieldError errors={errorMessages(fieldState.error)} />
-                  </Field>
-                )}
-              />
-              <Controller
                 name="cedula"
                 control={form.control}
                 render={({ field, fieldState }) => (
@@ -126,7 +113,19 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                       Cédula
                     </FieldLabel>
                     <Input {...field} value={field.value ?? ""} id="managed-user-cedula" inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos" aria-required="true" />
-                    <FieldDescription>Se compara con la de su certificado al firmar.</FieldDescription>
+                    <FieldError errors={errorMessages(fieldState.error)} />
+                  </Field>
+                )}
+              />
+              <Controller
+                name="correo_electronico"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="managed-user-email" required>
+                      Correo institucional
+                    </FieldLabel>
+                    <Input {...field} id="managed-user-email" type="email" placeholder="Ej. ana.perez@ueb.edu.ec" aria-required="true" />
                     <FieldError errors={errorMessages(fieldState.error)} />
                   </Field>
                 )}

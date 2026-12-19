@@ -10,7 +10,7 @@ import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { CoordinatorReplacementConfirm } from "@/components/domain/identity/CoordinatorReplacementConfirm"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
@@ -135,19 +135,6 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
           </div>
           <FieldError errors={nameMessages.length > 0 ? nameMessages : undefined} />
           <Controller
-            name="correo_electronico"
-            control={form.control}
-            render={({ field, fieldState }) => (
-              <Field data-invalid={fieldState.invalid}>
-                <FieldLabel htmlFor={`managed-edit-email-${user.id}`} required>
-                  Correo institucional
-                </FieldLabel>
-                <Input {...field} id={`managed-edit-email-${user.id}`} type="email" aria-required="true" disabled={!user.pending_activation} />
-                <FieldError errors={errorMessages(fieldState.error)} />
-              </Field>
-            )}
-          />
-          <Controller
             name="cedula"
             control={form.control}
             render={({ field, fieldState }) => (
@@ -156,7 +143,19 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
                   Cédula
                 </FieldLabel>
                 <Input {...field} value={field.value ?? ""} id={`managed-edit-cedula-${user.id}`} inputMode="numeric" maxLength={10} autoComplete="off" placeholder="10 dígitos" aria-required="true" />
-                <FieldDescription>Se compara con la de su certificado al firmar.</FieldDescription>
+                <FieldError errors={errorMessages(fieldState.error)} />
+              </Field>
+            )}
+          />
+          <Controller
+            name="correo_electronico"
+            control={form.control}
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor={`managed-edit-email-${user.id}`} required>
+                  Correo institucional
+                </FieldLabel>
+                <Input {...field} id={`managed-edit-email-${user.id}`} type="email" aria-required="true" disabled={!user.pending_activation} />
                 <FieldError errors={errorMessages(fieldState.error)} />
               </Field>
             )}
