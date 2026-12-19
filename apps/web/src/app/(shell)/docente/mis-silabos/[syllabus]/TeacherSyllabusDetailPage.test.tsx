@@ -534,7 +534,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
-    expect(page.container.querySelector(".review-comment")!.textContent).toContain("Coordinación pidió correcciones")
+    expect(page.container.querySelector(".review-comment")!.textContent).toContain("Coordinación solicitó correcciones")
     expect(page.container.querySelector(".review-comment")!.textContent).toContain("Aclare el resultado")
     expect(page.container.querySelector('button[aria-label="Comentarios"]')).toBeNull()
     expect(page.container.textContent).not.toContain("Está preparando una nueva revisión")
@@ -565,7 +565,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const notice = page.container.querySelector(".review-comment")!
-    expect(notice.textContent).toContain("Biblioteca pidió 1 corrección")
+    expect(notice.textContent).toContain("Biblioteca solicitó 1 corrección")
     expect(notice.querySelectorAll("li")).toHaveLength(0)
     const tab = [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes("Bibliografía"))!
     expect(tab.querySelector("[data-comment-count]")!.textContent).toContain("1")
@@ -601,7 +601,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const notice = page.container.querySelector(".review-comment")!
-    expect(notice.textContent).toContain("Coordinación pidió 2 correcciones")
+    expect(notice.textContent).toContain("Coordinación solicitó 2 correcciones")
     expect(notice.textContent).toContain("Ir a la primera")
     expect(notice.textContent).not.toContain("Use un verbo medible")
     expect(notice.textContent).not.toContain("\n")

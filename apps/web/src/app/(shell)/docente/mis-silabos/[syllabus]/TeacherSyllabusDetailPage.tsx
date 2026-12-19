@@ -494,7 +494,9 @@ export default function TeacherSyllabusDetailPage() {
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
     if (!target) return
     target.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    target.querySelector<HTMLElement>("input:not([aria-hidden='true']), textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
+    // Where one writes first: the first match in page order would be the editor's «Negrita» button, which opens its tooltip.
+    const writable = ["[contenteditable='true']", "textarea", "input:not([aria-hidden='true'])", "button"].map((selector) => target.querySelector<HTMLElement>(selector)).find(Boolean)
+    writable?.focus({ preventScroll: true })
   }
 
   const goToMissingPart = (fieldId: string | null): void => {

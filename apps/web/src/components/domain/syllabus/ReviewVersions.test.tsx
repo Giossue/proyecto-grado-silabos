@@ -34,7 +34,7 @@ describe("ReviewVersions", () => {
     expect(view.container.textContent).toContain("Versión 2 · Corregida tras observaciones")
     expect(view.container.textContent).toContain("Versión actual")
     expect(view.container.textContent).toContain("Versión 1 · Primer envío")
-    expect(view.container.textContent).toContain("Coordinación pidió correcciones")
+    expect(view.container.textContent).toContain("Coordinación solicitó correcciones")
     expect(view.container.textContent).toContain("Revise la unidad 2.")
     expect(view.container.querySelectorAll("h3")).toHaveLength(2)
   })
