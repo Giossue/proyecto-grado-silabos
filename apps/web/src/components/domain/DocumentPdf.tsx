@@ -3,7 +3,7 @@
 import { type ReactNode } from "react"
 import { useQuery, type QueryKey } from "@tanstack/react-query"
 import { ApiError } from "@/api/client"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
 
@@ -31,7 +31,7 @@ export function DocumentPdf({ queryKey, load, title, missing, loading, keep = tr
       </Alert>
     )
   }
-  const waiting = loading ?? <LoadingSkeleton variant="template" />
+  const waiting = loading ?? <PreviewLoading />
   if (!pdf.data) return waiting
   if (viewer) return viewer(pdf.data)
   return <PdfJsViewer pdf={pdf.data} title={title} fileName={fileName} loading={waiting} />
