@@ -76,7 +76,7 @@ export function ColumnsMenu({ className }: { className?: string }) {
     <span ref={anchor} className={cn("hidden sm:contents", columns.length === 0 && "sm:hidden")} data-columns-menu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="outline" className={cn("field-states", className)}>
+          <Button type="button" variant="subtle" className={className}>
             <Columns3 data-icon="inline-start" aria-hidden="true" />
             Columnas ({visible})
           </Button>
