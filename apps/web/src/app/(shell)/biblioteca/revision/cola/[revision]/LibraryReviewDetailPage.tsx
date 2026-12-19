@@ -91,7 +91,6 @@ export default function LibraryReviewDetailPage() {
     orientation: section.orientation,
     fields: section.fields.map((field) => ({ ...field, id: field.id ?? field.key })),
   }))
-  const superseded = review?.newer_submission === true
   const stateBadge: { label: string; tone: StatusTone } | null =
     review === null || !libraryListed(review.syllabus_state) ? null : { label: libraryStateLabel(review.state), tone: libraryStateTone(review.state) }
 
@@ -202,14 +201,7 @@ export default function LibraryReviewDetailPage() {
         description={`${review.career} · ${review.teachers.join(", ")}`}
         size={approvedDocument ? "full" : "narrow"}
         eyebrow={backLink}
-        titleBadge={
-          stateBadge || superseded ? (
-            <>
-              {stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
-              {superseded ? <span className="text-sm text-muted-foreground">Hay un envío más reciente · solo consulta</span> : null}
-            </>
-          ) : null
-        }
+        titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
         meta={review.library_note ? <p className="text-sm text-muted-foreground">{review.library_note}</p> : undefined}
         actions={
           <>

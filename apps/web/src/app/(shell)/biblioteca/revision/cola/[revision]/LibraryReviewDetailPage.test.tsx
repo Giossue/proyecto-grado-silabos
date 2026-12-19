@@ -439,11 +439,11 @@ describe("LibraryReviewDetailPage", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Sílabo devuelto al docente")
   })
 
-  it("una revisión con un envío más reciente dice «Revisado» y que es solo para consulta", async () => {
+  it("una revisión con un envío más reciente dice «Revisado», sin aviso de envío más reciente", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", newer_submission: true, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Hay un envío más reciente · solo consulta")
+    expect(container.textContent).not.toContain("envío más reciente")
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Revisado")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("En biblioteca")
