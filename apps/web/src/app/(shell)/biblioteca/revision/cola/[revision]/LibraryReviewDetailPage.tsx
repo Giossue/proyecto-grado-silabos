@@ -208,7 +208,7 @@ export default function LibraryReviewDetailPage() {
       <PageFrame
         title={review.subject}
         description={`${review.career} · ${review.teachers.join(", ")}`}
-        size="narrow"
+        size={approvedDocument ? "full" : "narrow"}
         eyebrow={backLink}
         titleBadge={
           stateBadge || superseded ? (
