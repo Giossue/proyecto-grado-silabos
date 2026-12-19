@@ -456,6 +456,7 @@ export default function TeacherSyllabusDetailPage() {
 
   const openPreview = async (): Promise<void> => {
     setPreviewing(true)
+    setAssistantOpen(false)
     setSavingPreview(true)
     await flushAutosave()
     setSavingPreview(false)
@@ -706,7 +707,7 @@ export default function TeacherSyllabusDetailPage() {
         titleBadge={syllabus ? <SyllabusStateBadge state={syllabus.state} /> : undefined}
         tools={
           <>
-            {copySources.map((source) => (
+            {previewing ? null : copySources.map((source) => (
               <Button
                 key={source.id}
                 type="button"
@@ -721,8 +722,8 @@ export default function TeacherSyllabusDetailPage() {
                 <span className="max-lg:sr-only">Copiar desde paralelo {source.parallel}</span>
               </Button>
             ))}
-            {showEditor ? <SupportDocumentsButton /> : null}
-            {assistantShown ? (
+            {showEditor && !previewing ? <SupportDocumentsButton /> : null}
+            {assistantShown && !previewing ? (
               <TeacherAssistantButton
                 ref={assistantButton}
                 syllabusId={syllabusId}
@@ -806,7 +807,7 @@ export default function TeacherSyllabusDetailPage() {
                     <AlertDescription>Coordinación aprobó su sílabo y Biblioteca firmó la bibliografía. Solo falta su firma.</AlertDescription>
                   </Alert>
                 ) : null}
-                {syllabus.state === "correccion_solicitada" && reviewComments.length ? (
+                {syllabus.state === "correccion_solicitada" && reviewComments.length && !previewing ? (
                   <ReviewCommentNotice comments={reviewComments} onGo={(comment) => goToPart(allFields.find((candidate) => candidate.key === comment.field_key)?.id ?? null)} />
                 ) : null}
                 {showEditor && !previewing ? (

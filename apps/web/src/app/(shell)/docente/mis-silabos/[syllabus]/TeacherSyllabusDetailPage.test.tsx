@@ -266,8 +266,10 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(buttonNamed(page, "Enviar")).toBeUndefined()
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("true")
+    expect(buttonNamed(page, "Documentos de apoyo")).toBeUndefined()
 
     await click(buttonNamed(page, "Vista previa")!)
+    expect(buttonNamed(page, "Documentos de apoyo")).toBeDefined()
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("false")
     expect(preview(page)).toBeNull()
     expect(page.container.querySelector("#field-field-1")).not.toBeNull()
