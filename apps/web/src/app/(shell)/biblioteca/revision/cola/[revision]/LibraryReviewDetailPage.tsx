@@ -25,6 +25,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+import { formatDateDisplay } from "@/lib/dateDisplay"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
@@ -202,7 +203,7 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={review.career}
+        description={`Enviado el ${formatDateDisplay(review.sent_at)}`}
         size="wide"
         eyebrow={backLink}
         titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}

@@ -108,6 +108,15 @@ describe("LibraryReviewDetailPage", () => {
     document.body.innerHTML = ""
   })
 
+  it("bajo el título va cuándo se envió (fecha y hora), no la carrera", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
+    await mountPage()
+
+    const lines = [...document.querySelectorAll("header p")].map((item) => item.textContent)
+    expect(lines).toContainEqual(expect.stringMatching(/^Enviado el .*:/))
+    expect(lines).not.toContain("Software")
+  })
+
   it("muestra la bibliografía en las tablas de la web y no en las del documento", async () => {
     const cell = (type: string, text: string) => ({ type, attrs: type === "tableHeader" ? { backgroundColor: "#C3D4EA" } : {}, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] })
     const table = {
