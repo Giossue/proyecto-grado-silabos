@@ -7,6 +7,8 @@ export const SYLLABUS_STATE_LABELS = {
 } as const;
 
 export type SyllabusState = keyof typeof SYLLABUS_STATE_LABELS;
+/** Los cinco estados guardados en `silabos.estado_silabo`. */
+export const SYLLABUS_STATES = Object.keys(SYLLABUS_STATE_LABELS) as SyllabusState[];
 export const SYLLABUS_STATE_OPTIONS = Object.entries(SYLLABUS_STATE_LABELS).map(([value, label]) => ({ value, label }));
 export const REVIEW_STATE_OPTIONS = SYLLABUS_STATE_OPTIONS.filter((option) => ['en_revision', 'correccion_solicitada', 'aprobado'].includes(option.value));
 export const syllabusStateLabel = (value: string): string => SYLLABUS_STATE_LABELS[value as SyllabusState] ?? 'Estado no disponible';

@@ -1,3 +1,5 @@
+import { SYLLABUS_STATES } from "@silabos/shared/lib/syllabusStates"
+import { SYLLABUS_VISIBLE_STATUSES, type SyllabusVisibleStatus } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { Prisma } from "../../generated/prisma/client"
 
 /**
@@ -64,15 +66,30 @@ export function visibleStatusOf(syllabus: string, revision: string): Prisma.Sql 
   })
 }
 
-/** `left join lateral` con la última revisión del sílabo, que es la que manda. */
-export function latestRevisionJoin(syllabus: string, alias: string): Prisma.Sql {
-  return Prisma.sql`left join lateral (select * from revisiones_silabo as revision_ultima
+/**
+ * El estado visible como un valor suelto: se puede poner en un `select`, en un `where` o en un `order by`
+ * sin unir nada, así los filtros y el orden ocurren antes de paginar.
+ * La última revisión se busca por el índice `(silabo_id, numero_revision)`.
+ */
+export function visibleStatusScalar(syllabus: string): Prisma.Sql {
+  return Prisma.sql`(select ${visibleStatusOf(syllabus, "revision_visible")} from (values (1)) as siempre_una_fila(uno)
+    left join lateral (select * from revisiones_silabo as revision_ultima
       where ${Prisma.raw(`revision_ultima.silabo_id = ${syllabus}.silabo_id`)}
-      order by revision_ultima.numero_revision desc limit 1) as ${Prisma.raw(alias)} on true`
+      order by revision_ultima.numero_revision desc limit 1) as revision_visible on true)`
 }
 
 /** Valores que solo salen de datos viejos o incompletos: no son parte del flujo normal. */
 export const COMPATIBILITY_STATUSES = ["en_revision", "correccion_solicitada"]
+
+/**
+ * Filtrar por estado. Las direcciones guardadas traen los cinco nombres de siempre, que mandan;
+ * los ocho nuevos filtran por el estado visible. Un nombre desconocido no devuelve nada.
+ */
+export function stateFilterSql(value: string, syllabus: string): Prisma.Sql {
+  if (SYLLABUS_STATES.includes(value as never)) return Prisma.sql`${Prisma.raw(`${syllabus}.estado_silabo`)} = ${value}`
+  if (SYLLABUS_VISIBLE_STATUSES.includes(value as SyllabusVisibleStatus)) return Prisma.sql`${visibleStatusScalar(syllabus)} = ${value}`
+  return Prisma.sql`false`
+}
 
 /** Deja constancia cuando la proyección cae en un valor de compatibilidad, para poder arreglar el dato. */
 export function warnOnCompatibilityStatus(status: string, syllabusId: string): void {

@@ -4,7 +4,7 @@ import { Client } from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { isSyllabusVisibleStatus } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { Prisma } from "../../generated/prisma/client"
-import { latestRevisionJoin, visibleStatusOf, visibleStatusSql } from "./visibleStatus"
+import { stateFilterSql, visibleStatusScalar, visibleStatusSql } from "./visibleStatus"
 
 /**
  * La proyección vive en SQL, así que se comprueba contra Postgres de verdad: una lista de casos
@@ -105,13 +105,33 @@ describe("el estado visible que calcula la base de datos", () => {
 
   it("se puede leer sobre las tablas de verdad, uniendo la última revisión", async (context) => {
     if (client === null) return context.skip("sin base de datos a mano")
-    const result = await client.query(
-      `select silabos.silabo_id::text as id, (${visibleStatusOf("silabos", "revision").text}) as status
-        from silabos ${latestRevisionJoin("silabos", "revision").text} limit 20`,
-    )
+    const result = await client.query(`select silabos.silabo_id::text as id, ${visibleStatusScalar("silabos").text} as status from silabos limit 20`)
 
     expect(result.rows.length).toBeGreaterThan(0)
     expect(result.rows.filter((row) => !isSyllabusVisibleStatus(row.status))).toEqual([])
+  })
+
+  it("filtra por el estado visible y, con los nombres de siempre, por el estado guardado", async (context) => {
+    if (client === null) return context.skip("sin base de datos a mano")
+    const connection = client
+    const counts = async (value: string): Promise<number> => {
+      const filter = stateFilterSql(value, "silabos")
+      const { rows } = await connection.query(`select count(*)::int as total from silabos where ${filter.text}`, [...filter.values])
+      return rows[0].total
+    }
+    const stored = async (value: string): Promise<number> => {
+      const { rows } = await connection.query("select count(*)::int as total from silabos where estado_silabo = $1", [value])
+      return rows[0].total
+    }
+
+    // Una dirección guardada con los nombres de siempre sigue filtrando por el estado guardado.
+    expect(await counts("en_revision")).toBe(await stored("en_revision"))
+    expect(await counts("sin_iniciar")).toBe(await stored("sin_iniciar"))
+    // Los tres estados visibles de la revisión reparten exactamente los sílabos en revisión.
+    let inReview = 0
+    for (const value of ["en_coordinacion", "en_biblioteca", "pendiente_firma_docente"]) inReview += await counts(value)
+    expect(inReview).toBe(await stored("en_revision"))
+    expect(await counts("inventado")).toBe(0)
   })
 
   it("no disfraza de nada conocido un estado guardado que no esperamos", async (context) => {
