@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { Client } from "pg"
@@ -132,6 +133,113 @@ describe("el estado visible que calcula la base de datos", () => {
     for (const value of ["en_coordinacion", "en_biblioteca", "pendiente_firma_docente"]) inReview += await counts(value)
     expect(inReview).toBe(await stored("en_revision"))
     expect(await counts("inventado")).toBe(0)
+  })
+
+  /**
+   * El recorrido completo, sobre las tablas de verdad y con sus disparadores puestos: se escribe lo
+   * mismo que escribe la aplicación en cada paso y se vuelve atrás al terminar (`rollback`),
+   * así la base queda igual que estaba.
+   */
+  it("acompaña el recorrido completo: devolución de Biblioteca, reenvío, verificación y firma", async (context) => {
+    if (client === null) return context.skip("sin base de datos a mano")
+    const connection = client
+    const scalar = visibleStatusScalar("silabos")
+    await connection.query("begin")
+    try {
+      const { rows: targets } = await connection.query(
+        `select silabo_id::text as id from silabos as s
+         where not exists (select 1 from revisiones_silabo as r where r.silabo_id = s.silabo_id) limit 1`,
+      )
+      const { rows: people } = await connection.query("select usuario_id::text as id from usuarios limit 1")
+      if (targets.length === 0 || people.length === 0) return context.skip("sin un sílabo sin revisiones a mano")
+      const syllabus = targets[0].id as string
+      const person = people[0].id as string
+      const seen: string[] = []
+
+      const state = async (value: string): Promise<void> => {
+        await connection.query("update silabos set estado_silabo = $2 where silabo_id = $1", [syllabus, value])
+      }
+      const note = async (step: string): Promise<void> => {
+        const { rows } = await connection.query(`select ${scalar.text} as status from silabos where silabo_id = $${scalar.values.length + 1}`, [
+          ...scalar.values,
+          syllabus,
+        ])
+        seen.push(`${step}: ${rows[0].status}`)
+      }
+      const send = async (number: number, previous: string | null): Promise<string> => {
+        const revision = randomUUID()
+        await connection.query(
+          `insert into revisiones_silabo (revision_silabo_id, silabo_id, revision_anterior_id, numero_revision, clave_solicitud,
+             version_borrador, contenido_enviado, hash_contenido, enviado_por, enviado_en, firma_docente_final)
+           values ($1, $2, $3, $4::smallint, gen_random_uuid(), $4::integer, '{}'::jsonb, repeat('a', 64), $5, now(), true)`,
+          [revision, syllabus, previous, number, person],
+        )
+        await state("en_revision")
+        return revision
+      }
+      const giveBack = async (revision: string, stage: string): Promise<void> => {
+        await connection.query(
+          `update revisiones_silabo set correccion_justificacion = 'prueba', correccion_etapa = $2,
+             correccion_solicitada_por = $3, correccion_solicitada_en = now() where revision_silabo_id = $1`,
+          [revision, stage, person],
+        )
+        await state("correccion_solicitada")
+      }
+      const approve = async (revision: string): Promise<void> => {
+        await connection.query(
+          `insert into aprobaciones_silabo (aprobacion_id, revision_silabo_id, clave_solicitud, hash_contenido, aprobado_por, aprobado_en)
+           values (gen_random_uuid(), $1, gen_random_uuid(), repeat('a', 64), $2, now())`,
+          [revision, person],
+        )
+        // Al aprobar, Coordinación deja el envío a Biblioteca pendiente de verificar.
+        await connection.query("insert into envios_biblioteca (envio_biblioteca_id, revision_silabo_id) values (gen_random_uuid(), $1)", [revision])
+      }
+
+      await state("borrador")
+      await note("borrador")
+
+      const first = await send(1, null)
+      await note("enviado")
+      await giveBack(first, "coordinacion")
+      await note("Coordinación devuelve")
+
+      const second = await send(2, first)
+      await note("reenviado")
+      await approve(second)
+      await note("Coordinación aprueba")
+      await giveBack(second, "biblioteca")
+      await note("Biblioteca devuelve")
+
+      const third = await send(3, second)
+      await note("reenviado otra vez")
+      await approve(third)
+      await note("Coordinación aprueba otra vez")
+      await connection.query("update envios_biblioteca set verificado_por = $2, verificado_en = now() where revision_silabo_id = $1", [third, person])
+      await note("Biblioteca verifica")
+      await connection.query(
+        `insert into firmas_silabo (firma_silabo_id, silabo_id, revision_silabo_id, firmado_como, usuario_id, declaracion_firmada,
+           firma_cms, nombre_en_certificado, numero_certificado, entidad_emisora, certificado_valido_hasta, firmado_en)
+         values (gen_random_uuid(), $1, $2, 'docente', $3, 'prueba', 'prueba', 'Prueba', '1', 'Prueba', now() + interval '1 year', now())`,
+        [syllabus, third, person],
+      )
+      await state("aprobado")
+      await note("el docente firma")
+
+      expect(seen).toEqual([
+        "borrador: borrador",
+        "enviado: en_coordinacion",
+        "Coordinación devuelve: correccion_coordinacion",
+        "reenviado: en_coordinacion",
+        "Coordinación aprueba: en_biblioteca",
+        "Biblioteca devuelve: correccion_biblioteca",
+        "reenviado otra vez: en_coordinacion",
+        "Coordinación aprueba otra vez: en_biblioteca",
+        "Biblioteca verifica: pendiente_firma_docente",
+        "el docente firma: aprobado",
+      ])
+    } finally {
+      await connection.query("rollback")
+    }
   })
 
   it("no disfraza de nada conocido un estado guardado que no esperamos", async (context) => {
