@@ -15,6 +15,7 @@ import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SigningDateDialog } from "@/components/domain/syllabus/SigningDateDialog"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -220,6 +221,9 @@ export default function LibraryReviewDetailPage() {
                 <span className="max-lg:sr-only">Ver PDF</span>
               </Button>
             )}
+            {approvedDocument ? (
+              <DownloadPdfButton queryKey={["library-approved-pdf", approvedDocument.revision_id]} load={() => approvedRevisionPdf(approvedDocument.revision_id)} fileName={`Sílabo ${review.subject}`} />
+            ) : null}
             {review.can_comment ? (
               <Button type="button" variant="outline" onClick={() => act("return")}>
                 <Undo2 data-icon="inline-start" aria-hidden="true" />
