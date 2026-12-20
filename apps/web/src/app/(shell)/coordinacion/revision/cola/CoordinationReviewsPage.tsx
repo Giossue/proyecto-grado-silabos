@@ -19,6 +19,7 @@ import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortSta
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths, reviewAreaPaths } from "@/lib/routes"
+import { RowSecondary } from "@/components/domain/RowSecondary"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
@@ -171,9 +172,7 @@ export default function CoordinationReviewsPage() {
                     <div>
                       <Link href={area.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
                     </div>
-                    <div className="text-sm text-muted-foreground">
-                      {item.code}
-                    </div>
+                    <RowSecondary>{item.code}</RowSecondary>
                     <TableCardLine>{item.teachers.join(", ")}</TableCardLine>
                     <TableCardLine>
                       N.º {item.revision_number} · {submittedOn(item.submitted_at)}

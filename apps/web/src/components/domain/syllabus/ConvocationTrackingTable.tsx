@@ -21,6 +21,7 @@ import { useClientFilter, type ClientFilterDefinition } from "@/composables/useC
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { reviewAreaPaths } from "@/lib/routes"
+import { RowSecondary } from "@/components/domain/RowSecondary"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { SYLLABUS_STATE_OPTIONS, syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import { queryErrorMessage } from "@/lib/queryClient"
@@ -137,20 +138,20 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
                       syllabus.subject
                     )}
                   </div>
-                  <div className="text-sm text-muted-foreground">{syllabus.code}</div>
+                  <RowSecondary>{syllabus.code}</RowSecondary>
                 </TableCell>
                 <TableCell data-card-no-label="true">
                   <div>
                     {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"} {syllabus.parallels.join(", ")}
                   </div>
-                  <div className="text-sm text-muted-foreground">{syllabus.teachers.join(", ")}</div>
+                  <RowSecondary>{syllabus.teachers.join(", ")}</RowSecondary>
                 </TableCell>
                 <TableCell data-card-no-label="true">
                   <SyllabusStateBadge state={syllabus.state} />
                   {syllabus.state === "en_revision" && syllabus.stage ? (
-                    <div className="mt-1 text-xs text-muted-foreground">{reviewStageLabel(syllabus.stage)}</div>
+                    <RowSecondary className="mt-1 [&>span]:text-xs">{reviewStageLabel(syllabus.stage)}</RowSecondary>
                   ) : syllabus.state === "correccion_solicitada" && syllabus.returned_by ? (
-                    <div className="mt-1 text-xs text-muted-foreground">Corrección pedida por {syllabus.returned_by === "biblioteca" ? "biblioteca" : "coordinación"}</div>
+                    <RowSecondary className="mt-1 [&>span]:text-xs">Corrección pedida por {syllabus.returned_by === "biblioteca" ? "biblioteca" : "coordinación"}</RowSecondary>
                   ) : null}
                 </TableCell>
               </TableRow>
