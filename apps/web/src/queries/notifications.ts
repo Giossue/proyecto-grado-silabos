@@ -1,10 +1,11 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query"
-import { getNotifications } from "@/api/notifications"
+import { getNotifications, getPendingRoles } from "@/api/notifications"
 
 export type NotificationStatus = "all" | "unread"
 
 export const notificationKeys = {
   all: ["notifications"] as const,
+  pending: () => ["notifications", "pending"] as const,
   unreadCount: () => ["notifications", "unread-count"] as const,
   previews: () => ["notifications", "preview"] as const,
   preview: (status: NotificationStatus) => ["notifications", "preview", status] as const,
@@ -30,3 +31,10 @@ export const notificationPreviewQuery = (client: QueryClient, status: Notificati
 
 export const notificationPageQuery = (status: NotificationStatus, page: number) =>
   queryOptions({ queryKey: notificationKeys.page(status, page), queryFn: () => getNotifications(status, page) })
+
+export const pendingRolesQuery = () =>
+  queryOptions({
+    queryKey: notificationKeys.pending(),
+    queryFn: () => getPendingRoles().then((result) => result.roles, () => [] as string[]),
+    refetchInterval: 60_000,
+  })

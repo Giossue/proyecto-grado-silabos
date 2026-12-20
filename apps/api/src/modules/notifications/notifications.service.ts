@@ -5,6 +5,7 @@ import { ResponseException } from "../../common/exceptions/response.exception"
 import type { AppSession, BridgeDeps } from "../../server/auth/types"
 import { lengthAwarePaginator, resolveCurrentPage } from "../../server/http/pagination"
 import { forbidden } from "../../server/http/responses"
+import { institutionToday } from "../../server/shared/clock"
 import { emailOptionsFor } from "../../server/operations/emailNoticeCatalog"
 import { contextLabel, resolveDestination } from "../../server/operations/notificationDestination"
 import type { StoredNotification } from "../../server/operations/notifications"
@@ -51,6 +52,10 @@ export class NotificationsService {
       notifications: lengthAwarePaginator({ items: data, total, perPage: NOTIFICATIONS_PER_PAGE, currentPage, path: links.path, query: links.query }),
       unread_count: await this.notifications.unreadCount(session.user.id),
     }
+  }
+
+  async pending(session: AppSession) {
+    return { roles: await this.notifications.pendingRoles(session.user.id, institutionToday()) }
   }
 
   async markAllRead(session: AppSession) {

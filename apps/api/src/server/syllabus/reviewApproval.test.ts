@@ -176,7 +176,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect([artifacts, dispatched]).toEqual([[], []])
     expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
     expect(notices.mails.map((mail) => [mail.to, (mail.data as { title: string }).title])).toEqual([[`${LIBRARIAN.slice(0, 4)}@ueb.edu.ec`, "Sílabo aprobado por Coordinación"]])
-    expect(notices.notifications).toEqual([])
+    expect(notices.notifications.map((row) => row.type)).toEqual(["coordinacion.aprobado"])
   })
 
   it("hands a syllabus the teacher signed when sending to the library too", async () => {

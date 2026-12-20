@@ -64,13 +64,13 @@ describe("storeInternalNotifications", () => {
     expect(world.mails).toEqual([])
   })
 
-  it.each(["silabo.correccion_solicitada", "silabo.devuelto_borrador", "silabo.regenerado", "silabo.eliminado", "proceso.plantilla_rehecho", "documento.exportacion_fallida"])("keeps %s inside the system", async (eventType) => {
+  it.each(["silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "silabo.correccion_solicitada", "silabo.devuelto_borrador", "silabo.regenerado", "silabo.eliminado", "proceso.plantilla_rehecho", "documento.exportacion_fallida"])("keeps %s inside the system", async (eventType) => {
     const world = notificationWorld({ users: [recipient(TEACHER)] })
     await fakeNotificationTransaction(world, NOW, (scope) => storeInternalNotifications(scope, { ...notice, eventType }))
     expect(world.notifications).toHaveLength(1)
   })
 
-  it.each(["convocatoria.abierta", "convocatoria.reanudada", "silabo.asignado", "silabo.aprobado", "silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "proceso.reanudado", "proceso.plazo_extendido", "proceso.eliminado"])(
+  it.each(["convocatoria.abierta", "convocatoria.reanudada", "silabo.asignado", "silabo.aprobado", "proceso.reanudado", "proceso.plazo_extendido", "proceso.eliminado"])(
     "no longer shows %s inside the system, but its optional email still goes out",
     async (eventType) => {
       const world = notificationWorld({ users: [recipient(TEACHER)], emailEvents: [eventType] })
@@ -105,7 +105,7 @@ describe("storeInternalNotifications", () => {
     )
     expect(world.notifications[0]).toMatchObject({
       title: "Su sílabo cambió",
-      message: "Coordinación eliminó el sílabo aprobado de Cálculo I. Se borró lo que había escrito; complételo de nuevo.",
+      message: "Coordinación eliminó el sílabo de Cálculo I. Complételo de nuevo.",
       resourceType: "silabo",
       resourceId: SYLLABUS,
     })

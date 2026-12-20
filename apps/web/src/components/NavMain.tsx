@@ -20,6 +20,20 @@ import { useCurrentUrl } from "@/composables/useCurrentUrl"
 import { toUrl } from "@/lib/utils"
 import type { NavItem } from "@/types"
 
+/** Icono de la opción; con algo pendiente lleva el punto rojo arriba a la derecha, como el de la campana. */
+function NavIcon({ item }: { item: NavItem }) {
+  const Icon = item.icon
+  if (!Icon) return null
+  if (!item.pending) return <Icon aria-hidden="true" />
+  return (
+    <span className="relative inline-flex shrink-0">
+      <Icon className="size-4" aria-hidden="true" />
+      <span aria-hidden="true" className="absolute -top-1 -right-1 size-2 rounded-full bg-destructive ring-1 ring-sidebar" />
+      <span className="sr-only">Tiene pendientes. </span>
+    </span>
+  )
+}
+
 export function NavMain({ items }: { items: NavItem[] }) {
   const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl()
   const router = useRouter()
@@ -43,7 +57,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   isActive={isItemActive(item)}
                   tooltip={item.title}
                 >
-                  {item.icon ? <item.icon aria-hidden="true" /> : null}
+                  <NavIcon item={item} />
                   <span>{item.title}</span>
                 </SidebarMenuButton>
                 {item.badge ? <SidebarMenuBadge>{item.badge > 99 ? "99+" : item.badge}</SidebarMenuBadge> : null}
@@ -52,7 +66,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <SidebarMenuButton isActive={isItemActive(item)} tooltip={item.title}>
-                    {item.icon ? <item.icon aria-hidden="true" /> : null}
+                    <NavIcon item={item} />
                     <span>{item.title}</span>
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
@@ -60,7 +74,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                   <DropdownMenuGroup>
                     {item.items.map((child) => (
                       <DropdownMenuItem key={child.title} onSelect={() => router.push(toUrl(child.href))}>
-                        {child.icon ? <child.icon aria-hidden="true" /> : null}
+                        <NavIcon item={child} />
                         {child.title}
                       </DropdownMenuItem>
                     ))}
@@ -71,7 +85,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
               <Collapsible className="group/collapsible" defaultOpen={isItemActive(item)}>
                 <CollapsibleTrigger asChild>
                   <SidebarMenuButton isActive={isItemActive(item)}>
-                    {item.icon ? <item.icon aria-hidden="true" /> : null}
+                    <NavIcon item={item} />
                     <span>{item.title}</span>
                     <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" aria-hidden="true" />
                   </SidebarMenuButton>
@@ -84,7 +98,7 @@ export function NavMain({ items }: { items: NavItem[] }) {
                           render={<Link href={toUrl(child.href)} aria-current={isCurrentUrl(child.href) ? "page" : undefined} />}
                           isActive={isCurrentOrParentUrl(child.href)}
                         >
-                          {child.icon ? <child.icon aria-hidden="true" /> : null}
+                          <NavIcon item={child} />
                           <span>{child.title}</span>
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>

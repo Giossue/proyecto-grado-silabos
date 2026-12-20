@@ -85,3 +85,27 @@ describe("menú lateral de Biblioteca", () => {
     expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
   })
 })
+
+describe("punto rojo de lo pendiente", () => {
+  const as = (code: string) => ({ active_role: { code } }) as unknown as Session
+
+  it.each([["coordinador", "Revisión de sílabos", "Cola de revisión"], ["bibliotecario", "Revisiones", "Cola de revisión"], ["docente", "Mis sílabos", "Vigentes"]] as const)(
+    "%s con algo pendiente: lo marca en %s y en %s, y solo ahí",
+    (code, section, screenName) => {
+      const items = mainNavItemsFor(as(code), [code])
+      expect(items.filter((item) => item.pending).map((item) => item.title)).toEqual([section])
+      expect(items[0]?.items?.filter((child) => child.pending).map((child) => child.title)).toEqual([screenName])
+    },
+  )
+
+  it("sin pendientes, o con pendientes de otro rol, no marca nada", () => {
+    expect(mainNavItemsFor(as("coordinador"), []).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("coordinador"), ["docente"]).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("administrador"), ["administrador"]).some((item) => item.pending)).toBe(false)
+  })
+
+  it("el punto avisa también a quien usa lector de pantalla", () => {
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(as("coordinador"), ["coordinador"])} /></SidebarProvider>)
+    expect(screen.getAllByText("Tiene pendientes.", { exact: false }).length).toBeGreaterThan(0)
+  })
+})

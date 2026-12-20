@@ -184,7 +184,7 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
         key: `flujo:silabo.correccion_solicitada:${REVISION}`,
         type: "silabo.correccion_solicitada",
         title: "Corrección solicitada",
-        message: "Revise las observaciones del sílabo de Biología, revisión 1, corríjalo y envíelo otra vez.",
+        message: "Corrija y reenvíe el sílabo de Biología.",
         resourceType: "silabo",
         resourceId: SYLLABUS,
         periodId: null,
@@ -198,7 +198,7 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
         data: {
           name: "Ana Pérez",
           title: "Corrección solicitada",
-          body: "Revise las observaciones del sílabo de Biología, revisión 1, corríjalo y envíelo otra vez.",
+          body: "Corrija y reenvíe el sílabo de Biología.",
           url: "http://localhost:3000/",
         },
       },
@@ -323,7 +323,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
     expect(response.status).toBe(200)
     expect(response.text).toBe(JSON.stringify({ message: "Sílabo reiniciado." }))
     expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `restart:${SYLLABUS}:${syllabus.convocationId}:d0000000-0000-4000-8000-000000000001`, `blank:${FRESH}:${NOW}`, "commit"])
-    const message = "Coordinación eliminó el sílabo aprobado de Biología. Se borró lo que había escrito; complételo de nuevo."
+    const message = "Coordinación eliminó el sílabo de Biología. Complételo de nuevo."
     expect(notices.notifications).toMatchObject([
       { userId: TEACHER, key: `flujo:silabo.eliminado:${FRESH}`, type: "silabo.eliminado", title: "Su sílabo cambió", message, resourceType: "silabo", resourceId: FRESH },
     ])
@@ -333,7 +333,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
 
   it("needs no reason and ignores one if sent", async () => {
     expect((await reset({ reason: "no" })).status).toBe(200)
-    expect(notices.notifications[0]?.message).toBe("Coordinación eliminó el sílabo aprobado de Biología. Se borró lo que había escrito; complételo de nuevo.")
+    expect(notices.notifications[0]?.message).toBe("Coordinación eliminó el sílabo de Biología. Complételo de nuevo.")
   })
 
   it("only lets the coordinator of the career reset an approved syllabus", async () => {

@@ -5,6 +5,9 @@ import type { NotificationEmailConfig } from "./config"
 import { workflowMessage } from "./workflowMessages"
 
 const IN_APP_EVENTS = new Set([
+  "silabo.enviado",
+  "silabo.reenviado_coordinacion",
+  "coordinacion.aprobado",
   "silabo.correccion_solicitada",
   "silabo.pendiente_firma",
   "silabo.devuelto_borrador",

@@ -27,3 +27,5 @@ export const openNotification = (notificationId: string) =>
   api<OpenedNotification>(`/notifications/${notificationId}/open`, { method: 'POST' });
 export const markAllNotificationsRead = () =>
   api<{ message: string }>('/notifications/read-all', { method: 'POST' });
+
+export const getPendingRoles = () => api<{ roles: string[] }>('/notifications/pending');

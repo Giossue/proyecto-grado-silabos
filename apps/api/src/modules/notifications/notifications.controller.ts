@@ -31,6 +31,13 @@ export class NotificationsController {
     return this.notifications.list(session, query, links)
   }
 
+  @Get("pending")
+  @Authenticated({ verified: true, activeRole: "optional" })
+  @ApiOkResponse({ description: "Roles del usuario que tienen algo por hacer ahora (docente, coordinador o bibliotecario), con el mismo criterio del resumen diario." })
+  pending(@CurrentSession() session: AppSession) {
+    return this.notifications.pending(session)
+  }
+
   @Post("read-all")
   @HttpCode(200)
   @Authenticated({ verified: true })

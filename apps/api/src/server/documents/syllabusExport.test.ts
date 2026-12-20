@@ -303,8 +303,8 @@ describe("GenerateSyllabusExportJob", () => {
       expect.objectContaining({
         userId: ADMIN,
         key: `flujo:documento.exportacion_fallida:${ARTIFACT}`,
-        title: "No se pudieron generar los documentos",
-        message: "Es el PDF del sílabo de Biología, revisión 3. Revise el servicio de documentos y la cola; después, Coordinación puede generarlo de nuevo desde «Documentos».",
+        title: "No se generó el PDF",
+        message: "Falló el PDF del sílabo de Biología. Revise el servicio de documentos.",
         resourceType: "artefacto_exportacion",
       }),
     ])

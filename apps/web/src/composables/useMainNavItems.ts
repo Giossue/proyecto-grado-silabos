@@ -1,13 +1,27 @@
 import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, ClipboardCheck, FileStack, FileText, FolderOpen, GraduationCap, History, Inbox, Library, ListChecks, UsersRound } from "lucide-react"
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import type { Session } from '@/api/session';
-import { useCurrentUrl } from '@/composables/useCurrentUrl';
+import { useCurrentFullPath, useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
+import { notificationKeys, pendingRolesQuery } from '@/queries/notifications';
 import { useSession } from '@/state/session';
 import type { NavItem } from '@/types';
 
-export const mainNavItemsFor = (session: Session | null): NavItem[] => {
-    const code = session?.active_role?.code;
+const ROLES_WITH_PENDING = ['docente', 'coordinador', 'bibliotecario'];
 
+/** El punto rojo va en la sección donde está lo pendiente (la primera de cada rol) y en su primera pantalla: la cola o la lista vigente. */
+const markPending = ([first, ...rest]: NavItem[]): NavItem[] =>
+    first === undefined ? [] : [{ ...first, pending: true, items: first.items?.map((child, index) => (index === 0 ? { ...child, pending: true } : child)) }, ...rest];
+
+export const mainNavItemsFor = (session: Session | null, pendingRoles: string[] = []): NavItem[] => {
+    const code = session?.active_role?.code;
+    const items = buildItems(code);
+
+    return code !== undefined && ROLES_WITH_PENDING.includes(code) && pendingRoles.includes(code) ? markPending(items) : items;
+};
+
+const buildItems = (code: string | undefined): NavItem[] => {
     return [
         ...(code === 'administrador'
             ? [
@@ -81,7 +95,18 @@ export const mainNavItemsFor = (session: Session | null): NavItem[] => {
 };
 
 export function useMainNavItems(): NavItem[] {
-    return mainNavItemsFor(useSession().session);
+    const { session } = useSession();
+    const queryClient = useQueryClient();
+    const path = useCurrentFullPath();
+    const code = session?.active_role?.code;
+    const pending = useQuery({ ...pendingRolesQuery(), enabled: code !== undefined && ROLES_WITH_PENDING.includes(code) });
+
+    // Lo pendiente cambia al enviar, aprobar o firmar: se vuelve a preguntar cada vez que el usuario cambia de pantalla.
+    useEffect(() => {
+        void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() });
+    }, [path, queryClient]);
+
+    return mainNavItemsFor(session, pending.data ?? []);
 }
 
 export function useActiveNavItem(): NavItem | null {

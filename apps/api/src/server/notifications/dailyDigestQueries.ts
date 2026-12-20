@@ -24,10 +24,11 @@ type PersonRow = Omit<DigestPerson, "preferences"> & { preferences: string | nul
 const pendingFor = (role: string, rows: PersonRow[]): DigestPending[] => rows.map((row) => ({ role, person: { ...row, preferences: phpJsonDecode(row.preferences) } }))
 
 /** Accounts not activated yet are included: they may already have syllabi waiting. */
-export async function digestPendingOn(db: Db, today: string): Promise<DigestPending[]> {
+export async function digestPendingOn(db: Db, today: string, userId?: string): Promise<DigestPending[]> {
   const open = openOn(today)
+  const onlyUser = userId === undefined ? Prisma.sql`true` : Prisma.sql`usuarios.usuario_id = ${userId}::uuid`
   const teachers = await db.$queryRaw<PersonRow[]>`select ${PERSON} from usuarios
-    where usuarios.usuario_activo = true and exists (select 1 from docentes_vigentes_silabo
+    where usuarios.usuario_activo = true and ${onlyUser} and exists (select 1 from docentes_vigentes_silabo
       inner join silabos on silabos.silabo_id = docentes_vigentes_silabo.silabo_id
       where docentes_vigentes_silabo.usuario_id = usuarios.usuario_id and
         (silabos.estado_silabo in ('sin_iniciar', 'borrador', 'correccion_solicitada') or
@@ -40,7 +41,7 @@ export async function digestPendingOn(db: Db, today: string): Promise<DigestPend
 
   const coordinations = await db.$queryRaw<(PersonRow & { careerId: string })[]>`select ${PERSON}, asignaciones_rol.carrera_id::text as "careerId" from usuarios
     inner join asignaciones_rol on asignaciones_rol.usuario_id = usuarios.usuario_id
-    where usuarios.usuario_activo = true and asignaciones_rol.asignacion_rol_activa = true and asignaciones_rol.rol = 'coordinador'`
+    where usuarios.usuario_activo = true and ${onlyUser} and asignaciones_rol.asignacion_rol_activa = true and asignaciones_rol.rol = 'coordinador'`
   const coordinators: PersonRow[] = []
   for (const { careerId, ...person } of coordinations) {
     const [waiting] = await db.$queryRaw<unknown[]>`select 1 from silabos where ${reviewConditions({ careerId, search: "" })} and ${open} limit 1`
@@ -49,7 +50,7 @@ export async function digestPendingOn(db: Db, today: string): Promise<DigestPend
 
   // The library queue names the syllabus «silabo»; the open-process rule is written for «silabos».
   const librarians = await db.$queryRaw<PersonRow[]>`select ${PERSON} from usuarios
-    where usuarios.usuario_activo = true
+    where usuarios.usuario_activo = true and ${onlyUser}
       and exists (select 1 from asignaciones_rol where asignaciones_rol.usuario_id = usuarios.usuario_id
         and asignaciones_rol.asignacion_rol_activa = true and asignaciones_rol.rol = 'bibliotecario')
       and exists (select 1 ${LIBRARY_FROM} where ${LIBRARY_PENDING_SQL}

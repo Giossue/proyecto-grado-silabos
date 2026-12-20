@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common"
 import type { NotificationRecord, NotificationRepository, NotificationWriteRepository, StoredNotification } from "../../server/operations/notifications"
 import { Prisma } from "../../generated/prisma/client"
 import { PrismaService } from "../../prisma/prisma.service"
+import { digestPendingOn } from "../../server/notifications/dailyDigestQueries"
 
 const INSTITUTION_TIMEZONE = process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil"
 
@@ -58,6 +59,10 @@ export class NotificationsRepository implements NotificationRepository, Notifica
 
   unreadCount(userId: string): Promise<number> {
     return this.visibleCount(visible(userId, true))
+  }
+
+  async pendingRoles(userId: string, today: string): Promise<string[]> {
+    return [...new Set((await digestPendingOn(this.prisma, today, userId)).map((item) => item.role))]
   }
 
   async find(id: string): Promise<StoredNotification | null> {

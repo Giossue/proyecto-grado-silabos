@@ -15,5 +15,7 @@ export type NavItem = {
     /** Other address prefixes that belong to this entry. */
     activeUrls?: string[];
     badge?: number;
+    /** Hay algo por hacer en esta opción: se muestra un punto rojo sobre el icono. */
+    pending?: boolean;
     items?: NavItem[];
 };
