@@ -93,3 +93,32 @@
     opacity: 1;
     transform: translateY(-50%) rotate(45deg);
 }
+
+:root {
+    color-scheme: dark !important;
+    --main-color: #e8eaed;
+    --toolbar-icon-bg-color: #e8eaed;
+    --toolbar-icon-hover-bg-color: #ffffff;
+    --toolbar-icon-opacity: 0.9;
+    --toggled-btn-color: #ffffff;
+    --doorhanger-hover-color: #e8eaed;
+    --progressBar-color: #8ab4f8;
+    --progressBar-bg-color: #3c4043;
+    --body-bg-color: #525659;
+    --toolbar-bg-color: #323639;
+    --toolbar-border-color: #202124;
+    --sidebar-toolbar-bg-color: #323639;
+    --sidebar-narrow-bg-color: rgb(82 86 89 / 0.9);
+    --dropdown-btn-bg-color: #3c4043;
+    --field-color: #e8eaed;
+    --field-bg-color: #202124;
+    --field-border-color: #5f6368;
+    --doorhanger-bg-color: #323639;
+    --doorhanger-border-color: #202124;
+    --doorhanger-separator-color: #5f6368;
+    --sidebar-bg-color: #3c4043;
+    --menu-bg: #323639;
+    --header-bg: #323639;
+    --scrollbar-color: #9aa0a6;
+    --scrollbar-bg-color: #3c4043;
+}

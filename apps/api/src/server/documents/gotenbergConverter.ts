@@ -41,7 +41,7 @@ const PDF_AUTHOR = "Universidad Estatal de Bolívar"
 const PDF_SOFTWARE = "Sistema de sílabos UEB"
 
 export function pdfMetadata(title: string): string {
-  return JSON.stringify({ Title: title, Author: PDF_AUTHOR, Creator: PDF_SOFTWARE, Producer: PDF_SOFTWARE })
+  return JSON.stringify({ Title: title, Author: PDF_AUTHOR, Creator: PDF_AUTHOR, CreatorTool: PDF_SOFTWARE, Producer: PDF_SOFTWARE })
 }
 
 async function convert(content: Buffer, filename: string, settings: GotenbergSettings, fetcher: Fetcher, title?: string): Promise<Buffer> {

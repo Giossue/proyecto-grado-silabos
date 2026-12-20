@@ -35,7 +35,7 @@ describe("GotenbergPdfConverter::convert", () => {
     }
     await convertFile(docx, "a.docx", settings, fetcher, "Formato de sílabo")
     await convertFile(docx, "a.docx", settings, fetcher)
-    expect(JSON.parse(sent[0] ?? "")).toEqual({ Title: "Formato de sílabo", Author: "Universidad Estatal de Bolívar", Creator: "Sistema de sílabos UEB", Producer: "Sistema de sílabos UEB" })
+    expect(JSON.parse(sent[0] ?? "")).toEqual({ Title: "Formato de sílabo", Author: "Universidad Estatal de Bolívar", Creator: "Universidad Estatal de Bolívar", CreatorTool: "Sistema de sílabos UEB", Producer: "Sistema de sílabos UEB" })
     expect(sent[1]).toBeNull()
   })
 

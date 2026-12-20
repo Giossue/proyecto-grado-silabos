@@ -5,7 +5,7 @@ import { pathName } from "./slug"
 
 export const PDF_CACHE_DISK = "private"
 
-export type PdfCacheStorage = Pick<FileStorage, "exists" | "get" | "put">
+export type PdfCacheStorage = Pick<FileStorage, "exists" | "get" | "put"> & Partial<Pick<FileStorage, "deleteDirectory">>
 
 export async function docxFingerprint(docx: Buffer): Promise<string> {
   const zip = await JSZip.loadAsync(docx)
@@ -56,6 +56,7 @@ export async function cachedPdf(docx: Buffer, convert: () => Promise<Buffer>, st
     if (kept !== null) return kept
   }
   const pdf = await convert()
+  if (owner !== null) await storage.deleteDirectory?.(PDF_CACHE_DISK, previewFolder(owner)).catch(() => undefined)
   await storage.put(PDF_CACHE_DISK, path, pdf).catch(() => undefined)
   return pdf
 }

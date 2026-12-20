@@ -23,6 +23,9 @@ const memory = (): PdfCacheStorage & { files: Map<string, Buffer> } => {
     put: async (disk, path, contents) => {
       files.set(`${disk}/${path}`, Buffer.from(contents))
     },
+    deleteDirectory: async (disk, path) => {
+      for (const key of [...files.keys()]) if (key.startsWith(`${disk}/${path}/`)) files.delete(key)
+    },
   }
 }
 
@@ -87,6 +90,25 @@ describe("carpeta de la vista previa", () => {
       `${PDF_CACHE_DISK}/vistas-previas/enero-mayo-2027/ciencias-administrativas-gestion-empresarial-e-informatica/software/algoritmos-y-logica-de-programacion-a/${await docxFingerprint(docx)}.pdf`,
     ])
     expect(previewPeriodFolder("ENERO-MAYO 2027")).toBe("vistas-previas/enero-mayo-2027")
+  })
+
+  it("al guardar una vista nueva borra las anteriores de ese sílabo y deja las de otros", async () => {
+    const storage = memory()
+    const date = new Date("2026-01-01T10:00:00Z")
+    const other = { ...context, parallel: { code: "B" } }
+    const first = await word("uno", date)
+    const second = await word("dos", date)
+    await cachedPdf(first, async () => Buffer.from("%PDF-1"), storage, previewOwnerOf(context))
+    await cachedPdf(await word("otro", date), async () => Buffer.from("%PDF-B"), storage, previewOwnerOf(other))
+    await cachedPdf(second, async () => Buffer.from("%PDF-2"), storage, previewOwnerOf(context))
+
+    const keys = [...storage.files.keys()]
+    const firstName = `${await docxFingerprint(first)}.pdf`
+    const secondName = `${await docxFingerprint(second)}.pdf`
+    expect(keys).toHaveLength(2)
+    expect(keys.some((key) => key.includes("programacion-a/") && key.endsWith(secondName))).toBe(true)
+    expect(keys.some((key) => key.endsWith(firstName))).toBe(false)
+    expect(keys.some((key) => key.includes("programacion-b/"))).toBe(true)
   })
 
   it("sin periodo o sin materia no hay dueño y la copia queda en la raíz de vistas-previas", () => {
