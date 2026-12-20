@@ -1,6 +1,6 @@
 "use client"
 
-import { FilterX, X } from "lucide-react"
+import { X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export type AppliedFilter = { label: string; onRemove: () => void }
@@ -24,8 +24,8 @@ export function AppliedFilters({ filters, onClear }: { filters: AppliedFilter[];
           <X data-icon="inline-end" aria-hidden="true" />
         </Button>
       ))}
-      <Button type="button" variant="ghost" size="sm" className="text-sm" onClick={onClear}>
-        <FilterX data-icon="inline-start" aria-hidden="true" />
+      <Button type="button" variant="link" size="sm" className="text-sm" onClick={onClear}>
+        <X data-icon="inline-start" aria-hidden="true" />
         Quitar filtros
       </Button>
     </div>
