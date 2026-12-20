@@ -1434,13 +1434,18 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
-  it("con la aprobación de Coordinación y la firma de Biblioteca avisa que solo falta su firma", async () => {
+  it("cuando solo falta su firma lo dice el estado y ofrece «Firmar y finalizar», sin repetir el aviso", async () => {
     const draft = syllabus("en_revision")
     draft.review_stage = "docente"
+    draft.estado_visible = "pendiente_firma_docente"
+    draft.pendiente_de_mi = true
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     const page = mountPage()
     await flush()
-    expect(page.container.textContent).toContain("Coordinación aprobó su sílabo y Biblioteca firmó la bibliografía. Solo falta su firma.")
+    expect(page.container.textContent).toContain("Estado: Pendiente de firma docente · Pendiente de usted")
+    expect(buttonNamed(page, "Firmar y finalizar")).toBeDefined()
+    // El aviso de antes decía lo mismo que la cabecera, así que se quitó.
+    expect(page.container.textContent).not.toContain("Solo falta su firma")
     page.unmount()
 
     const waiting = syllabus("en_revision")
@@ -1448,7 +1453,8 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: waiting })
     const other = mountPage()
     await flush()
-    expect(other.container.textContent).not.toContain("Solo falta su firma")
+    expect(other.container.textContent).toContain("Estado: En coordinación")
+    expect(buttonNamed(other, "Firmar y finalizar")).toBeUndefined()
     other.unmount()
   })
 

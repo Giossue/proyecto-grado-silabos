@@ -800,12 +800,6 @@ export default function TeacherSyllabusDetailPage() {
                     <ProcessLockAlert title="Edición no disponible" message={editBlockReason ?? undefined} hideAction />
                   </div>
                 ) : null}
-                {mustSign ? (
-                  <Alert data-final-signature="">
-                    <FileSignature aria-hidden="true" />
-                    <AlertDescription>Coordinación aprobó su sílabo y Biblioteca firmó la bibliografía. Solo falta su firma.</AlertDescription>
-                  </Alert>
-                ) : null}
                 {syllabus.state === "correccion_solicitada" && reviewComments.length && !previewing ? (
                   <ReviewCommentNotice comments={reviewComments} onGo={(comment) => goToPart(allFields.find((candidate) => candidate.key === comment.field_key)?.id ?? null)} />
                 ) : null}
