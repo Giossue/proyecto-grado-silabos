@@ -108,12 +108,12 @@ describe("LibraryReviewDetailPage", () => {
     document.body.innerHTML = ""
   })
 
-  it("bajo el título va cuándo se envió (fecha y hora), no la carrera", async () => {
+  it("bajo el título van el estado y, debajo, cuándo se envió (fecha y hora), no la carrera", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     await mountPage()
 
     const lines = [...document.querySelectorAll("header p")].map((item) => item.textContent)
-    expect(lines).toContainEqual(expect.stringMatching(/^Enviado el .*:/))
+    expect(lines).toEqual([expect.stringMatching(/^Estado: /), expect.stringMatching(/^Enviado el .*:/)])
     expect(lines).not.toContain("Software")
   })
 

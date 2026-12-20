@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils"
 
 type PageFrameProps = {
   title: string
-  description?: string
+  /** Una línea, o varias (cada una en su renglón). */
+  description?: string | string[]
   size?: "full" | "wide" | "narrow"
   headerWidth?: number
   headerClass?: string
@@ -21,7 +22,6 @@ type PageFrameProps = {
   className?: string
   banner?: ReactNode
   eyebrow?: ReactNode
-  titleBadge?: ReactNode
   meta?: ReactNode
   tools?: ReactNode
   actions?: ReactNode
@@ -53,7 +53,6 @@ export function PageFrame({
   className,
   banner,
   eyebrow,
-  titleBadge,
   meta,
   tools,
   actions,
@@ -109,15 +108,8 @@ export function PageFrame({
                 </div>
               ) : (
                 <div className="flex min-w-0 flex-col gap-1">
-                  {title && titleBadge ? (
-                    <div className="flex flex-wrap items-center gap-3">
-                      <h1 className="text-xl font-semibold text-balance">{title}</h1>
-                      {titleBadge}
-                    </div>
-                  ) : title ? (
-                    <h1 className="text-xl font-semibold text-balance">{title}</h1>
-                  ) : null}
-                  {description ? <p className="max-w-3xl text-muted-foreground">{withoutEndPeriod(description)}</p> : null}
+                  {title ? <h1 className="text-xl font-semibold text-balance">{title}</h1> : null}
+                  {[description ?? []].flat().map((line) => (line ? <p key={line} className="max-w-3xl text-muted-foreground">{withoutEndPeriod(line)}</p> : null))}
                 </div>
               )}
             </div>

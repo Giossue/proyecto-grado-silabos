@@ -7,7 +7,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
-import { formatDateDisplay } from "@/lib/dateDisplay"
+import { stateAndSentLines } from "@/lib/reviewSubtitle"
+import { syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
@@ -26,7 +27,6 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
-import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import type { TeacherComment } from "@/lib/reviewComments"
@@ -705,7 +705,7 @@ export default function TeacherSyllabusDetailPage() {
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={lastSent ? `Enviado el ${formatDateDisplay(lastSent)}` : ""}
+        description={syllabus ? stateAndSentLines(syllabusStateLabel(syllabus.state), lastSent) : []}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"
@@ -715,7 +715,6 @@ export default function TeacherSyllabusDetailPage() {
             Volver a mis sílabos
           </Button>
         }
-        titleBadge={syllabus ? <SyllabusStateBadge state={syllabus.state} /> : undefined}
         tools={
           <>
             {assistantShown && !previewing ? (

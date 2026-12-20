@@ -14,7 +14,6 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
-import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { CommentCard, reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
@@ -31,7 +30,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
-import { formatDateDisplay } from "@/lib/dateDisplay"
+import { stateAndSentLines } from "@/lib/reviewSubtitle"
+import { syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
@@ -257,18 +257,8 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={`Enviado el ${formatDateDisplay(data.revision.submitted_at)}`}
+          description={stateAndSentLines(viewed || !data.revision.is_current ? null : syllabusStateLabel(data.syllabus.state), data.revision.submitted_at, statusNotes)}
           eyebrow={backLink}
-          titleBadge={
-            <>
-              {viewed || !data.revision.is_current ? null : <SyllabusStateBadge state={data.syllabus.state} />}
-              {statusNotes.map((note) => (
-                <span key={note} className="text-sm text-muted-foreground">
-                  {note}
-                </span>
-              ))}
-            </>
-          }
           tools={
             <>
               <IconTooltip label="Historial">

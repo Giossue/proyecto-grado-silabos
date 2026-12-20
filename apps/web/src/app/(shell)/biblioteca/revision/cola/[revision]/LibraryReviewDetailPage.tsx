@@ -10,7 +10,6 @@ import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
 import { appTableOptions } from "@/components/domain/syllabus/appTableOptions"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
@@ -25,11 +24,11 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { formatDateDisplay } from "@/lib/dateDisplay"
+import { stateAndSentLines } from "@/lib/reviewSubtitle"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
-import { libraryListed, libraryStateLabel, libraryStateTone } from "@silabos/shared/lib/libraryStates"
+import { libraryListed, libraryStateLabel } from "@silabos/shared/lib/libraryStates"
 import { approvedRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
@@ -95,8 +94,7 @@ export default function LibraryReviewDetailPage() {
     orientation: section.orientation,
     fields: section.fields.map((field) => ({ ...field, id: field.id ?? field.key })),
   }))
-  const stateBadge: { label: string; tone: StatusTone } | null =
-    review === null || !libraryListed(review.syllabus_state) ? null : { label: libraryStateLabel(review.state), tone: libraryStateTone(review.state) }
+  const stateLabel = review === null || !libraryListed(review.syllabus_state) ? null : libraryStateLabel(review.state)
 
   const leaveWith = (message: string): void => {
     router.replace(paths.library.reviews)
@@ -203,10 +201,9 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={`Enviado el ${formatDateDisplay(review.sent_at)}`}
+        description={stateAndSentLines(stateLabel, review.sent_at)}
         size="wide"
         eyebrow={backLink}
-        titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
         actions={
           <>
             {approvedDocument ? null : (
