@@ -109,7 +109,6 @@ export async function approveReviewFor(request: Request, { session, revision, sy
   const period = syllabus.periodStartsOn === undefined || syllabus.periodEndsOn === undefined ? null : { startsOn: syllabus.periodStartsOn, endsOn: syllabus.periodEndsOn }
   const dateError = signingDateError(input.fecha_revision, "fecha de revisión", period)
   const reviewDate = calendarDate(input.fecha_revision)
-  if (dateError !== null || reviewDate === null) return validationError({ fecha_revision: [dateError ?? REVIEW_DATE_INVALID] })
   return settleExport(original, deps, async () => {
     const signature = decisionSignatureFrom(input.signature)
     const settings = deps.settings()
@@ -119,6 +118,8 @@ export async function approveReviewFor(request: Request, { session, revision, sy
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       if (await tx.approvalExists(revision.id)) return !(await tx.libraryVerified(revision.id)) ? TO_LIBRARY : revision.finalTeacherSignature ? TO_TEACHER : FINISHED
+      // La fecha se exige solo si hay algo que decidir: reintentar una aprobación ya hecha no depende de ella.
+      if (dateError !== null || reviewDate === null) throw new Rejected(validationError({ fecha_revision: [dateError ?? REVIEW_DATE_INVALID] }))
       const latest = await tx.latestRevisionId(locked.id)
       if (latest === null) throw new Missing(MODELS.revision)
       if (locked.state !== "en_revision" || latest !== revision.id) rejectRevision(NOT_CURRENT)

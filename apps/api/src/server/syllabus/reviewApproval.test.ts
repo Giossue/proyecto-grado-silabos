@@ -214,6 +214,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
   it("is idempotent once the revision is approved", async () => {
     approved = true
     expect(await approve(signature("otra", "x"))).toEqual({ status: 200, text: APPROVED })
+    expect(await approve({ ...signature("otra", "x"), fecha_revision: "2020-01-01" })).toEqual({ status: 200, text: APPROVED })
     expect([signatures, approvals, artifacts, dispatched]).toEqual([[], [], [], []])
   })
 

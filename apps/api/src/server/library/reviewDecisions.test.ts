@@ -200,7 +200,7 @@ describe("POST library/reviews/{r}/verify", () => {
     for (const [fecha_verificacion, text] of [[undefined, missing], ["", missing], ["2026-02-30", missing], ["2026-08-31", outside], ["2027-02-27", outside]] as const) {
       expect((await post(verifyLibraryReview, "verify", { ...signed, fecha_verificacion })).json).toEqual({ message: text, errors: { fecha_verificacion: [text] } })
     }
-    expect(log).toEqual([])
+    expect(log.some((entry) => entry.startsWith("verified:"))).toBe(false)
     expect(await post(verifyLibraryReview, "verify", { ...signed, fecha_verificacion: "2026-09-01" })).toMatchObject({ status: 201 })
     expect(log.some((entry) => entry.endsWith(":2026-09-01"))).toBe(true)
   })
@@ -255,6 +255,8 @@ describe("POST library/reviews/{r}/verify", () => {
   it("does nothing more when the library already verified the revision", async () => {
     submission = { id: SUBMISSION, verified: true }
     expect((await verify({})).status).toBe(201)
+    expect((await verify({ fecha_verificacion: "2020-01-01" })).status).toBe(201)
+    expect(log.some((entry) => entry.startsWith("verified:"))).toBe(false)
   })
 
   it("refuses revisions that no longer wait for the library and decisions blocked under the lock", async () => {

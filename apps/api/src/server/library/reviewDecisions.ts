@@ -153,7 +153,6 @@ export async function verifyBoundRevision(original: Request, session: AppSession
   const period = syllabus.periodStartsOn === undefined || syllabus.periodEndsOn === undefined ? null : { startsOn: syllabus.periodStartsOn, endsOn: syllabus.periodEndsOn }
   const dateError = signingDateError(input[VERIFICATION_DATE_FIELD], "fecha de verificación", period)
   const verifiedOn = calendarDate(input[VERIFICATION_DATE_FIELD])
-  if (dateError !== null || verifiedOn === null) return validationError({ [VERIFICATION_DATE_FIELD]: [dateError ?? "Elige la fecha de verificación en el calendario."] })
   return signedSettle(original, deps, async () => {
     const signature = decisionSignatureFrom(input.signature)
     if (!mayReview(session, syllabus) || decisionBlock(syllabus) !== null) return aborted(403)
@@ -166,6 +165,8 @@ export async function verifyBoundRevision(original: Request, session: AppSession
       const submission = await tx.lockSubmission(revision.id)
       if (submission === null) throw new Missing(MODELS.submission)
       if (submission.verified) return revision.finalTeacherSignature ? TO_TEACHER : FINISHED
+      // La fecha se exige solo si hay algo que decidir: reintentar una verificación ya hecha no depende de ella.
+      if (dateError !== null || verifiedOn === null) throw new Rejected(validationError({ [VERIFICATION_DATE_FIELD]: [dateError ?? "Elige la fecha de verificación en el calendario."] }))
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id || (await tx.revisionStage(revision.id)) !== LIBRARY) {
         rejectRevision("Este sílabo ya no espera la revisión de biblioteca.")
       }

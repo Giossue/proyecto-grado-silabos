@@ -115,6 +115,8 @@ function facts(overrides: Partial<DetailSyllabus> = {}): DetailSyllabus {
     parallel: "A",
     career: "Software",
     period: "2026-2027",
+    periodStartsOn: "2026-09-01",
+    periodEndsOn: "2027-08-31",
     startedAt: "2026-11-01T10:00:00+00:00",
     savedAt: "2026-11-02T10:00:00+00:00",
     version: 3,
