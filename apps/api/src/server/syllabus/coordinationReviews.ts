@@ -23,6 +23,7 @@ export type ReviewListRow = {
   code: string
   period: string
   state: string
+  visibleStatus: string
   revisionId: string | null
   revisionNumber: number | null
   submittedAt: string | null
@@ -112,6 +113,7 @@ export async function coordinationReviewsFor(request: Request, authenticated: Ap
     code: item.code,
     period: item.period,
     state: item.state,
+    estado_visible: item.visibleStatus,
     stage: item.state === "en_revision" && item.revisionId !== null ? reviewStage(item) : null,
     teachers: teachers.get(item.id) ?? [],
     submitted_at: item.submittedAt,

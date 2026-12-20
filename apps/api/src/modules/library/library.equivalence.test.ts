@@ -101,6 +101,7 @@ const row = (overrides: Partial<ReviewRow> = {}): ReviewRow => ({
   state: "pendiente",
   outcome: "pendiente",
   syllabusState: "en_revision",
+  visibleStatus: "en_biblioteca",
   reviewStage: "biblioteca",
   ...overrides,
 })

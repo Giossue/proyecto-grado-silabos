@@ -32,6 +32,7 @@ export type ReviewRow = {
   state: string
   outcome: string | null
   syllabusState: string
+  visibleStatus: string
   reviewStage: string | null
 }
 
@@ -133,6 +134,7 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
       state: item.state,
       outcome: item.state !== "pendiente" && typeof item.outcome === "string" ? item.outcome : null,
       syllabus_state: item.syllabusState,
+      estado_visible: item.visibleStatus,
       review_stage: item.reviewStage,
     }
   })

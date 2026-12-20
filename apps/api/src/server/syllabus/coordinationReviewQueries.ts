@@ -177,6 +177,7 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
           code: row.code,
           period: row.period,
           state: row.state,
+          visibleStatus: row.visible_status,
           revisionId: revision?.id ?? null,
           revisionNumber: revision === null ? null : Number(revision.number),
           submittedAt: revision?.submittedAt ?? null,

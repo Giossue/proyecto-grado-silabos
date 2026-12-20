@@ -94,6 +94,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         state: submission.state,
         outcome: submission.state !== "pendiente" && typeof submission.outcome === "string" ? submission.outcome : null,
         syllabus_state: syllabus.state,
+        estado_visible: syllabus.visibleStatus,
         review_stage: syllabus.state === "en_revision" ? revisionStage(latest) : null,
         newer_submission: newer,
         responsible,

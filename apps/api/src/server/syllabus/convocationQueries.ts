@@ -116,6 +116,7 @@ export function convocationRepositoryOn(executor: Db): ConvocationRepository {
           liveSubject: row.live_subject,
           mallaId: row.malla_id,
           state: row.state,
+          visibleStatus: row.visible_status,
           parallel: row.parallel,
           startedAt: row.started_at,
           latestRevision: revision === null ? null : { id: revision.id, stage: { approved: revision.approved, verified: revision.verified }, returnedBy: revision.stage },

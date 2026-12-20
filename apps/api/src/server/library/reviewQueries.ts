@@ -5,6 +5,7 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { accentMatches, isoText, uuidList } from "../../prisma/sql"
 import type { LibraryReviewRepository, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
+import { visibleStatusScalar } from "../syllabus/visibleStatus"
 
 export const OUTCOME_SQL = Prisma.raw(`CASE
             WHEN envios_biblioteca.verificado_en IS NOT NULL THEN 'firmado'
@@ -168,7 +169,7 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
       if (total === 0) return { total: 0, items: [] }
       const found = await db.$queryRaw<PageRow[]>`select revision.revision_silabo_id::text as "revisionId", revision.silabo_id::text as "syllabusId",
           revision.numero_revision as "revisionNumber", revision.enviado_por::text as "sentBy", envios_biblioteca.verificado_por::text as "signedBy",
-          ${isoText(Prisma.raw("revision.enviado_en"))} as "sentAt", ${STATE_SQL} as state, ${OUTCOME_SQL} as outcome, silabo.estado_silabo as "syllabusState", (${RESPONSIBLE_SQL})::text as "responsibleId",
+          ${isoText(Prisma.raw("revision.enviado_en"))} as "sentAt", ${STATE_SQL} as state, ${OUTCOME_SQL} as outcome, silabo.estado_silabo as "syllabusState", ${visibleStatusScalar("silabo")} as "visibleStatus", (${RESPONSIBLE_SQL})::text as "responsibleId",
           ${LATEST_APPROVED_SQL} as "latestApproved", ${LATEST_VERIFIED_SQL} as "latestVerified"
         ${LIBRARY_FROM}
         where ${where}
@@ -189,6 +190,7 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
             state: row.state,
             outcome: row.outcome,
             syllabusState: row.syllabusState,
+            visibleStatus: row.visibleStatus,
             reviewStage: row.syllabusState === "en_revision" ? reviewStage({ approved: row.latestApproved === true, verified: row.latestVerified === true }) : null,
           }),
         ),

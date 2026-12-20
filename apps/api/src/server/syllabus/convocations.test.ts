@@ -54,6 +54,7 @@ const syllabus = (overrides: Partial<ConvocationSyllabus> = {}): ConvocationSyll
   liveSubject: "Redes",
   mallaId: "60000000-0000-4000-8000-000000000001",
   state: "sin_iniciar",
+  visibleStatus: "sin_iniciar",
   parallel: "A",
   startedAt: null,
   latestRevision: null,
@@ -106,9 +107,9 @@ describe("GET /api/v1/coordination/convocations", () => {
 describe("GET /api/v1/coordination/convocations/{convocation}", () => {
   it("shows the convocation with its syllabi sorted by live subject and parallel", async () => {
     syllabi = [
-      syllabus({ id: "50000000-0000-4000-8000-000000000002", liveSubject: "Redes", parallel: "B", state: "en_revision", latestRevision: { id: "r2", stage: { approved: false, verified: true }, returnedBy: null } }),
-      syllabus({ id: "50000000-0000-4000-8000-000000000003", liveSubject: "Álgebra", subject: "Algebra lineal", state: "correccion_solicitada", latestRevision: { id: "r3", stage: { approved: false, verified: false }, returnedBy: "biblioteca" } }),
-      syllabus({ liveSubject: "Bases", state: "borrador", startedAt: "2026-11-11T10:00:00+00:00" }),
+      syllabus({ id: "50000000-0000-4000-8000-000000000002", liveSubject: "Redes", parallel: "B", state: "en_revision", visibleStatus: "en_coordinacion", latestRevision: { id: "r2", stage: { approved: false, verified: true }, returnedBy: null } }),
+      syllabus({ id: "50000000-0000-4000-8000-000000000003", liveSubject: "Álgebra", subject: "Algebra lineal", state: "correccion_solicitada", visibleStatus: "correccion_biblioteca", latestRevision: { id: "r3", stage: { approved: false, verified: false }, returnedBy: "biblioteca" } }),
+      syllabus({ liveSubject: "Bases", state: "borrador", visibleStatus: "borrador", startedAt: "2026-11-11T10:00:00+00:00" }),
     ]
     const { status, text } = await send((request) => convocationDetail(request, CONVOCATION, deps()), `/api/v1/coordination/convocations/${CONVOCATION}`)
     expect(status).toBe(200)
@@ -125,9 +126,9 @@ describe("GET /api/v1/coordination/convocations/{convocation}", () => {
       counts: { total: 3, not_started: 0, draft: 1, in_review: 1, approved: 0 },
     })
     expect(json.convocation.syllabi).toEqual([
-      { id: "50000000-0000-4000-8000-000000000001", subject: "Redes", code: "SW-501", state: "borrador", stage: null, revision_id: null, returned_by: null, malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: "2026-11-11T10:00:00+00:00", parallels: ["A"], teachers: ["Ana", "Luis"] },
-      { id: "50000000-0000-4000-8000-000000000002", subject: "Redes", code: "SW-501", state: "en_revision", stage: "coordinacion", revision_id: "r2", returned_by: null, malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: null, parallels: ["B"], teachers: ["Ana", "Luis"] },
-      { id: "50000000-0000-4000-8000-000000000003", subject: "Algebra lineal", code: "SW-501", state: "correccion_solicitada", stage: null, revision_id: "r3", returned_by: "biblioteca", malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: null, parallels: ["A"], teachers: ["Ana", "Luis"] },
+      { id: "50000000-0000-4000-8000-000000000001", subject: "Redes", code: "SW-501", state: "borrador", estado_visible: "borrador", stage: null, revision_id: null, returned_by: null, malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: "2026-11-11T10:00:00+00:00", parallels: ["A"], teachers: ["Ana", "Luis"] },
+      { id: "50000000-0000-4000-8000-000000000002", subject: "Redes", code: "SW-501", state: "en_revision", estado_visible: "en_coordinacion", stage: "coordinacion", revision_id: "r2", returned_by: null, malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: null, parallels: ["B"], teachers: ["Ana", "Luis"] },
+      { id: "50000000-0000-4000-8000-000000000003", subject: "Algebra lineal", code: "SW-501", state: "correccion_solicitada", estado_visible: "correccion_biblioteca", stage: null, revision_id: "r3", returned_by: "biblioteca", malla_id: "60000000-0000-4000-8000-000000000001", iniciado_en: null, parallels: ["A"], teachers: ["Ana", "Luis"] },
     ])
   })
 

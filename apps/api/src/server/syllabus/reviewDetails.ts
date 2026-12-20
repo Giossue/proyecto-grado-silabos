@@ -234,6 +234,7 @@ export async function coordinationReviewDetailFor(
         period: syllabus.period,
         period_dates: periodDatesOf(syllabus),
         state: syllabus.state,
+        estado_visible: syllabus.visibleStatus,
         stage,
         teachers: await deps.store.teachers(syllabus.id),
         parallels: [syllabus.parallel],
