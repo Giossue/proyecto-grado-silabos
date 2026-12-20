@@ -203,7 +203,7 @@ export default function LibraryReviewDetailPage() {
       <PageFrame
         title={review.subject}
         description={review.career}
-        size={approvedDocument || previewing ? "full" : "narrow"}
+        size="wide"
         eyebrow={backLink}
         titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
         actions={
@@ -402,7 +402,7 @@ export default function LibraryReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-28", "w-44", "w-40"]} size="narrow" eyebrow={backLink}>
+      <PageFrame title="" description="" loading actionsSkeleton={["w-28", "w-44", "w-40"]} size="wide" eyebrow={backLink}>
         <LoadingSkeleton variant="review" reviewStage="library" />
       </PageFrame>
     )
