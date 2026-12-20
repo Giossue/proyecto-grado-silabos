@@ -8,6 +8,7 @@ import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
 import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
+import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -294,6 +295,9 @@ export default function CoordinationReviewDetailPage() {
           }
           actions={
             <>
+              {!viewed && data.revision.is_current && data.syllabus.estado_visible === "aprobado" ? (
+                <DownloadPdfButton queryKey={pdfKey} load={loadPdf} fileName={`Sílabo ${data.syllabus.subject}`} />
+              ) : null}
               {canReviewCurrent ? (
                 <Button type="button" variant="outline" onClick={openCorrection}>
                   <Undo2 data-icon="inline-start" aria-hidden="true" />

@@ -475,6 +475,27 @@ describe("CoordinationReviewDetailPage", () => {
     route.params = { revision: "revision-1" }
   })
 
+  it("«Descargar» sale en la cabecera solo con el sílabo aprobado y la versión vigente a la vista", async () => {
+    const approved = { ...detail(false), syllabus: { ...detail(false).syllabus, state: "aprobado", estado_visible: "aprobado" } } as ReviewDetail
+    const saved: string[] = []
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    })
+    URL.revokeObjectURL = vi.fn()
+    vi.mocked(getReview).mockResolvedValue(approved)
+    await mountPage()
+
+    fireEvent.click(headerButton("Descargar")!)
+    await flush()
+    expect(saved).toEqual([expect.stringMatching(/^Sílabo .+\.pdf$/)])
+    anchorClick.mockRestore()
+    cleanup()
+
+    vi.mocked(getReview).mockResolvedValue(detail())
+    await mountPage()
+    expect(headerButton("Descargar")).toBeUndefined()
+  })
+
   it("deja el menú lateral a la vista mientras se revisa", async () => {
     await mountPage()
     expect(sidebarHidden.value).toBe(0)
