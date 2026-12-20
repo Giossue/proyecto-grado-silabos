@@ -66,6 +66,8 @@ export type SyllabusDetail = {
   /** Pausa, cierre o plazo vencido: la franja ya lo explica y no se repite en el sílabo. */
   edit_blocked_by_convocation?: boolean;
   approved_revision_id?: string | null;
+  /** Envíos del docente, del más antiguo al más reciente. */
+  revisions?: Array<{ id: string; number: number; submitted_at: string; submitted_by: string; approved_at: string | null }>;
   iniciado_en: string | null;
   parallels: string[];
   shift?: string | null;

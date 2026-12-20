@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
-import { parallelWithShift } from "@/lib/parallelLabel"
+import { formatDateDisplay } from "@/lib/dateDisplay"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
@@ -699,11 +699,13 @@ export default function TeacherSyllabusDetailPage() {
       </Alert>
     ) : null
 
+  const lastSent = syllabus?.revisions?.at(-1)?.submitted_at ?? null
+
   return (
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? parallelWithShift(syllabus) : ""}
+        description={lastSent ? `Enviado el ${formatDateDisplay(lastSent)}` : ""}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"

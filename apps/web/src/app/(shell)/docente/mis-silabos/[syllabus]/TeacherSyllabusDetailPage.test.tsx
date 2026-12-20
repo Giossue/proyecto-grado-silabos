@@ -212,6 +212,23 @@ describe("TeacherSyllabusDetailPage", () => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
   })
 
+  it("bajo el título va cuándo se envió, con fecha y hora", async () => {
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("en_revision"), revisions: [{ id: "r1", number: 1, submitted_at: "2026-09-16T15:05:00Z", submitted_by: "Docente", approved_at: null }] } })
+    const page = mountPage()
+    await flush()
+
+    expect(page.container.querySelector("header")!.textContent).toMatch(/Enviado el .*2026.*:/)
+  })
+
+  it("sin envíos no hay línea bajo el título, ni el paralelo que ya sale en el sílabo", async () => {
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
+    const page = mountPage()
+    await flush()
+
+    expect(page.container.querySelector("header")!.textContent).not.toContain("Enviado el")
+    expect(page.container.querySelector("header")!.textContent).not.toContain("Paralelo")
+  })
+
   it("al actualizar la página sigue en la misma sección", async () => {
     const detail = syllabus("borrador")
     detail.sections.push({ ...structuredClone(detail.sections[0]!), id: "section-2", key: "otra", title: "Segunda", fields: [field("field-2")] })
