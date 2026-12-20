@@ -31,7 +31,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
-import { parallelWithShift } from "@/lib/parallelLabel"
+import { formatDateDisplay } from "@/lib/dateDisplay"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
@@ -257,7 +257,7 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={parallelWithShift({ parallels: data.syllabus.parallels ?? [], shift: data.syllabus.shift })}
+          description={`Enviado el ${formatDateDisplay(data.revision.submitted_at)}`}
           eyebrow={backLink}
           titleBadge={
             <>

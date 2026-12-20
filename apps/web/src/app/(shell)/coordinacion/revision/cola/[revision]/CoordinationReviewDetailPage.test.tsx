@@ -225,19 +225,20 @@ describe("CoordinationReviewDetailPage", () => {
 
     const header = container.querySelector("header")!
     expect(header.querySelector("h1")!.parentElement!.textContent).toContain("En revisión")
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual([])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual([expect.stringMatching(/^Enviado el .*2026.*:/)])
     expect(header.textContent).not.toContain("Docente Demo")
     expect(header.textContent).not.toContain("En coordinación")
     expect(header.textContent).not.toContain("2026-2027")
   })
 
-  it("bajo el título van el paralelo y su jornada, sin el docente, como en el sílabo del docente", async () => {
+  it("bajo el título va cuándo se envió (fecha y hora), no el paralelo ni la jornada que ya salen en el sílabo", async () => {
     const review = detail()
     vi.mocked(getReview).mockResolvedValue({ ...review, syllabus: { ...review.syllabus, parallels: ["A"], shift: "Matutina" } })
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Paralelo A · Matutina"])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual([expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect(header.textContent).not.toContain("Matutina")
   })
 
   it("si se llegó desde el historial de la carrera, el enlace de arriba vuelve al historial", async () => {
