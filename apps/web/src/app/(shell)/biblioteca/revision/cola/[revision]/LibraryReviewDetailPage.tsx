@@ -390,7 +390,7 @@ export default function LibraryReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-44", "w-40"]} size="narrow" eyebrow={backLink}>
+      <PageFrame title="" description="" loading actionsSkeleton={["w-28", "w-44", "w-40"]} size="narrow" eyebrow={backLink}>
         <LoadingSkeleton variant="review" reviewStage="library" />
       </PageFrame>
     )
