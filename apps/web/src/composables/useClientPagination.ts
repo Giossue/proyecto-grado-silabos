@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { mergeUrlParams } from "@/lib/urlFilters"
 import type { PaginationMeta } from "@/types/pagination"
 
 type ClientPagination<T> = {
@@ -8,9 +10,10 @@ type ClientPagination<T> = {
   setPage: (page: number) => void
 }
 
-export function useClientPagination<T>(source: T[], requestedPageSize = 20, resetOn?: unknown): ClientPagination<T> {
+export function useClientPagination<T>(source: T[], requestedPageSize = 20, resetOn?: unknown, syncUrl = false): ClientPagination<T> {
   const pageSize = Math.max(1, requestedPageSize)
-  const [page, setRequestedPage] = useState(1)
+  const params = useSearchParams()
+  const [page, setRequestedPage] = useState(() => (syncUrl ? Math.max(1, Number(params?.get("page")) || 1) : 1))
   const [resetKey, setResetKey] = useState(resetOn)
   const total = source.length
   const lastPage = Math.max(1, Math.ceil(total / pageSize))
@@ -18,10 +21,18 @@ export function useClientPagination<T>(source: T[], requestedPageSize = 20, rese
   let currentPage = page
   if (!Object.is(resetKey, resetOn)) {
     setResetKey(resetOn)
-    if (resetOn !== undefined) currentPage = 1
+    if (resetOn !== undefined) {
+      currentPage = 1
+      setRequestedPage(1)
+    }
   }
   currentPage = Math.min(Math.max(1, currentPage), lastPage)
-  if (currentPage !== page) setRequestedPage(currentPage)
+  // Sin filas (por ejemplo mientras cargan) se conserva la página pedida, para no perder la de la dirección.
+  if (currentPage !== page && total > 0) setRequestedPage(currentPage)
+
+  useEffect(() => {
+    if (syncUrl && (total > 0 || page === 1)) mergeUrlParams({ page: currentPage > 1 ? String(currentPage) : "" })
+  }, [syncUrl, currentPage, total, page])
 
   const setPage = useCallback((next: number): void => setRequestedPage(Math.min(Math.max(1, next), lastPage)), [lastPage])
 

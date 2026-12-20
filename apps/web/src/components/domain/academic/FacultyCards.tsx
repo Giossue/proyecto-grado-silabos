@@ -71,7 +71,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
   const [viewingId, setViewingId] = useState(facultyWindowToOpen)
   useEffect(() => saveFacultyWindow(viewingId), [viewingId])
   const faculties = useMemo(() => [...catalogs.faculties].sort((left, right) => left.nombre.localeCompare(right.nombre, "es")), [catalogs.faculties])
-  const filter = useClientFilter(faculties, facultySearch, facultyFilters)
+  const filter = useClientFilter(faculties, facultySearch, facultyFilters, true)
   const counts = new Map<string, number>()
   for (const career of catalogs.careers) counts.set(career.faculty_id, (counts.get(career.faculty_id) ?? 0) + 1)
   const viewing = faculties.find((faculty) => faculty.id === viewingId) ?? null

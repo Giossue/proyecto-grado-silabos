@@ -44,7 +44,7 @@ export default function CoordinationReviewsPage() {
 
     return {
       page: queryPage(query.page),
-      search: queryText(query.search),
+      search: queryText(query.q) || queryText(query.search),
       malla: queryText(query.malla) || "all",
       sort: serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)),
     }
@@ -74,7 +74,7 @@ export default function CoordinationReviewsPage() {
       router.replace(paths.dashboard)
       return
     }
-    syncFilters(router, { search: applied.search, malla: applied.malla, ...applied.sort }, applied.page)
+    syncFilters(router, { q: applied.search, malla: applied.malla, ...applied.sort }, applied.page)
   }, [applied, reviews.data, reviews.isPlaceholderData, router])
 
   const load = (page = 1, withSummary = false, currentSearch = search, currentSort = sorting, currentMalla = malla): Promise<void> => {

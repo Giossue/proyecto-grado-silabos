@@ -589,7 +589,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const removingShown = useShownWhileClosing(removing)
   const dialogOpen = isAddOpen || editOpen
   const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
-  const filter = useClientFilter(entries, searchable)
+  const filter = useClientFilter(entries, searchable, undefined, true)
   const lostGroups = entries.filter((entry) => lostText(entry) !== null).length
 
   useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))

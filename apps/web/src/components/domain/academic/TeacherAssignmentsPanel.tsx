@@ -50,9 +50,9 @@ const STATUS_OPTIONS = [
 ]
 
 export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssignments; onChanged: (message: string) => void }) {
-  const filter = useClientFilter(data.careerTeachers, searchable, filters)
-  const sort = useTableSort(filter.items, sortColumns)
-  const pagination = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
+  const filter = useClientFilter(data.careerTeachers, searchable, filters, true)
+  const sort = useTableSort(filter.items, sortColumns, true)
+  const pagination = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const [editing, setEditing] = useState<TeacherRow | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [removing, setRemoving] = useState<TeacherRow | null>(null)

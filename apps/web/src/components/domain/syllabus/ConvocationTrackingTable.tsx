@@ -57,11 +57,11 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
   const scope = convocationId ?? "none"
 
   const source = useMemo(() => data?.convocation.syllabi ?? NO_SYLLABI, [data])
-  const filter = useClientFilter(source, searchable, FILTERS)
+  const filter = useClientFilter(source, searchable, FILTERS, true)
   const mallas = useQuery(mallasQuery()).data ?? []
   const chosenMalla = mallas.find((malla) => malla.id === filter.values.malla) ?? null
-  const sort = useTableSort(filter.items, SORT_COLUMNS)
-  const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`)
+  const sort = useTableSort(filter.items, SORT_COLUMNS, true)
+  const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
 
   const retry = (): void => {
     void query.refetch()

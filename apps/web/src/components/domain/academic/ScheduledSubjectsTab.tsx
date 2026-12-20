@@ -58,9 +58,9 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   const mallaCode = malla?.code ?? null
   const rows = useMemo((): ScheduledRow[] => data.scheduledSubjects.filter((item) => mallaCode !== null && isOfMalla(item, { code: mallaCode })), [data.scheduledSubjects, mallaCode])
   const shiftOptions = data.options.shiftOptions
-  const filter = useClientFilter(rows, searchable, filters)
-  const sort = useTableSort(filter.items, sortColumns)
-  const pagination = useClientPagination(sort.items, 20, `${mallaCode}|${filter.criteria}|${sort.criteria}`)
+  const filter = useClientFilter(rows, searchable, filters, true)
+  const sort = useTableSort(filter.items, sortColumns, true)
+  const pagination = useClientPagination(sort.items, 20, `${mallaCode}|${filter.criteria}|${sort.criteria}`, true)
   const [planningId, setPlanningId] = useState<string | null>(null)
   const [planningOpen, setPlanningOpen] = useState(false)
   const [selectedParallels, setSelectedParallels] = useState<string[]>([])

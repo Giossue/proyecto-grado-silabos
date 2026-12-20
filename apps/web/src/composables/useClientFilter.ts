@@ -1,4 +1,6 @@
-import { useCallback, useMemo, useState } from "react"
+import { useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { mergeUrlParams } from "@/lib/urlFilters"
 
 export type SearchableFields<T> = (item: T) => (string | null | undefined)[]
 
@@ -24,15 +26,24 @@ const normalize = (value: string): string =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
 
+const NO_FILTERS: Record<string, never> = {}
+
 export function useClientFilter<T>(
   source: T[],
   searchable: SearchableFields<T>,
-  filters: Record<string, ClientFilterDefinition<T>> = {},
+  filters: Record<string, ClientFilterDefinition<T>> = NO_FILTERS,
+  syncUrl = false,
 ): UseClientFilterReturn<T> {
-  const [search, setSearch] = useState("")
+  const params = useSearchParams()
+  const [search, setSearch] = useState(() => (syncUrl ? (params?.get("q") ?? "") : ""))
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(filters).map(([key, definition]) => [key, definition.initial ?? "all"])),
+    Object.fromEntries(Object.entries(filters).map(([key, definition]) => [key, (syncUrl ? params?.get(key) : null) || (definition.initial ?? "all")])),
   )
+
+  useEffect(() => {
+    if (!syncUrl) return
+    mergeUrlParams({ q: search.trim(), ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === (filters[key]?.initial ?? "all") ? "" : value])) })
+  }, [syncUrl, search, values, filters])
 
   const items = useMemo(() => {
     const term = normalize(search.trim())

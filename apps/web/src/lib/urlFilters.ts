@@ -58,3 +58,25 @@ export const syncFilters = (router: ReplaceRouter, filters: Record<string, strin
   if (`?${next}` === search || (next === "" && search === "")) return
   router.replace(`${pathname}${next === "" ? "" : `?${next}`}`, { scroll: false })
 }
+
+/**
+ * Pone en la dirección (sin recargar ni añadir al historial) los criterios de una tabla, conservando los demás parámetros.
+ * Un valor vacío o «all» se quita. Es lo que usan las tablas que filtran y ordenan en el navegador, para que se comporten
+ * igual que las que consultan al servidor: la dirección se puede copiar y al recargarla la tabla queda como estaba.
+ */
+export const mergeUrlParams = (entries: Record<string, string>): void => {
+  if (typeof window === "undefined") return
+  const { pathname, search, hash } = window.location
+  if (leaving !== null) {
+    if (leaving === pathname) return
+    leaving = null
+  }
+  const query = new URLSearchParams(search)
+  for (const [key, value] of Object.entries(entries)) {
+    if (value === "" || value === "all") query.delete(key)
+    else query.set(key, value)
+  }
+  const next = query.toString()
+  if (`?${next}` === search || (next === "" && search === "")) return
+  window.history.replaceState(window.history.state, "", `${pathname}${next === "" ? "" : `?${next}`}${hash}`)
+}

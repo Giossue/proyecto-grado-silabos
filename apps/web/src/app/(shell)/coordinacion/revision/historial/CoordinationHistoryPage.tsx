@@ -72,7 +72,7 @@ function PeriodCards() {
   const query = useQuery(coordinationHistoryQuery(1, NO_FILTERS))
   const periods = query.data?.periods ?? null
   const error = queryErrorMessage(query, "No se pudo cargar el historial")
-  const filter = useClientFilter(periods ?? NO_PERIODS, periodText)
+  const filter = useClientFilter(periods ?? NO_PERIODS, periodText, undefined, true)
 
   return (
     <PageFrame title="Historial" size="wide" loading={!periods && !error}>
