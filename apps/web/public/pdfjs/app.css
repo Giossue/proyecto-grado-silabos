@@ -46,6 +46,12 @@
     display: none !important;
 }
 
+/* El esquema marca solo el apartado de la página que se lee: sin el botón «Encontrar elemento actual» y sin la flecha del botón de vistas, que ahora alterna al pulsarlo. */
+#viewsManagerCurrentOutlineButton,
+#viewsManagerSelector > button::after {
+    display: none !important;
+}
+
 #secondaryOpenFile,
 #secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
     display: none !important;

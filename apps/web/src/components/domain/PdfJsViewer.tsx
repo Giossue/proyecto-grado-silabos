@@ -33,11 +33,32 @@ type ViewerApp = {
   pdfViewer: { pagesCount: number; getPageView: (index: number) => PageView | undefined }
   eventBus: { on: (name: string, listener: (event: { source: PageView }) => void) => void; dispatch: (name: string, data: object) => void }
   viewsManager?: { active: number; switchView: (view: number) => void }
+  updateZoom: (steps: number | null, scaleFactor: number | null, origin: number[]) => void
 }
 
 /** Las vistas de la barra lateral de pdf.js: 1 es «Páginas» y 2 «Esquema del documento». */
 const PAGES_VIEW = 1
 const OUTLINE_VIEW = 2
+
+/**
+ * Ctrl + rueda del ratón: pdf.js daba unos 3 pasos de 10 % por cada muesca (cerca de +30 %). Aquí una muesca acerca o aleja un 10 %.
+ * El pellizco del panel táctil (movimientos pequeños) se deja como lo trae pdf.js.
+ */
+function gentleWheelZoom(target: ViewerWindow, app: ViewerApp): void {
+  target.addEventListener(
+    "wheel",
+    (event) => {
+      if (!(event.ctrlKey || event.metaKey)) return
+      const wheel = event.deltaMode !== 0 || Math.abs(event.deltaY) >= 40
+      if (!wheel) return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      const unit = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 800 : 1
+      app.updateZoom(null, Math.exp((-event.deltaY * unit) / 1000), [event.clientX, event.clientY])
+    },
+    { capture: true, passive: false },
+  )
+}
 
 /** Con el esquema a la vista, marca solo el apartado de la página que se está leyendo, sin pulsar «Encontrar elemento actual». */
 function followOutline(target: ViewerWindow, app: ViewerApp): () => void {
@@ -47,9 +68,6 @@ function followOutline(target: ViewerWindow, app: ViewerApp): () => void {
   }
   app.eventBus.on("pagechanging", follow)
   app.eventBus.on("pagesloaded", follow)
-  const hide = target.document.createElement("style")
-  hide.textContent = "#viewsManagerCurrentOutlineButton { display: none !important; }"
-  target.document.head.append(hide)
   return follow
 }
 
@@ -211,6 +229,7 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
         target.document.documentElement.style.setProperty(name, token(value))
       }
       swapViewsOnClick(target, app, followOutline(target, app))
+      gentleWheelZoom(target, app)
       app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
       shareAppFont(target)
       for (const kind of ["dragover", "drop"]) target.document.addEventListener(kind, refuseFile, true)
