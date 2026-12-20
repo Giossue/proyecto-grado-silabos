@@ -37,9 +37,17 @@ export function stabilizePdf(pdf: Buffer, docx: Buffer, generatedAt: string): Bu
   return Buffer.from(stable, "latin1")
 }
 
-async function convert(content: Buffer, filename: string, settings: GotenbergSettings, fetcher: Fetcher): Promise<Buffer> {
+const PDF_AUTHOR = "Universidad Estatal de Bolívar"
+const PDF_SOFTWARE = "Sistema de sílabos UEB"
+
+export function pdfMetadata(title: string): string {
+  return JSON.stringify({ Title: title, Author: PDF_AUTHOR, Creator: PDF_SOFTWARE, Producer: PDF_SOFTWARE })
+}
+
+async function convert(content: Buffer, filename: string, settings: GotenbergSettings, fetcher: Fetcher, title?: string): Promise<Buffer> {
   const form = new FormData()
   form.append("files", new Blob([new Uint8Array(content)]), filename)
+  if (title !== undefined) form.append("metadata", pdfMetadata(title))
   let response: Response
   let body: Buffer
   try {
@@ -56,6 +64,6 @@ export async function convertDocx(docx: Buffer, generatedAt: string, settings: G
   return stabilizePdf(await convert(docx, "silabo.docx", settings, fetcher), docx, generatedAt)
 }
 
-export function convertFile(content: Buffer, filename: string, settings: GotenbergSettings = gotenbergSettings(), fetcher: Fetcher = fetch): Promise<Buffer> {
-  return convert(content, filename, settings, fetcher)
+export function convertFile(content: Buffer, filename: string, settings: GotenbergSettings = gotenbergSettings(), fetcher: Fetcher = fetch, title?: string): Promise<Buffer> {
+  return convert(content, filename, settings, fetcher, title)
 }

@@ -34,7 +34,7 @@ export async function templateExamplePdfOf(request: Request, template: SyllabusT
   if (!gotenbergEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
   try {
     const docx = await filledSnapshot(bytes, exampleSnapshot(template, storedForm(parts.formulario), data.casos), null)
-    return pdfResponse(await convertFile(docx, DOCUMENT_NAME, settings), EXAMPLE_PDF_NAME)
+    return pdfResponse(await convertFile(docx, DOCUMENT_NAME, settings, undefined, "Formato de sílabo con ejemplo"), EXAMPLE_PDF_NAME)
   } catch (error) {
     console.warn("No se pudo convertir a PDF el documento de ejemplo de la plantilla.", { error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)

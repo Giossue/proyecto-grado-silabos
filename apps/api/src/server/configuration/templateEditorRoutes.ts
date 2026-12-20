@@ -108,7 +108,7 @@ async function pdfOf(docx: Buffer): Promise<Response> {
   if (!gotenbergEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
   let pdf: Buffer
   try {
-    pdf = await convertFile(await withoutFields(docx), DOCUMENT_NAME, settings)
+    pdf = await convertFile(await withoutFields(docx), DOCUMENT_NAME, settings, undefined, "Formato de sílabo")
   } catch (error) {
     console.warn("No se pudo convertir a PDF el documento de la plantilla.", { error: error instanceof Error ? error.message : String(error) })
     return jsonError(503, PREVIEW_FAILED)

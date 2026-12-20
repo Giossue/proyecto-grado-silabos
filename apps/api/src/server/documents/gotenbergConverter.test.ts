@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import golden from "./__fixtures__/laravel-gotenberg-golden.json"
-import { convertDocx, gotenbergSettings, stabilizePdf } from "./gotenbergConverter"
+import { convertDocx, convertFile, gotenbergSettings, stabilizePdf } from "./gotenbergConverter"
 
 describe("GotenbergPdfConverter::stabilize", () => {
   it.each(golden.map((item, index) => [index, item] as const))("case %i matches Laravel byte for byte", (_index, item) => {
@@ -24,6 +24,19 @@ describe("GotenbergPdfConverter::convert", () => {
     const pdf = await convertDocx(docx, "2026-11-20T12:00:00+00:00", settings, fetcher)
     expect(calls).toEqual([{ url: "http://gotenberg.test/forms/libreoffice/convert", name: "silabo.docx", size: docx.length }])
     expect(pdf.toString("latin1")).toBe("%PDF-1.7\n/CreationDate(D:20261120120000Z00'00')\n%%EOF\n")
+  })
+
+  it("writes the institution as author and producer, and none when no title is given", async () => {
+    const sent: (string | null)[] = []
+    const fetcher = async (_url: string, init: RequestInit) => {
+      const metadata = (init.body as FormData).get("metadata")
+      sent.push(typeof metadata === "string" ? metadata : null)
+      return new Response("%PDF-1.7\n%%EOF\n", { status: 200 })
+    }
+    await convertFile(docx, "a.docx", settings, fetcher, "Formato de sílabo")
+    await convertFile(docx, "a.docx", settings, fetcher)
+    expect(JSON.parse(sent[0] ?? "")).toEqual({ Title: "Formato de sílabo", Author: "Universidad Estatal de Bolívar", Creator: "Sistema de sílabos UEB", Producer: "Sistema de sílabos UEB" })
+    expect(sent[1]).toBeNull()
   })
 
   it("fails with the Laravel messages", async () => {

@@ -225,7 +225,7 @@ export function snapshotPdfOn(executor: Db, storage: PdfCacheStorage = storageWr
     const settings = gotenbergSettings()
     if (!gotenbergEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
     const docx = await filledTemplate(snapshot, logos, storedWordTemplates(executor, word))
-    return cachedPdf(docx, () => convertFile(docx, "silabo.docx", settings), storage, previewOwnerOf(snapshot.academic_context))
+    return cachedPdf(docx, () => convertFile(docx, "silabo.docx", settings, undefined, "Sílabo"), storage, previewOwnerOf(snapshot.academic_context))
   }
 }
 
