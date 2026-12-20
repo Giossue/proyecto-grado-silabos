@@ -106,7 +106,9 @@ export default function CoordinationReviewDetailPage() {
   const commentErrors = errorMessages(commentForm.formState.errors.text) ?? []
   const finished = Boolean(data?.convocation_closed && deadline?.state !== "closed")
   const approved = data?.syllabus.state === "aprobado"
-  const fromHistory = cameFrom(area.periodHistory) || (finished && approved)
+  // Vuelve a la lista de donde se llegó. Sin saberlo, un sílabo aprobado no está en la cola: va al historial si el proceso terminó y, si no, al seguimiento.
+  const origin = cameFrom(area.periodHistory) ? "history" : cameFrom(area.tracking) ? "tracking" : cameFrom(area.reviews) ? "queue" : finished && approved ? "history" : approved ? "tracking" : "queue"
+  const back = { history: { path: area.periodHistory, label: "Volver al historial" }, tracking: { path: area.tracking, label: "Volver al seguimiento" }, queue: { path: area.reviews, label: "Volver a la cola" } }[origin]
 
   const load = (): void => {
     void query.refetch()
@@ -236,9 +238,9 @@ export default function CoordinationReviewDetailPage() {
   }
 
   const backLink = (
-    <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, fromHistory ? area.periodHistory : area.reviews)}>
+    <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, back.path)}>
       <ArrowLeft aria-hidden="true" />
-      {fromHistory ? "Volver al historial" : "Volver a la cola"}
+      {back.label}
     </Button>
   )
 

@@ -252,6 +252,30 @@ describe("CoordinationReviewDetailPage", () => {
     expect(header.textContent).not.toContain("Matutina")
   })
 
+  it("un sílabo aprobado con el proceso abierto no está en la cola: el enlace de arriba vuelve al seguimiento", async () => {
+    trackNavigation("/coordinacion/revision/cola/revision-1", "/coordinacion/revision/seguimiento?q=algoritmos")
+    const approved = detail()
+    vi.mocked(getReview).mockResolvedValue({ ...approved, syllabus: { ...approved.syllabus, state: "aprobado", estado_visible: "aprobado" } })
+    const { container } = await mountPage()
+
+    expect(container.textContent).toContain("Volver al seguimiento")
+    expect(container.textContent).not.toContain("Volver a la cola")
+    cleanup()
+
+    // Sin saber de dónde vino (un enlace directo), un aprobado tampoco manda a la cola.
+    trackNavigation("/coordinacion/revision/cola/revision-1", null)
+    const direct = await mountPage()
+    expect(direct.container.textContent).toContain("Volver al seguimiento")
+  })
+
+  it("lo que sigue en revisión, llegando sin saber de dónde, vuelve a la cola", async () => {
+    trackNavigation("/coordinacion/revision/cola/revision-1", null)
+    vi.mocked(getReview).mockResolvedValue(detail())
+    const { container } = await mountPage()
+
+    expect(container.textContent).toContain("Volver a la cola")
+  })
+
   it("si se llegó desde el historial de la carrera, el enlace de arriba vuelve al historial", async () => {
     trackNavigation("/coordinacion/revision/cola/revision-1", "/coordinacion/revision/historial?period=p1")
     vi.mocked(getReview).mockResolvedValue(detail(false))
