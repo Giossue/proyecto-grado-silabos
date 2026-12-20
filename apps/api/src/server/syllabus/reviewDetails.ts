@@ -28,6 +28,7 @@ import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { pdfResponse } from "../configuration/templateFormRoutes"
+import { signatureQrImages } from "../documents/syllabusExport"
 import { snapshotPdfResponse, type SyllabusPdfDeps } from "./syllabusPdf"
 
 export type ReviewRevision = { id: string; syllabusId: string; number: number; submittedAt: number; submittedBy: string; fingerprint: string; finalTeacherSignature?: boolean }
@@ -312,6 +313,7 @@ export async function revisionPdfFor(
   documents: ReviewPdfDocuments,
 ): Promise<Response> {
   let shown: PhpRecord
+  let images: Record<string, Buffer> = {}
   let latest: HistoryEntry | undefined
   try {
     const history = byNumber(await deps.store.history(syllabus.id))
@@ -322,14 +324,16 @@ export async function revisionPdfFor(
       if (stored?.state === "ready") return pdfResponse(stored.pdf, "silabo.pdf")
     }
     const fotografia = record(await deps.store.snapshot(revision.id))
-    shown = await signedReviewSnapshot(deps.store, syllabus, revision, current, await deps.store.signatures(syllabus.id, revision.id), fotografia)
+    const signatures = await deps.store.signatures(syllabus.id, revision.id)
+    shown = await signedReviewSnapshot(deps.store, syllabus, revision, current, signatures, fotografia)
+    images = await signatureQrImages(fotografia, signatures)
   } catch (error) {
     if (error instanceof HttpFailure) return error.response
     if (error instanceof TemplateValidationError) return validationError(error.errors)
     throw error
   }
   const word = syllabus.state === "en_revision" && latest?.id === revision.id ? "current" : "pinned"
-  return snapshotPdfResponse(shown, word, documents.pdf, { syllabus: syllabus.id, revision: revision.id })
+  return snapshotPdfResponse(shown, word, documents.pdf, { syllabus: syllabus.id, revision: revision.id }, images)
 }
 
 export async function libraryReviewDetail(request: Request, revisionId: string, deps: ReviewDetailDeps & Pick<LibraryReviewDetailDeps, "syllabusStore">): Promise<Response> {

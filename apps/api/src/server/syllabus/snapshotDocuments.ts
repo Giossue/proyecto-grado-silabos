@@ -175,18 +175,20 @@ export function signatureVariableRoles(snapshot: PhpRecord): Record<string, stri
 export function signedDocumentVariables(snapshot: PhpRecord, facts: SignedFacts): Record<string, unknown> {
   const definition = snapshotDefinition(snapshot)
   const own = isPhpArray(snapshot.template_variables) ? record(snapshot.template_variables) : {}
-  const dates: Record<string, string> = { submitted_on: chosenDate(facts.delivery?.date) ?? chosenDate(snapshot.delivery_date) ?? guayaquilDate(facts.submittedAt) }
+  // Cada fecha sale cuando su rol ya firmó: antes, el documento no imprime ni la fecha ni el nombre de quien aún no actúa.
+  const dates: Record<string, string> = {}
+  if (facts.delivery !== null && facts.delivery !== undefined || facts.signatures.some((signature) => signature.role === "docente")) {
+    dates.submitted_on = chosenDate(facts.delivery?.date) ?? chosenDate(snapshot.delivery_date) ?? guayaquilDate(facts.submittedAt)
+  }
   const coordinator = facts.coordination?.reviewer ?? facts.approval?.approver ?? null
   const approvedOn = facts.coordination !== null ? facts.coordination.at : (facts.approval?.at ?? null)
   if (coordinator !== null && approvedOn !== null) {
     dates.coordinator = coordinator
     dates.approved_on = chosenDate(facts.coordination?.reviewDate) ?? guayaquilDate(approvedOn)
   }
-  const librarian = facts.verification?.verifier ?? facts.approval?.approver ?? null
-  const verifiedOn = facts.verification !== null ? facts.verification.at : (facts.approval?.at ?? null)
-  if (librarian !== null && verifiedOn !== null) {
-    dates.librarian = librarian
-    dates.verified_on = chosenDate(facts.verification?.date) ?? guayaquilDate(verifiedOn)
+  if (facts.verification !== null) {
+    dates.librarian = facts.verification.verifier
+    dates.verified_on = chosenDate(facts.verification.date) ?? guayaquilDate(facts.verification.at)
   }
   const approvalValues = resolveVariables(definition, { approval: dates })
   const approval: Record<string, string> = {}

@@ -181,11 +181,8 @@ describe("GenerateSyllabusExportJob", () => {
     await generateSyllabusExport(ARTIFACT, deps())
     expect(renders[0].snapshot.template_variables).toEqual({
       nombre_asignatura: "Biología",
-      fecha_entrega: "20-11-2026",
       nombre_coordinador: "María José Pérez López",
       fecha_revision: "21-11-2026",
-      nombre_bibliotecario: "Lucía Biblioteca",
-      fecha_verificacion: "24-11-2026",
       firma_coordinador: "\n\nFirmado electrónicamente por:\nMARIA JOSE PEREZ LOPEZ",
     })
   })

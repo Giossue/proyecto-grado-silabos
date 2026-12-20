@@ -16,6 +16,7 @@ export type PublicSignature = {
   code: string;
   role: SignatureRole;
   holder: string;
+  holder_identification: string | null;
   issuer: string;
   serial: string;
   signed_at: string;

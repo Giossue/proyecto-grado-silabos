@@ -9,7 +9,7 @@ Objetivo: las tres fechas del sílabo (entrega, revisión y verificación) se el
 - S3 — Decisión del usuario: la fecha sale puesta con hoy si hoy cae dentro del periodo (si no, vacía) y se puede cambiar a cualquier día del periodo. Los tres roles la eligen.
 - S4 — El servidor rechaza (422) una fecha que no sea un día del calendario o que caiga antes del inicio o después del fin del periodo académico del sílabo (`periodos_academicos.fecha_inicio_periodo` y `fecha_fin_periodo`).
 - S5 — La pregunta «Fecha de entrega» se quita del formulario del docente (sección «12. Revisión y aprobación»), en la plantilla guardada y en la oficial. Lo ya respondido no se borra.
-- S6 — El documento imprime cada fecha elegida (`DD-MM-AAAA`). Antes de firmar sigue saliendo la del sistema (envío, aprobación o verificación).
+- S6 — El documento imprime cada fecha elegida (`DD-MM-AAAA`). Cada fecha (y el nombre de quien la firma) sale solo cuando su rol ya actuó: antes de que el docente firme no sale la de entrega, antes de que Biblioteca verifique no salen su nombre ni la de verificación (pedido del usuario, 2026-12-20). Lo firmado antes de las fechas elegidas conserva la del sistema.
 - S7 — Base de datos: `firmas_silabo.fecha_firma` (la del docente; las tablas de revisión son de solo agregar, no admiten un UPDATE) y `envios_biblioteca.fecha_verificacion` (`date`, vacías). Coordinación sigue en `aprobaciones_silabo.fecha_revision`. Lo ya firmado no cambia.
 - S8 — Docs, guías y ayuda de pantalla al día, cortas.
 
@@ -28,3 +28,4 @@ Objetivo: las tres fechas del sílabo (entrega, revisión y verificación) se el
 
 - L1 (2026-12-20) — pedido original: ver S1. Decisiones: fecha puesta con hoy, y los tres roles (docente, Coordinación y Biblioteca) la eligen.
 - L2 (2026-12-20) — evidencia: `vitest` de `apps/api` (3223) y `apps/web` (1827+) en verde y `tsc` limpio; migración ensayada con ROLLBACK y aplicada en local (la plantilla pasa de 12 a 11 secciones). No probado en el navegador (el usuario lo revisa). La fecha de entrega se guarda con la firma final del docente porque el docente solo firma al final; «Enviar» sigue sin firma ni fecha.
+- L3 (2026-12-20) — corrección: el documento imprimía «Fecha de entrega» antes de que el docente firmara y «Fecha de verificación» (con el nombre del coordinador) antes de que Biblioteca verificara. Ahora cada fecha sale solo tras la firma de su rol (`signedDocumentVariables`); pruebas en `chosenDates.test.ts`.

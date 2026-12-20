@@ -57,7 +57,19 @@ describe("la vista previa del docente", () => {
     await teacherSyllabusPdfFor(session(), syllabus({ state: "en_revision" }), deps())
     await teacherSyllabusPdfFor(session(), syllabus({ state: "correccion_solicitada" }), deps())
     expect(printed.map((snapshot) => snapshot.answers)).toEqual([sent.answers, drafted.answers])
-    expect(printed[0]!.template_variables).not.toEqual({})
+    expect(printed[0]!.template_variables).toEqual({})
+  })
+
+  it("lleva el QR de las firmas ya hechas, en el lugar de su variable", async () => {
+    revisions = [{ id: "70000000-0000-4000-8000-000000000001", number: 1, submittedAt: 1795000000, approval: null } as DetailRevision]
+    const images: (Record<string, Buffer> | undefined)[] = []
+    const signed = { role: "coordinacion", name: "María", signedAt: 1795000000, certificateName: "MARIA", serial: "0A", issuer: "CN=X", code: "f7cfd16126b540fca467" }
+    const pdf: SyllabusPdfDeps["pdf"] = async (_snapshot, _word, given) => (images.push(given), PDF)
+    await teacherSyllabusPdfFor(session(), syllabus({ state: "en_revision" }), deps({ pdf, store: { ...deps().store, signatures: async () => [signed] } }))
+    await teacherSyllabusPdfFor(session(), syllabus({ state: "en_revision" }), deps({ pdf }))
+    expect(Object.keys(images[0] ?? {})).toEqual(["firma_coordinador"])
+    expect(images[0]?.firma_coordinador.subarray(1, 4).toString()).toBe("PNG")
+    expect(images[1]).toEqual({})
   })
 
   it("de un sílabo en revisión usa el Word actual de la plantilla; los demás, el que lleva su documento", async () => {

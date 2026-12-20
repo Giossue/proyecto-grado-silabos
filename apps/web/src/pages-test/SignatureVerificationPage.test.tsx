@@ -12,6 +12,7 @@ const signature = {
   code: "408a0a40cba349c690b4",
   role: "coordinacion" as const,
   holder: "JUAN CARLOS GAIBOR NARANJO",
+  holder_identification: "17******63",
   issuer: "C=EC, O=PRUEBA LOCAL SIN VALIDEZ",
   serial: "04F531451651E491535F",
   signed_at: "2026-12-18T00:20:32+00:00",
@@ -29,7 +30,10 @@ describe("Verificación de firma", () => {
     renderWithProviders(<SignatureVerificationPage />)
 
     expect(await screen.findByText("JUAN CARLOS GAIBOR NARANJO")).toBeInTheDocument()
-    expect(screen.getByText(/Firmó como Coordinación/)).toBeInTheDocument()
+    expect(screen.getByText("Firma válida")).toBeInTheDocument()
+    expect(screen.getByText("17******63")).toBeInTheDocument()
+    expect(screen.getByText("408a0a40cba349c690b4")).toBeInTheDocument()
+    expect(screen.getByText("Coordinación")).toBeInTheDocument()
     expect(screen.getByText("Algoritmos y Lógica de Programación (SW-B1-001), paralelo A")).toBeInTheDocument()
     expect(getPublicSignature).toHaveBeenCalledWith("408a0a40cba349c690b4")
   })
@@ -38,7 +42,7 @@ describe("Verificación de firma", () => {
     vi.mocked(getPublicSignature).mockRejectedValue(new ApiError("No encontrada", 404))
     renderWithProviders(<SignatureVerificationPage />)
 
-    expect(await screen.findByText("No existe una firma con este código")).toBeInTheDocument()
+    expect(await screen.findByText("Firma no encontrada")).toBeInTheDocument()
   })
 
   it("avisa cuando la consulta falla por otra razón", async () => {

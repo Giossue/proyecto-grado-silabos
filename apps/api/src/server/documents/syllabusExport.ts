@@ -140,6 +140,17 @@ async function storeObject(deps: ExportJobDeps, subject: ExportSubject, document
   return object
 }
 
+/** El QR de cada firma ya hecha, en el lugar de su variable del Word; lo usan el PDF definitivo y las vistas previas. */
+export async function signatureQrImages(snapshot: PhpRecord, signatures: readonly SignatureRecord[]): Promise<Record<string, Buffer>> {
+  const baseUrl = frontendUrl()
+  const images: Record<string, Buffer> = {}
+  for (const [key, role] of Object.entries(signatureVariableRoles(snapshot))) {
+    const signature = signatures.find((candidate) => candidate.role === role && typeof candidate.code === "string" && candidate.code !== "")
+    if (signature?.code) images[key] = await signatureQr(baseUrl, signature.code)
+  }
+  return images
+}
+
 export async function generateSyllabusExport(artifactId: string, deps: ExportJobDeps): Promise<void> {
   const proceed = await deps.transaction(async (tx) => {
     const artifact = await tx.lockArtifact(artifactId)
@@ -159,13 +170,8 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
     template_variables: signedDocumentVariables(subject.snapshot, { ...facts, submittedAt: subject.revision.submittedAt, approval, signatures }),
   }
   const baseUrl = frontendUrl()
-  const placements = signatureVariableRoles(subject.snapshot)
-  const images: Record<string, Buffer> = {}
-  for (const [key, role] of Object.entries(placements)) {
-    const signature = signatures.find((candidate) => candidate.role === role && typeof candidate.code === "string" && candidate.code !== "")
-    if (signature?.code) images[key] = await signatureQr(baseUrl, signature.code)
-  }
-  const placedRoles = new Set(Object.values(placements))
+  const images = await signatureQrImages(subject.snapshot, signatures)
+  const placedRoles = new Set(Object.values(signatureVariableRoles(subject.snapshot)))
   const bundle = await deps.render({
     images,
     subject: subject.subject,
