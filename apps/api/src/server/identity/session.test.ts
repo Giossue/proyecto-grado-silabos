@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { holderCheckMode } from "../signatures/cmsVerifier"
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, storedJson, type FakeWorld } from "../auth/testing"
@@ -42,7 +41,7 @@ describe("session", () => {
       `{"user":{"id":"${golden.userId}","name":"ANA PÉREZ","email":"ana@ueb.edu.ec","email_verified":true,"can_edit_identity":false},` +
         `"active_role":{"id":"${golden.roleId}","code":"docente","career_id":"c-1","career_name":"Software · SW-8"},` +
         `"available_roles":[{"id":"${golden.roleId}","code":"docente","career_id":"c-1","career_name":"Software · SW-8"}],` +
-        `"institution":{"today":"2026-10-21","timezone":"America/Guayaquil","holder_check":"${holderCheckMode(process.env.SIGNATURE_HOLDER_CHECK, (process.env.APP_ENV ?? "production") === "production")}"}}`,
+        `"institution":{"today":"2026-10-21","timezone":"America/Guayaquil"}}`,
     )
   })
 

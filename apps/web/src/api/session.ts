@@ -13,7 +13,7 @@ export type Session = {
   user: { id: string; name: string; email: string; email_verified: boolean; can_edit_identity: boolean };
   active_role: ActiveRole | null;
   available_roles: ActiveRole[];
-  institution?: { today: string; timezone: string; /** «off» en instalaciones de prueba: ahí el titular de la firma no se exige. */ holder_check?: string };
+  institution?: { today: string; timezone: string };
 };
 
 

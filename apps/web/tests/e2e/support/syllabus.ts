@@ -300,7 +300,7 @@ export async function signWith(page: Page, dialogName: string, account: Account,
   await dialog.locator("#signature-certificate").setInputFiles(path.join(signaturesDir, account.p12))
   await dialog.locator("#signature-password").fill(certificatePassword())
   await dialog.getByRole("button", { name: confirm }).click()
-  const mismatch = dialog.getByText(/^Este certificado no corresponde a su cuenta\. Es una instalación de pruebas/)
+  const mismatch = dialog.getByText(/^El nombre de este certificado no parece ser el de su cuenta/)
   let confirmedMismatch = false
   await expect(async () => {
     if (!confirmedMismatch && (await mismatch.isVisible())) {

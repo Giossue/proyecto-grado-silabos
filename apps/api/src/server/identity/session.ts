@@ -1,4 +1,3 @@
-import { holderCheckMode } from "../signatures/cmsVerifier"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession, RoleAssignmentRecord } from "../auth/types"
 import { apiJson, unauthenticated } from "../http/responses"
@@ -35,7 +34,7 @@ export function sessionPayload(session: AppSession, profile: UserProfile, deps: 
     },
     active_role: session.activeRole === null ? null : rolePayload(session.activeRole),
     available_roles: session.eligibleRoles.map(rolePayload),
-    institution: { today: deps.today(), timezone: deps.timezone(), holder_check: holderCheckMode(process.env.SIGNATURE_HOLDER_CHECK, (process.env.APP_ENV ?? "production") === "production") },
+    institution: { today: deps.today(), timezone: deps.timezone() },
   }
 }
 

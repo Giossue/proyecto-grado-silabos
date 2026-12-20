@@ -10,7 +10,7 @@ function payload(name: string, extra: Record<string, unknown> = {}) {
     user: { id: ACTOR, name, email: "admin@silabos.test", email_verified: true, can_edit_identity: true, ...extra },
     active_role: { id: ACTOR_ROLE, code: "administrador", career_id: null, career_name: null },
     available_roles: [{ id: ACTOR_ROLE, code: "administrador", career_id: null, career_name: null }],
-    institution: { today: "2027-01-15", timezone: "America/Guayaquil", holder_check: expect.any(String) },
+    institution: { today: "2027-01-15", timezone: "America/Guayaquil" },
   }
 }
 
