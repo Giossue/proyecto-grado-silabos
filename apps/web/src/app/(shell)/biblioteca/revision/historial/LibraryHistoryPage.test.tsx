@@ -37,12 +37,20 @@ describe("LibraryHistoryPage", () => {
     vi.mocked(getLibraryHistory).mockReset().mockResolvedValue(history())
   })
 
+  it("dice qué hizo Biblioteca en cada revisión y dónde está hoy el sílabo", async () => {
+    const { container } = await mountPage()
+
+    const row = container.querySelector("tbody tr")!
+    const cells = [...row.querySelectorAll("td")].map((cell) => cell.textContent)
+    expect(cells.slice(-2)).toEqual(["Verificada", "Aprobado"])
+  })
+
   it("lista los períodos terminados y respeta «Solo los míos» de la URL", async () => {
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, page: 1 })
     expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1")
-    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Período", "Carrera", "Docente", "Firmado por"])
+    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Período", "Carrera", "Docente", "Firmado por", "Mi revisión", "Estado del sílabo"])
     const row = container.querySelector("tbody tr")!
     expect(row.textContent).toContain("2025-2026")
     expect(row.textContent).toContain("Bibliotecaria Demo")

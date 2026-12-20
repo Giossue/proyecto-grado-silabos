@@ -10,17 +10,20 @@ import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
+import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { libraryHistoryQuery } from "@/queries/library"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
+import { libraryOutcomeLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
+import { cn } from "@/lib/utils"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
@@ -236,6 +239,8 @@ export default function LibraryHistoryPage() {
                 <SortableHead sort={sort} column="signed">
                   Firmado por
                 </SortableHead>
+                <TableHead scope="col">Mi revisión</TableHead>
+                <TableHead scope="col">Estado del sílabo</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -253,14 +258,21 @@ export default function LibraryHistoryPage() {
                     <TableCardLine>
                       {item.career} · {item.teachers.join(", ")}
                     </TableCardLine>
+                    <TableCardLine>
+                      <SyllabusStateBadge status={item.estado_visible} />
+                    </TableCardLine>
                   </TableCell>
                   <TableCell data-card-hide="true">{item.career}</TableCell>
                   <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
                   <TableCell>{item.signed_by ?? "—"}</TableCell>
+                  <TableCell className={cn(!item.outcome && "text-muted-foreground")}>{item.outcome ? libraryOutcomeLabel(item.outcome) : "—"}</TableCell>
+                  <TableCell>
+                    <SyllabusStateBadge status={item.estado_visible} />
+                  </TableCell>
                 </TableRow>
               ))}
               {data.reviews.data.length === 0 ? (
-                <TableEmpty colSpan={4}>
+                <TableEmpty colSpan={6}>
                   {filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : "No hay sílabos de periodos académicos anteriores con estos filtros"}
                 </TableEmpty>
               ) : null}
