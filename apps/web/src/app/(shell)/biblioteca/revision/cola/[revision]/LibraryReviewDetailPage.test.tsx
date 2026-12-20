@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { commentLibraryReview, getLibraryReview, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
+import { commentLibraryReview, getLibraryReview, getLibraryReviewPdf, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { trackNavigation } from "@/lib/goBack"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
@@ -22,6 +22,7 @@ vi.mock("@/api/library", async (importOriginal) => ({
   getLibraryReview: vi.fn(),
   commentLibraryReview: vi.fn(),
   verifyLibraryReview: vi.fn(),
+  getLibraryReviewPdf: vi.fn(),
 }))
 vi.mock("@/lib/openPdf", () => ({ approvedRevisionPdf }))
 vi.mock("@/lib/toast", () => ({ toast: { success: toastSuccess, error: vi.fn(), info: vi.fn() } }))
@@ -129,7 +130,7 @@ describe("LibraryReviewDetailPage", () => {
     expect(rendered.querySelector("[style]")).toBeNull()
   })
 
-  it("muestra la asignatura, la carrera (sin el docente) y la bibliografía, con el botón para ver el PDF", async () => {
+  it("muestra la asignatura, la carrera (sin el docente) y la bibliografía, con el botón de vista previa", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     const { container } = await mountPage()
 
@@ -138,7 +139,7 @@ describe("LibraryReviewDetailPage", () => {
     expect(text).toContain("Arquitectura de Software")
     expect(text).toContain("Software")
     expect(text).not.toContain("Docente Demo")
-    expect(headerButton("Ver PDF")).toBeDefined()
+    expect(headerButton("Vista previa")).toBeDefined()
     expect(text).toContain("Bibliografía básica")
     expect(text).toContain("Sommerville, Ingeniería de software")
     expect(text).not.toContain("Revisión 2")
@@ -370,12 +371,12 @@ describe("LibraryReviewDetailPage", () => {
     expect(container.textContent).toContain("Bibliografía básica")
   })
 
-  it("con el sílabo aprobado y su PDF aún sin preparar muestra el documento completo, sin botón «Ver PDF»", async () => {
+  it("con el sílabo aprobado y su PDF aún sin preparar muestra el documento completo, sin botón «Vista previa»", async () => {
     approvedRevisionPdf.mockRejectedValue(new ApiError("El PDF aún no está listo", 404))
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", approved_at: "2026-10-02T10:00:00Z", template_variables: {}, sections: [{ key: "datos", title: "Descripción de la asignatura", orientation: "portrait", fields: [{ id: "descripcion", key: "descripcion", label: "Descripción", quien_llena: "carrera", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Contenido de todo el sílabo" }] }] } }] }] }, can_comment: false, can_verify: false, signing_statement: null }) })
     await mountPage()
 
-    expect(headerButton("Ver PDF")).toBeUndefined()
+    expect(headerButton("Vista previa")).toBeUndefined()
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')!.textContent).toContain("Contenido de todo el sílabo")
     expect(document.querySelector('article[aria-label="Bibliografía"]')).toBeNull()
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Aprobado")
@@ -392,16 +393,37 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
   })
 
-  it("firmado por Biblioteca pero sin la firma final del docente ofrece «Ver PDF» de la vista previa", async () => {
+  it("firmado por Biblioteca pero sin la firma final del docente ofrece la «Vista previa»", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", approved_at: null, can_comment: false, can_verify: false, signing_statement: null, review_stage: "docente" }) })
     await mountPage()
 
-    expect(headerButton("Ver PDF")).toBeDefined()
+    expect(headerButton("Vista previa")).toBeDefined()
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Corrección solicitada")
     expect(document.body.textContent).not.toContain("En revisión")
     expect(document.body.textContent).not.toContain("Firma del docente")
     expect(document.body.textContent).not.toContain("Aprobado")
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
+  })
+
+  it("la «Vista previa» cambia la bibliografía por el PDF de la revisión, dentro de la página, y vuelve al pulsarla otra vez", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
+    vi.mocked(getLibraryReviewPdf).mockResolvedValue(new Blob(["%PDF-"], { type: "application/pdf" }))
+    await mountPage()
+
+    const button = headerButton("Vista previa")!
+    expect(button.getAttribute("aria-pressed")).toBe("false")
+    expect(document.querySelector('[aria-label="Bibliografía"]')).not.toBeNull()
+    fireEvent.click(button)
+    await flush()
+
+    expect(getLibraryReviewPdf).toHaveBeenCalledWith("revision-2")
+    expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).not.toBeNull()
+    expect(document.querySelector('[aria-label="Bibliografía"]')).toBeNull()
+    expect(headerButton("Vista previa")!.getAttribute("aria-pressed")).toBe("true")
+
+    fireEvent.click(headerButton("Vista previa")!)
+    await flush()
+    expect(document.querySelector('[aria-label="Bibliografía"]')).not.toBeNull()
   })
 
   it("antes de la aprobación no muestra el cuadro de firma de Biblioteca, solo la bibliografía", async () => {

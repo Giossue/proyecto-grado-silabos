@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, FileSignature, FileText, MessageSquareText, Send, UserCheck } from "lucide-react"
+import { ArrowLeft, Eye, FileSignature, Send, Undo2, UserCheck } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
@@ -29,7 +29,7 @@ import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
 import { libraryListed, libraryStateLabel, libraryStateTone } from "@silabos/shared/lib/libraryStates"
-import { approvedRevisionPdf, openPdfFrom } from "@/lib/openPdf"
+import { approvedRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
 import { paths } from "@/lib/routes"
@@ -62,7 +62,7 @@ export default function LibraryReviewDetailPage() {
   const [returnOpen, setReturnOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
-  const [pdfOpening, setPdfOpening] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const commentForm = useSchemaForm(libraryCommentFormSchema, { defaultValues: EMPTY_COMMENT })
   const { errors: commentErrors, isSubmitting: sending } = commentForm.formState
   const selectedReasons = commentForm.watch("reasons") ?? []
@@ -128,14 +128,6 @@ export default function LibraryReviewDetailPage() {
     } finally {
       setSendingOn(false)
     }
-  }
-
-  const viewPdf = async (): Promise<void> => {
-    if (!review) return
-    setPdfOpening(true)
-    const failure = await openPdfFrom(() => getLibraryReviewPdf(review.revision_id))
-    setPdfOpening(false)
-    if (failure) toast.error(failure)
   }
 
   const run = (action: LibraryAction): void => {
@@ -211,19 +203,28 @@ export default function LibraryReviewDetailPage() {
       <PageFrame
         title={review.subject}
         description={review.career}
-        size={approvedDocument ? "full" : "narrow"}
+        size={approvedDocument || previewing ? "full" : "narrow"}
         eyebrow={backLink}
         titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
         actions={
           <>
             {approvedDocument ? null : (
-              <Button type="button" variant="outline" disabled={pdfOpening} onClick={() => void viewPdf()}>
-                {pdfOpening ? <Spinner data-icon="inline-start" /> : <FileText data-icon="inline-start" aria-hidden="true" />}
-                Ver PDF
+              <Button
+                type="button"
+                variant="subtle"
+                data-labeled-tool
+                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0 aria-pressed:bg-foreground/15"
+                aria-label="Vista previa"
+                aria-pressed={previewing}
+                onClick={() => setPreviewing((current) => !current)}
+              >
+                <Eye aria-hidden="true" />
+                <span className="max-lg:sr-only">Vista previa</span>
               </Button>
             )}
             {review.can_comment ? (
               <Button type="button" variant="outline" onClick={() => act("return")}>
+                <Undo2 data-icon="inline-start" aria-hidden="true" />
                 Solicitar corrección
               </Button>
             ) : null}
@@ -257,6 +258,17 @@ export default function LibraryReviewDetailPage() {
               fileName={`Sílabo ${review.subject}`}
               loading={<PreviewLoading />}
               missing={<SyllabusDocumentPreview presentation={review.presentation} sections={approvedSections} />}
+            />
+          </div>
+        ) : previewing ? (
+          <div role="region" aria-label="Vista previa del sílabo">
+            <DocumentPdf
+              queryKey={["library-review-pdf", review.revision_id]}
+              load={() => getLibraryReviewPdf(review.revision_id)}
+              title="Documento del sílabo"
+              fileName={`Sílabo ${review.subject}`}
+              keep={false}
+              loading={<PreviewLoading />}
             />
           </div>
         ) : fields.length ? (
@@ -340,7 +352,7 @@ export default function LibraryReviewDetailPage() {
                   </Button>
                 </DialogClose>
                 <Button type="submit" variant="destructive" disabled={sending}>
-                  {sending ? <Spinner data-icon="inline-start" /> : <MessageSquareText data-icon="inline-start" aria-hidden="true" />}
+                  {sending ? <Spinner data-icon="inline-start" /> : <Undo2 data-icon="inline-start" aria-hidden="true" />}
                   Solicitar corrección
                 </Button>
               </DialogFooter>

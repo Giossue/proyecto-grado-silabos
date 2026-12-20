@@ -32,22 +32,6 @@ const latestRevisionPdf = async (revisionId: string): Promise<string | null> => 
   return latest?.id ?? null;
 };
 
-/** Abre en una ventana el PDF que da `load`. Devuelve el mensaje de error, o `null` si salió bien. */
-export const openPdfFrom = async (load: () => Promise<Blob>): Promise<string | null> => {
-  const tab = openPdfWindow();
-  try {
-    const url = URL.createObjectURL(await load());
-    showInPdfWindow(tab, pdfViewerAddress(url));
-    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-
-    return null;
-  } catch (reason) {
-    tab?.close();
-
-    return reason instanceof ApiError ? reason.message : 'No se pudo abrir el PDF';
-  }
-};
-
 export const approvedRevisionPdf = async (revisionId: string): Promise<Blob> => {
   const artifactId = await latestRevisionPdf(revisionId);
   if (artifactId === null) throw new ApiError('El PDF aún no está listo', 404);
