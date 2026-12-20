@@ -1,9 +1,9 @@
 "use client"
 
-import { CheckCheck, ExternalLink } from "lucide-react"
+import { CheckCheck } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react"
 import { ApiError } from "@/api/client"
 import { markAllNotificationsRead, markNotificationRead } from "@/api/notifications"
 import { EmptyState } from "@/components/domain/EmptyState"
@@ -19,6 +19,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useOpenNotification } from "@/composables/useOpenNotification"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { paths } from "@/lib/routes"
+import { activateRow, cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
 import { failedQuery } from "@/lib/queryClient"
 import { cn, withoutFinalPeriod } from "@/lib/utils"
 import { notificationKeys, notificationPageQuery, type NotificationStatus } from "@/queries/notifications"
@@ -113,37 +114,55 @@ export default function NotificationsPage() {
         <EmptyState data-tour="notifications-list" title="No existen notificaciones" />
       ) : result ? (
         <Card data-tour="notifications-list">
-          <CardContent className="flex flex-col gap-3">
-            {result.notifications.data.map((notification) => (
-              <article key={notification.id} className={cn("rounded-md p-4 ring-1 ring-surface-ring", notification.leido_en === null && "bg-muted/40")}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-medium">{notification.titulo}</h2>
-                      {notification.leido_en === null ? <Badge variant="secondary">Nueva</Badge> : null}
+          <CardContent>
+            <ul className="flex flex-col divide-y" aria-label="Notificaciones">
+              {result.notifications.data.map((notification) => {
+                const opens = notification.has_destination
+                const unread = notification.leido_en === null
+                return (
+                  <li
+                    key={notification.id}
+                    className={cn("px-4 py-4", unread && "bg-muted/40", opens && `${clickableCardClass} transition-interactive hover:bg-muted/50 outline-hidden focus-ring`)}
+                    aria-busy={openingId === notification.id}
+                    {...(opens
+                      ? {
+                          tabIndex: 0,
+                          "aria-label": `Abrir: ${notification.titulo}`,
+                          onClick: (event: MouseEvent<HTMLLIElement>) => {
+                            if (openingId === null) activateRow(event.nativeEvent, () => void open(notification))
+                          },
+                          onKeyDown: (event: KeyboardEvent<HTMLLIElement>) => {
+                            if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return
+                            event.preventDefault()
+                            if (openingId === null) void open(notification)
+                          },
+                        }
+                      : {})}
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className={cn("font-medium", opens && cardTitleClass)}>{notification.titulo}</h2>
+                          {unread ? <Badge variant="secondary">Nueva</Badge> : null}
+                        </div>
+                        <p className="mt-1 text-sm">{withoutFinalPeriod(notification.mensaje)}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          {formatDate(notification.notificado_en)}
+                          {notification.context ? ` · ${notification.context}` : null}
+                        </p>
+                      </div>
+                      {unread ? (
+                        <div className="flex shrink-0 flex-wrap gap-2">
+                          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void read(notification.id)}>
+                            Marcar leída
+                          </Button>
+                        </div>
+                      ) : null}
                     </div>
-                    <p className="mt-1 text-sm">{withoutFinalPeriod(notification.mensaje)}</p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {formatDate(notification.notificado_en)}
-                      {notification.context ? ` · ${notification.context}` : null}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    {!notification.leido_en ? (
-                      <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void read(notification.id)}>
-                        Marcar leída
-                      </Button>
-                    ) : null}
-                    {notification.has_destination ? (
-                      <Button type="button" size="sm" disabled={openingId !== null} onClick={() => void open(notification)}>
-                        {openingId === notification.id ? <Spinner data-icon="inline-start" /> : <ExternalLink data-icon="inline-start" aria-hidden="true" />}
-                        Abrir
-                      </Button>
-                    ) : null}
-                  </div>
-                </div>
-              </article>
-            ))}
+                  </li>
+                )
+              })}
+            </ul>
           </CardContent>
         </Card>
       ) : null}

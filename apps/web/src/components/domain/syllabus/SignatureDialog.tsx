@@ -48,7 +48,10 @@ const PROTECTIONS: [string, string][] = [
   ["Queda registrada", "Se guarda con el certificado y la fecha, para poder comprobarla después."],
 ]
 
-type HolderWarning = { holder: string; user: string; file: File; password: string }
+type HolderWarning = { file: File; password: string }
+
+/** No dice de quién es el certificado: es un dato de otra persona. */
+const NOT_YOUR_CERTIFICATE = "Este certificado no corresponde a su cuenta. Firme con su propia firma electrónica"
 
 export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, date: dateSpec, children, ready = true }: SignatureDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
@@ -57,7 +60,9 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
   const certificate = form.watch("certificate") ?? null
   const password = form.watch("password") ?? ""
   const errors = { certificate: fieldMessage(formErrors, "certificate"), password: fieldMessage(formErrors, "password"), general: serverMessage(formErrors) }
-  const userName = useSession().session?.user.name ?? ""
+  const session = useSession().session
+  const userName = session?.user.name ?? ""
+  const testInstallation = session?.institution?.holder_check === "off"
   const [warning, setWarning] = useState<HolderWarning | null>(null)
   const [protectionOpen, setProtectionOpen] = useState(false)
   const today = useInstitutionToday()
@@ -87,9 +92,15 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
     const p12 = new Uint8Array(await file.arrayBuffer())
     try {
       const { holder } = readCertificate(p12, key)
-      if (userName && !sameHolderName(holder, userName) && holderWarning === null) {
-        setWarning({ holder, user: userName, file, password: key })
-        return
+      if (userName && !sameHolderName(holder, userName)) {
+        if (!testInstallation) {
+          form.setError("certificate", { type: "client", message: NOT_YOUR_CERTIFICATE })
+          return
+        }
+        if (holderWarning === null) {
+          setWarning({ file, password: key })
+          return
+        }
       }
       await run((statement) => signStatement({ statement, p12, password: key }).signature, signingDate)
       setOpen(false)
@@ -175,7 +186,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
             <Alert role="status" className="bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning-soft-foreground">
               <TriangleAlert aria-hidden="true" />
               <AlertDescription className="text-notice-foreground">
-                Este certificado es de {holderWarning.holder}, no de {holderWarning.user}. Si es correcto, continúe.
+                Este certificado no corresponde a su cuenta. Es una instalación de pruebas: si es correcto, continúe.
               </AlertDescription>
             </Alert>
           ) : null}

@@ -177,13 +177,9 @@ function LoadingBody({
   if (variant === "notifications") {
     return (
       <Card>
-        <CardContent className="flex flex-col gap-3">
+        <CardContent className="flex flex-col divide-y">
           {range(rows).map((notification) => (
-            <div
-              key={notification}
-              data-skeleton="notification"
-              className="flex flex-col gap-3 rounded-md bg-muted/40 p-4 ring-1 ring-surface-ring sm:flex-row sm:items-start sm:justify-between"
-            >
+            <div key={notification} data-skeleton="notification" className="flex flex-col gap-3 bg-muted/40 px-4 py-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Skeleton className="h-5 w-56 max-w-full" />
@@ -195,7 +191,6 @@ function LoadingBody({
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
                 <Skeleton className="h-8 w-28" />
-                <Skeleton className="h-8 w-20" />
               </div>
             </div>
           ))}

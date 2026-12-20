@@ -77,10 +77,15 @@ describe("SignatureDialog", () => {
     unmount()
   })
 
-  const signedInAs = (name: string): void =>
-    sessionState.replace({ user: { id: "u1", name, email: "u1@ueb.edu.ec", email_verified: true, can_edit_identity: false }, active_role: null, available_roles: [] } satisfies Session)
+  const signedInAs = (name: string, holderCheck = "off"): void =>
+    sessionState.replace({
+      user: { id: "u1", name, email: "u1@ueb.edu.ec", email_verified: true, can_edit_identity: false },
+      active_role: null,
+      available_roles: [],
+      institution: { today: "2027-01-15", timezone: "America/Guayaquil", holder_check: holderCheck },
+    } satisfies Session)
 
-  it("avisa si el certificado es de otra persona y firma al continuar", async () => {
+  it("en una instalación de pruebas avisa, sin decir de quién es, y firma al continuar", async () => {
     signedInAs("Ana Pérez")
     const run = vi.fn(async (sign: StatementSigner) => {
       sign(statement)
@@ -92,11 +97,30 @@ describe("SignatureDialog", () => {
     await confirmSignatureDialog()
 
     expect(run).not.toHaveBeenCalled()
-    expect(dialogText()).toContain("Este certificado es de COORDINACION DE PRUEBA, no de Ana Pérez. Si es correcto, continúe.")
+    expect(dialogText()).toContain("Este certificado no corresponde a su cuenta. Es una instalación de pruebas: si es correcto, continúe.")
+    expect(dialogText()).not.toContain("COORDINACION DE PRUEBA")
     expect(document.querySelector<HTMLButtonElement>('[data-testid="signature-form"] button[type="submit"]')!.disabled).toBe(false)
 
     await confirmSignatureDialog()
     expect(run).toHaveBeenCalledOnce()
+    unmount()
+  })
+
+  it("en producción rechaza el certificado de otra persona, sin decir de quién es y sin dejar continuar", async () => {
+    signedInAs("Ana Pérez", "when_registered")
+    const run = vi.fn(async (sign: StatementSigner) => {
+      sign(statement)
+    })
+    const { unmount } = mountDialog(run)
+    await flush()
+
+    await fillSignatureDialog(p12, "clave")
+    await confirmSignatureDialog()
+    await confirmSignatureDialog()
+
+    expect(run).not.toHaveBeenCalled()
+    expect(dialogText()).toContain("Este certificado no corresponde a su cuenta. Firme con su propia firma electrónica")
+    expect(dialogText()).not.toContain("COORDINACION DE PRUEBA")
     unmount()
   })
 
@@ -112,7 +136,7 @@ describe("SignatureDialog", () => {
     await confirmSignatureDialog()
 
     expect(run).toHaveBeenCalledOnce()
-    expect(dialogText()).not.toContain("Este certificado es de")
+    expect(dialogText()).not.toContain("Este certificado no corresponde")
     unmount()
   })
 

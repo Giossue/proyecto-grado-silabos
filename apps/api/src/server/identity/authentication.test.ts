@@ -71,7 +71,7 @@ describe("POST /api/v1/authentication/login", () => {
       user: { id: USER, name: "DOCENTE DEMO", email: EMAIL, email_verified: true, can_edit_identity: false },
       active_role: { id: ROLE, code: "docente", career_id: "c-1", career_name: "Software" },
       available_roles: [{ id: ROLE, code: "docente", career_id: "c-1", career_name: "Software" }],
-      institution: { today: "2026-10-21", timezone: "America/Guayaquil" },
+      institution: { today: "2026-10-21", timezone: "America/Guayaquil", holder_check: expect.any(String) },
     })
     const cookies = response.headers.getSetCookie()
     expect(cookies).toHaveLength(1)

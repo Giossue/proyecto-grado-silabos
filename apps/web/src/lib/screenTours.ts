@@ -182,7 +182,7 @@ const sharedScreens: Record<string, TourStep[]> = {
   notificaciones: [
     step(TOOLS, 'Marcar todo', 'Marca todos los avisos como leídos', 'left'),
     step('nav[aria-label="Filtrar notificaciones"]', 'Ver', 'Vea solo los nuevos o todos', 'bottom'),
-    step('[data-tour="notifications-list"]', 'Avisos', 'Pulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos', 'top'),
+    step('[data-tour="notifications-list"]', 'Avisos', 'Pulse un aviso para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos', 'top'),
   ],
   'revisiones/:revision/documentos': [step(ACTIONS, 'PDF', 'Vea o descargue el PDF del sílabo aprobado', 'left')],
 };
