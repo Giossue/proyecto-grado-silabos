@@ -1,3 +1,4 @@
+import type { ProcessAvailability, SyllabusResponsible, SyllabusVisibleStatus } from '@silabos/shared/lib/syllabusVisibleStatus';
 import type { PeriodDates } from "@/lib/signingDate";
 import { api, apiBlob } from "@/api/client";
 import type { DocumentPresentation } from "@/api/syllabi";
@@ -52,6 +53,10 @@ export type ReviewDetail = {
     /** Inicio y fin del periodo: limitan la fecha de la ventana de firma. */
     period_dates?: PeriodDates | null;
     state: string;
+    estado_visible: SyllabusVisibleStatus;
+    responsable: SyllabusResponsible;
+    pendiente_de_mi: boolean;
+    proceso_disponibilidad: ProcessAvailability;
     stage?: ReviewStage | null;
     teachers: string[];
     parallels?: string[];

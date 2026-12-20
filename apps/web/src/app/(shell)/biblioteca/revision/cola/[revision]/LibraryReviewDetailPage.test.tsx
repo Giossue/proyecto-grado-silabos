@@ -42,6 +42,10 @@ const detail = (overrides: Partial<LibraryReviewDetail> = {}): LibraryReviewDeta
   state: "pendiente",
   outcome: null,
   syllabus_state: "en_revision",
+  estado_visible: "en_biblioteca",
+  responsable: "biblioteca",
+  pendiente_de_mi: true,
+  proceso_disponibilidad: "disponible",
   can_comment: true,
   can_verify: true,
   signing_statement: "silabos-ueb|silabo:syllabus-1|accion:aprobacion_biblioteca|huella:abc",
@@ -382,7 +386,7 @@ describe("LibraryReviewDetailPage", () => {
 
   it("con el sílabo aprobado y su PDF aún sin preparar muestra el documento completo, sin botón «Ver PDF»", async () => {
     approvedRevisionPdf.mockRejectedValue(new ApiError("El PDF aún no está listo", 404))
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", approved_at: "2026-10-02T10:00:00Z", template_variables: {}, sections: [{ key: "datos", title: "Descripción de la asignatura", orientation: "portrait", fields: [{ id: "descripcion", key: "descripcion", label: "Descripción", quien_llena: "carrera", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Contenido de todo el sílabo" }] }] } }] }] }, can_comment: false, can_verify: false, signing_statement: null }) })
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", estado_visible: "aprobado", pendiente_de_mi: false, approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", approved_at: "2026-10-02T10:00:00Z", template_variables: {}, sections: [{ key: "datos", title: "Descripción de la asignatura", orientation: "portrait", fields: [{ id: "descripcion", key: "descripcion", label: "Descripción", quien_llena: "carrera", value: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Contenido de todo el sílabo" }] }] } }] }] }, can_comment: false, can_verify: false, signing_statement: null }) })
     await mountPage()
 
     expect(headerButton("Ver PDF")).toBeUndefined()
@@ -393,7 +397,7 @@ describe("LibraryReviewDetailPage", () => {
 
   it("con el sílabo aprobado muestra el PDF real del documento en el visor de PDF.js, con su barra para descargar o imprimir", async () => {
     approvedRevisionPdf.mockResolvedValue(new Blob(["%PDF-1.4"], { type: "application/pdf" }))
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", sections: [] } } as never) })
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "firmado", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", syllabus_state: "aprobado", estado_visible: "aprobado", pendiente_de_mi: false, approved_at: "2026-10-02T10:00:00Z", approved_document: { revision_id: "revision-3", sections: [] } } as never) })
     await mountPage()
     await waitFor(() => expect(document.querySelector('iframe[title="Documento del sílabo"]')).not.toBeNull())
 
@@ -402,15 +406,14 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
   })
 
-  it("firmado por Biblioteca pero sin la firma final del docente ofrece «Ver PDF»", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", approved_at: null, can_comment: false, can_verify: false, signing_statement: null, review_stage: "docente" }) })
+  it("firmado por Biblioteca pero sin la firma final del docente ofrece «Ver PDF» y dice que falta esa firma", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", verified_at: "2026-10-01T10:00:00Z", verified_by: "Bibliotecario Demo", estado_visible: "pendiente_firma_docente", pendiente_de_mi: false, approved_at: null, can_comment: false, can_verify: false, signing_statement: null, review_stage: "docente" }) })
     await mountPage()
 
     expect(headerButton("Ver PDF")).toBeDefined()
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Corrección solicitada")
+    expect(document.querySelector("header")!.textContent).toContain("Estado: Pendiente de firma docente")
     expect(document.body.textContent).not.toContain("En revisión")
-    expect(document.body.textContent).not.toContain("Firma del docente")
-    expect(document.body.textContent).not.toContain("Aprobado")
+    expect(document.body.textContent).not.toContain("Pendiente de usted")
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
   })
 
@@ -475,18 +478,18 @@ describe("LibraryReviewDetailPage", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Corrección solicitada")
   })
 
-  it("una revisión con un envío más reciente dice «Corrección solicitada», sin aviso de envío más reciente", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", newer_submission: true, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
+  it("una revisión reemplazada por un envío más reciente muestra dónde está hoy el sílabo, sin aviso de envío más reciente", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", estado_visible: "en_coordinacion", pendiente_de_mi: false, newer_submission: true, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
     const { container } = await mountPage()
 
     expect(container.textContent).not.toContain("envío más reciente")
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Corrección solicitada")
+    expect(document.querySelector("header")!.textContent).toContain("Estado: En coordinación")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("En biblioteca")
   })
 
   it("lo devuelto al docente dice «Corrección solicitada», sin una nota que lo repita", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", syllabus_state: "correccion_solicitada", can_comment: false, can_verify: false, signing_statement: null }) })
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "devuelto", syllabus_state: "correccion_solicitada", estado_visible: "correccion_biblioteca", pendiente_de_mi: false, can_comment: false, can_verify: false, signing_statement: null }) })
     await mountPage()
 
     expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Corrección solicitada")
@@ -502,19 +505,19 @@ describe("LibraryReviewDetailPage", () => {
     expect(document.body.textContent).not.toContain("Corrección solicitada")
   })
 
-  it("lo que Biblioteca puede firmar ahora dice «Pendiente»", async () => {
+  it("lo que Biblioteca puede firmar ahora dice «En biblioteca» y que le toca a quien mira", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     await mountPage()
 
-    expect(document.querySelector("h1")!.parentElement!.textContent).toContain("Pendiente")
-    expect(document.body.textContent).not.toContain("En biblioteca")
+    expect(document.querySelector("header")!.textContent).toContain("Estado: En biblioteca · Pendiente de usted")
+    expect(document.body.textContent).not.toContain("Pendiente de firma docente")
   })
 
-  it("la revisión vigente muestra su estado para Biblioteca, sin aviso de solo consulta", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", newer_submission: false, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
+  it("la revisión vigente muestra el estado del sílabo, sin aviso de solo consulta", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", estado_visible: "pendiente_firma_docente", pendiente_de_mi: false, newer_submission: false, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Corrección solicitada")
+    expect(container.textContent).toContain("Estado: Pendiente de firma docente")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("solo consulta")
   })

@@ -8,7 +8,6 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
 import { stateAndSentLines } from "@/lib/reviewSubtitle"
-import { syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
@@ -371,7 +370,10 @@ export default function TeacherSyllabusDetailPage() {
           const saved = await saveTeacherAnswer(current.id, fieldId, current.version_bloqueo, answer)
           savedAnswers.current.set(fieldId, stable(answer))
           const latest = syllabusRef.current
-          if (latest) setSyllabus({ ...latest, version_bloqueo: saved.version_bloqueo, state: saved.estado ?? latest.state })
+          // Guardar una respuesta solo deja el sílabo «sin iniciar» o en «borrador», que se llaman igual como estado visible.
+          const stored = saved.estado ?? latest?.state
+          const visible = stored === "sin_iniciar" || stored === "borrador" ? stored : latest?.estado_visible
+          if (latest && stored && visible) setSyllabus({ ...latest, version_bloqueo: saved.version_bloqueo, state: stored, estado_visible: visible })
           queuedFields.current.delete(fieldId)
           if (!dirtyFields.current.has(fieldId) && !queuedFields.current.has(fieldId)) markSaveStatus(fieldId, "saved")
           recovered.current = false
@@ -705,7 +707,7 @@ export default function TeacherSyllabusDetailPage() {
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? stateAndSentLines(syllabusStateLabel(syllabus.state), lastSent) : []}
+        description={syllabus ? stateAndSentLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, pendingForMe: syllabus.pendiente_de_mi, sentAt: lastSent }) : []}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"

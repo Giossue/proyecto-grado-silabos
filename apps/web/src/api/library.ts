@@ -1,3 +1,4 @@
+import type { ProcessAvailability, SyllabusResponsible, SyllabusVisibleStatus } from '@silabos/shared/lib/syllabusVisibleStatus';
 import type { PeriodDates } from "@/lib/signingDate";
 import { api, apiBlob } from '@/api/client';
 import type { ReviewDetail, SnapshotSection } from '@/api/reviews';
@@ -29,6 +30,7 @@ export type LibraryReviewItem = {
   outcome: LibraryReviewOutcome | null;
   /** Estado del sílabo, el mismo que ven docente y coordinación. */
   syllabus_state: string;
+  estado_visible: SyllabusVisibleStatus;
   review_stage?: ReviewStage | null;
 };
 
@@ -49,6 +51,9 @@ export type LibraryReviewDetail = LibraryReviewItem & {
   decision_block?: string | null;
   signing_statement?: string | null;
   signatures?: SignatureSummary[];
+  responsable: SyllabusResponsible;
+  pendiente_de_mi: boolean;
+  proceso_disponibilidad: ProcessAvailability;
   verified_at: string | null;
   verified_by: string | null;
   /** El sílabo quedó aprobado y ya hay PDF. */

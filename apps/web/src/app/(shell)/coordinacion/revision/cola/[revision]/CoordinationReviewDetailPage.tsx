@@ -31,7 +31,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
 import { stateAndSentLines } from "@/lib/reviewSubtitle"
-import { syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
@@ -257,7 +256,13 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={stateAndSentLines(viewed || !data.revision.is_current ? null : syllabusStateLabel(data.syllabus.state), data.revision.submitted_at, statusNotes)}
+          description={stateAndSentLines({
+            status: viewed || !data.revision.is_current ? null : data.syllabus.estado_visible,
+            availability: data.syllabus.proceso_disponibilidad,
+            pendingForMe: !viewed && data.syllabus.pendiente_de_mi,
+            notes: statusNotes,
+            sentAt: data.revision.submitted_at,
+          })}
           eyebrow={backLink}
           tools={
             <>

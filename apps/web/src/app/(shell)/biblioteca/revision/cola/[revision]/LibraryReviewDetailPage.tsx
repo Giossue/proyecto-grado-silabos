@@ -28,7 +28,7 @@ import { stateAndSentLines } from "@/lib/reviewSubtitle"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
-import { libraryListed, libraryStateLabel } from "@silabos/shared/lib/libraryStates"
+import { libraryListed } from "@silabos/shared/lib/libraryStates"
 import { approvedRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
@@ -94,7 +94,7 @@ export default function LibraryReviewDetailPage() {
     orientation: section.orientation,
     fields: section.fields.map((field) => ({ ...field, id: field.id ?? field.key })),
   }))
-  const stateLabel = review === null || !libraryListed(review.syllabus_state) ? null : libraryStateLabel(review.state)
+  const stateLabel = review === null || !libraryListed(review.syllabus_state) ? null : review.estado_visible
 
   const leaveWith = (message: string): void => {
     router.replace(paths.library.reviews)
@@ -201,7 +201,7 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={stateAndSentLines(stateLabel, review.sent_at)}
+        description={stateAndSentLines({ status: stateLabel, availability: review.proceso_disponibilidad, pendingForMe: review.pendiente_de_mi, sentAt: review.sent_at })}
         size="wide"
         eyebrow={backLink}
         actions={

@@ -32,7 +32,7 @@ const page = (): ReviewsPayload => ({
       sent_by: "Docente Demo",
       state: "atendido",
       outcome: "devuelto",
-      syllabus_state: "correccion_solicitada",
+      syllabus_state: "correccion_solicitada", estado_visible: "correccion_solicitada",
     }],
     current_page: 1,
     last_page: 1,
@@ -120,9 +120,9 @@ describe("LibraryReviewsPage", () => {
     const base = page()
     const item = base.reviews.data[0]!
     vi.mocked(getLibraryReviews).mockResolvedValue({ ...base, reviews: { ...base.reviews, total: 3, to: 3, data: [
-      { ...item, revision_id: "r-1", state: "pendiente", outcome: null, syllabus_state: "en_revision", review_stage: "biblioteca" },
-      { ...item, revision_id: "r-2", state: "firmado", outcome: "firmado", syllabus_state: "en_revision", review_stage: "docente" },
-      { ...item, revision_id: "r-3", state: "firmado", outcome: "firmado", syllabus_state: "aprobado", review_stage: null },
+      { ...item, revision_id: "r-1", state: "pendiente", outcome: null, syllabus_state: "en_revision", estado_visible: "en_revision", review_stage: "biblioteca" },
+      { ...item, revision_id: "r-2", state: "firmado", outcome: "firmado", syllabus_state: "en_revision", estado_visible: "en_revision", review_stage: "docente" },
+      { ...item, revision_id: "r-3", state: "firmado", outcome: "firmado", syllabus_state: "aprobado", estado_visible: "aprobado", review_stage: null },
     ] } })
     const { container } = await mountPage()
 

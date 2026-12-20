@@ -14,7 +14,7 @@ vi.mock("next/navigation", async () => ({ ...(await import("@/test/nextNavigatio
 vi.mock("@/api/syllabi", () => ({ getTeacherHistory: vi.fn(), getTeacherHistoryCareer: vi.fn() }))
 
 const syllabus = (overrides: Partial<HistorySyllabus>): HistorySyllabus => ({
-  id: "s1", subject: "Álgebra Lineal", period: "2025-2026", state: "aprobado", parallels: ["A"], guardado_en: null, ...overrides,
+  id: "s1", subject: "Álgebra Lineal", period: "2025-2026", state: "aprobado", estado_visible: "aprobado", parallels: ["A"], guardado_en: null, ...overrides,
 })
 
 const mountPage = async () => {

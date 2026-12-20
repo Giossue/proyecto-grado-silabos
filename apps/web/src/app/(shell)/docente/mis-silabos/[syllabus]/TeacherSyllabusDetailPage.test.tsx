@@ -84,6 +84,10 @@ const syllabus = (state: "sin_iniciar" | "borrador" | "en_revision" | "correccio
   convocation: "2026",
   period: "2026",
   state,
+  estado_visible: state === "en_revision" ? "en_coordinacion" : state === "correccion_solicitada" ? "correccion_coordinacion" : state,
+  responsable: "docente",
+  pendiente_de_mi: false,
+  proceso_disponibilidad: "disponible",
   version_bloqueo: 2,
   iniciado_en: "2026-09-10T00:00:00Z",
   parallels: ["A"],
@@ -217,7 +221,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
-    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado: En revisión", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado: En coordinación", expect.stringMatching(/^Enviado el .*2026.*:/)])
   })
 
   it("sin envíos solo va el estado bajo el título, sin el paralelo que ya sale en el sílabo", async () => {
@@ -1071,9 +1075,9 @@ describe("TeacherSyllabusDetailPage", () => {
   })
 
   it("al abrir un sílabo sin iniciar, lo prepara solo y muestra el formulario sin pasarlo a borrador", async () => {
-    const pending = { ...syllabus("borrador"), state: "sin_iniciar" as SyllabusDetail["state"], iniciado_en: null }
+    const pending = { ...syllabus("borrador"), state: "sin_iniciar" as SyllabusDetail["state"], estado_visible: "sin_iniciar" as SyllabusDetail["estado_visible"], iniciado_en: null }
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: pending })
-    vi.mocked(startTeacherSyllabus).mockResolvedValue({ message: "Sílabo preparado", syllabus: { ...syllabus("borrador"), state: "sin_iniciar" } })
+    vi.mocked(startTeacherSyllabus).mockResolvedValue({ message: "Sílabo preparado", syllabus: { ...syllabus("borrador"), state: "sin_iniciar", estado_visible: "sin_iniciar" } })
     const page = mountPage()
     await flush()
 
@@ -1089,7 +1093,7 @@ describe("TeacherSyllabusDetailPage", () => {
   })
 
   it("un sílabo ya preparado sin iniciar se edita sin volver a prepararlo y pasa a «Borrador» con el primer cambio guardado", async () => {
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("borrador", "docente"), state: "sin_iniciar" } })
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("borrador", "docente"), state: "sin_iniciar", estado_visible: "sin_iniciar" } })
     vi.mocked(saveTeacherAnswer).mockResolvedValue({ estado: "borrador", version_bloqueo: 3, guardado_en: null })
     const page = mountPage()
     await flush()

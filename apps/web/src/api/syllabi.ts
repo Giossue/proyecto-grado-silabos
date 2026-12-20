@@ -1,3 +1,4 @@
+import type { ProcessAvailability, SyllabusResponsible, SyllabusVisibleStatus } from '@silabos/shared/lib/syllabusVisibleStatus';
 import type { PeriodDates } from "@/lib/signingDate";
 import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
@@ -27,6 +28,8 @@ export type SyllabusRow = {
     | "en_revision"
     | "correccion_solicitada"
     | "aprobado";
+  /** El estado que ve cualquier rol: dice dónde está el sílabo. Lo calcula la API. */
+  estado_visible: SyllabusVisibleStatus;
   iniciado_en: string | null;
   parallels: string[];
   /** Jornada del paralelo («Matutina», «Vespertina»…). */
@@ -60,6 +63,11 @@ export type SyllabusDetail = {
   /** Inicio y fin del periodo: limitan la fecha de la ventana de firma. */
   period_dates?: PeriodDates | null;
   state: SyllabusRow["state"];
+  estado_visible: SyllabusVisibleStatus;
+  /** A quién le toca actuar, si le toca a quien mira, y qué admite el proceso. */
+  responsable: SyllabusResponsible;
+  pendiente_de_mi: boolean;
+  proceso_disponibilidad: ProcessAvailability;
   version_bloqueo: number;
   editable?: boolean;
   edit_block_reason?: string | null;
@@ -206,6 +214,7 @@ export type HistorySyllabus = {
   subject: string;
   period: string;
   state: SyllabusRow["state"];
+  estado_visible: SyllabusVisibleStatus;
   parallels: string[];
   guardado_en: string | null;
 };

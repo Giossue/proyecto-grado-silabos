@@ -26,7 +26,7 @@ const deadline = deadlineState.deadline as Signal<DashboardDeadline | null>
 const syllabi: SyllabiResponse = {
   filters: { q: null, state: null },
   syllabi: {
-    data: [{ id: "s1", subject: "Álgebra Lineal", code: "MAT-101", convocation: "c1", period: "2026-2027", state: "sin_iniciar", iniciado_en: null, parallels: ["A"], guardado_en: "2026-10-27T15:46:00Z" }],
+    data: [{ id: "s1", subject: "Álgebra Lineal", code: "MAT-101", convocation: "c1", period: "2026-2027", state: "sin_iniciar", estado_visible: "sin_iniciar", iniciado_en: null, parallels: ["A"], guardado_en: "2026-10-27T15:46:00Z" }],
     current_page: 1, last_page: 1, per_page: 15, total: 1, from: 1, to: 1,
   },
 }

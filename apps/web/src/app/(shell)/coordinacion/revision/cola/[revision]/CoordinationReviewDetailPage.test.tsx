@@ -45,6 +45,10 @@ const detail = (decisionsAllowed = true): ReviewDetail => ({
     code: "SW-601",
     period: "2026-2027",
     state: "en_revision",
+    estado_visible: "en_coordinacion",
+    responsable: "coordinacion",
+    pendiente_de_mi: true,
+    proceso_disponibilidad: "disponible",
     stage: "coordinacion",
     teachers: ["Docente Demo"],
   },
@@ -219,14 +223,13 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.textContent).toContain("Volver al historial")
   })
 
-  it("la cabecera muestra el estado, sin el docente, dónde está el sílabo ni el periodo", async () => {
+  it("la cabecera dice dónde está el sílabo y a quién le toca, sin el docente ni el periodo", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado: En revisión", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado: En coordinación · Pendiente de usted", expect.stringMatching(/^Enviado el .*2026.*:/)])
     expect(header.textContent).not.toContain("Docente Demo")
-    expect(header.textContent).not.toContain("En coordinación")
     expect(header.textContent).not.toContain("2026-2027")
   })
 
@@ -236,7 +239,7 @@ describe("CoordinationReviewDetailPage", () => {
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado: En revisión", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado: En coordinación · Pendiente de usted", expect.stringMatching(/^Enviado el .*2026.*:/)])
     expect(header.textContent).not.toContain("Matutina")
   })
 
