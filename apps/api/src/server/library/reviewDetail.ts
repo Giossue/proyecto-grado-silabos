@@ -10,7 +10,8 @@ import { TemplateValidationError } from "../configuration/templateRuntime"
 import { LIBRARY_COMMENT_REASONS } from "@silabos/shared/schemas/library"
 import { isoFromSeconds } from "../syllabus/draftField"
 import { dataGet } from "../syllabus/identificationCard"
-import { decisionBlock } from "../syllabus/policy"
+import { decisionBlock, pendingForMe, processAvailability } from "../syllabus/policy"
+import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { periodDatesOf } from "../syllabus/signingDate"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord } from "../syllabus/snapshotDocuments"
 import { signatureSummary, type SyllabusDetailStore } from "../syllabus/syllabusDetail"
@@ -95,6 +96,9 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         outcome: submission.state !== "pendiente" && typeof submission.outcome === "string" ? submission.outcome : null,
         syllabus_state: syllabus.state,
         estado_visible: syllabus.visibleStatus,
+        responsable: visibleStatusResponsible(syllabus.visibleStatus),
+        pendiente_de_mi: pendingForMe(session, syllabus, syllabus.visibleStatus, null),
+        proceso_disponibilidad: processAvailability(syllabus, null),
         review_stage: syllabus.state === "en_revision" ? revisionStage(latest) : null,
         newer_submission: newer,
         responsible,

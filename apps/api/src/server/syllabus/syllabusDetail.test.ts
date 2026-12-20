@@ -168,7 +168,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     const identification = identificationOf(identificationSource())
     const payload = json!.syllabus
     expect(Object.keys(payload)).toEqual([
-      "id", "subject", "code", "convocation", "period", "period_dates", "malla_name", "state", "estado_visible", "iniciado_en", "version_bloqueo", "guardado_en", "editable", "edit_block_reason",
+      "id", "subject", "code", "convocation", "period", "period_dates", "malla_name", "state", "estado_visible", "responsable", "pendiente_de_mi", "proceso_disponibilidad", "iniciado_en", "version_bloqueo", "guardado_en", "editable", "edit_block_reason",
       "edit_blocked_by_convocation", "parallels", "shift", "copy_sources", "teachers", "approved_revision_id", "presentation", "template_variables", "definition",
       "sections", "revisions", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction", "option_bank",
     ])

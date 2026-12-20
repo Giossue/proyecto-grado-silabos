@@ -15,7 +15,8 @@ import { libraryReviewPayload, type LibraryReviewDetailDeps } from "../library/r
 import { authorizeListing, type LibraryReviewRepository } from "../library/reviews"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, shiftLabel } from "./identificationCard"
-import { convocationAllowsDecisions, decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
+import { convocationAllowsDecisions, decisionBlock, hasRole, mayReview, pendingForMe, processAvailability, ROLE_COORDINATOR } from "./policy"
+import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { correctionCommentsText } from "@silabos/shared/lib/correctionComments"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
 import { teacherEditableKeys } from "./reviewDecisionStore"
@@ -235,6 +236,9 @@ export async function coordinationReviewDetailFor(
         period_dates: periodDatesOf(syllabus),
         state: syllabus.state,
         estado_visible: syllabus.visibleStatus,
+        responsable: visibleStatusResponsible(syllabus.visibleStatus),
+        pendiente_de_mi: pendingForMe(session, syllabus, syllabus.visibleStatus, null),
+        proceso_disponibilidad: processAvailability(syllabus, null),
         stage,
         teachers: await deps.store.teachers(syllabus.id),
         parallels: [syllabus.parallel],

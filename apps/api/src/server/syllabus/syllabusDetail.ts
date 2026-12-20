@@ -20,7 +20,8 @@ import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus } from "./draftField"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, identificationOf, shiftLabel, type IdentificationSource } from "./identificationCard"
-import { isRunning, mayEdit, mayStart, mayView } from "./policy"
+import { isRunning, mayEdit, mayStart, mayView, pendingForMe, processAvailability } from "./policy"
+import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
 import { createSyllabusDetailStore } from "./syllabusDetailQueries"
@@ -190,6 +191,9 @@ export async function syllabusPayload(
     malla_name: mallaName(syllabus.context),
     state: syllabus.state,
     estado_visible: syllabus.visibleStatus,
+    responsable: visibleStatusResponsible(syllabus.visibleStatus),
+    pendiente_de_mi: pendingForMe(session, syllabus, syllabus.visibleStatus, deps.today()),
+    proceso_disponibilidad: processAvailability(syllabus, deps.today()),
     iniciado_en: syllabus.startedAt,
     version_bloqueo: syllabus.version,
     guardado_en: syllabus.savedAt,

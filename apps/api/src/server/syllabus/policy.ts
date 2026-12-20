@@ -1,3 +1,4 @@
+import { visibleStatusResponsible, type ProcessAvailability } from "@silabos/shared/lib/syllabusVisibleStatus"
 import type { AppSession } from "../auth/types"
 
 export const ROLE_TEACHER = "docente"
@@ -46,7 +47,7 @@ export function mayView(session: AppSession, facts: SyllabusFacts): boolean {
   return facts.currentTeacher || facts.writtenByUser
 }
 
-function isCurrentTeacher(session: AppSession, facts: SyllabusFacts): boolean {
+export function isCurrentTeacher(session: AppSession, facts: SyllabusFacts): boolean {
   const role = session.activeRole
   return session.user.active && role?.role === ROLE_TEACHER && role.careerId === facts.careerId && facts.currentTeacher
 }
@@ -82,4 +83,30 @@ export function decisionBlock(facts: Pick<SyllabusFacts, "convocationState" | "p
   if (!convocationAllowsDecisions(facts.convocationState)) return DECISIONS_CLOSED
   if (facts.processState === PROCESS_PAUSED) return "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
   return null
+}
+
+/**
+ * Disponibilidad del proceso: no cambia el estado del sílabo, solo lo que se puede hacer.
+ * Sigue el mismo orden que las razones por las que el sílabo deja de ser editable.
+ */
+export function processAvailability(facts: Pick<SyllabusFacts, "convocationState" | "processState" | "dueOn">, today: string | null): ProcessAvailability {
+  if (facts.convocationState === "cerrado") return "cerrado"
+  if (!isRunning(facts)) return "en_pausa"
+  // El plazo es del docente: a quien revisa no le corre.
+  if (today !== null && today > facts.dueOn) return "plazo_vencido"
+  return "disponible"
+}
+
+/**
+ * Si al que mira le toca actuar ahora: no basta su rol, también tiene que ser suyo el sílabo
+ * (su carrera, su asignación) y el proceso tiene que admitir trabajo.
+ */
+export function pendingForMe(session: AppSession, facts: SyllabusFacts, visibleStatus: string, today: string | null): boolean {
+  const responsible = visibleStatusResponsible(visibleStatus)
+  if (responsible === null) return false
+  const availability = processAvailability(facts, today)
+  if (availability === "cerrado" || availability === "en_pausa") return false
+  if (responsible === "docente") return isCurrentTeacher(session, facts)
+  if (responsible === "coordinacion") return hasRole(session, ROLE_COORDINATOR) && session.activeRole?.careerId === facts.careerId
+  return hasRole(session, ROLE_LIBRARIAN) && facts.hasLibrarySubmission
 }
