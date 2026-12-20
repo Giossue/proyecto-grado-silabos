@@ -195,7 +195,7 @@ test.describe.serial("syllabus lifecycle", () => {
   test("teacher signs last, once coordination and the library signed", async ({ actor }) => {
     const page = await actor("teacher")
     await openTeacherSyllabus(page, subject)
-    await expect(page.getByText("Estado: Pendiente de firma docente")).toBeVisible()
+    await expect(page.getByText("Pendiente de firma docente")).toBeVisible()
     await signFinalSyllabus(page, accounts.teacher)
   })
 

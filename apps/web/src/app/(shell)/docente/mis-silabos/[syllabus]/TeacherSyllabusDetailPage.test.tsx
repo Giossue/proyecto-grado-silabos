@@ -221,7 +221,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
-    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado: En coordinación", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", expect.stringMatching(/^Enviado el .*2026.*:/)])
   })
 
   it("sin envíos solo va el estado bajo el título, sin el paralelo que ya sale en el sílabo", async () => {
@@ -229,7 +229,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
-    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado: Borrador"])
+    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado:Borrador"])
   })
 
   it("al actualizar la página sigue en la misma sección", async () => {
@@ -1442,7 +1442,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     const page = mountPage()
     await flush()
-    expect(page.container.textContent).toContain("Estado: Pendiente de firma docente · Pendiente de usted")
+    expect(page.container.textContent).toContain("Estado:Pendiente de firma docente· Pendiente de usted")
     expect(buttonNamed(page, "Firmar y finalizar")).toBeDefined()
     // El aviso de antes decía lo mismo que la cabecera, así que se quitó.
     expect(page.container.textContent).not.toContain("Solo falta su firma")
@@ -1453,7 +1453,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: waiting })
     const other = mountPage()
     await flush()
-    expect(other.container.textContent).toContain("Estado: En coordinación")
+    expect(other.container.textContent).toContain("Estado:En coordinación")
     expect(buttonNamed(other, "Firmar y finalizar")).toBeUndefined()
     other.unmount()
   })

@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils"
 
 type PageFrameProps = {
   title: string
-  /** Una línea, o varias (cada una en su renglón). */
-  description?: string | string[]
+  /** Una línea, o varias (cada una en su renglón). Una línea puede llevar un chip u otro elemento. */
+  description?: ReactNode | ReactNode[]
   size?: "full" | "wide" | "narrow"
   headerWidth?: number
   headerClass?: string
@@ -59,6 +59,7 @@ export function PageFrame({
   children,
 }: PageFrameProps) {
   const headerStyle: CSSProperties | undefined = headerWidth ? { width: `${headerWidth}px`, maxWidth: "100%" } : undefined
+  const descriptionLines: ReactNode[] = description === undefined ? [] : Array.isArray(description) ? description : [description]
   const { setTitle } = usePageTitle()
 
   useEffect(() => {
@@ -109,7 +110,17 @@ export function PageFrame({
               ) : (
                 <div className="flex min-w-0 flex-col gap-1">
                   {title ? <h1 className="text-xl font-semibold text-balance">{title}</h1> : null}
-                  {[description ?? []].flat().map((line) => (line ? <p key={line} className="max-w-3xl text-muted-foreground">{withoutEndPeriod(line)}</p> : null))}
+                  {descriptionLines.map((line, index) =>
+                    !line ? null : typeof line === "string" ? (
+                      <p key={line} className="max-w-3xl text-muted-foreground">
+                        {withoutEndPeriod(line)}
+                      </p>
+                    ) : (
+                      <p key={index} className="flex max-w-3xl flex-wrap items-center gap-2 text-muted-foreground">
+                        {line}
+                      </p>
+                    ),
+                  )}
                 </div>
               )}
             </div>

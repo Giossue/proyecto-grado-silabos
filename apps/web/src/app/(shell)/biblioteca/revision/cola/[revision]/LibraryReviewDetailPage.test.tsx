@@ -117,7 +117,7 @@ describe("LibraryReviewDetailPage", () => {
     await mountPage()
 
     const lines = [...document.querySelectorAll("header p")].map((item) => item.textContent)
-    expect(lines).toEqual([expect.stringMatching(/^Estado: /), expect.stringMatching(/^Enviado el .*:/)])
+    expect(lines).toEqual([expect.stringMatching(/^Estado:/), expect.stringMatching(/^Enviado el .*:/)])
     expect(lines).not.toContain("Software")
   })
 
@@ -411,7 +411,7 @@ describe("LibraryReviewDetailPage", () => {
     await mountPage()
 
     expect(headerButton("Ver PDF")).toBeDefined()
-    expect(document.querySelector("header")!.textContent).toContain("Estado: Pendiente de firma docente")
+    expect(document.querySelector("header")!.textContent).toContain("Estado:Pendiente de firma docente")
     expect(document.body.textContent).not.toContain("En revisión")
     expect(document.body.textContent).not.toContain("Pendiente de usted")
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).toBeNull()
@@ -483,7 +483,7 @@ describe("LibraryReviewDetailPage", () => {
     const { container } = await mountPage()
 
     expect(container.textContent).not.toContain("envío más reciente")
-    expect(document.querySelector("header")!.textContent).toContain("Estado: En coordinación")
+    expect(document.querySelector("header")!.textContent).toContain("Estado:En coordinación")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("En biblioteca")
   })
@@ -509,7 +509,7 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     await mountPage()
 
-    expect(document.querySelector("header")!.textContent).toContain("Estado: En biblioteca · Pendiente de usted")
+    expect(document.querySelector("header")!.textContent).toContain("Estado:En biblioteca· Pendiente de usted")
     expect(document.body.textContent).not.toContain("Pendiente de firma docente")
   })
 
@@ -517,7 +517,7 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ state: "atendido", outcome: "firmado", estado_visible: "pendiente_firma_docente", pendiente_de_mi: false, newer_submission: false, can_comment: false, can_verify: false, signing_statement: null } as Partial<LibraryReviewDetail>) })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Estado: Pendiente de firma docente")
+    expect(container.textContent).toContain("Estado:Pendiente de firma docente")
     expect(container.textContent).not.toContain("En revisión")
     expect(container.textContent).not.toContain("solo consulta")
   })

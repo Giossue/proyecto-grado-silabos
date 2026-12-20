@@ -228,7 +228,7 @@ describe("CoordinationReviewDetailPage", () => {
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado: En coordinación · Pendiente de usted", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación· Pendiente de usted", expect.stringMatching(/^Enviado el .*2026.*:/)])
     expect(header.textContent).not.toContain("Docente Demo")
     expect(header.textContent).not.toContain("2026-2027")
   })
@@ -239,7 +239,7 @@ describe("CoordinationReviewDetailPage", () => {
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado: En coordinación · Pendiente de usted", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación· Pendiente de usted", expect.stringMatching(/^Enviado el .*2026.*:/)])
     expect(header.textContent).not.toContain("Matutina")
   })
 
