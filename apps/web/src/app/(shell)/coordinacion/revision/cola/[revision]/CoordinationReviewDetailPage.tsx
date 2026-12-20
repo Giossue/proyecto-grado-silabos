@@ -10,7 +10,6 @@ import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
-import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -267,30 +266,29 @@ export default function CoordinationReviewDetailPage() {
           eyebrow={backLink}
           tools={
             <>
-              <IconTooltip label="Historial">
-                <Button type="button" variant={historyOpen ? "secondary" : "ghost"} size="icon" aria-label="Historial" aria-expanded={historyOpen} aria-controls={historyOpen ? HISTORY_PANEL : undefined} data-review-history="" onClick={() => setHistoryOpen(!historyOpen)}>
-                  <History aria-hidden="true" />
-                </Button>
-              </IconTooltip>
-              {canReset ? (
-                <MenuTooltip label="Más">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" aria-label="Más">
-                        <MoreHorizontal aria-hidden="true" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuGroup>
+              <MenuTooltip label="Más">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Más">
+                      <MoreHorizontal aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem aria-controls={historyOpen ? HISTORY_PANEL : undefined} onSelect={() => setHistoryOpen(!historyOpen)}>
+                        <History data-icon="inline-start" aria-hidden="true" />
+                        Historial
+                      </DropdownMenuItem>
+                      {canReset ? (
                         <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => setRestartOpen(true)}>
                           <RotateCcw data-icon="inline-start" aria-hidden="true" />
                           Reiniciar sílabo
                         </DropdownMenuItem>
-                      </DropdownMenuGroup>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </MenuTooltip>
-              ) : null}
+                      ) : null}
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </MenuTooltip>
             </>
           }
           actions={
