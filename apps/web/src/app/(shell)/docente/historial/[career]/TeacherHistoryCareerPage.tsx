@@ -23,7 +23,7 @@ import { sameCode, useCodeLookup } from "@/composables/useCodeLookup"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns, type TableSort } from "@/composables/useTableSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
-import { syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
+import { visibleStatusLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { goBack } from "@/lib/goBack"
 import { failedQuery, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
@@ -37,7 +37,7 @@ const formatSavedAt = (value: string | null): string => (value ? formatDateDispl
 const SORT_COLUMNS = {
   subject: { label: "Asignatura", value: (syllabus: HistorySyllabus) => syllabus.subject },
   parallels: { label: "Paralelos", value: (syllabus: HistorySyllabus) => syllabus.parallels.join(", ") },
-  state: { label: "Estado", value: (syllabus: HistorySyllabus) => syllabusStateLabel(syllabus.state) },
+  state: { label: "Estado", value: (syllabus: HistorySyllabus) => visibleStatusLabel(syllabus.estado_visible) },
   saved: { label: "Último guardado", type: "date", value: (syllabus: HistorySyllabus) => syllabus.guardado_en },
 } satisfies SortColumns<HistorySyllabus>
 
@@ -142,12 +142,12 @@ export default function TeacherHistoryCareerPage() {
                           {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"} {syllabus.parallels.join(", ")} · {formatSavedAt(syllabus.guardado_en)}
                         </TableCardLine>
                         <TableCardLine>
-                          <SyllabusStateBadge state={syllabus.state} />
+                          <SyllabusStateBadge status={syllabus.estado_visible} />
                         </TableCardLine>
                       </TableCell>
                       <TableCell data-card-hide="true">{syllabus.parallels.join(", ")}</TableCell>
                       <TableCell data-card-hide="true">
-                        <SyllabusStateBadge state={syllabus.state} />
+                        <SyllabusStateBadge status={syllabus.estado_visible} />
                       </TableCell>
                       <TableCell data-card-hide="true" className={syllabus.guardado_en ? undefined : "text-muted-foreground"}>{syllabus.guardado_en ? formatSavedAt(syllabus.guardado_en) : "—"}</TableCell>
                     </TableRow>

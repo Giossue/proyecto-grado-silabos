@@ -1,14 +1,7 @@
-import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
-import { syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
+import { StatusBadge } from "@/components/domain/StatusBadge"
+import { visibleStatusLabel, visibleStatusTone } from "@silabos/shared/lib/syllabusVisibleStatus"
 
-const tones: Record<string, StatusTone> = {
-  sin_iniciar: "neutral",
-  borrador: "info",
-  en_revision: "warning",
-  correccion_solicitada: "danger",
-  aprobado: "success",
-}
-
-export function SyllabusStateBadge({ state }: { state: string }) {
-  return <StatusBadge label={syllabusStateLabel(state)} tone={tones[state] ?? "neutral"} />
+/** El estado del sílabo tal como lo ve cualquier rol: dice dónde está y quién pidió la corrección. */
+export function SyllabusStateBadge({ status }: { status: string }) {
+  return <StatusBadge label={visibleStatusLabel(status)} tone={visibleStatusTone(status)} />
 }

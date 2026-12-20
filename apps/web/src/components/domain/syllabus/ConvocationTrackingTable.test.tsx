@@ -11,7 +11,7 @@ vi.mock("@/components/ui/select", async () => (await import("@/components/domain
 vi.mock("@/api/convocations", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/convocations")>()), getConvocation: vi.fn() }))
 
 const syllabus = (id: string, subject: string, state: string, parallels: string[], malla_id = "m1") => ({
-  id, subject, code: `C-${id}`, malla_id, state, stage: null, revision_id: null, returned_by: null, iniciado_en: null, parallels, teachers: ["Docente"],
+  id, subject, code: `C-${id}`, malla_id, state, estado_visible: state, stage: null, revision_id: null, returned_by: null, iniciado_en: null, parallels, teachers: ["Docente"],
 })
 
 describe("ConvocationTrackingTable", () => {

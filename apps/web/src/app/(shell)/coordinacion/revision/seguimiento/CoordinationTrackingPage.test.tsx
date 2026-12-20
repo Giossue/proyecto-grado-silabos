@@ -41,7 +41,7 @@ describe("CoordinationTrackingPage", () => {
       convocation: {
         id: "c1", name: "Software", state: "abierto", process: { name: "P", state: "abierto" }, period: "2026-2027", template: "Oficial", start_date: null, draft_deadline: null,
         counts: { total: 2, not_started: 1, draft: 0, in_review: 1, approved: 0 },
-        syllabi: [{ id: "s2", subject: "Programación Orientada a Objetos", code: "SW-B2-006", malla_id: "m1", state: "sin_iniciar", iniciado_en: null, parallels: ["A"], teachers: ["Eduardo Narvaez"] }],
+        syllabi: [{ id: "s2", subject: "Programación Orientada a Objetos", code: "SW-B2-006", malla_id: "m1", state: "sin_iniciar", estado_visible: "sin_iniciar", iniciado_en: null, parallels: ["A"], teachers: ["Eduardo Narvaez"] }],
       },
     })
   })

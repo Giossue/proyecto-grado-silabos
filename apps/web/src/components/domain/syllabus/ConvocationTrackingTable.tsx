@@ -6,7 +6,6 @@ import { useQuery } from "@tanstack/react-query"
 import { useMemo } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { type ConvocationDetail } from "@/api/convocations"
-import { reviewStageLabel } from "@/api/reviews"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -23,7 +22,7 @@ import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { reviewAreaPaths } from "@/lib/routes"
 import { RowSecondary } from "@/components/domain/RowSecondary"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
-import { SYLLABUS_STATE_OPTIONS, syllabusStateLabel } from "@silabos/shared/lib/syllabusStates"
+import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { mallasQuery } from "@/queries/careerAcademics"
 import { convocationQuery } from "@/queries/convocations"
@@ -33,17 +32,17 @@ type TrackedSyllabus = ConvocationDetail["convocation"]["syllabi"][number]
 const HIDDEN_STATES = new Set(["borrador", "sin_iniciar"])
 const openable = (item: TrackedSyllabus): string | null => (item.revision_id && !HIDDEN_STATES.has(item.state) ? item.revision_id : null)
 
-const searchable = (item: TrackedSyllabus): string[] => [item.subject, item.code, syllabusStateLabel(item.state)]
+const searchable = (item: TrackedSyllabus): string[] => [item.subject, item.code, visibleStatusLabel(item.estado_visible)]
 
 const FILTERS: Record<string, ClientFilterDefinition<TrackedSyllabus>> = {
-  estado: { matches: (item, value) => item.state === value },
+  estado: { matches: (item, value) => item.estado_visible === value },
   malla: { matches: (item, value) => item.malla_id === value },
 }
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura", value: (item: TrackedSyllabus) => item.subject },
   parallels: { label: "Paralelos y docentes", value: (item: TrackedSyllabus) => item.parallels[0] },
-  state: { label: "Estado", value: (item: TrackedSyllabus) => syllabusStateLabel(item.state) },
+  state: { label: "Estado", value: (item: TrackedSyllabus) => visibleStatusLabel(item.estado_visible) },
 } satisfies SortColumns<TrackedSyllabus>
 
 const NO_SYLLABI: TrackedSyllabus[] = []
@@ -81,7 +80,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         label="Buscar expediente"
         placeholder="Buscar por asignatura o código"
         sort={sort}
-        applied={appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
+        applied={appliedFilter(filter.values.estado, SYLLABUS_VISIBLE_STATUS_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
         filters={
           <Field>
             <FieldLabel htmlFor={`convocation-syllabi-search-state-${scope}`} className="sr-only">
@@ -94,7 +93,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="all">Todos los estados</SelectItem>
-                  {SYLLABUS_STATE_OPTIONS.map((option) => (
+                  {SYLLABUS_VISIBLE_STATUS_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
@@ -147,12 +146,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
                   <RowSecondary>{syllabus.teachers.join(", ")}</RowSecondary>
                 </TableCell>
                 <TableCell data-card-no-label="true">
-                  <SyllabusStateBadge state={syllabus.state} />
-                  {syllabus.state === "en_revision" && syllabus.stage ? (
-                    <RowSecondary className="mt-1 [&>span]:text-xs">{reviewStageLabel(syllabus.stage)}</RowSecondary>
-                  ) : syllabus.state === "correccion_solicitada" && syllabus.returned_by ? (
-                    <RowSecondary className="mt-1 [&>span]:text-xs">Corrección pedida por {syllabus.returned_by === "biblioteca" ? "biblioteca" : "coordinación"}</RowSecondary>
-                  ) : null}
+                  <SyllabusStateBadge status={syllabus.estado_visible} />
                 </TableCell>
               </TableRow>
               )

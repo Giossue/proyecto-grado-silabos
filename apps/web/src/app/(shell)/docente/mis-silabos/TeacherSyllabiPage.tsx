@@ -21,7 +21,7 @@ import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
-import { SYLLABUS_STATE_OPTIONS } from "@silabos/shared/lib/syllabusStates"
+import { SYLLABUS_VISIBLE_STATUS_OPTIONS } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { teacherSyllabiQuery } from "@/queries/teacher"
 
@@ -112,7 +112,7 @@ export default function TeacherSyllabiPage() {
           <FilterToolbar
             active={filtersActive}
             onClear={clearFilters}
-            applied={appliedFilter(filters.state, SYLLABUS_STATE_OPTIONS, () => removeFilter("state"), "Estado")}
+            applied={appliedFilter(filters.state, SYLLABUS_VISIBLE_STATUS_OPTIONS, () => removeFilter("state"), "Estado")}
             search={
               <Field>
                 <FieldLabel htmlFor="syllabi-search" className="sr-only">
@@ -139,7 +139,7 @@ export default function TeacherSyllabiPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="all">Todos los estados</SelectItem>
-                    {SYLLABUS_STATE_OPTIONS.map((option) => (
+                    {SYLLABUS_VISIBLE_STATUS_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
                         {option.label}
                       </SelectItem>
@@ -174,7 +174,7 @@ export default function TeacherSyllabiPage() {
                   {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
                 </CardHeader>
                 <CardContent className="flex flex-col gap-1 text-sm">
-                  <SyllabusStateBadge state={syllabus.state} />
+                  <SyllabusStateBadge status={syllabus.estado_visible} />
                 </CardContent>
               </Card>
             </li>
