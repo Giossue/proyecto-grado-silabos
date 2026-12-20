@@ -10,7 +10,7 @@ import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { LibraryStateBadge } from "@/components/domain/library/LibraryStateBadge"
+import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
@@ -20,7 +20,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
-import { LIBRARY_LIST_STATES, LIBRARY_STATE_LABELS } from "@silabos/shared/lib/libraryStates"
+import { LIBRARY_LIST_STATES } from "@silabos/shared/lib/libraryStates"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
@@ -37,10 +37,12 @@ const SORT_COLUMNS = {
   faculty: { label: "Facultad" },
   subject: { label: "Asignatura" },
   responsible: { label: "Responsable" },
-  state: { label: "Estado" },
+  state: { label: "Mi revisión" },
 } satisfies ServerSortColumns
 
-const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: LIBRARY_STATE_LABELS[value] }))
+/** Lo que hizo Biblioteca en esta revisión, que no es el estado del sílabo. */
+const MY_REVIEW_LABELS: Record<string, string> = { pendiente: "Pendiente", firmado: "Verificada", atendido: "Corrección solicitada" }
+const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: MY_REVIEW_LABELS[value] ?? value }))
 
 export default function LibraryReviewsPage() {
   const router = useRouter()
@@ -140,7 +142,7 @@ export default function LibraryReviewsPage() {
               onClear={clearFilters}
               applied={[
                 ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty"), "Facultad"),
-                ...appliedFilter(filters.state, STATE_OPTIONS, () => removeFilter("state"), "Estado"),
+                ...appliedFilter(filters.state, STATE_OPTIONS, () => removeFilter("state"), "Mi revisión"),
               ]}
               search={
                 <Field>
@@ -181,15 +183,15 @@ export default function LibraryReviewsPage() {
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="library-state" className="sr-only">
-                      Estado
+                      Mi revisión
                     </FieldLabel>
                     <Select value={filters.state} name="state" onValueChange={(state) => setFilters((current) => ({ ...current, state }))}>
                       <SelectTrigger id="library-state">
-                        <SelectValue placeholder="Todos los estados" />
+                        <SelectValue placeholder="Toda mi revisión" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
-                          <SelectItem value="all">Todos los estados</SelectItem>
+                          <SelectItem value="all">Toda mi revisión</SelectItem>
                           {STATE_OPTIONS.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                               {option.label}
@@ -241,12 +243,12 @@ export default function LibraryReviewsPage() {
                       {item.career}
                     </TableCardLine>
                     <TableCardLine>
-                      <LibraryStateBadge state={item.state} />
+                      <SyllabusStateBadge status={item.estado_visible} />
                     </TableCardLine>
                   </TableCell>
                   <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
                   <TableCell data-card-hide="true">
-                    <LibraryStateBadge state={item.state} />
+                    <SyllabusStateBadge status={item.estado_visible} />
                   </TableCell>
                 </TableRow>
               ))}
