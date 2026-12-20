@@ -202,7 +202,7 @@
       "equals": "Unidad de integración curricular"
     },
     "fecha_entrega": {
-      "label": "Fecha de envío del sílabo",
+      "label": "Fecha de entrega",
       "source": "approval.submitted_on",
       "sample": "14-08-2026"
     },

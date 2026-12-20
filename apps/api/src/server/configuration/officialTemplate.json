@@ -340,7 +340,7 @@
             "igual_a": "Unidad de integración curricular"
         },
         "fecha_entrega": {
-            "etiqueta": "Fecha de envío del sílabo",
+            "etiqueta": "Fecha de entrega",
             "fuente": "aprobacion.enviado_el",
             "ejemplo": "14-08-2026"
         },
