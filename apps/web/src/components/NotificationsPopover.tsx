@@ -1,12 +1,11 @@
 "use client"
 
-import { Bell, CalendarClock, CheckCheck, ClipboardCheck, FileText, Library, X, type LucideIcon } from "lucide-react"
+import { ArrowRight, Bell, CalendarClock, CheckCheck, ClipboardCheck, FileText, Library, X, type LucideIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react"
 import { markAllNotificationsRead, markNotificationRead, type Notification } from "@/api/notifications"
-import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -26,7 +25,7 @@ import { sessionState, useSession } from "@/state/session"
 type Status = NotificationStatus
 
 const PREVIEW_LIMIT = 10
-const statusOptions = [{ value: "all", label: "Todas" }, { value: "unread", label: "No leídas" }]
+const statusOptions: { value: Status; label: string }[] = [{ value: "all", label: "Todas" }, { value: "unread", label: "No leídas" }]
 const LIBRARY_NOTICES = ["coordinacion.aprobado", "silabo.reenviado_biblioteca"]
 
 const iconFor = (tipo: string): LucideIcon => {
@@ -176,7 +175,13 @@ export function NotificationsPopover() {
           </IconTooltip>
         </div>
 
-        <ChoiceGroup value={status} options={statusOptions} label="Filtrar notificaciones" className="px-4 py-2" onValueChange={updateStatus} />
+        <nav className="flex gap-2 px-4 py-2" aria-label="Filtrar notificaciones">
+          {statusOptions.map((option) => (
+            <Button key={option.value} type="button" size="sm" variant={status === option.value ? "default" : "outline"} aria-pressed={status === option.value} onClick={() => updateStatus(option.value)}>
+              {option.label}
+            </Button>
+          ))}
+        </nav>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" aria-live="polite">
           {loading && items.length === 0 ? (
@@ -235,9 +240,10 @@ export function NotificationsPopover() {
 
         {hasActiveRole ? (
           <div className="border-t p-2">
-            <Button asChild variant="secondary" className="w-full">
+            <Button asChild variant="outline" className="w-full">
               <Link href={paths.notifications} onClick={() => setOpen(false)}>
                 Ver todas las notificaciones
+                <ArrowRight data-icon="inline-end" aria-hidden="true" />
               </Link>
             </Button>
           </div>

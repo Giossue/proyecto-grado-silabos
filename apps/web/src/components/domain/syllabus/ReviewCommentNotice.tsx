@@ -4,6 +4,7 @@ import type { SyllabusDetail } from "@/api/syllabi"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { formatDateDisplay } from "@/lib/dateDisplay"
+import { CommentCard } from "@/components/domain/syllabus/CorrectionComments"
 import { libraryCommentLines } from "@/lib/reviewComment"
 
 type ReviewComment = NonNullable<SyllabusDetail["review_comments"]>[number]
@@ -45,7 +46,7 @@ export function ReviewCommentNotice({ comments, onGo }: { comments: ReviewCommen
             Ir a la primera
           </Button>
         </p>
-        {note !== null ? <p className="break-words whitespace-pre-wrap text-foreground">{note}</p> : null}
+        {note !== null ? <CommentCard comment={{ label: "Comentario general", part: null, quote: null, text: note }} /> : null}
       </div>
     )
   }

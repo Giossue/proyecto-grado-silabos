@@ -1,4 +1,5 @@
-import { act, render } from "@testing-library/react"
+import { act, render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import forge from "node-forge"
 import type { ComponentType, ReactNode } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -21,7 +22,7 @@ vi.mock("@/components/ui/dialog", async (importOriginal) => {
     }
   function Dialog(props: { open?: boolean; onOpenChange?: (open: boolean) => void; children?: ReactNode }) {
     if (!fading.enabled) return <actual.Dialog {...props} />
-    fading.close = props.onOpenChange ?? null
+    fading.close ??= props.onOpenChange ?? null
     return <div data-modal data-state={props.open ? "open" : "closed"}>{props.children}</div>
   }
 
@@ -172,6 +173,24 @@ describe("SignatureDialog", () => {
     await flush()
     expect(document.querySelector<HTMLInputElement>("#signature-password")!.value).toBe("")
     expect(submit().disabled).toBe(true)
+    unmount()
+  })
+
+  it("al pulsar el aviso de protección abre una ventana que explica qué se aplica, y se cierra con «Entendido»", async () => {
+    const user = userEvent.setup()
+    const { unmount } = mountDialog(vi.fn(), vi.fn())
+    await flush()
+
+    expect(screen.queryByTestId("signature-protection")).toBeNull()
+    await user.click(screen.getByRole("button", { name: /Su firma está protegida/ }))
+    const modal = await screen.findByTestId("signature-protection")
+    expect(within(modal).getByText("Cómo se protege su firma")).toBeInTheDocument()
+    expect(within(modal).getByText(/nunca el archivo \.p12 ni la clave/)).toBeInTheDocument()
+
+    await user.click(within(modal).getByRole("button", { name: "Entendido" }))
+    await flush()
+    expect(screen.queryByTestId("signature-protection")).toBeNull()
+    expect(screen.getByTestId("signature-form")).toBeInTheDocument()
     unmount()
   })
 })

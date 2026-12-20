@@ -138,7 +138,7 @@ describe("NotificationsPopover", () => {
     await mountOpen(user)
 
     expect(screen.getByLabelText("Cargando notificaciones")).toHaveAttribute("aria-busy", "true")
-    expect(screen.getByRole("radiogroup")).toHaveAttribute("aria-label", "Filtrar notificaciones")
+    expect(screen.getByRole("navigation", { name: "Filtrar notificaciones" })).toBeInTheDocument()
 
     finish(payload)
     await flush()
@@ -167,7 +167,7 @@ describe("NotificationsPopover", () => {
     await mountOpen(user)
 
     expect(getNotifications).toHaveBeenLastCalledWith("unread")
-    await user.click(screen.getByRole("radio", { name: "Todas" }))
+    await user.click(screen.getByRole("button", { name: "Todas" }))
     await flush()
     expect(getNotifications).toHaveBeenLastCalledWith("all")
 
@@ -176,7 +176,7 @@ describe("NotificationsPopover", () => {
     await user.click(bell())
     await flush()
     expect(getNotifications).toHaveBeenLastCalledWith("unread")
-    expect(screen.getByRole("radio", { name: "No leídas" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("button", { name: "No leídas" })).toHaveAttribute("aria-pressed", "true")
   })
 
   it("sin avisos aclara que solo cuenta el período en curso", async () => {
