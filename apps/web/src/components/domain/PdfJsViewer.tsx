@@ -31,7 +31,45 @@ type ViewerApp = {
   open: (args: { data: Uint8Array; filename: string }) => Promise<void>
   pdfDocument: PdfDocument | null
   pdfViewer: { pagesCount: number; getPageView: (index: number) => PageView | undefined }
-  eventBus: { on: (name: string, listener: (event: { source: PageView }) => void) => void }
+  eventBus: { on: (name: string, listener: (event: { source: PageView }) => void) => void; dispatch: (name: string, data: object) => void }
+  viewsManager?: { active: number; switchView: (view: number) => void }
+}
+
+/** Las vistas de la barra lateral de pdf.js: 1 es «Páginas» y 2 «Esquema del documento». */
+const PAGES_VIEW = 1
+const OUTLINE_VIEW = 2
+
+/** Con el esquema a la vista, marca solo el apartado de la página que se está leyendo, sin pulsar «Encontrar elemento actual». */
+function followOutline(target: ViewerWindow, app: ViewerApp): () => void {
+  const current = target.document.getElementById("viewsManagerCurrentOutlineButton") as HTMLButtonElement | null
+  const follow = (): void => {
+    if (app.viewsManager?.active === OUTLINE_VIEW && current && !current.disabled) app.eventBus.dispatch("currentoutlineitem", { source: app })
+  }
+  app.eventBus.on("pagechanging", follow)
+  app.eventBus.on("pagesloaded", follow)
+  const hide = target.document.createElement("style")
+  hide.textContent = "#viewsManagerCurrentOutlineButton { display: none !important; }"
+  target.document.head.append(hide)
+  return follow
+}
+
+/** El botón de vistas de la barra lateral alterna entre «Páginas» y «Esquema» en vez de abrir un menú. */
+function swapViewsOnClick(target: ViewerWindow, app: ViewerApp, follow: () => void): void {
+  const button = target.document.getElementById("viewsManagerSelectorButton")
+  if (!button) return
+  button.title = "Cambiar entre Páginas y Esquema del documento"
+  button.addEventListener(
+    "click",
+    (event) => {
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      const views = app.viewsManager
+      if (!views) return
+      views.switchView(views.active === PAGES_VIEW ? OUTLINE_VIEW : PAGES_VIEW)
+      follow()
+    },
+    true,
+  )
 }
 
 type ViewerWindow = Window & { PDFViewerApplication?: ViewerApp; PDFViewerApplicationOptions?: { set: (name: string, value: unknown) => void } }
@@ -172,6 +210,7 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
       for (const [name, value] of [["--review-blue", "--brand-blue"], ["--review-warning", "--warning"], ["--review-warning-foreground", "--warning-foreground"], ["--review-tooltip-background", "--foreground"], ["--review-tooltip-foreground", "--background"]] as const) {
         target.document.documentElement.style.setProperty(name, token(value))
       }
+      swapViewsOnClick(target, app, followOutline(target, app))
       app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
       shareAppFont(target)
       for (const kind of ["dragover", "drop"]) target.document.addEventListener(kind, refuseFile, true)

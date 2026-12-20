@@ -40,6 +40,12 @@
     height: 16px;
 }
 
+/* El menú de vistas de la barra lateral solo ofrece lo que el sílabo tiene: sin «Adjuntos» ni «Capas». */
+#attachmentsViewMenu,
+#layersViewMenu {
+    display: none !important;
+}
+
 #secondaryOpenFile,
 #secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
     display: none !important;

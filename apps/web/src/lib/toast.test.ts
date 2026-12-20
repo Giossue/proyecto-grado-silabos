@@ -24,10 +24,10 @@ describe('toast', () => {
         toast.error('No se pudo guardar.');
         toast.loading('Cargando');
 
-        expect(sonner.success).toHaveBeenCalledWith('Cambios guardados', { id: 'success:Cambios guardados' });
-        expect(sonner.info).toHaveBeenCalledWith('Proceso en cola', { id: 'info:Proceso en cola' });
-        expect(sonner.warning).toHaveBeenCalledWith('Revisa el campo', { id: 'warning:Revisa el campo', duration: 10000 });
-        expect(sonner.error).toHaveBeenCalledWith('No se pudo guardar', { id: 'error:No se pudo guardar', duration: 10000 });
+        expect(sonner.success).toHaveBeenCalledWith('Cambios guardados', expect.objectContaining({ id: 'success:Cambios guardados' }));
+        expect(sonner.info).toHaveBeenCalledWith('Proceso en cola', expect.objectContaining({ id: 'info:Proceso en cola' }));
+        expect(sonner.warning).toHaveBeenCalledWith('Revisa el campo', expect.objectContaining({ id: 'warning:Revisa el campo', duration: 10000 }));
+        expect(sonner.error).toHaveBeenCalledWith('No se pudo guardar', expect.objectContaining({ id: 'error:No se pudo guardar', duration: 10000 }));
         expect(sonner.loading).toHaveBeenCalledWith('Cargando', { id: 'loading:Cargando' });
     });
 
@@ -41,6 +41,20 @@ describe('toast', () => {
     it('respeta la duración pedida en errores', () => {
         toast.error('Falló', { duration: 3000 });
 
-        expect(sonner.error).toHaveBeenCalledWith('Falló', { id: 'error:Falló', duration: 3000 });
+        expect(sonner.error).toHaveBeenCalledWith('Falló', expect.objectContaining({ id: 'error:Falló', duration: 3000 }));
+    });
+
+    it('cada aviso lleva su línea de tiempo con lo que dura, y el que se repite la reinicia; «cargando» no la lleva', () => {
+        const line = (element: unknown) => (element as { props: { duration: number; run: number } }).props;
+        toast.success('Guardado');
+        toast.success('Guardado');
+        toast.error('Falló', { duration: 3000 });
+        toast.loading('Cargando');
+
+        const [first, second] = sonner.success.mock.calls.map((call) => line(call[1].description));
+        expect(first).toMatchObject({ duration: 4000, run: 1 });
+        expect(second).toMatchObject({ duration: 4000, run: 2 });
+        expect(line(sonner.error.mock.calls[0]![1].description)).toMatchObject({ duration: 3000 });
+        expect(sonner.loading.mock.calls[0]![1].description).toBeUndefined();
     });
 });

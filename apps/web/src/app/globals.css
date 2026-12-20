@@ -1472,6 +1472,88 @@ tbody tr:hover > [data-sticky-end] {
     min-width: 0;
 }
 
+/* La X para cerrar: un botón redondo sobre la esquina de arriba a la derecha, siempre visible y con los colores del propio aviso (nunca blanco). */
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
+    position: absolute;
+    top: 0;
+    left: auto;
+    right: 0;
+    transform: translate(35%, -35%);
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--toast-surface, var(--border));
+    border-radius: 9999px;
+    background: var(--toast-surface, var(--card));
+    color: var(--toast-bar-color, var(--foreground));
+    opacity: 1;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-close-button]:hover {
+    border-color: var(--toast-surface, var(--border)) !important;
+    background: var(--toast-surface, var(--card)) !important;
+    color: var(--toast-bar-color, var(--foreground)) !important;
+}
+
+/* Línea de tiempo del aviso: debajo del texto, con su pista; se acaba en lo que dura el aviso y, con el cursor encima (que también detiene el cierre), se pausa. Va también con «reducir movimiento»: marca el tiempo, no decora. */
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-slot='toast-track'] {
+    display: block;
+    width: 100%;
+    height: 4px;
+    margin-top: 0.5rem;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: color-mix(in oklab, var(--toast-bar-color, currentColor) 28%, transparent);
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-slot='toast-bar'] {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 9999px;
+    background: var(--toast-bar-color, currentColor);
+    transform-origin: left;
+    animation: toast-countdown linear forwards;
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast][data-type='success'] {
+    --toast-surface: var(--success);
+    --toast-bar-color: var(--success-foreground);
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast][data-type='info'] {
+    --toast-surface: var(--info);
+    --toast-bar-color: var(--info-foreground);
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast][data-type='warning'] {
+    --toast-surface: var(--warning);
+    --toast-bar-color: var(--warning-foreground);
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast][data-type='error'] {
+    --toast-surface: var(--destructive);
+    --toast-bar-color: var(--destructive-foreground);
+}
+
+.toaster[data-sonner-toaster]:hover [data-sonner-toast] [data-slot='toast-bar'] {
+    animation-play-state: paused;
+}
+
+@keyframes toast-countdown {
+    from {
+        transform: scaleX(1);
+    }
+
+    to {
+        transform: scaleX(0);
+    }
+}
+
 @media (max-width: 600px) {
     .toaster[data-sonner-toaster] {
         max-width: calc(100vw - 2rem);

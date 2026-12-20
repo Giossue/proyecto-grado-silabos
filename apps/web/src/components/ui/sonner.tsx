@@ -17,6 +17,7 @@ function Toaster({
       className={cn("toaster group", className)}
       position={position}
       richColors
+      closeButton
       expand={expand}
       icons={{
         success: <CircleCheckIcon aria-hidden="true" className="size-4" />,
