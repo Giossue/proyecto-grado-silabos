@@ -21,19 +21,70 @@ export type SyllabusVisibleStatus =
 /** Quién tiene que actuar. Null cuando el sílabo no espera a nadie. */
 export type SyllabusResponsible = 'docente' | 'coordinacion' | 'biblioteca' | null;
 
-type Entry = { label: string; tone: StatusTone; responsible: SyllabusResponsible };
+/** `hint` es la explicación de la «i» del chip: dónde está el sílabo y qué falta, en una o dos frases. */
+type Entry = { label: string; tone: StatusTone; responsible: SyllabusResponsible; hint: string };
 
 const ENTRIES: Record<SyllabusVisibleStatus, Entry> = {
-  sin_iniciar: { label: 'Sin iniciar', tone: 'neutral', responsible: 'docente' },
-  borrador: { label: 'Borrador', tone: 'neutral', responsible: 'docente' },
-  en_coordinacion: { label: 'En coordinación', tone: 'info', responsible: 'coordinacion' },
-  en_biblioteca: { label: 'En biblioteca', tone: 'info', responsible: 'biblioteca' },
-  pendiente_firma_docente: { label: 'Pendiente de firma docente', tone: 'warning', responsible: 'docente' },
-  correccion_coordinacion: { label: 'Corrección solicitada por Coordinación', tone: 'danger', responsible: 'docente' },
-  correccion_biblioteca: { label: 'Corrección solicitada por Biblioteca', tone: 'danger', responsible: 'docente' },
-  aprobado: { label: 'Aprobado', tone: 'success', responsible: null },
-  en_revision: { label: 'En revisión', tone: 'info', responsible: null },
-  correccion_solicitada: { label: 'Corrección solicitada', tone: 'danger', responsible: 'docente' },
+  sin_iniciar: {
+    label: 'Sin iniciar',
+    tone: 'neutral',
+    responsible: 'docente',
+    hint: 'El docente todavía no empieza a llenarlo. Nadie más lo ve hasta que lo envíe.',
+  },
+  borrador: {
+    label: 'Borrador',
+    tone: 'neutral',
+    responsible: 'docente',
+    hint: 'El docente lo está llenando. Nadie más lo ve hasta que lo envíe.',
+  },
+  en_coordinacion: {
+    label: 'En coordinación',
+    tone: 'info',
+    responsible: 'coordinacion',
+    hint: 'El docente ya lo envió. Coordinación de la carrera lo revisa; si lo aprueba y lo firma, pasa a Biblioteca.',
+  },
+  en_biblioteca: {
+    label: 'En biblioteca',
+    tone: 'info',
+    responsible: 'biblioteca',
+    hint: 'Coordinación ya lo aprobó y firmó. Biblioteca revisa la bibliografía y la firma.',
+  },
+  pendiente_firma_docente: {
+    label: 'Pendiente de firma docente',
+    tone: 'warning',
+    responsible: 'docente',
+    hint: 'Coordinación y Biblioteca ya firmaron. Falta que el docente firme para que quede aprobado.',
+  },
+  correccion_coordinacion: {
+    label: 'Corrección solicitada por Coordinación',
+    tone: 'danger',
+    responsible: 'docente',
+    hint: 'Coordinación pidió correcciones. El docente las atiende y vuelve a enviar el sílabo.',
+  },
+  correccion_biblioteca: {
+    label: 'Corrección solicitada por Biblioteca',
+    tone: 'danger',
+    responsible: 'docente',
+    hint: 'Biblioteca pidió correcciones en la bibliografía. Al reenviarlo, el sílabo vuelve a empezar en Coordinación.',
+  },
+  aprobado: {
+    label: 'Aprobado',
+    tone: 'success',
+    responsible: null,
+    hint: 'Revisado y firmado por Coordinación, Biblioteca y el docente. Queda como documento final.',
+  },
+  en_revision: {
+    label: 'En revisión',
+    tone: 'info',
+    responsible: null,
+    hint: 'Está en revisión, pero sus datos no dicen con quién. Avise a Administración.',
+  },
+  correccion_solicitada: {
+    label: 'Corrección solicitada',
+    tone: 'danger',
+    responsible: 'docente',
+    hint: 'Se pidieron correcciones, pero no consta quién las pidió. Avise a Administración.',
+  },
 };
 
 /** Los ocho del flujo normal, en el orden en que ocurren. Los de compatibilidad no se ofrecen como filtro. */
@@ -57,6 +108,9 @@ export const visibleStatusLabel = (value: string): string => entryOf(value)?.lab
 export const visibleStatusTone = (value: string): StatusTone => entryOf(value)?.tone ?? 'neutral';
 
 export const visibleStatusResponsible = (value: string): SyllabusResponsible => entryOf(value)?.responsible ?? null;
+
+/** La explicación que acompaña al estado: dice dónde está el sílabo y qué falta. */
+export const visibleStatusHint = (value: string): string => entryOf(value)?.hint ?? '';
 
 export const SYLLABUS_VISIBLE_STATUS_OPTIONS = SYLLABUS_VISIBLE_STATUSES.map((value) => ({ value, label: ENTRIES[value].label }));
 

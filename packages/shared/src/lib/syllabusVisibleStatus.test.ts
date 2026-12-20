@@ -6,6 +6,7 @@ import {
   libraryOutcomeLabel,
   SYLLABUS_VISIBLE_STATUS_OPTIONS,
   SYLLABUS_VISIBLE_STATUSES,
+  visibleStatusHint,
   visibleStatusLabel,
   visibleStatusResponsible,
   visibleStatusTone,
@@ -23,6 +24,15 @@ describe('estado visible del sílabo', () => {
       'Corrección solicitada por Biblioteca',
       'Aprobado',
     ]);
+  });
+
+  it('explica cada estado en una o dos frases, para la «i» del chip', () => {
+    const hints = [...SYLLABUS_VISIBLE_STATUSES, 'en_revision', 'correccion_solicitada'].map(visibleStatusHint);
+    expect(hints.filter((hint) => hint === '')).toEqual([]);
+    // Las ayudas son cortas, como pide la regla de interfaz.
+    expect(hints.filter((hint) => hint.length > 160)).toEqual([]);
+    expect(visibleStatusHint('en_biblioteca')).toBe('Coordinación ya lo aprobó y firmó. Biblioteca revisa la bibliografía y la firma.');
+    expect(visibleStatusHint('inventado')).toBe('');
   });
 
   it('dice a quién le toca actuar, y a nadie cuando ya está aprobado', () => {
