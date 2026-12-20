@@ -10,7 +10,7 @@ import type { DocumentNode } from "@silabos/shared/lib/templateDocument";
 import type { ReviewStage } from "@silabos/shared/lib/reviewStages";
 import type { CorrectionCommentInput } from "@silabos/shared/schemas/syllabus";
 
-export { REVIEW_STAGE_LABELS, reviewStageLabel, type ReviewStage } from "@silabos/shared/lib/reviewStages";
+export { type ReviewStage } from "@silabos/shared/lib/reviewStages";
 
 export type ReviewQueueItem = {
   id: string;

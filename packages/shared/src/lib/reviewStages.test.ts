@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reviewStage, reviewStageLabel } from './reviewStages';
+import { reviewStage } from './reviewStages';
 
 describe('etapa de una revisión enviada', () => {
   it('va primero a Coordinación, después a Biblioteca y al final a la firma del docente', () => {
@@ -15,9 +15,5 @@ describe('etapa de una revisión enviada', () => {
   it('termina sin firma final cuando el docente firmó al enviar', () => {
     expect(reviewStage({ approved: true, verified: true, finalTeacherSignature: false })).toBeNull();
     expect(reviewStage({ approved: true, verified: true })).toBe('docente');
-  });
-
-  it('nombra cada etapa', () => {
-    expect(['coordinacion', 'biblioteca', 'docente', null, 'otra'].map(reviewStageLabel)).toEqual(['En coordinación', 'En biblioteca', 'Firma del docente', '', '']);
   });
 });

@@ -11,6 +11,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
+import { libraryOutcomeLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
@@ -41,8 +42,7 @@ const SORT_COLUMNS = {
 } satisfies ServerSortColumns
 
 /** Lo que hizo Biblioteca en esta revisión, que no es el estado del sílabo. */
-const MY_REVIEW_LABELS: Record<string, string> = { pendiente: "Pendiente", firmado: "Verificada", atendido: "Corrección solicitada" }
-const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: MY_REVIEW_LABELS[value] ?? value }))
+const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: libraryOutcomeLabel(value) }))
 
 export default function LibraryReviewsPage() {
   const router = useRouter()
