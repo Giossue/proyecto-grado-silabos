@@ -69,8 +69,8 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
         placeholder="Buscar por facultad o carrera"
         sort={sort}
         applied={[
-          ...appliedFilter(filter.values.facultad, faculties.map((faculty) => ({ value: faculty.id, label: faculty.nombre })), () => filter.setValue("facultad", "all")),
-          ...appliedFilter(filter.values.estado, CATALOG_STATUS_OPTIONS, () => filter.setValue("estado", "all")),
+          ...appliedFilter(filter.values.facultad, faculties.map((faculty) => ({ value: faculty.id, label: faculty.nombre })), () => filter.setValue("facultad", "all"), "Facultad"),
+          ...appliedFilter(filter.values.estado, CATALOG_STATUS_OPTIONS, () => filter.setValue("estado", "all"), "Estado"),
         ]}
         filters={
           <>

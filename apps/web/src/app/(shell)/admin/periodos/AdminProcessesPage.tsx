@@ -152,7 +152,7 @@ export default function AdminProcessesPage() {
             label="Buscar período"
             placeholder="Buscar por periodo"
             sort={sort}
-            applied={appliedFilter(filter.values.estado, STATE_OPTIONS, () => filter.setValue("estado", "all"))}
+            applied={appliedFilter(filter.values.estado, STATE_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
             filters={
               <Field>
                 <FieldLabel htmlFor="processes-search-state" className="sr-only">

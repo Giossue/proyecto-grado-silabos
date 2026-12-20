@@ -134,9 +134,9 @@ export default function LibraryHistoryPage() {
               active={filtersActive}
               onClear={clearFilters}
               applied={[
-                ...appliedFilter(filters.who, WHO_OPTIONS, () => removeFilter("who")),
-                ...appliedFilter(filters.period, data.periods.map((period) => ({ value: period.id, label: period.code })), () => removeFilter("period")),
-                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty")),
+                ...appliedFilter(filters.who, WHO_OPTIONS, () => removeFilter("who"), "Revisados por"),
+                ...appliedFilter(filters.period, data.periods.map((period) => ({ value: period.id, label: period.code })), () => removeFilter("period"), "Período"),
+                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty"), "Facultad"),
               ]}
               search={
                 <Field>

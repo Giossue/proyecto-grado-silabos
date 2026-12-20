@@ -7,9 +7,10 @@ export type AppliedFilter = { label: string; onRemove: () => void }
 
 type FilterOption = { value: string; label: string }
 
-export const appliedFilter = (value: string | undefined, options: readonly FilterOption[], onRemove: () => void): AppliedFilter[] => {
+/** `group` es el nombre del filtro («Estado»); la etiqueta sale «Estado: Aprobado», para que se sepa de qué filtro es. Se omite si la opción ya lo dice («Ciclo 3»). */
+export const appliedFilter = (value: string | undefined, options: readonly FilterOption[], onRemove: () => void, group?: string): AppliedFilter[] => {
   const chosen = options.find((option) => option.value === value)
-  return chosen ? [{ label: chosen.label, onRemove }] : []
+  return chosen ? [{ label: group ? `${group}: ${chosen.label}` : chosen.label, onRemove }] : []
 }
 
 export function AppliedFilters({ filters, onClear }: { filters: AppliedFilter[]; onClear: () => void }) {

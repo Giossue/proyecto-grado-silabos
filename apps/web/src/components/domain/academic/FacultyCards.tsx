@@ -87,7 +87,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
         inputId="faculties-search"
         label="Buscar facultad"
         placeholder="Buscar por nombre de la facultad"
-        applied={appliedFilter(filter.values.estado, CATALOG_STATUS_OPTIONS, () => filter.setValue("estado", "all"))}
+        applied={appliedFilter(filter.values.estado, CATALOG_STATUS_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
         filters={<CatalogStatusFilter id="faculties-status" value={filter.values.estado} onChange={(value) => filter.setValue("estado", value)} />}
       />
       {filter.items.length === 0 ? (

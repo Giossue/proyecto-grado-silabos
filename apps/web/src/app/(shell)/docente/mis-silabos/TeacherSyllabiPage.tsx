@@ -112,7 +112,7 @@ export default function TeacherSyllabiPage() {
           <FilterToolbar
             active={filtersActive}
             onClear={clearFilters}
-            applied={appliedFilter(filters.state, SYLLABUS_STATE_OPTIONS, () => removeFilter("state"))}
+            applied={appliedFilter(filters.state, SYLLABUS_STATE_OPTIONS, () => removeFilter("state"), "Estado")}
             search={
               <Field>
                 <FieldLabel htmlFor="syllabi-search" className="sr-only">

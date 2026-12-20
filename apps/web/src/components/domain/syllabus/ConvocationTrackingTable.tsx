@@ -80,7 +80,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         label="Buscar expediente"
         placeholder="Buscar por asignatura o código"
         sort={sort}
-        applied={appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"))}
+        applied={appliedFilter(filter.values.estado, SYLLABUS_STATE_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
         filters={
           <Field>
             <FieldLabel htmlFor={`convocation-syllabi-search-state-${scope}`} className="sr-only">

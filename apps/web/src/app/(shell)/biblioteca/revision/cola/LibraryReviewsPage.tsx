@@ -139,8 +139,8 @@ export default function LibraryReviewsPage() {
               active={filtersActive}
               onClear={clearFilters}
               applied={[
-                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty")),
-                ...appliedFilter(filters.state, STATE_OPTIONS, () => removeFilter("state")),
+                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty"), "Facultad"),
+                ...appliedFilter(filters.state, STATE_OPTIONS, () => removeFilter("state"), "Estado"),
               ]}
               search={
                 <Field>

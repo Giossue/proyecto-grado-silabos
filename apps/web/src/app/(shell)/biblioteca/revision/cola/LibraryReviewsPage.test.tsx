@@ -82,7 +82,7 @@ describe("LibraryReviewsPage", () => {
     vi.mocked(getLibraryReviews).mockResolvedValue(page())
     await mountPage()
 
-    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Pendiente" }))
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtro Estado: Pendiente" }))
     await flush()
 
     expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "all", faculty: "all", page: 1 })

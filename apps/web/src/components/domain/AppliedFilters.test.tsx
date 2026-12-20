@@ -15,6 +15,11 @@ describe("Filtros aplicados", () => {
     expect(chips()).toBeNull()
   })
 
+  it("la etiqueta dice de qué filtro es, y sin nombre de filtro deja solo la opción", () => {
+    expect(appliedFilter("draft", STATES, vi.fn(), "Estado").map((filter) => filter.label)).toEqual(["Estado: Borrador"])
+    expect(appliedFilter("draft", STATES, vi.fn()).map((filter) => filter.label)).toEqual(["Borrador"])
+  })
+
   it("cada filtro se ve y se quita desde su etiqueta, y «Quitar filtros» sale una sola vez", () => {
     const remove = vi.fn()
     const clear = vi.fn()

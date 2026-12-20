@@ -196,9 +196,9 @@ export default function AdminUsersPage() {
               active={filtersActive}
               onClear={clearFilters}
               applied={[
-                ...appliedFilter(filters.role, result.roles.map((item) => ({ value: item.codigo, label: item.nombre })), () => removeFilter("role")),
-                ...appliedFilter(filters.career, result.careers.map((item) => ({ value: item.id, label: item.nombre })), () => removeFilter("career")),
-                ...appliedFilter(filters.status, STATUS_OPTIONS, () => removeFilter("status")),
+                ...appliedFilter(filters.role, result.roles.map((item) => ({ value: item.codigo, label: item.nombre })), () => removeFilter("role"), "Rol"),
+                ...appliedFilter(filters.career, result.careers.map((item) => ({ value: item.id, label: item.nombre })), () => removeFilter("career"), "Carrera"),
+                ...appliedFilter(filters.status, STATUS_OPTIONS, () => removeFilter("status"), "Estado"),
               ]}
               search={
                 <Field>

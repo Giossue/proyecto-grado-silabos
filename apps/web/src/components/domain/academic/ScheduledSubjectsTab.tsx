@@ -165,7 +165,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
         applied={[
           ...appliedFilter(filter.values.ciclo, cycleOptions.map((option) => ({ value: option.value, label: option.order === Number.MAX_SAFE_INTEGER ? option.label : `Ciclo ${option.label}` })), () => filter.setValue("ciclo", "all")),
           ...appliedFilter(filter.values.paralelo, parallelOptions.map((code) => ({ value: code, label: `Paralelo ${code}` })), () => filter.setValue("paralelo", "all")),
-          ...appliedFilter(filter.values.jornada, shiftChoices, () => filter.setValue("jornada", "all")),
+          ...appliedFilter(filter.values.jornada, shiftChoices, () => filter.setValue("jornada", "all"), "Jornada"),
         ]}
         filters={
           <>

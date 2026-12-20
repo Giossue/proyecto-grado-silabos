@@ -116,7 +116,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
         label="Buscar docente"
         placeholder="Buscar por docente o correo"
         sort={sort}
-        applied={appliedFilter(filter.values.estado, STATUS_OPTIONS, () => filter.setValue("estado", "all"))}
+        applied={appliedFilter(filter.values.estado, STATUS_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
         filters={
           <Field>
             <FieldLabel htmlFor="teacher-assignments-state" className="sr-only">
