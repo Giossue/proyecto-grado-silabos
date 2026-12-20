@@ -112,6 +112,11 @@ const refuseFile = (event: Event): void => {
   event.stopPropagation()
 }
 
+/** Ctrl+S del visor descarga el PDF: sin el botón, tampoco por el atajo. */
+const refuseSave = (event: KeyboardEvent): void => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") refuseFile(event)
+}
+
 function shareAppFont(target: ViewerWindow): void {
   const family = getComputedStyle(document.body).fontFamily
   const first = family.split(",")[0]?.trim().replace(/^["']|["']$/g, "")
@@ -233,6 +238,7 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
       app.eventBus.on("pagerendered", ({ source }) => paintPage(source, painting.current, icons()))
       shareAppFont(target)
       for (const kind of ["dragover", "drop"]) target.document.addEventListener(kind, refuseFile, true)
+      target.document.addEventListener("keydown", refuseSave, true)
       await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${fileName}.pdf` })
       target.document.querySelector<HTMLInputElement>("input#fileInput")?.setAttribute("disabled", "")
       setViewer(app)

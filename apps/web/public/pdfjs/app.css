@@ -52,6 +52,9 @@
     display: none !important;
 }
 
+/* Descargar se pide desde la cabecera de la pantalla, y solo cuando el sílabo está aprobado. */
+#downloadButton,
+#secondaryDownload,
 #secondaryOpenFile,
 #secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
     display: none !important;

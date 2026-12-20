@@ -1458,6 +1458,45 @@ describe("TeacherSyllabusDetailPage", () => {
     other.unmount()
   })
 
+  it("«Descargar» solo está en la cabecera cuando todo el proceso terminó, y baja el PDF aprobado", async () => {
+    for (const state of ["borrador", "en_revision", "correccion_solicitada"] as const) {
+      vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus(state) })
+      const page = mountPage()
+      await flush()
+      expect(buttonNamed(page, "Descargar"), state).toBeUndefined()
+      page.unmount()
+    }
+
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("aprobado") })
+    const page = mountPage()
+    await flush()
+    const download = buttonNamed(page, "Descargar")!
+    expect(download).toBeDefined()
+    const saved: string[] = []
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      saved.push(this.download)
+    })
+    await click(download)
+    await flush()
+    expect(saved).toEqual(["Sílabo Inteligencia Artificial.pdf"])
+    anchorClick.mockRestore()
+    page.unmount()
+  })
+
+  it("si el documento aún se está preparando, «Descargar» lo dice en vez de fallar callado", async () => {
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("aprobado") })
+    vi.mocked(getTeacherSyllabusPdf).mockRejectedValue(new ApiError("Preparando", 409))
+    const page = mountPage()
+    await flush()
+    const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
+    await click(buttonNamed(page, "Descargar")!)
+    await flush()
+    expect(anchorClick).not.toHaveBeenCalled()
+    anchorClick.mockRestore()
+    vi.mocked(getTeacherSyllabusPdf).mockImplementation(async () => new Blob(["%PDF-"]))
+    page.unmount()
+  })
+
   it("tras «Recargar borrador» sale sin preguntar por cambios sin guardar", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })

@@ -1,7 +1,7 @@
 "use client"
 
 import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
-import { ArrowLeft, Copy, Eye, FileSignature, Send } from "lucide-react"
+import { ArrowLeft, Copy, Download, Eye, FileSignature, Send } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
@@ -657,6 +657,33 @@ export default function TeacherSyllabusDetailPage() {
     }
   }, [queryClient, syllabusId])
 
+  const [downloading, setDownloading] = useState(false)
+  // Solo cuando todo el proceso terminó: aprobado por Coordinación y Biblioteca y firmado por el docente.
+  const canDownload = syllabus?.estado_visible === "aprobado"
+
+  const downloadPdf = async (): Promise<void> => {
+    if (!syllabus) return
+    setDownloading(true)
+    try {
+      // Es el mismo PDF que ya muestra el visor: si está en memoria no se vuelve a pedir.
+      const pdf = await queryClient.fetchQuery({
+        queryKey: teacherKeys.syllabusPdf(syllabusId, syllabus.version_bloqueo),
+        queryFn: () => getTeacherSyllabusPdf(syllabusId),
+        staleTime: Infinity,
+      })
+      const url = URL.createObjectURL(pdf)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = `Sílabo ${syllabus.subject}.pdf`
+      anchor.click()
+      URL.revokeObjectURL(url)
+    } catch (reason) {
+      toast.error(reason instanceof ApiError && reason.status === 409 ? "El documento se está preparando; inténtelo en unos segundos" : "No se pudo descargar el PDF")
+    } finally {
+      setDownloading(false)
+    }
+  }
+
   const submitIcon = processingAction ? <Spinner /> : mustSign ? <FileSignature aria-hidden="true" /> : <Send aria-hidden="true" />
   const submitButton = (
     <span data-tour="syllabus-submit" className="flex min-w-0 items-center">
@@ -758,6 +785,12 @@ export default function TeacherSyllabusDetailPage() {
               </span>
             ) : null}
             {mustSign ? submitButton : null}
+            {canDownload ? (
+              <Button type="button" disabled={downloading} onClick={() => void downloadPdf()}>
+                {downloading ? <Spinner data-icon="inline-start" /> : <Download data-icon="inline-start" aria-hidden="true" />}
+                Descargar
+              </Button>
+            ) : null}
           </>
         }
       >
