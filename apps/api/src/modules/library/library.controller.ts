@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Post, Req, UseInterceptors } from "@nestjs/common"
-import { ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { LIBRARY_SORTS, SORT_DIRECTIONS } from "@silabos/shared/schemas/listSort"
 import { REVIEW_OUTCOMES, REVIEW_STATES } from "@silabos/shared/schemas/library"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
@@ -19,6 +19,7 @@ import { LibraryCommentInterceptor } from "./library-comment.interceptor"
 import { LibraryQuery } from "./library-query.decorator"
 import { LibraryFiltersInterceptor } from "./library-filters.interceptor"
 import { LibraryDecisionPreloader, LibraryRevisionPreloader } from "./library-revision.preloader"
+import { respond } from "../syllabus/queued-response"
 import { LibraryService } from "./library.service"
 
 const VALIDATION = { description: "Errores por campo.", type: ValidationErrorDto }
@@ -70,18 +71,29 @@ export class LibraryController {
   @Roles(ROLE_LIBRARIAN)
   @UseInterceptors(LibraryFiltersInterceptor)
   @ApiParam(REVISION)
-  @ApiOkResponse({ description: "Revisión de la bibliografía: secciones de biblioteca, firmas, comentarios y si la puede firmar o devolver." })
+  @ApiOkResponse({ description: "Revisión de la bibliografía: secciones de biblioteca, firmas, comentarios y si la puede firmar o pedir corrección." })
   @ApiNotFoundResponse(NOT_FOUND)
   @ApiUnprocessableEntityResponse(VALIDATION)
   detail(@LibraryQuery() _filters: LibraryReviewFiltersDto, @Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() revision: ReviewRevision) {
     return this.library.detail(webRequestOf(request), session, revision)
   }
 
+  @Get("reviews/:revision/pdf")
+  @Authenticated({ verified: true, activeRole: "required", preload: LibraryDecisionPreloader })
+  @Roles(ROLE_LIBRARIAN)
+  @ApiParam(REVISION)
+  @ApiProduces("application/pdf")
+  @ApiOkResponse({ description: "PDF de la revisión tal como saldrá: el Word de la plantilla con lo enviado y las firmas y fechas que ya tiene. Si se aprobó, el PDF guardado." })
+  @ApiNotFoundResponse(NOT_FOUND)
+  pdf(@Req() request: ApiRequest, @Preloaded() bound: BoundRevision) {
+    return respond(request, () => this.library.pdf(bound))
+  }
+
   @Post("reviews/:revision/comments")
   @Authenticated({ verified: true, activeRole: "required", preload: LibraryDecisionPreloader })
   @UseInterceptors(LibraryCommentInterceptor)
   @ApiParam(REVISION)
-  @ApiCreatedResponse({ description: "Devuelve el sílabo al docente con los motivos elegidos.", type: MessageDto })
+  @ApiCreatedResponse({ description: "Solicita la corrección del docente con los motivos elegidos.", type: MessageDto })
   @ApiNotFoundResponse(NOT_FOUND)
   @ApiUnprocessableEntityResponse(VALIDATION)
   comment(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: BoundRevision, @Body() input: LibraryCommentDto) {

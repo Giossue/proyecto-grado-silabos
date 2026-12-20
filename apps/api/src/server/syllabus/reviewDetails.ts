@@ -302,6 +302,15 @@ export async function coordinationReviewPdfFor(
   documents: ReviewPdfDocuments,
 ): Promise<Response> {
   if (!hasRole(session, ROLE_COORDINATOR) || !mayReview(session, syllabus)) return aborted(403)
+  return revisionPdfFor({ revision, syllabus }, deps, documents)
+}
+
+/** El PDF de una revisión tal como saldrá (o el guardado si ya se aprobó). Quien llama ya comprobó que su rol pueda verla. */
+export async function revisionPdfFor(
+  { revision, syllabus }: { revision: ReviewRevision; syllabus: DetailSyllabus },
+  deps: Pick<ReviewDetailDeps, "store">,
+  documents: ReviewPdfDocuments,
+): Promise<Response> {
   let shown: PhpRecord
   let latest: HistoryEntry | undefined
   try {

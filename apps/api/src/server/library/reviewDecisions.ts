@@ -240,6 +240,6 @@ export async function commentBoundRevision(original: Request, session: AppSessio
         revisionNumber: revision.number,
       })
     })
-    return apiJson({ message: "Sílabo devuelto al docente." }, 201)
+    return apiJson({ message: "Corrección solicitada." }, 201)
   })
 }

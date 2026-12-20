@@ -4,7 +4,7 @@ export type LibraryReviewOutcome = 'firmado' | 'devuelto' | 'reemplazado';
 
 type Tone = 'neutral' | 'info' | 'warning' | 'danger' | 'success';
 
-export const LIBRARY_STATE_LABELS: Record<LibraryReviewState, string> = { pendiente: 'Pendiente', atendido: 'Devuelto', firmado: 'Aprobado' };
+export const LIBRARY_STATE_LABELS: Record<LibraryReviewState, string> = { pendiente: 'Pendiente', atendido: 'Corrección solicitada', firmado: 'Aprobado' };
 
 export const LIBRARY_LIST_STATES: LibraryReviewState[] = ['pendiente', 'firmado'];
 

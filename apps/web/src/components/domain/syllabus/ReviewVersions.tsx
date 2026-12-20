@@ -43,7 +43,7 @@ const eventText = (event: ReviewTimelineEvent): string =>
     biblioteca_verifico: "Biblioteca firmó la bibliografía",
     coordinacion_aprobo: "Coordinación aprobó y envió a Biblioteca",
     correccion: "Coordinación solicitó correcciones",
-    devuelto_biblioteca: "Biblioteca devolvió al docente",
+    devuelto_biblioteca: "Biblioteca solicitó correcciones",
     aprobado: event.by ? "Coordinación aprobó el sílabo" : "Sílabo aprobado",
     docente_firmo: "Docente firmó y finalizó",
   })[event.kind]

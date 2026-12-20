@@ -132,7 +132,7 @@ export const screenTours: Record<string, TourStep[]> = {
     shell.user,
   ],
   '/biblioteca/revision/cola/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía con la fecha de verificación: el docente firma al final. Si algo falla, devuélvalo al docente diciendo qué corregir', 'bottom'),
+    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía con la fecha de verificación: el docente firma al final. Si algo falla, pida la corrección al docente diciendo qué corregir', 'bottom'),
     step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Revise que cada libro esté en la biblioteca y que sus datos sean correctos', 'top'),
   ],
   '/biblioteca/revision/historial': [

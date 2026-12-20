@@ -1,11 +1,11 @@
 "use client"
 
-import { ArrowLeft, FileSignature, MessageSquareText, Send, UserCheck } from "lucide-react"
+import { ArrowLeft, FileSignature, FileText, MessageSquareText, Send, UserCheck } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
-import { commentLibraryReview, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
+import { commentLibraryReview, getLibraryReviewPdf, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -29,7 +29,7 @@ import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
 import { libraryListed, libraryStateLabel, libraryStateTone } from "@silabos/shared/lib/libraryStates"
-import { approvedRevisionPdf } from "@/lib/openPdf"
+import { approvedRevisionPdf, openPdfFrom } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
 import type { SyllabusField } from "@/api/syllabi"
 import { paths } from "@/lib/routes"
@@ -62,6 +62,7 @@ export default function LibraryReviewDetailPage() {
   const [returnOpen, setReturnOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
+  const [pdfOpening, setPdfOpening] = useState(false)
   const commentForm = useSchemaForm(libraryCommentFormSchema, { defaultValues: EMPTY_COMMENT })
   const { errors: commentErrors, isSubmitting: sending } = commentForm.formState
   const selectedReasons = commentForm.watch("reasons") ?? []
@@ -129,6 +130,14 @@ export default function LibraryReviewDetailPage() {
     }
   }
 
+  const viewPdf = async (): Promise<void> => {
+    if (!review) return
+    setPdfOpening(true)
+    const failure = await openPdfFrom(() => getLibraryReviewPdf(review.revision_id))
+    setPdfOpening(false)
+    if (failure) toast.error(failure)
+  }
+
   const run = (action: LibraryAction): void => {
     if (action === "return") openReturn()
     else if (action === "sign") setSignOpen(true)
@@ -168,7 +177,7 @@ export default function LibraryReviewDetailPage() {
       await afterDialogExit()
       leaveWith(result.message)
     } catch (failure) {
-      applyApiErrors(commentForm.setError, failure, { fallback: "No se pudo devolver el sílabo", aliases: { "reasons.0": "reasons" } })
+      applyApiErrors(commentForm.setError, failure, { fallback: "No se pudo solicitar la corrección", aliases: { "reasons.0": "reasons" } })
       if (failure instanceof ApiError) commentForm.setError(SERVER_ERROR, { type: "server", message: failure.message })
     }
   }
@@ -201,15 +210,21 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={`${review.career} · ${review.teachers.join(", ")}`}
+        description={review.career}
         size={approvedDocument ? "full" : "narrow"}
         eyebrow={backLink}
         titleBadge={stateBadge ? <StatusBadge label={stateBadge.label} tone={stateBadge.tone} /> : null}
         actions={
           <>
+            {approvedDocument ? null : (
+              <Button type="button" variant="outline" disabled={pdfOpening} onClick={() => void viewPdf()}>
+                {pdfOpening ? <Spinner data-icon="inline-start" /> : <FileText data-icon="inline-start" aria-hidden="true" />}
+                Ver PDF
+              </Button>
+            )}
             {review.can_comment ? (
               <Button type="button" variant="outline" onClick={() => act("return")}>
-                Devolver al docente
+                Solicitar corrección
               </Button>
             ) : null}
             {canSign ? (
@@ -260,7 +275,7 @@ export default function LibraryReviewDetailPage() {
         <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Devolver al docente</DialogTitle>
+              <DialogTitle>Solicitar corrección</DialogTitle>
               <DialogDescription>{books.length > 0 ? "Marque el libro que está mal y sus motivos, para que el docente sepa cuál corregir" : "Marque los motivos para avisar al docente y que lo corrija"}</DialogDescription>
             </DialogHeader>
             <form id="library-comment-form" className="flex flex-col gap-4" noValidate onSubmit={submitReturn}>
@@ -326,7 +341,7 @@ export default function LibraryReviewDetailPage() {
                 </DialogClose>
                 <Button type="submit" variant="destructive" disabled={sending}>
                   {sending ? <Spinner data-icon="inline-start" /> : <MessageSquareText data-icon="inline-start" aria-hidden="true" />}
-                  Devolver al docente
+                  Solicitar corrección
                 </Button>
               </DialogFooter>
             </form>

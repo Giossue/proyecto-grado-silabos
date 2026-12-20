@@ -150,7 +150,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
                   {syllabus.state === "en_revision" && syllabus.stage ? (
                     <div className="mt-1 text-xs text-muted-foreground">{reviewStageLabel(syllabus.stage)}</div>
                   ) : syllabus.state === "correccion_solicitada" && syllabus.returned_by ? (
-                    <div className="mt-1 text-xs text-muted-foreground">Devuelto por {syllabus.returned_by === "biblioteca" ? "biblioteca" : "coordinación"}</div>
+                    <div className="mt-1 text-xs text-muted-foreground">Corrección pedida por {syllabus.returned_by === "biblioteca" ? "biblioteca" : "coordinación"}</div>
                   ) : null}
                 </TableCell>
               </TableRow>

@@ -1,5 +1,5 @@
 import type { PeriodDates } from "@/lib/signingDate";
-import { api } from '@/api/client';
+import { api, apiBlob } from '@/api/client';
 import type { ReviewDetail, SnapshotSection } from '@/api/reviews';
 import type { SignaturePayload, SignatureSummary } from '@/api/signatures';
 import type { PaginationMeta } from '@/types/pagination';
@@ -108,3 +108,6 @@ export const verifyLibraryReview = (revisionId: string, signature: SignaturePayl
     method: 'POST',
     body: JSON.stringify({ signature, fecha_verificacion: verifiedOn }),
   });
+
+/** El PDF de la revisión tal como saldrá, o el guardado si ya se aprobó. */
+export const getLibraryReviewPdf = (revisionId: string) => apiBlob(`/library/reviews/${revisionId}/pdf`);

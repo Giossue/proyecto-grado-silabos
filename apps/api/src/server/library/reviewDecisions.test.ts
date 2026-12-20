@@ -279,7 +279,7 @@ describe("POST library/reviews/{r}/verify", () => {
 describe("POST library/reviews/{r}/comments", () => {
   it("returns the syllabus to the teacher with the chosen reasons", async () => {
     const response = await comment({ reasons: ["codigo_incorrecto", "otro"], other: "  Falta la 3.ª edición de Pressman. " })
-    expect(response).toMatchObject({ status: 201, json: { message: "Sílabo devuelto al docente." } })
+    expect(response).toMatchObject({ status: 201, json: { message: "Corrección solicitada." } })
     expect(log).toEqual([
       "begin",
       "lock:process+convocation",

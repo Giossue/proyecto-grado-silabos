@@ -20,7 +20,7 @@ describe("library list order", () => {
 
   it("sorts the state by the label shown in the table", () => {
     const { text, values } = libraryOrder({ column: "state", direction: "asc" })
-    expect(values).toEqual(["pendiente", "Pendiente", "atendido", "Devuelto", "firmado", "Aprobado"])
+    expect(values).toEqual(["pendiente", "Pendiente", "atendido", "Corrección solicitada", "firmado", "Aprobado"])
     expect(text).not.toContain("silabo.estado_silabo when")
     expect(text).toMatch(/ asc nulls last, revision\.enviado_en desc, envios_biblioteca\.envio_biblioteca_id asc$/)
   })
@@ -88,7 +88,7 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     expect(compact(STATE_SQL.text)).toContain("OR silabo.estado_silabo = 'aprobado' THEN 'firmado'")
   })
 
-  it("a delivery the library returned to the teacher is «Devuelto»", () => {
+  it("a delivery the library returned to the teacher is «Corrección solicitada»", () => {
     expect(compact(OUTCOME_SQL.text)).toMatch(/THEN 'firmado' WHEN revision\.correccion_etapa = 'biblioteca' THEN 'devuelto'/)
     expect(compact(STATE_SQL.text)).toMatch(/ELSE 'atendido' END$/)
   })
@@ -106,7 +106,7 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     for (const query of [count, rows]) expect(compact(query.text)).toMatch(/= 'pendiente' or envios_biblioteca\.verificado_en is not null\)/)
   })
 
-  it("filters «Pendiente», «Devuelto» and «Aprobado» by the shown state, the same way in the count and the rows", async () => {
+  it("filters «Pendiente», «Corrección solicitada» and «Aprobado» by the shown state, the same way in the count and the rows", async () => {
     for (const state of ["pendiente", "atendido", "firmado"]) {
       const { count, rows } = await pageQueries({ state })
       expect(compact(count.text)).toContain("THEN 'firmado' ELSE 'atendido' END) = ")
@@ -124,7 +124,7 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     }
   })
 
-  it("counts «Pendiente», «Devuelto» and «Aprobado» with the shown state, for the current process", async () => {
+  it("counts «Pendiente», «Corrección solicitada» and «Aprobado» with the shown state, for the current process", async () => {
     const { db, queries } = fakeDb((query) =>
       query.text.includes("group by estado")
         ? [

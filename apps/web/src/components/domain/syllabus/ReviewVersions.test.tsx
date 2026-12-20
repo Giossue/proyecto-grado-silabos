@@ -62,7 +62,7 @@ describe("ReviewVersions", () => {
       ]),
     )
 
-    expect(view.container.textContent).toContain("Biblioteca devolvió al docente")
+    expect(view.container.textContent).toContain("Biblioteca solicitó correcciones")
     expect(view.container.textContent).toContain("Versión 2 · Corregida tras observaciones")
     expect(view.container.textContent).not.toContain("Aprobada")
   })
