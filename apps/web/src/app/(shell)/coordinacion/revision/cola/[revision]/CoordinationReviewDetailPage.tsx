@@ -21,8 +21,8 @@ import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentN
 import { ReviewVersions } from "@/components/domain/syllabus/ReviewVersions"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
+import { SigningDateDialog } from "@/components/domain/syllabus/SigningDateDialog"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
-import { DatePicker } from "@/components/DatePicker"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -91,7 +91,7 @@ export default function CoordinationReviewDetailPage() {
   const loadError = queryErrorMessage(query, "No se pudo cargar la revisión") ?? ""
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
-  const [reviewDate, setReviewDate] = useState("")
+  const periodDates = data?.syllabus.period_dates
   const [approveOpen, setApproveOpen] = useState(false)
   const [restarting, setRestarting] = useState(false)
   const [restartOpen, setRestartOpen] = useState(false)
@@ -213,29 +213,19 @@ export default function CoordinationReviewDetailPage() {
     }
   }
 
-  /** La fecha de revisión del punto 12: se elige dentro de la ventana de aprobación y es obligatoria. */
-  const reviewDateField = (
-    <Field>
-      <FieldLabel htmlFor="fecha-revision" required>
-        Fecha de revisión
-      </FieldLabel>
-      <DatePicker id="fecha-revision" required value={reviewDate} onValueChange={setReviewDate} />
-    </Field>
-  )
-
-  const approve = async (sign: StatementSigner): Promise<void> => {
+  const approve = async (sign: StatementSigner, date: string): Promise<void> => {
     if (!data?.signing_statement) return
-    const result = await approveReview(data.revision.id, sign(data.signing_statement), reviewDate)
+    const result = await approveReview(data.revision.id, sign(data.signing_statement), date)
     setSignOpen(false)
     await afterDialogExit()
     leaveWith(result.message)
   }
 
-  const approveWithoutSigning = async (): Promise<void> => {
-    if (!data || !reviewDate) return
+  const approveWithoutSigning = async (date: string): Promise<void> => {
+    if (!data) return
     setApproving(true)
     try {
-      const result = await approveReview(data.revision.id, null, reviewDate)
+      const result = await approveReview(data.revision.id, null, date)
       setApproveOpen(false)
       await afterDialogExit()
       leaveWith(result.message)
@@ -468,29 +458,19 @@ export default function CoordinationReviewDetailPage() {
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y aprobar" confirmLabel="Firmar y aprobar" run={approve} ready={Boolean(reviewDate)}>
-            {reviewDateField}
-          </SignatureDialog>
-          <Dialog open={approveOpen} onOpenChange={(open) => !approving && setApproveOpen(open)}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Aprobar sílabo</DialogTitle>
-                <DialogDescription>Su firma ya está en este sílabo. Elija la fecha de revisión para aprobarlo</DialogDescription>
-              </DialogHeader>
-              {reviewDateField}
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button type="button" variant="outline" disabled={approving}>
-                    Cancelar
-                  </Button>
-                </DialogClose>
-                <Button type="button" disabled={approving || !reviewDate} onClick={() => void approveWithoutSigning()}>
-                  {approving ? <Spinner data-icon="inline-start" /> : <CheckCheck data-icon="inline-start" aria-hidden="true" />}
-                  Aprobar
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y aprobar" confirmLabel="Firmar y aprobar" run={approve} date={{ label: "Fecha de revisión", period: periodDates }} />
+          <SigningDateDialog
+            open={approveOpen}
+            onOpenChange={setApproveOpen}
+            title="Aprobar sílabo"
+            description="Su firma ya está en este sílabo. Elija la fecha de revisión para aprobarlo"
+            label="Fecha de revisión"
+            confirmLabel="Aprobar"
+            icon={<CheckCheck data-icon="inline-start" aria-hidden="true" />}
+            period={periodDates}
+            busy={approving}
+            onConfirm={(date) => void approveWithoutSigning(date)}
+          />
           {historyOpen ? (
             <DockedPanel id={HISTORY_PANEL} title="Historial de versiones" open onClose={() => setHistoryOpen(false)}>
               <ScrollArea type="auto" className="min-h-0 flex-1">

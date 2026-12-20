@@ -271,7 +271,7 @@ describe("«Asistente IA» disponible: lo que la pantalla ya hacía sigue igual"
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
     await click([...document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === "Enviar")!)
 
-    expect(submitTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", 4, expect.any(String), null)
+    expect(submitTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", 4, expect.any(String), null, null)
     expect(assistantButton(page)).toBeUndefined()
     expect(sendTeacherAssistantMessage).not.toHaveBeenCalled()
     page.unmount()

@@ -11,6 +11,7 @@ import { LIBRARY_COMMENT_REASONS } from "@silabos/shared/schemas/library"
 import { isoFromSeconds } from "../syllabus/draftField"
 import { dataGet } from "../syllabus/identificationCard"
 import { decisionBlock } from "../syllabus/policy"
+import { periodDatesOf } from "../syllabus/signingDate"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord } from "../syllabus/snapshotDocuments"
 import { signatureSummary, type SyllabusDetailStore } from "../syllabus/syllabusDetail"
 import type { HistoryEntry, ReviewDetailStore, ReviewRevision } from "../syllabus/reviewDetails"
@@ -83,6 +84,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         faculty: summary.faculty,
         career: summary.career,
         period: summary.period,
+        period_dates: periodDatesOf(syllabus),
         parallels: [summary.parallel],
         teachers: summary.teachers,
         revision_number: bound.number,

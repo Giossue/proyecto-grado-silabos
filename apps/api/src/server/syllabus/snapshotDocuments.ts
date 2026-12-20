@@ -156,7 +156,9 @@ export type SignedFacts = {
   submittedAt: number
   coordination: { reviewer: string; at: number; reviewDate?: string | null } | null
   approval: { approver: string; at: number } | null
-  verification: { verifier: string; at: number } | null
+  verification: { verifier: string; at: number; date?: string | null } | null
+  /** El día que el docente eligió al firmar y finalizar (AAAA-MM-DD). */
+  delivery?: { date: string | null } | null
   signatures: SignatureRecord[]
 }
 
@@ -173,7 +175,7 @@ export function signatureVariableRoles(snapshot: PhpRecord): Record<string, stri
 export function signedDocumentVariables(snapshot: PhpRecord, facts: SignedFacts): Record<string, unknown> {
   const definition = snapshotDefinition(snapshot)
   const own = isPhpArray(snapshot.template_variables) ? record(snapshot.template_variables) : {}
-  const dates: Record<string, string> = { submitted_on: chosenDate(snapshot.delivery_date) ?? guayaquilDate(facts.submittedAt) }
+  const dates: Record<string, string> = { submitted_on: chosenDate(facts.delivery?.date) ?? chosenDate(snapshot.delivery_date) ?? guayaquilDate(facts.submittedAt) }
   const coordinator = facts.coordination?.reviewer ?? facts.approval?.approver ?? null
   const approvedOn = facts.coordination !== null ? facts.coordination.at : (facts.approval?.at ?? null)
   if (coordinator !== null && approvedOn !== null) {
@@ -184,7 +186,7 @@ export function signedDocumentVariables(snapshot: PhpRecord, facts: SignedFacts)
   const verifiedOn = facts.verification !== null ? facts.verification.at : (facts.approval?.at ?? null)
   if (librarian !== null && verifiedOn !== null) {
     dates.librarian = librarian
-    dates.verified_on = guayaquilDate(verifiedOn)
+    dates.verified_on = chosenDate(facts.verification?.date) ?? guayaquilDate(verifiedOn)
   }
   const approvalValues = resolveVariables(definition, { approval: dates })
   const approval: Record<string, string> = {}

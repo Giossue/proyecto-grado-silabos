@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { commentLibraryReview, getLibraryReview, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
@@ -163,7 +163,7 @@ describe("LibraryReviewDetailPage", () => {
     expect(verifyLibraryReview).toHaveBeenCalledWith("revision-2", {
       statement: "silabos-ueb|silabo:syllabus-1|accion:aprobacion_biblioteca|huella:abc",
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
-    })
+    }, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola"))
     expect(toastSuccess).toHaveBeenCalledWith("Bibliografía firmada. Queda pendiente la firma del docente.")
     expect(toastSuccess.mock.invocationCallOrder[0]).toBeGreaterThan(vi.mocked(navigation.replace).mock.invocationCallOrder[0]!)
@@ -177,8 +177,12 @@ describe("LibraryReviewDetailPage", () => {
     expect(headerButton("Firmar bibliografía")).toBeUndefined()
     fireEvent.click(headerButton("Aprobar bibliografía")!)
     await flush()
+    expect(verifyLibraryReview).not.toHaveBeenCalled()
+    expect(screen.getByText("Fecha de verificación")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Aprobar" }))
+    await flush()
 
-    expect(verifyLibraryReview).toHaveBeenCalledWith("revision-2", null)
+    expect(verifyLibraryReview).toHaveBeenCalledWith("revision-2", null, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     expect(toastSuccess).toHaveBeenCalledWith("Bibliografía firmada. Queda pendiente la firma del docente.")
     expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola")
   })

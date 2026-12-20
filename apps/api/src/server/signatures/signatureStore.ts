@@ -21,9 +21,9 @@ export function signatureTxOn(executor: Db): SignatureTx {
     async insertSignature(row) {
       const id = uuid7()
       await executor.$executeRaw`insert into "firmas_silabo" ("firma_silabo_id", "silabo_id", "revision_silabo_id", "firmado_como", "usuario_id", "declaracion_firmada", "firma_cms",
-          "nombre_en_certificado", "numero_certificado", "entidad_emisora", "certificado_valido_hasta", "firmado_en")
+          "nombre_en_certificado", "numero_certificado", "entidad_emisora", "certificado_valido_hasta", "firmado_en", "fecha_firma")
         values (${id}::uuid, ${row.syllabusId}::uuid, ${row.revisionId}::uuid, ${row.role}, ${row.userId}::uuid, ${row.statement}, ${row.cms},
-          ${row.holder}, ${row.serial}, ${row.issuer}, ${fromEpoch(row.validTo)}, ${fromEpoch(row.signedAt)})`
+          ${row.holder}, ${row.serial}, ${row.issuer}, ${fromEpoch(row.validTo)}, ${fromEpoch(row.signedAt)}, ${row.signedOn ?? null}::date)`
       return id
     },
   }

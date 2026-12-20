@@ -193,4 +193,39 @@ describe("SignatureDialog", () => {
     expect(screen.getByTestId("signature-form")).toBeInTheDocument()
     unmount()
   })
+
+  it("con fecha: sale con hoy si cae en el periodo, la entrega a la acción y, fuera del periodo, sale vacía y no deja firmar", async () => {
+    const run = vi.fn(async (sign: StatementSigner, _date: string) => void sign(statement))
+    const view = (period: { starts_on: string; ends_on: string }) => (
+      <SignatureDialog open title="Firmar y aprobar" confirmLabel="Firmar y aprobar" run={run} date={{ label: "Fecha de revisión", period }} onOpenChange={vi.fn()} />
+    )
+    const { unmount } = render(view({ starts_on: "2000-01-01", ends_on: "2999-12-31" }))
+    await flush()
+    expect(dialogText()).toContain("Fecha de revisión")
+    await fillSignatureDialog(p12, "clave")
+    await confirmSignatureDialog()
+    expect(run).toHaveBeenCalledWith(expect.any(Function), expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+    unmount()
+
+    run.mockClear()
+    const later = render(view({ starts_on: "2999-01-05", ends_on: "2999-05-28" }))
+    await flush()
+    await fillSignatureDialog(p12, "clave")
+    expect(dialogText()).toContain("Elegir fecha")
+    expect(document.querySelector<HTMLButtonElement>('[data-testid="signature-form"] button[type="submit"]')!.disabled).toBe(true)
+    expect(run).not.toHaveBeenCalled()
+    later.unmount()
+  })
+
+  it("si el servidor rechaza la fecha, lo dice debajo de la fecha", async () => {
+    const run = vi.fn(async () => {
+      throw new ApiError("Datos inválidos", 422, { fecha_revision: ["La fecha de revisión debe estar dentro del periodo: del 04/01/2027 al 28/05/2027."] })
+    })
+    const { unmount } = render(<SignatureDialog open title="Firmar y aprobar" confirmLabel="Firmar y aprobar" run={run} date={{ label: "Fecha de revisión" }} onOpenChange={vi.fn()} />)
+    await flush()
+    await fillSignatureDialog(p12, "clave")
+    await confirmSignatureDialog()
+    expect(dialogText()).toContain("debe estar dentro del periodo")
+    unmount()
+  })
 })

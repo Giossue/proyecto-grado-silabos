@@ -65,7 +65,7 @@
     },
     "/biblioteca/revision/cola/:revision": {
         "title": "Revisión de bibliografía",
-        "content": "Revise que los libros del sílabo estén en la biblioteca y que sus datos estén completos y bien escritos.\n\nSi todo está bien, pulse «Firmar bibliografía» y use su archivo de firma electrónica; después firma el docente. Si hay un problema, pulse «Devolver al docente», marque el libro que está mal y sus motivos. Cuando el docente lo corrija, pasa otra vez por Coordinación y vuelve a usted."
+        "content": "Revise que los libros del sílabo estén en la biblioteca y que sus datos estén completos y bien escritos.\n\nSi todo está bien, pulse «Firmar bibliografía», elija la fecha de verificación y use su archivo de firma electrónica; después firma el docente. Si hay un problema, pulse «Devolver al docente», marque el libro que está mal y sus motivos. Cuando el docente lo corrija, pasa otra vez por Coordinación y vuelve a usted."
     },
     "/coordinacion/configuracion": {
         "title": "Configuración",

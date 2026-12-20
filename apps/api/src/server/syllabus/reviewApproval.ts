@@ -21,6 +21,7 @@ import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { calendarDate } from "./snapshotDocuments"
+import { signingDateError } from "./signingDate"
 
 export interface ReviewApprovalTx extends SignatureTx {
   notifications: NotificationScope
@@ -105,8 +106,10 @@ export async function approveReviewFor(request: Request, { session, revision, sy
   const input: PhpArray = await requestInput(request)
   const { errors } = await validateSchema(signatureSchema, input)
   if (errors !== null) return validationError(errors)
+  const period = syllabus.periodStartsOn === undefined || syllabus.periodEndsOn === undefined ? null : { startsOn: syllabus.periodStartsOn, endsOn: syllabus.periodEndsOn }
+  const dateError = signingDateError(input.fecha_revision, "fecha de revisión", period)
   const reviewDate = calendarDate(input.fecha_revision)
-  if (reviewDate === null) return validationError({ fecha_revision: [REVIEW_DATE_INVALID] })
+  if (dateError !== null || reviewDate === null) return validationError({ fecha_revision: [dateError ?? REVIEW_DATE_INVALID] })
   return settleExport(original, deps, async () => {
     const signature = decisionSignatureFrom(input.signature)
     const settings = deps.settings()

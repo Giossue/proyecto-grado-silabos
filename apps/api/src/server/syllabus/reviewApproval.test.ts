@@ -140,6 +140,8 @@ beforeEach(() => {
     parallel: "A",
     career: "Software",
     period: "2026-2",
+    periodStartsOn: "2026-09-01",
+    periodEndsOn: "2027-02-26",
     startedAt: null,
     savedAt: null,
     version: 7,
@@ -254,6 +256,17 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     }
     expect(log).toEqual([])
     expect([signatures, approvals, artifacts, dispatched]).toEqual([[], [], [], []])
+  })
+
+  it("no deja elegir una fecha de revisión fuera de las fechas del periodo", async () => {
+    for (const [fecha_revision, text] of [
+      ["2026-08-31", "La fecha de revisión debe estar dentro del periodo: del 01/09/2026 al 26/02/2027."],
+      ["2027-02-27", "La fecha de revisión debe estar dentro del periodo: del 01/09/2026 al 26/02/2027."],
+    ] as const) {
+      expect(await approve({ ...signature(), fecha_revision })).toEqual({ status: 422, text: JSON.stringify({ message: text, errors: { fecha_revision: [text] } }) })
+    }
+    expect(await approve({ ...signature(), fecha_revision: "2026-09-01" })).toMatchObject({ status: 200 })
+    expect(approvals).toEqual([expect.objectContaining({ reviewDate: "2026-09-01" })])
   })
 
   it("validates the signature shape like Laravel", async () => {

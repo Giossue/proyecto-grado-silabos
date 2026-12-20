@@ -29,8 +29,8 @@ function libraryDecisionTx(db: Db, afterCommit: AfterCommit, now: number, mail?:
         from envios_biblioteca where revision_silabo_id = ${revisionId}::uuid limit 1 for update`
       return row ? { id: row.id, verified: Boolean(row.verified) } : null
     },
-    async markVerified(submissionId, actorId, at) {
-      await db.$executeRaw`update envios_biblioteca set verificado_por = ${actorId}::uuid, verificado_en = ${fromEpoch(at)} where envio_biblioteca_id = ${submissionId}::uuid`
+    async markVerified(submissionId, actorId, at, verifiedOn) {
+      await db.$executeRaw`update envios_biblioteca set verificado_por = ${actorId}::uuid, verificado_en = ${fromEpoch(at)}, fecha_verificacion = ${verifiedOn}::date where envio_biblioteca_id = ${submissionId}::uuid`
     },
   }
 }

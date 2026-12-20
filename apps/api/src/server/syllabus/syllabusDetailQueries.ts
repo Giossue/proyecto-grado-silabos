@@ -124,19 +124,26 @@ export async function signedFactsOf(executor: Executor, syllabusId: string, revi
       where revisiones_silabo.silabo_id = ${syllabusId}::uuid and revisiones_silabo.numero_revision <= ${revision.number}
       order by aprobaciones_silabo.aprobado_en desc limit 1`,
   )
-  const [verification] = await rowsOf<{ verifier: string | null; at: string }>(
+  const [verification] = await rowsOf<{ verifier: string | null; at: string; verified_on: string | null }>(
     executor,
-    Prisma.sql`select usuarios.nombre_usuario as verifier, ${epochText(Prisma.raw("envios_biblioteca.verificado_en"))} as at
+    Prisma.sql`select usuarios.nombre_usuario as verifier, ${epochText(Prisma.raw("envios_biblioteca.verificado_en"))} as at,
+        to_char(envios_biblioteca.fecha_verificacion, 'YYYY-MM-DD') as verified_on
       from envios_biblioteca left join usuarios on usuarios.usuario_id = envios_biblioteca.verificado_por
       where envios_biblioteca.revision_silabo_id = ${revision.id}::uuid and envios_biblioteca.verificado_en is not null limit 1`,
   )
+  const [delivery] = await rowsOf<{ delivered_on: string | null }>(
+    executor,
+    Prisma.sql`select to_char(firmas_silabo.fecha_firma, 'YYYY-MM-DD') as delivered_on from firmas_silabo
+      where firmas_silabo.revision_silabo_id = ${revision.id}::uuid and firmas_silabo.firmado_como = 'docente' and firmas_silabo.fecha_firma is not null limit 1`,
+  )
   return {
+    delivery: delivery ? { date: delivery.delivered_on } : null,
     coordination: coordination ? { reviewer: coordination.reviewer as string, at: Number(coordination.at), reviewDate: coordination.review_date ?? null } : null,
-    verification: verification ? { verifier: verification.verifier as string, at: Number(verification.at) } : null,
+    verification: verification ? { verifier: verification.verifier as string, at: Number(verification.at), date: verification.verified_on ?? null } : null,
   }
 }
 
-type DetailRow = { version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null }
+type DetailRow = { period_starts_on?: string | null; period_ends_on?: string | null; version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null }
 
 export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
   return {
@@ -157,6 +164,8 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
         parallel: row.parallel,
         career: row.career,
         period: row.period,
+        periodStartsOn: row.period_starts_on ?? undefined,
+        periodEndsOn: row.period_ends_on ?? undefined,
         startedAt: row.started_at,
         savedAt: row.saved_at,
         version: Number(row.version),

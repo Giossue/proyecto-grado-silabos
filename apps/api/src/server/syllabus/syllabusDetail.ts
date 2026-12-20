@@ -6,6 +6,7 @@ import { failModelNotFound, HttpFailure } from "../http/failures"
 import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
+import { periodDatesOf } from "./signingDate"
 import { aborted, apiJson, validationError } from "../http/responses"
 import { presentationLogos } from "../configuration/institutionalLogos"
 import { createLogoStore, type LogoStore } from "../shared/logoStore"
@@ -36,6 +37,8 @@ export type DetailSyllabus = DraftSyllabus & {
   parallel: string
   career: string
   period: string
+  periodStartsOn?: string
+  periodEndsOn?: string
   startedAt: string | null
   savedAt: string | null
   version: number
@@ -64,7 +67,7 @@ export interface SyllabusDetailStore {
   values(id: string): Promise<Map<string, unknown>>
   revisions(id: string): Promise<DetailRevision[]>
   revisionSnapshot(revisionId: string): Promise<unknown>
-  signedFacts(syllabusId: string, revision: DetailRevision): Promise<Pick<SignedFacts, "coordination" | "verification">>
+  signedFacts(syllabusId: string, revision: DetailRevision): Promise<Pick<SignedFacts, "coordination" | "verification" | "delivery">>
   reviewComments(id: string, stage: string | null): Promise<ReviewComment[]>
   signatures(id: string, revisionId?: string): Promise<SignatureRecord[]>
   copySources(syllabus: DetailSyllabus, userId: string): Promise<CopySource[]>
@@ -181,6 +184,7 @@ export async function syllabusPayload(
     code: syllabus.code,
     convocation: convocationName(syllabus.career, syllabus.period),
     period: syllabus.period,
+    period_dates: periodDatesOf(syllabus),
     malla_name: mallaName(syllabus.context),
     state: syllabus.state,
     iniciado_en: syllabus.startedAt,

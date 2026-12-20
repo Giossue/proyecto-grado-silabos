@@ -132,7 +132,7 @@ export const screenTours: Record<string, TourStep[]> = {
     shell.user,
   ],
   '/biblioteca/revision/cola/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía: el docente firma al final. Si algo falla, devuélvalo al docente diciendo qué corregir', 'bottom'),
+    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía con la fecha de verificación: el docente firma al final. Si algo falla, devuélvalo al docente diciendo qué corregir', 'bottom'),
     step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Revise que cada libro esté en la biblioteca y que sus datos sean correctos', 'top'),
   ],
   '/biblioteca/revision/historial': [
@@ -154,7 +154,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Revise las respuestas y no escriba datos personales', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
     step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo de su coordinación y copiar desde otro paralelo', 'bottom'),
-    step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo', 'top'),
+    step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo y elegir la fecha de entrega', 'top'),
   ],
   '/docente/historial': [
     step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),

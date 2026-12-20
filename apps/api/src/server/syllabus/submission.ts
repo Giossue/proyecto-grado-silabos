@@ -20,7 +20,8 @@ import { SignatureRejected, signatureSettings, type SignatureSettings } from "..
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
 import { editableState, hasRole, isRunning, ROLE_TEACHER } from "./policy"
-import { signingStatement, snapshotDefinition } from "./snapshotDocuments"
+import { calendarDate, signingStatement, snapshotDefinition } from "./snapshotDocuments"
+import { signingDateError } from "./signingDate"
 import type { DetailSyllabus } from "./syllabusDetail"
 import { createSubmissionDeps } from "./submissionStore"
 import { modelNotFound } from "../http/router"
@@ -239,6 +240,10 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
     const existing = await replay(await deps.store.revisionByKey(syllabus.id, key))
     if (existing !== null) return sent(original, session, syllabus.id, existing.number, deps)
     if (syllabus.state === "en_revision") {
+      const period = syllabus.periodStartsOn === undefined || syllabus.periodEndsOn === undefined ? null : { startsOn: syllabus.periodStartsOn, endsOn: syllabus.periodEndsOn }
+      const dateError = signingDateError(input.fecha_entrega, "fecha de entrega", period)
+      const deliveredOn = calendarDate(input.fecha_entrega)
+      if (dateError !== null || deliveredOn === null) reject("fecha_entrega", dateError ?? "Elige la fecha de entrega en el calendario.")
       const actor = { id: session.user.id, name: await deps.store.userName(session.user.id) }
       await deps.store.transaction(async (tx) => {
         const locked = await tx.lockSyllabus(syllabus.id)
@@ -246,7 +251,7 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
         if (locked.version !== expected) conflict(original, locked.version)
         const revision = await tx.finalRevision(locked.id)
         if (locked.state !== "en_revision" || revision === null) reject("syllabus", "El sílabo todavía no está listo para la firma final.")
-        await signDecision(tx, { revision: { ...revision, syllabusId: locked.id }, role: TEACHER, signature, actor, now: deps.now() }, deps.settings(), deps.verify)
+        await signDecision(tx, { revision: { ...revision, syllabusId: locked.id }, role: TEACHER, signature, actor, now: deps.now(), signedOn: deliveredOn }, deps.settings(), deps.verify)
         await tx.markApproved(locked.id, locked.version + 1)
         await requestExport(tx.exports, { revisionId: revision.id, syllabusId: locked.id, key: revision.approvalId, actor, now: deps.now(), newId: deps.newId })
       })

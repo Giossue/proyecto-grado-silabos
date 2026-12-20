@@ -117,8 +117,15 @@ describe("SignSyllabusDecision", () => {
         issuer: "C=EC, O=Universidad de prueba, OU=Firmas, CN=AUTORIDAD DE PRUEBA T12A",
         validTo: Date.UTC(2036, 0, 1) / 1000,
         signedAt: 1_800_000_123,
+        signedOn: null,
       },
     ])
+  })
+
+  it("keeps the day the signer chose", async () => {
+    const { tx, rows } = fakeTx()
+    await signDecision(tx, { revision, role: "docente", signature: { statement: golden.statement, cms: VALID }, actor, now: 1_800_000_123, signedOn: "2027-01-15" }, settings)
+    expect(rows[0]?.signedOn).toBe("2027-01-15")
   })
 })
 

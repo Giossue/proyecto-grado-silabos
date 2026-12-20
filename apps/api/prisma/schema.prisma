@@ -251,6 +251,7 @@ model envios_biblioteca {
   actualizado_en        DateTime          @default(now()) @db.Timestamptz(6)
   verificado_en         DateTime?         @db.Timestamptz(6)
   verificacion_heredada Boolean           @default(false)
+  fecha_verificacion    DateTime?         @db.Date
   verificacion_origen_id String?           @db.Uuid
   revisiones_silabo     revisiones_silabo @relation(fields: [revision_silabo_id], references: [revision_silabo_id], onUpdate: NoAction, map: "envios_biblioteca_revision_silabo_id_fk")
   verificacion_origen    revisiones_silabo? @relation("VerificacionOrigen", fields: [verificacion_origen_id], references: [revision_silabo_id], onDelete: Restrict, onUpdate: NoAction, map: "envios_biblioteca_verificacion_origen_id_fk")
@@ -327,6 +328,7 @@ model firmas_silabo {
   entidad_emisora          String            @db.VarChar(500)
   certificado_valido_hasta DateTime          @db.Timestamptz(0)
   firmado_en               DateTime          @db.Timestamptz(0)
+  fecha_firma              DateTime?         @db.Date
   codigo_verificacion      String            @unique(map: "firmas_silabo_codigo_verificacion_unica") @default(dbgenerated("substr(replace((gen_random_uuid())::text, '-'::text, ''::text), 1, 20)")) @db.VarChar(20)
   revisiones_silabo        revisiones_silabo @relation(fields: [revision_silabo_id, silabo_id], references: [revision_silabo_id, silabo_id], onUpdate: NoAction, map: "firmas_silabo_revision_silabo_id_silabo_id_fk")
   usuarios                 usuarios          @relation(fields: [usuario_id], references: [usuario_id], onUpdate: NoAction, map: "firmas_silabo_usuario_id_fk")

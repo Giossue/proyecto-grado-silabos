@@ -16,6 +16,8 @@ import { SignatureRejected, type SignatureSettings } from "../signatures/cmsVeri
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
 import { decisionBlock, hasRole, mayReview, ROLE_LIBRARIAN } from "../syllabus/policy"
+import { signingDateError } from "../syllabus/signingDate"
+import { calendarDate } from "../syllabus/snapshotDocuments"
 import { blockedDecision, Missing, Rejected, settle, type DecisionRevision, type DecisionSyllabus } from "../syllabus/reviewDecisions"
 import type { ReviewDetailStore, ReviewRevision } from "../syllabus/reviewDetails"
 import type { DetailSyllabus } from "../syllabus/syllabusDetail"
@@ -35,7 +37,7 @@ export interface LibraryDecisionTx extends SignatureTx {
   lockSubmission(revisionId: string): Promise<LockedLibrarySubmission | null>
   latestRevisionId(syllabusId: string): Promise<string | null>
   revisionStage(revisionId: string): Promise<string | null>
-  markVerified(submissionId: string, actorId: string, now: number): Promise<void>
+  markVerified(submissionId: string, actorId: string, now: number, verifiedOn: string): Promise<void>
   lockRevision(id: string): Promise<DecisionRevision | null>
   requestCorrection(revisionId: string, justification: string, stage: string, actorId: string, now: number, comments?: CorrectionComment[] | null): Promise<void>
   markCorrectionRequested(syllabusId: string, version: number, now: number): Promise<void>
@@ -145,7 +147,13 @@ export async function verifyLibraryReview(request: Request, revisionId: string, 
   return verifyBoundRevision(original, session, { revision, syllabus }, input, deps)
 }
 
+export const VERIFICATION_DATE_FIELD = "fecha_verificacion"
+
 export async function verifyBoundRevision(original: Request, session: AppSession, { revision, syllabus }: BoundRevision, input: PhpArray, deps: LibraryDecisionDeps): Promise<Response> {
+  const period = syllabus.periodStartsOn === undefined || syllabus.periodEndsOn === undefined ? null : { startsOn: syllabus.periodStartsOn, endsOn: syllabus.periodEndsOn }
+  const dateError = signingDateError(input[VERIFICATION_DATE_FIELD], "fecha de verificación", period)
+  const verifiedOn = calendarDate(input[VERIFICATION_DATE_FIELD])
+  if (dateError !== null || verifiedOn === null) return validationError({ [VERIFICATION_DATE_FIELD]: [dateError ?? "Elige la fecha de verificación en el calendario."] })
   return signedSettle(original, deps, async () => {
     const signature = decisionSignatureFrom(input.signature)
     if (!mayReview(session, syllabus) || decisionBlock(syllabus) !== null) return aborted(403)
@@ -164,7 +172,7 @@ export async function verifyBoundRevision(original: Request, session: AppSession
       if (block !== null) rejectRevision(block)
       const now = deps.now()
       await signDecision(tx, { revision: { id: revision.id, syllabusId: locked.id, number: revision.number, fingerprint: revision.fingerprint }, role: LIBRARY, signature, actor, now }, settings, deps.verify)
-      await tx.markVerified(submission.id, session.user.id, now)
+      await tx.markVerified(submission.id, session.user.id, now, verifiedOn)
       if (revision.finalTeacherSignature) {
         await scheduleWorkflowNotification(tx.notifications, {
           syllabusId: locked.id,

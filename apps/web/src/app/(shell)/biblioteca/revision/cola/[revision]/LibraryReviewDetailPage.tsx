@@ -14,6 +14,7 @@ import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
 import { appTableOptions } from "@/components/domain/syllabus/appTableOptions"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
+import { SigningDateDialog } from "@/components/domain/syllabus/SigningDateDialog"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
@@ -60,6 +61,7 @@ export default function LibraryReviewDetailPage() {
   const loadError = queryErrorMessage(query, "No se pudo cargar la bibliografía") ?? ""
   const [returnOpen, setReturnOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
+  const [sendOpen, setSendOpen] = useState(false)
   const commentForm = useSchemaForm(libraryCommentFormSchema, { defaultValues: EMPTY_COMMENT })
   const { errors: commentErrors, isSubmitting: sending } = commentForm.formState
   const selectedReasons = commentForm.watch("reasons") ?? []
@@ -113,11 +115,12 @@ export default function LibraryReviewDetailPage() {
     setReturnOpen(true)
   }
 
-  const sendWithoutSigning = async (): Promise<void> => {
+  const sendWithoutSigning = async (date: string): Promise<void> => {
     if (!review) return
     setSendingOn(true)
     try {
-      const result = await verifyLibraryReview(review.revision_id, null)
+      const result = await verifyLibraryReview(review.revision_id, null, date)
+      setSendOpen(false)
       leaveWith(result.message)
     } catch (failure) {
       toast.error(failure instanceof ApiError ? failure.message : "No se pudo aprobar la bibliografía")
@@ -129,7 +132,7 @@ export default function LibraryReviewDetailPage() {
   const run = (action: LibraryAction): void => {
     if (action === "return") openReturn()
     else if (action === "sign") setSignOpen(true)
-    else void sendWithoutSigning()
+    else setSendOpen(true)
   }
 
   const act = (action: LibraryAction): void => {
@@ -179,9 +182,9 @@ export default function LibraryReviewDetailPage() {
     void commentForm.handleSubmit(sendReturn)(event)
   }
 
-  const approve = async (sign: StatementSigner): Promise<void> => {
+  const approve = async (sign: StatementSigner, date: string): Promise<void> => {
     if (!review?.signing_statement) return
-    const result = await verifyLibraryReview(review.revision_id, sign(review.signing_statement))
+    const result = await verifyLibraryReview(review.revision_id, sign(review.signing_statement), date)
     setSignOpen(false)
     await afterDialogExit()
     leaveWith(result.message)
@@ -351,7 +354,19 @@ export default function LibraryReviewDetailPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar bibliografía" confirmLabel="Firmar" run={approve} />
+        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar bibliografía" confirmLabel="Firmar" run={approve} date={{ label: "Fecha de verificación", period: review.period_dates }} />
+        <SigningDateDialog
+          open={sendOpen}
+          onOpenChange={setSendOpen}
+          title="Aprobar bibliografía"
+          description="Su firma ya está en este sílabo. Elija la fecha de verificación para aprobar la bibliografía"
+          label="Fecha de verificación"
+          confirmLabel="Aprobar"
+          icon={<Send data-icon="inline-start" aria-hidden="true" />}
+          period={review.period_dates}
+          busy={sendingOn}
+          onConfirm={(date) => void sendWithoutSigning(date)}
+        />
       </PageFrame>
     )
   }

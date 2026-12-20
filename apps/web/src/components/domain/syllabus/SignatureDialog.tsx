@@ -4,6 +4,7 @@ import { ChevronRight, FileSignature, ShieldCheck, TriangleAlert } from "lucide-
 import { useState, type ReactNode } from "react"
 import { ApiError } from "@/api/client"
 import type { SignaturePayload } from "@/api/signatures"
+import { DatePicker } from "@/components/DatePicker"
 import { PasswordInput } from "@/components/PasswordInput"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -11,18 +12,25 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
+import { useInstitutionToday } from "@/composables/useInstitutionDate"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { SERVER_ERROR, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { sameHolderName } from "@/lib/signature/holderName"
+import { defaultSigningDate, isSigningDateValid, type PeriodDates } from "@/lib/signingDate"
 import { useSession } from "@/state/session"
 import { signingFormSchema } from "@silabos/shared/schemas/signature"
 
 export type StatementSigner = (statement: string) => SignaturePayload
 
+/** La fecha que el firmante elige: entre el inicio y el fin del periodo del sílabo; sale con hoy si cae dentro. */
+export type SigningDate = { label: string; period?: PeriodDates | null }
+
 type SignatureDialogProps = {
   title: string
   confirmLabel: string
-  run: (sign: StatementSigner) => Promise<void>
+  run: (sign: StatementSigner, date: string) => Promise<void>
+  /** Si se da, la ventana pide esa fecha, obligatoria, arriba del archivo de firma. */
+  date?: SigningDate
   open?: boolean
   onOpenChange?: (open: boolean) => void
   /** Datos que se piden junto con la firma (por ejemplo, la fecha de revisión), arriba del archivo. */
@@ -42,7 +50,7 @@ const PROTECTIONS: [string, string][] = [
 
 type HolderWarning = { holder: string; user: string; file: File; password: string }
 
-export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, children, ready = true }: SignatureDialogProps) {
+export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, date: dateSpec, children, ready = true }: SignatureDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
   const form = useSchemaForm(signingFormSchema, { defaultValues: { certificate: null, password: "" } })
   const { errors: formErrors, isSubmitting: working } = form.formState
@@ -52,10 +60,16 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
   const userName = useSession().session?.user.name ?? ""
   const [warning, setWarning] = useState<HolderWarning | null>(null)
   const [protectionOpen, setProtectionOpen] = useState(false)
+  const today = useInstitutionToday()
+  const [signingDate, setSigningDate] = useState(() => (dateSpec ? defaultSigningDate(today, dateSpec.period) : ""))
+  const [dateError, setDateError] = useState<string | null>(null)
+  const dateReady = !dateSpec || isSigningDateValid(signingDate, dateSpec.period)
   const holderWarning = warning && warning.file === certificate && warning.password === password ? warning : null
   useOpened(isOpen, () => {
     form.reset({ certificate: null, password: "" })
     setWarning(null)
+    setDateError(null)
+    setSigningDate(dateSpec ? defaultSigningDate(today, dateSpec.period) : "")
   })
 
   const pickCertificate = (file: File | null): void => {
@@ -77,7 +91,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
         setWarning({ holder, user: userName, file, password: key })
         return
       }
-      await run((statement) => signStatement({ statement, p12, password: key }).signature)
+      await run((statement) => signStatement({ statement, p12, password: key }).signature, signingDate)
       setOpen(false)
     } catch (reason) {
       if (reason instanceof SignatureError) {
@@ -85,8 +99,10 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
         else if (CERTIFICATE_CODES.includes(reason.code)) form.setError("certificate", { type: "server", message: reason.message })
         else form.setError(SERVER_ERROR, { type: "server", message: reason.message })
       } else if (reason instanceof ApiError) {
+        const dateFailure = Object.entries(reason.errors).find(([name]) => name.startsWith("fecha"))?.[1][0]
+        if (dateFailure) setDateError(dateFailure)
         const signatureError = Object.entries(reason.errors).find(([name]) => name === "signature" || name.startsWith("signature"))?.[1][0]
-        form.setError(SERVER_ERROR, { type: "server", message: signatureError ?? reason.message })
+        if (!dateFailure) form.setError(SERVER_ERROR, { type: "server", message: signatureError ?? reason.message })
       } else {
         form.setError(SERVER_ERROR, { type: "server", message: "No se pudo firmar. Intente de nuevo" })
       }
@@ -102,6 +118,27 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
         </DialogHeader>
         <form className="flex flex-col gap-4" data-testid="signature-form" onSubmit={(event) => void submit(event)} noValidate>
           {children}
+          {dateSpec ? (
+            <Field data-invalid={Boolean(dateError)}>
+              <FieldLabel htmlFor="signing-date" required>
+                {dateSpec.label}
+              </FieldLabel>
+              <DatePicker
+                id="signing-date"
+                required
+                value={signingDate}
+                onValueChange={(value) => {
+                  setSigningDate(value)
+                  setDateError(null)
+                }}
+                minValue={dateSpec.period?.starts_on}
+                maxValue={dateSpec.period?.ends_on}
+                ariaInvalid={Boolean(dateError)}
+                disabled={working}
+              />
+              {dateError ? <FieldError errors={[dateError]} /> : null}
+            </Field>
+          ) : null}
           <Field data-invalid={Boolean(errors.certificate)}>
             <FieldLabel htmlFor="signature-certificate" required>
               Archivo de firma (.p12 o .pfx)
@@ -153,7 +190,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
                 Cancelar
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={working || !certificate || !password || !ready}>
+            <Button type="submit" disabled={working || !certificate || !password || !ready || !dateReady}>
               {working ? <Spinner data-icon="inline-start" /> : <FileSignature data-icon="inline-start" aria-hidden="true" />}
               {confirmLabel}
             </Button>

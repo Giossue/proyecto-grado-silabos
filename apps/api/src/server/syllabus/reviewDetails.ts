@@ -20,6 +20,7 @@ import { correctionCommentsText } from "@silabos/shared/lib/correctionComments"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
 import { teacherEditableKeys } from "./reviewDecisionStore"
 import { canonicalJson, flatten } from "./revisionDiff"
+import { periodDatesOf } from "./signingDate"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { signatureSummary, type DetailSyllabus, type ReviewComment } from "./syllabusDetail"
 import { createReviewDetailStore } from "./reviewDetailQueries"
@@ -53,7 +54,7 @@ export interface ReviewDetailStore {
   snapshot(revisionId: string): Promise<unknown>
   signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
   /** Revisión de Coordinación y verificación de Biblioteca que el documento imprime (nombres y fechas). */
-  signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification">>
+  signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification" | "delivery">>
   librarySubmission(revisionId: string): Promise<LibrarySubmissionRow | null>
   userName(id: string): Promise<string | null>
   comments(syllabusId: string, stage: string): Promise<ReviewComment[]>
@@ -230,6 +231,7 @@ export async function coordinationReviewDetailFor(
         subject: syllabus.subject,
         code: syllabus.code,
         period: syllabus.period,
+        period_dates: periodDatesOf(syllabus),
         state: syllabus.state,
         stage,
         teachers: await deps.store.teachers(syllabus.id),

@@ -107,7 +107,7 @@ function deps(): LibraryDecisionDeps {
           },
           latestRevisionId: async () => latest,
           revisionStage: async () => stage,
-          markVerified: async (id, actor, now) => void log.push(`verified:${id}:${actor}:${now}`),
+          markVerified: async (id, actor, now, on) => void log.push(`verified:${id}:${actor}:${now}:${on}`),
           lockRevision: async (id) => {
             log.push(`lock:revision:${id}`)
             return lockedRevision
@@ -141,7 +141,9 @@ async function post(handler: typeof verifyLibraryReview, suffix: string, body: u
   return { status: response.status, text, json: text.startsWith("{") ? (JSON.parse(text) as Record<string, unknown>) : null }
 }
 
-const verify = (body: unknown, id?: string) => post(verifyLibraryReview, "verify", body, id)
+const VERIFIED_ON = "2026-11-30"
+const withDate = (body: unknown): unknown => (typeof body === "object" && body !== null && !Array.isArray(body) && !("fecha_verificacion" in body) ? { fecha_verificacion: VERIFIED_ON, ...body } : body)
+const verify = (body: unknown, id?: string) => post(verifyLibraryReview, "verify", withDate(body), id)
 const comment = (body: unknown, id?: string) => post(commentLibraryReview, "comments", body, id)
 
 beforeEach(() => {
@@ -169,6 +171,8 @@ beforeEach(() => {
     parallel: "A",
     career: "Software",
     period: "2026-2",
+    periodStartsOn: "2026-09-01",
+    periodEndsOn: "2027-02-26",
     startedAt: null,
     savedAt: null,
     version: 8,
@@ -189,6 +193,18 @@ beforeEach(() => {
 })
 
 describe("POST library/reviews/{r}/verify", () => {
+  it("pide la fecha de verificación dentro del periodo y no guarda nada sin ella", async () => {
+    const signed = { signature: { statement: STATEMENT, cms: "firma-valida" } }
+    const outside = "La fecha de verificación debe estar dentro del periodo: del 01/09/2026 al 26/02/2027."
+    const missing = "Elige la fecha de verificación en el calendario."
+    for (const [fecha_verificacion, text] of [[undefined, missing], ["", missing], ["2026-02-30", missing], ["2026-08-31", outside], ["2027-02-27", outside]] as const) {
+      expect((await post(verifyLibraryReview, "verify", { ...signed, fecha_verificacion })).json).toEqual({ message: text, errors: { fecha_verificacion: [text] } })
+    }
+    expect(log).toEqual([])
+    expect(await post(verifyLibraryReview, "verify", { ...signed, fecha_verificacion: "2026-09-01" })).toMatchObject({ status: 201 })
+    expect(log.some((entry) => entry.endsWith(":2026-09-01"))).toBe(true)
+  })
+
   it("signs the bibliography after coordination and leaves the syllabus for the teacher's final signature", async () => {
     revision = { ...revision!, finalTeacherSignature: true }
     expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 201, json: { message: "Bibliografía firmada. Queda pendiente la firma del docente." } })
@@ -198,7 +214,7 @@ describe("POST library/reviews/{r}/verify", () => {
       `lock:syllabus:${SYLLABUS}`,
       `lock:submission:${REVISION}`,
       `verify:${STATEMENT}`,
-      `verified:${SUBMISSION}:${golden.userId}:${NOW}`,
+      `verified:${SUBMISSION}:${golden.userId}:${NOW}:${VERIFIED_ON}`,
       "commit",
     ])
     expect(stored.map((row) => [row.role, row.holder, row.revisionId])).toEqual([["biblioteca", "ROSA ELENA YÁNEZ CAMPOS", REVISION]])
@@ -214,7 +230,7 @@ describe("POST library/reviews/{r}/verify", () => {
       `lock:syllabus:${SYLLABUS}`,
       `lock:submission:${REVISION}`,
       `verify:${STATEMENT}`,
-      `verified:${SUBMISSION}:${golden.userId}:${NOW}`,
+      `verified:${SUBMISSION}:${golden.userId}:${NOW}:${VERIFIED_ON}`,
       `syllabus:${SYLLABUS}:aprobado:9`,
       "dispatch",
       "commit",

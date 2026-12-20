@@ -165,15 +165,6 @@ const exit = async (): Promise<void> => {
   await flush()
 }
 
-/** Elige en el calendario el primer día disponible para la «Fecha de revisión». */
-async function chooseReviewDate(): Promise<void> {
-  fireEvent.click(document.getElementById("fecha-revision")!)
-  await flush()
-  const day = [...document.querySelectorAll<HTMLButtonElement>('[role="grid"] button')].find((button) => !button.disabled)!
-  fireEvent.click(day)
-  await flush()
-}
-
 const ISO_DATE = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
 
 describe("CoordinationReviewDetailPage", () => {
@@ -273,17 +264,19 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.querySelector(".review-comment")!.textContent).toContain("Revise la unidad 2")
   })
 
-  it("pide la fecha de revisión dentro de la ventana de firma y no deja firmar sin ella", async () => {
-    vi.mocked(getReview).mockResolvedValue(detail())
+  it("pide la fecha de revisión dentro de la ventana de firma; sale con hoy si cae en el periodo y, si no, vacía y no deja firmar", async () => {
+    vi.mocked(getReview).mockResolvedValue({ ...detail(), syllabus: { ...detail().syllabus, period_dates: { starts_on: "2099-01-05", ends_on: "2099-05-28" } } })
     await mountPage()
 
-    expect(document.getElementById("fecha-revision")).toBeNull()
+    expect(document.getElementById("signing-date")).toBeNull()
     fireEvent.click(headerButton("Firmar y aprobar")!)
     await flush()
     await fillSignatureDialog(makeTestP12("COORDINACION DEMO", "clave"), "clave")
 
     const dialog = document.querySelector('[role="dialog"]')!
-    expect(dialog.querySelector("#fecha-revision")).not.toBeNull()
+    expect(dialog.querySelector("#signing-date")).not.toBeNull()
+    expect(dialog.textContent).toContain("Fecha de revisión")
+    expect(dialog.textContent).toContain("Elegir fecha")
     const submit = [...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Firmar y aprobar")!
     expect(submit.disabled).toBe(true)
     expect(approveReview).not.toHaveBeenCalled()
@@ -299,7 +292,6 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.textContent).not.toContain("SW-601")
     fireEvent.click(headerButton("Firmar y aprobar")!)
     await flush()
-    await chooseReviewDate()
     await fillSignatureDialog(makeTestP12("COORDINACION DEMO", "clave"), "clave")
     await confirmSignatureDialog()
 
@@ -323,10 +315,10 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
     const dialog = document.querySelector('[role="dialog"]')!
     const confirm = () => [...dialog.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Aprobar")!
-    expect(confirm().disabled).toBe(true)
+    expect(dialog.textContent).toContain("Fecha de revisión")
+    expect(confirm().disabled).toBe(false)
     expect(approveReview).not.toHaveBeenCalled()
 
-    await chooseReviewDate()
     fireEvent.click(confirm())
     await flush()
     await new Promise((resolve) => setTimeout(resolve, DIALOG_EXIT_MS + 20))
@@ -343,7 +335,6 @@ describe("CoordinationReviewDetailPage", () => {
 
     fireEvent.click(headerButton("Firmar y aprobar")!)
     await flush()
-    await chooseReviewDate()
     await fillSignatureDialog(makeTestP12("COORDINACION DEMO", "clave"), "clave")
     await confirmSignatureDialog()
 

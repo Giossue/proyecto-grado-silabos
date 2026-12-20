@@ -1030,7 +1030,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(confirm).toBeDefined()
     await click(confirm!)
 
-    expect(submitTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", 2, expect.any(String), null)
+    expect(submitTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", 2, expect.any(String), null, null)
     expect(getTeacherSigningStatement).not.toHaveBeenCalled()
     expect(page.container.querySelector(".submit-feedback")).toBeNull()
     expect(buttonNamed(page, "Ir a la primera")).toBeUndefined()
@@ -1556,7 +1556,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(submitTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", 2, expect.any(String), {
       statement: "silabos-ueb|silabo:syllabus-1|accion:envio_docente|huella:abc",
       cms: expect.stringMatching(/^[A-Za-z0-9+/]+=*$/),
-    })
+    }, expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos"))
     page.unmount()
   })

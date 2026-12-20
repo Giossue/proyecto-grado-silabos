@@ -14,6 +14,8 @@ export type SignatureRow = {
   issuer: string
   validTo: number
   signedAt: number
+  /** El día que el firmante eligió (AAAA-MM-DD), si la firma lo pide. */
+  signedOn?: string | null
 }
 
 export interface SignatureTx {
@@ -24,7 +26,7 @@ export interface SignatureTx {
 
 export type SignedRevision = { id: string; syllabusId: string; number: number; fingerprint: string }
 export type Signer = { id: string; name: string }
-export type DecisionToSign = { revision: SignedRevision; role: string; signature: DecisionSignature | null; actor: Signer; now: number }
+export type DecisionToSign = { revision: SignedRevision; role: string; signature: DecisionSignature | null; actor: Signer; now: number; signedOn?: string | null }
 export type Verifier = (content: string, signature: string, settings: SignatureSettings) => Promise<SignerCertificate>
 
 export async function signatureRequired(tx: Pick<SignatureTx, "signed">, syllabusId: string, role: string, revisionId?: string): Promise<boolean> {
@@ -68,6 +70,7 @@ export async function signDecision(
     issuer: certificate.issuer,
     validTo: certificate.validTo,
     signedAt: decision.now,
+    signedOn: decision.signedOn ?? null,
   })
   return id
 }

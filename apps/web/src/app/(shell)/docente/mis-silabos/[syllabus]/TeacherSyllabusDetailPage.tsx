@@ -513,7 +513,7 @@ export default function TeacherSyllabusDetailPage() {
     if (orphans.length) setError(orphans.map((result) => result.message).join(" "))
   }
 
-  const submit = async (sign: StatementSigner | null = null): Promise<void> => {
+  const submit = async (sign: StatementSigner | null = null, deliveredOn: string | null = null): Promise<void> => {
     if (!syllabusRef.current) return
     if (conflictRef.current) {
       setSignOpen(false)
@@ -538,7 +538,7 @@ export default function TeacherSyllabusDetailPage() {
         const statement = await getTeacherSigningStatement(id, version)
         if (statement.required) signature = sign(statement.statement)
       }
-      setSyllabus((await submitTeacherSyllabus(id, version, submitKey.use(`${id}:${version}`), signature)).syllabus)
+      setSyllabus((await submitTeacherSyllabus(id, version, submitKey.use(`${id}:${version}`), signature, deliveredOn)).syllabus)
       submitKey.reset()
       setSignOpen(false)
       setValidationResults(NO_RESULTS)
@@ -880,7 +880,7 @@ export default function TeacherSyllabusDetailPage() {
             opener={assistantButton}
           />
         ) : null}
-        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y finalizar" confirmLabel="Firmar y finalizar" run={(sign) => submit(sign)} />
+        <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y finalizar" confirmLabel="Firmar y finalizar" run={(sign, date) => submit(sign, date)} date={{ label: "Fecha de entrega", period: syllabus?.period_dates }} />
         <Dialog
           open={copySource !== null}
           onOpenChange={(open) => {

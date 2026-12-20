@@ -78,6 +78,8 @@ export const submissionSchema = z.object({
   version_bloqueo: lockVersion(),
   idempotency_key: requiredField("identificador de la solicitud", [is.uuid()]),
   signature: nullableField("firma electrónica", [is.array()]),
+  /** Solo en la firma final del docente: el día de entrega que elige al firmar (AAAA-MM-DD). */
+  fecha_entrega: z.string().nullish().describe("AAAA-MM-DD"),
 })
 
 export const idempotencySchema = z.object({ idempotency_key: requiredField("identificador de la solicitud", [is.uuid()]) })

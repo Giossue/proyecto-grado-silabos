@@ -1,3 +1,4 @@
+import type { PeriodDates } from "@/lib/signingDate";
 import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
@@ -56,6 +57,8 @@ export type SyllabusDetail = {
   code: string;
   convocation: string;
   period: string;
+  /** Inicio y fin del periodo: limitan la fecha de la ventana de firma. */
+  period_dates?: PeriodDates | null;
   state: SyllabusRow["state"];
   version_bloqueo: number;
   editable?: boolean;
@@ -180,6 +183,7 @@ export const submitTeacherSyllabus = (
   version: number,
   idempotencyKey: string = crypto.randomUUID(),
   signature: SignaturePayload | null = null,
+  deliveredOn: string | null = null,
 ) =>
   api<{ message: string; syllabus: SyllabusDetail }>(
     `/teacher/syllabi/${syllabusId}/submit`,
@@ -189,6 +193,7 @@ export const submitTeacherSyllabus = (
         version_bloqueo: version,
         idempotency_key: idempotencyKey,
         ...(signature ? { signature } : {}),
+        ...(deliveredOn ? { fecha_entrega: deliveredOn } : {}),
       }),
     },
   );

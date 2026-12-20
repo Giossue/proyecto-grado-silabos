@@ -85,7 +85,7 @@ export interface ExportJobTx {
 export interface ExportJobStore {
   subject(artifactId: string): Promise<ExportSubject | null>
   approval(revisionId: string): Promise<{ approver: string; at: number } | null>
-  signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification">>
+  signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification" | "delivery">>
   signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
   findObject(disk: string, path: string): Promise<StoredObjectRow | null>
   firstOrCreateObject(row: NewStoredObject): Promise<StoredObjectRow>

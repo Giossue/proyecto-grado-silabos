@@ -128,6 +128,8 @@ const draft = (overrides: Partial<DetailSyllabus> = {}): DetailSyllabus => ({
   parallel: "A",
   career: "Software",
   period: "2026-2",
+  periodStartsOn: "2026-09-01",
+  periodEndsOn: "2027-02-26",
   startedAt: null,
   savedAt: null,
   version: 7,
@@ -225,11 +227,24 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect((await statementOf({ version_bloqueo: 7 })).json).toEqual({ statement: teacherStatement, required: true })
     expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).status).toBe(422)
     expect(stored).toHaveLength(0)
-    const result = await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature() })
+    const result = await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature(), fecha_entrega: "2026-12-20" })
     expect(result.status).toBe(200)
-    expect(stored).toMatchObject([{ revisionId: PREVIOUS, role: "docente" }])
+    expect(stored).toMatchObject([{ revisionId: PREVIOUS, role: "docente", signedOn: "2026-12-20" }])
     expect(log).toContain("approved")
     expect(log).toContain("export")
+  })
+
+  it("pide la fecha de entrega dentro del periodo al firmar y finalizar, y no guarda nada sin ella", async () => {
+    syllabus = draft({ state: "en_revision" })
+    locked = { id: SYLLABUS, state: "en_revision", version: 7 }
+    finalCandidate = { id: PREVIOUS, number: 2, fingerprint: FINGERPRINT, approvalId: KEY }
+    const outside = "La fecha de entrega debe estar dentro del periodo: del 01/09/2026 al 26/02/2027."
+    const missing = "Elige la fecha de entrega en el calendario."
+    for (const [fecha_entrega, text] of [[undefined, missing], ["", missing], ["2026-02-30", missing], ["2026-08-31", outside], ["2027-02-27", outside]] as const) {
+      expect((await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature(), fecha_entrega })).json).toEqual({ message: text, errors: { fecha_entrega: [text] } })
+    }
+    expect(stored).toHaveLength(0)
+    expect(log).not.toContain("approved")
   })
 
   it("rejects people who cannot submit and malformed requests before anything else", async () => {

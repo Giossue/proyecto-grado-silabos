@@ -311,15 +311,9 @@ export async function signWith(page: Page, dialogName: string, account: Account,
   }).toPass({ timeout: 60_000 })
 }
 
-/** «Enviar» lives at the end of the last section, where the teacher also chooses the delivery date. */
+/** «Enviar» lives at the end of the last section. */
 export async function submitSyllabus(page: Page, options: { unchanged?: boolean } = {}): Promise<void> {
   await openLastSection(page)
-  const delivery = page.locator('[data-field-key="fecha_entrega"]').getByRole("button")
-  if ((await delivery.count()) > 0 && /Elegir fecha/.test(await delivery.innerText())) {
-    const saved = page.waitForResponse((response) => /\/answers\/fecha_entrega$/.test(response.url()) && response.ok())
-    await pickToday(page, delivery)
-    await saved
-  }
   const send = page.getByRole("button", { name: "Enviar", exact: true })
   await expect(send).toBeEnabled()
   await send.click()
@@ -330,24 +324,31 @@ export async function submitSyllabus(page: Page, options: { unchanged?: boolean 
   await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
 }
 
+/** La ventana de firma trae la fecha puesta con hoy si hoy cae en el periodo; si no, se elige hoy en el calendario. */
+async function chooseSigningDate(page: Page, name: string): Promise<void> {
+  const trigger = page.getByRole("dialog", { name }).getByRole("button", { name: /^Fecha de / })
+  if (/Elegir fecha/.test(await trigger.innerText())) await pickToday(page, trigger)
+}
+
 export async function signFinalSyllabus(page: Page, account: Account): Promise<void> {
   await page.getByRole("button", { name: "Firmar y finalizar" }).click()
+  await chooseSigningDate(page, "Firmar y finalizar")
   await signWith(page, "Firmar y finalizar", account, "Firmar y finalizar")
   await expect(page.getByText("Sílabo firmado y finalizado")).toBeVisible()
   await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
 }
 
-/** Coordination signs the approval after choosing the review date of point 12. */
+/** Coordination signs the approval after choosing the review date. */
 export async function signApproval(page: Page, account: Account): Promise<void> {
   await page.getByRole("button", { name: "Firmar y aprobar" }).click()
-  const dialog = page.getByRole("dialog", { name: "Firmar y aprobar" })
-  await pickToday(page, dialog.getByRole("button", { name: /^Fecha de revisión/ }))
+  await chooseSigningDate(page, "Firmar y aprobar")
   await signWith(page, "Firmar y aprobar", account, "Firmar y aprobar")
 }
 
 /** Biblioteca signs the bibliography that Coordinación already approved; the teacher signs last. */
 export async function signBibliography(page: Page, account: Account): Promise<void> {
   await page.getByRole("button", { name: "Firmar bibliografía" }).click()
+  await chooseSigningDate(page, "Firmar bibliografía")
   await signWith(page, "Firmar bibliografía", account, "Firmar")
 }
 

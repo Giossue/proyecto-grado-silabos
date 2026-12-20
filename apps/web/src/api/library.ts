@@ -1,3 +1,4 @@
+import type { PeriodDates } from "@/lib/signingDate";
 import { api } from '@/api/client';
 import type { ReviewDetail, SnapshotSection } from '@/api/reviews';
 import type { SignaturePayload, SignatureSummary } from '@/api/signatures';
@@ -15,6 +16,8 @@ export type LibraryReviewItem = {
   faculty?: string | null;
   career: string;
   period: string;
+  /** Inicio y fin del periodo: limitan la fecha de la ventana de firma. */
+  period_dates?: PeriodDates | null;
   parallels: string[];
   teachers: string[];
   revision_number: number;
@@ -100,8 +103,8 @@ export const commentLibraryReview = (revisionId: string, payload: { reasons: str
     body: JSON.stringify(payload),
   });
 
-export const verifyLibraryReview = (revisionId: string, signature: SignaturePayload | null) =>
+export const verifyLibraryReview = (revisionId: string, signature: SignaturePayload | null, verifiedOn: string) =>
   api<{ message: string }>(`/library/reviews/${revisionId}/verify`, {
     method: 'POST',
-    body: JSON.stringify({ signature }),
+    body: JSON.stringify({ signature, fecha_verificacion: verifiedOn }),
   });

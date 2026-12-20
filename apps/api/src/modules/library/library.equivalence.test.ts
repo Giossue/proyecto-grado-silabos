@@ -379,7 +379,7 @@ const get = (path: string): Call => ({ method: "GET", path })
 const post = (path: string, body?: unknown): Call => ({ method: "POST", path, body })
 const verify = (body: unknown, id = REVISION) => post(`/api/v1/library/reviews/${id}/verify`, body)
 const comment = (body: unknown, id = REVISION) => post(`/api/v1/library/reviews/${id}/comments`, body)
-const SIGNED = { signature: { statement: STATEMENT, cms: "firma-valida" } }
+const SIGNED = { signature: { statement: STATEMENT, cms: "firma-valida" }, fecha_verificacion: "2026-11-30" }
 
 beforeAll(async () => {
   root = await mkdtemp(path.join(tmpdir(), "silabos-library-equivalence-"))

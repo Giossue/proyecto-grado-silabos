@@ -1,3 +1,4 @@
+import type { PeriodDates } from "@/lib/signingDate";
 import { api, apiBlob } from "@/api/client";
 import type { DocumentPresentation } from "@/api/syllabi";
 import type { SignaturePayload, SignatureSummary } from "@/api/signatures";
@@ -48,6 +49,8 @@ export type ReviewDetail = {
     subject: string;
     code: string;
     period: string;
+    /** Inicio y fin del periodo: limitan la fecha de la ventana de firma. */
+    period_dates?: PeriodDates | null;
     state: string;
     stage?: ReviewStage | null;
     teachers: string[];
