@@ -1472,6 +1472,24 @@ tbody tr:hover > [data-sticky-end] {
     min-width: 0;
 }
 
+/* El punto rojo de lo pendiente en el menú parpadea muy despacio (un ciclo cada 2,6 s) para que se note. */
+.pending-dot {
+    animation: pending-blink 2.6s ease-in-out infinite;
+}
+
+@keyframes pending-blink {
+    0%,
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    50% {
+        opacity: 0.25;
+        transform: scale(0.8);
+    }
+}
+
 /* La X para cerrar: un botón redondo sobre la esquina de arriba a la derecha, siempre visible y con los colores del propio aviso (nunca blanco). */
 .toaster[data-sonner-toaster] [data-sonner-toast] [data-close-button] {
     position: absolute;
