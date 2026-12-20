@@ -214,12 +214,12 @@ export default function LibraryReviewDetailPage() {
                 variant="subtle"
                 data-labeled-tool
                 className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0 aria-pressed:bg-foreground/15"
-                aria-label="Vista previa"
+                aria-label="Ver PDF"
                 aria-pressed={previewing}
                 onClick={() => setPreviewing((current) => !current)}
               >
                 <Eye aria-hidden="true" />
-                <span className="max-lg:sr-only">Vista previa</span>
+                <span className="max-lg:sr-only">Ver PDF</span>
               </Button>
             )}
             {review.can_comment ? (
