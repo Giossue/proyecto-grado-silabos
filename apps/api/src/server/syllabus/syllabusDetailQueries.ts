@@ -143,7 +143,7 @@ export async function signedFactsOf(executor: Executor, syllabusId: string, revi
   }
 }
 
-type DetailRow = { period_starts_on?: string | null; period_ends_on?: string | null; version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null }
+type DetailRow = { visible_status: string; period_starts_on?: string | null; period_ends_on?: string | null; version: number; context: string | null; convocation_id: string; subject: string; code: string; parallel: string; career: string; period: string; started_at: string | null; saved_at: string | null }
 
 export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
   return {
@@ -159,6 +159,7 @@ export function syllabusDetailStoreOn(executor: Executor): SyllabusDetailStore {
       const syllabus: DetailSyllabus = {
         ...facts,
         convocationId: row.convocation_id,
+        visibleStatus: row.visible_status,
         subject: row.subject,
         code: row.code,
         parallel: row.parallel,

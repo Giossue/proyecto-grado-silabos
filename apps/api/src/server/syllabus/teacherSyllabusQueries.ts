@@ -14,6 +14,7 @@ import {
   SYLLABUS_JOINS,
   type SyllabusDetailRow,
 } from "./syllabusSql"
+import { stateFilterSql } from "./visibleStatus"
 
 export type Executor = Db
 
@@ -41,7 +42,7 @@ function currentConditions(filters: TeacherPageFilters): Prisma.Sql {
     IN_CURRENT_PERIOD,
   ]
   if (filters.search !== null) conditions.push(subjectSearch(filters.search))
-  if (filters.state !== null) conditions.push(Prisma.sql`silabos.estado_silabo = ${filters.state}`)
+  if (filters.state !== null) conditions.push(stateFilterSql(filters.state, "silabos"))
   return Prisma.join(conditions, " and ")
 }
 
@@ -59,6 +60,7 @@ function teacherRow(row: SyllabusDetailRow): TeacherSyllabusRow {
     career: row.career,
     period: row.period,
     state: row.state,
+    visibleStatus: row.visible_status,
     startedAt: row.started_at,
     parallel: row.parallel,
     shift: row.parallel_shift,
@@ -76,6 +78,7 @@ function pastRow(row: SyllabusDetailRow): PastSyllabusRow {
     period: row.period,
     periodEndsOn: row.period_ends_on,
     state: row.state,
+    visibleStatus: row.visible_status,
     parallel: row.parallel,
     savedAt: row.saved_at,
   }

@@ -101,6 +101,7 @@ function facts(overrides: Partial<DetailSyllabus> = {}): DetailSyllabus {
   return {
     id: SYLLABUS,
     state: "borrador",
+    visibleStatus: "borrador",
     careerId: CAREER,
     convocationState: "abierto",
     processState: "abierto",
@@ -297,7 +298,7 @@ function deps() {
     syllabi: {
       page: async (...args) => {
         note("teacher.page", ...args)
-        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", startedAt: null, parallel: "A", savedAt: null }] }
+        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", visibleStatus: "borrador", startedAt: null, parallel: "A", savedAt: null }] }
       },
       convocationOpen: async () => true,
       past: async (userId, careerId) => {
@@ -311,6 +312,7 @@ function deps() {
           period: `202${index}`,
           periodEndsOn: `202${index}-08-01`,
           state: "aprobado",
+          visibleStatus: "aprobado",
           parallel: "A",
           savedAt: null,
         }))

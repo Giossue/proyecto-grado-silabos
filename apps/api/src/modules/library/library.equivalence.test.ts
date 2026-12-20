@@ -119,6 +119,7 @@ function detailSyllabus(overrides: Partial<DetailSyllabus> = {}): DetailSyllabus
   return {
     id: SYLLABUS,
     state: "en_revision",
+    visibleStatus: "en_revision",
     careerId: CAREER,
     convocationState: "abierto",
     processState: "abierto",

@@ -64,6 +64,7 @@ beforeEach(() => {
   syllabus = {
     id: SYLLABUS,
     state: "aprobado",
+    visibleStatus: "aprobado",
     careerId: CAREER,
     convocationState: "abierto",
     processState: "abierto",

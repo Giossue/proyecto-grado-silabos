@@ -64,6 +64,7 @@ function globalClient<T extends object>(name: string, target: T): T {
 const row = (overrides: Partial<Row> = {}): Row => ({
   id: TARGET,
   state: "sin_iniciar",
+  visibleStatus: "sin_iniciar",
   careerId: CAREER,
   convocationState: "abierto",
   processState: "abierto",

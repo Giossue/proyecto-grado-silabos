@@ -23,6 +23,7 @@ const row = (overrides: Partial<TeacherSyllabusRow> = {}): TeacherSyllabusRow =>
   career: "Software",
   period: "2026-2",
   state: "borrador",
+  visibleStatus: "borrador",
   startedAt: "2026-11-20T14:00:00+00:00",
   parallel: "O2",
   shift: "vespertina",
@@ -39,6 +40,7 @@ const pastRow = (overrides: Partial<PastSyllabusRow> = {}): PastSyllabusRow => (
   period: "2025-2",
   periodEndsOn: "2026-03-01",
   state: "aprobado",
+  visibleStatus: "aprobado",
   parallel: "A",
   savedAt: "2026-01-10T15:00:00+00:00",
   ...overrides,
@@ -97,6 +99,7 @@ describe("GET /api/v1/teacher/syllabi", () => {
         convocation: "Software · 2026-2",
         period: "2026-2",
         state: "borrador",
+        estado_visible: "borrador",
         iniciado_en: "2026-11-20T14:00:00+00:00",
         parallels: ["O2"],
         shift: "Vespertina",
@@ -121,6 +124,17 @@ describe("GET /api/v1/teacher/syllabi", () => {
     const { json } = await list("/api/v1/teacher/syllabi?state=en_revision&page=2")
     expect(pages[0]).toEqual({ filters: { userId: golden.userId, careerId: CAREER, search: null, state: "en_revision" }, page: 2, perPage: 20 })
     expect(json?.filters).toEqual({ q: null, state: "en_revision" })
+  })
+
+  it("filtra también por el estado visible, y sigue aceptando los nombres de siempre de las direcciones guardadas", async () => {
+    const { json } = await list("/api/v1/teacher/syllabi?state=pendiente_firma_docente")
+    expect(pages[0]?.filters.state).toBe("pendiente_firma_docente")
+    expect(json?.filters).toEqual({ q: null, state: "pendiente_firma_docente" })
+  })
+
+  it("no acepta un estado inventado", async () => {
+    const { status } = await list("/api/v1/teacher/syllabi?state=inventado")
+    expect(status).toBe(422)
   })
 
   it("says whether the career has an open convocation", async () => {
@@ -191,7 +205,7 @@ describe("GET /api/v1/teacher/history", () => {
 
 describe("GET /api/v1/teacher/history/{career}", () => {
   it("lists the career's past syllabi from the latest period", async () => {
-    past = [pastRow({ periodEndsOn: "2025-08-01", period: "2025-1" }), pastRow({ id: "50000000-0000-4000-8000-00000000000c", periodEndsOn: "2026-03-01", state: "borrador", savedAt: null })]
+    past = [pastRow({ periodEndsOn: "2025-08-01", period: "2025-1" }), pastRow({ id: "50000000-0000-4000-8000-00000000000c", periodEndsOn: "2026-03-01", state: "borrador", visibleStatus: "borrador", savedAt: null })]
     const career = CAREER.toUpperCase()
     const { status, text } = await historyCareer(`/api/v1/teacher/history/${career}`, career)
     expect(status).toBe(200)
@@ -200,8 +214,8 @@ describe("GET /api/v1/teacher/history/{career}", () => {
       JSON.stringify({
         career: { id: career, name: "Software" },
         syllabi: [
-          { id: "50000000-0000-4000-8000-00000000000c", subject: "Álgebra", period: "2025-2", state: "borrador", parallels: ["A"], guardado_en: null },
-          { id: "50000000-0000-4000-8000-000000000009", subject: "Álgebra", period: "2025-1", state: "aprobado", parallels: ["A"], guardado_en: "2026-01-10T15:00:00+00:00" },
+          { id: "50000000-0000-4000-8000-00000000000c", subject: "Álgebra", period: "2025-2", state: "borrador", estado_visible: "borrador", parallels: ["A"], guardado_en: null },
+          { id: "50000000-0000-4000-8000-000000000009", subject: "Álgebra", period: "2025-1", state: "aprobado", estado_visible: "aprobado", parallels: ["A"], guardado_en: "2026-01-10T15:00:00+00:00" },
         ],
       }),
     )

@@ -157,6 +157,7 @@ beforeEach(() => {
   syllabus = {
     id: SYLLABUS,
     state: "en_revision",
+    visibleStatus: "en_revision",
     careerId: CAREER,
     convocationState: "abierto",
     processState: "abierto",

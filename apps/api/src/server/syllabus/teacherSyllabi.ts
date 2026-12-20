@@ -13,6 +13,8 @@ import { hasRole, ROLE_TEACHER } from "./policy"
 import { convocationName } from "../shared/convocationName"
 import { createTeacherSyllabusRepository } from "./teacherSyllabusQueries"
 import { unmatchedRoute, routeAllows } from "../http/router"
+import { SYLLABUS_STATES } from "@silabos/shared/lib/syllabusStates"
+import { SYLLABUS_VISIBLE_STATUSES } from "@silabos/shared/lib/syllabusVisibleStatus"
 
 export type TeacherPageFilters = { userId: string; careerId: string | null; search: string | null; state: string | null }
 
@@ -23,6 +25,7 @@ export type TeacherSyllabusRow = {
   career: string
   period: string
   state: string
+  visibleStatus: string
   startedAt: string | null
   parallel: string
   shift?: string | null
@@ -38,6 +41,7 @@ export type PastSyllabusRow = {
   period: string
   periodEndsOn: string
   state: string
+  visibleStatus: string
   parallel: string
   savedAt: string | null
 }
@@ -51,7 +55,7 @@ export interface TeacherSyllabusRepository {
 export type TeacherSyllabusDeps = { bridge: BridgeDeps; syllabi: TeacherSyllabusRepository }
 
 const PER_PAGE = 20
-const SYLLABUS_STATES = ["sin_iniciar", "borrador", "en_revision", "correccion_solicitada", "aprobado"]
+const FILTER_STATES = [...SYLLABUS_STATES, ...SYLLABUS_VISIBLE_STATUSES]
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
 export function defaultTeacherSyllabusDeps(prisma: PrismaService): TeacherSyllabusDeps {
@@ -65,7 +69,7 @@ export function phpFalsy(value: string | null): boolean {
 async function teacherInput(request: Request, session: AppSession): Promise<{ session: AppSession; input: PhpArray } | Response> {
   if (!hasRole(session, ROLE_TEACHER)) return forbidden()
   const input = phpQuery(new URL(request.url))
-  const { errors } = await validateSchema(listingFiltersSchema(SYLLABUS_STATES), input)
+  const { errors } = await validateSchema(listingFiltersSchema(FILTER_STATES), input)
   if (errors !== null) return validationError(errors)
   return { session, input }
 }
@@ -81,7 +85,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
   if (authorized instanceof Response) return authorized
   const { session, input } = authorized
   const search = typeof input.q === "string" ? input.q.replace(PHP_TRIM, "") : null
-  const state = typeof input.state === "string" && SYLLABUS_STATES.includes(input.state) ? input.state : null
+  const state = typeof input.state === "string" && FILTER_STATES.includes(input.state as never) ? input.state : null
   const careerId = session.activeRole?.careerId ?? null
   const query = queryParams(new URL(request.url))
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
@@ -94,6 +98,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
     convocation: convocationName(item.career, item.period),
     period: item.period,
     state: item.state,
+    estado_visible: item.visibleStatus,
     iniciado_en: item.startedAt,
     parallels: [item.parallel],
     shift: shiftLabel(item.shift),
@@ -138,6 +143,6 @@ export async function teacherHistoryCareerFor(request: Request, authenticated: A
   if (syllabi.length === 0) return aborted(404)
   return apiJson({
     career: { id: career, name: syllabi[0].career },
-    syllabi: syllabi.map((item) => ({ id: item.id, subject: item.subject, period: item.period, state: item.state, parallels: [item.parallel], guardado_en: item.savedAt })),
+    syllabi: syllabi.map((item) => ({ id: item.id, subject: item.subject, period: item.period, state: item.state, estado_visible: item.visibleStatus, parallels: [item.parallel], guardado_en: item.savedAt })),
   })
 }

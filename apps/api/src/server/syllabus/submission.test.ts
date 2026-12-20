@@ -114,6 +114,7 @@ const mailed = () => notices.mails.map((mail) => [mail.to, (mail.data as { title
 const draft = (overrides: Partial<DetailSyllabus> = {}): DetailSyllabus => ({
   id: SYLLABUS,
   state: "borrador",
+  visibleStatus: "borrador",
   careerId: CAREER,
   convocationState: "abierto",
   processState: "abierto",

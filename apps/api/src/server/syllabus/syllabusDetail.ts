@@ -32,6 +32,8 @@ import { templateOptionTargets } from "../academic/optionBank"
 
 export type DetailSyllabus = DraftSyllabus & {
   convocationId: string
+  /** El estado que ve cualquier rol; lo calcula la base de datos. */
+  visibleStatus: string
   subject: string
   code: string
   parallel: string
@@ -187,6 +189,7 @@ export async function syllabusPayload(
     period_dates: periodDatesOf(syllabus),
     malla_name: mallaName(syllabus.context),
     state: syllabus.state,
+    estado_visible: syllabus.visibleStatus,
     iniciado_en: syllabus.startedAt,
     version_bloqueo: syllabus.version,
     guardado_en: syllabus.savedAt,
