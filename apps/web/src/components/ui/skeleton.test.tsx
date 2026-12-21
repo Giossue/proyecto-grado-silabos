@@ -13,4 +13,10 @@ describe("Skeleton", () => {
       container.querySelector('[data-slot="skeleton"]')?.classList
     ).toContain("bg-muted-foreground/25")
   })
+
+  it("lo recorre un brillo para que se note que está cargando", () => {
+    const { container } = render(<Skeleton />)
+
+    expect(container.querySelector('[data-slot="skeleton"]')?.classList).toContain("skeleton-shine")
+  })
 })

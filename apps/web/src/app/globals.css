@@ -199,6 +199,32 @@
     --shadow-modal: var(--shadow-modal-value);
 }
 
+@keyframes skeleton-shine {
+    from {
+        background-position: 140% 0;
+    }
+
+    to {
+        background-position: -40% 0;
+    }
+}
+
+/* El brillo que recorre los esqueletos de carga. */
+@utility skeleton-shine {
+    background-image: linear-gradient(100deg, transparent 30%, var(--skeleton-shine, rgb(255 255 255 / 0.8)) 50%, transparent 70%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: skeleton-shine 1.1s linear infinite;
+}
+
+.dark {
+    --skeleton-shine: rgb(255 255 255 / 0.18);
+}
+
+:is([data-sidebar], [data-app-header]) {
+    --skeleton-shine: rgb(255 255 255 / 0.35);
+}
+
 @utility focus-ring {
     &:focus-visible {
         outline: 2px solid var(--focus-ring);
@@ -881,6 +907,7 @@
 @media (prefers-reduced-motion: reduce) {
     [data-slot='skeleton'] {
         animation: none !important;
+        background-image: none !important;
     }
 }
 
@@ -1611,6 +1638,10 @@ html[data-motion='none'] :is([class*='transition-transform'], [class*='transitio
 
 html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-collapsible'], [class*='animate-bounce'], [class*='animate-ping'], [class*='animate-pulse'], [data-slot='skeleton']) {
     animation: none !important;
+}
+
+html[data-motion='none'] [data-slot='skeleton'] {
+    background-image: none !important;
 }
 
 html[data-motion='none'] [class*='animate-spin'] {
