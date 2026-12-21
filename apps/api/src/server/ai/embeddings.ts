@@ -21,11 +21,12 @@ export function embeddingsEnabled(settings: EmbeddingsSettings): boolean {
 const isVector = (value: unknown): value is number[] => Array.isArray(value) && value.length === VECTOR_SIZE && value.every((number) => typeof number === "number" && Number.isFinite(number))
 
 async function embed(inputs: string[], seconds: number, settings: EmbeddingsSettings, fetcher: EmbeddingsFetcher): Promise<number[][]> {
-  const response = await fetcher(`${settings.url}/embed`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ inputs, normalize: true, truncate: true }),
-    signal: AbortSignal.timeout(seconds * 1000),
+  const signal = AbortSignal.timeout(seconds * 1000)
+  const send = (): Promise<Response> =>
+    fetcher(`${settings.url}/embed`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ inputs, normalize: true, truncate: true }), signal })
+  const response = await send().catch((error: unknown) => {
+    if (signal.aborted) throw error
+    return send()
   })
   if (!response.ok) throw new Error(`El servicio de embeddings respondió ${response.status}.`)
   const vectors: unknown = await response.json()

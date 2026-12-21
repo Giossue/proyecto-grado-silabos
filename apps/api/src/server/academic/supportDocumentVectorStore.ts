@@ -1,7 +1,8 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { vectorLiteral } from "../ai/embeddings"
-import type { SupportDocumentVectorStore } from "./supportDocumentVectors"
+import type { DocumentFile, SupportDocumentVectorStore } from "./supportDocumentVectors"
+import { VIEW_READY } from "./supportDocumentWrites"
 
 export function createSupportDocumentVectorStore(prisma: PrismaService): SupportDocumentVectorStore {
   return {
@@ -17,11 +18,17 @@ export function createSupportDocumentVectorStore(prisma: PrismaService): Support
         from (values ${Prisma.join(values)}) as nuevo (id, vector)
         where fragmento.fragmento_documento_apoyo_id = nuevo.id`
     },
-    missing: () => prisma.$queryRaw<{ documentId: string; originalId: string }[]>`select
+    missing: () => prisma.$queryRaw<DocumentFile[]>`select
         documento.documento_apoyo_id::text as "documentId", documento.archivo_id::text as "originalId"
       from documentos_apoyo documento
       where exists (select 1 from fragmentos_documento_apoyo fragmento
         where fragmento.documento_apoyo_id = documento.documento_apoyo_id and fragmento.archivo_id = documento.archivo_id and fragmento.vector_fragmento is null)
+      order by documento.subido_en asc, documento.documento_apoyo_id asc`,
+    unread: () => prisma.$queryRaw<DocumentFile[]>`select
+        documento.documento_apoyo_id::text as "documentId", documento.archivo_id::text as "originalId"
+      from documentos_apoyo documento
+      where documento.estado_vista = ${VIEW_READY} and not exists (select 1 from fragmentos_documento_apoyo fragmento
+        where fragmento.documento_apoyo_id = documento.documento_apoyo_id and fragmento.archivo_id = documento.archivo_id)
       order by documento.subido_en asc, documento.documento_apoyo_id asc`,
   }
 }

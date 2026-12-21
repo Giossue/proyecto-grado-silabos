@@ -1,4 +1,4 @@
-export const QUEUE_NAMES = ["critica", "documentos", "ia", "general"] as const
+export const QUEUE_NAMES = ["critica", "documentos", "ia", "vectores", "general"] as const
 
 export type QueueName = (typeof QUEUE_NAMES)[number]
 

@@ -13,6 +13,9 @@ export const MAX_PAGES = 500
 export const OCR_DPI = 300
 
 const HEALTH_SECONDS = 3
+const REPEATED_PAGES = 3
+const REPEATED_LETTERS = 8
+const EDGE_LINES = 3
 
 export type PdfPages = { pages: string[]; ocrFailed: number[] }
 
@@ -44,6 +47,23 @@ function put(read: ReadPage[], pages: ReadPage[]): void {
   for (const page of pages) read[page.pageNum - 1] = page
 }
 
+const comparable = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+
+/** LiteParse leaves out of the Markdown the lines that repeat at the top or bottom of the pages; each one is kept once, on the first page. */
+export function withStrippedLines(pages: Pick<ReadPage, "text" | "markdown">[]): string[] {
+  const markdowns = pages.map((page) => (page.markdown.trim() === "" ? page.text : page.markdown))
+  const kept = comparable(markdowns.join("\n"))
+  const seen = new Map<string, { line: string; pages: number }>()
+  for (const page of pages) {
+    const written = page.text.split("\n").filter((line) => line.trim() !== "")
+    const edges = [...written.slice(0, EDGE_LINES), ...written.slice(-EDGE_LINES)]
+    const lines = new Map(edges.map((line) => [comparable(line), line.replace(/\s+/gu, " ").trim()]))
+    for (const [key, line] of lines) seen.set(key, { line: seen.get(key)?.line ?? line, pages: (seen.get(key)?.pages ?? 0) + 1 })
+  }
+  const lost = [...seen].filter(([key, entry]) => entry.pages >= REPEATED_PAGES && letters(key) >= REPEATED_LETTERS && !kept.includes(key)).map(([, entry]) => entry.line)
+  return lost.length === 0 ? markdowns : markdowns.map((markdown, index) => (index === 0 ? `${lost.join("\n")}\n\n${markdown}` : markdown))
+}
+
 /**
  * Reads every page as Markdown (tables with merged cells come as HTML) with LiteParse, without OCR. Only the pages that have almost no text (a scan)
  * are read again, those alone, with the OCR service (`OCR_SERVER_URL`, PaddleOCR in `apps/ocr`).
@@ -56,7 +76,7 @@ export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pd
   const first = await new LiteParse({ ...common, ocrEnabled: false }).parse(pdf)
   const read: ReadPage[] = []
   put(read, first.pages)
-  const result = (ocrFailed: number[]): PdfPages => ({ pages: Array.from(read, (page) => page?.markdown ?? ""), ocrFailed })
+  const result = (ocrFailed: number[]): PdfPages => ({ pages: withStrippedLines(Array.from(read, (page) => page ?? { pageNum: 0, text: "", markdown: "" })), ocrFailed })
 
   const withoutText = first.pages.filter((page) => letters(page.text) < MIN_PAGE_LETTERS).map((page) => page.pageNum)
   const scanned = withoutText.slice(0, MAX_OCR_PAGES)

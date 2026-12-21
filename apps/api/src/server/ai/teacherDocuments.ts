@@ -126,7 +126,8 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
     async search(query) {
       const vector = await embedQuery(query)
       if (vector === null) return byWords(query, false)
-      return [...(await byMeaning(vector)), ...(await byWords(query, true))]
+      const [near, unvectored] = [await byMeaning(vector), await byWords(query, true)]
+      return near.length >= unvectored.length ? near.flatMap((hit, index) => [hit, ...unvectored.slice(index, index + 1)]) : unvectored.flatMap((hit, index) => [...near.slice(index, index + 1), hit])
     },
     async outline(number) {
       const id = idOf(number)

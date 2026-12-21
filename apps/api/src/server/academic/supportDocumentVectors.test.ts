@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
-import { embedSupportDocument, queueMissingVectors, type SupportDocumentVectorDeps, type VectorlessChunk } from "./supportDocumentVectors"
+import { embedSupportDocument, queueDocuments, type SupportDocumentVectorDeps, type VectorlessChunk } from "./supportDocumentVectors"
 
 const sizes = async (texts: string[]) => texts.map((text) => [text.length])
 
@@ -11,6 +11,7 @@ function world(chunks: VectorlessChunk[]) {
       pending: async () => chunks.filter((chunk) => !saved.has(chunk.id)),
       save: async (rows) => rows.forEach((row) => saved.set(row.id, row.vector)),
       missing: async () => [],
+      unread: async () => [],
     },
     enabled: () => true,
     embed: vi.fn(sizes),
@@ -53,20 +54,15 @@ describe("los vectores de un documento de apoyo", () => {
   })
 })
 
-describe("los documentos sin vectores", () => {
-  const missing = [{ documentId: "d-1", originalId: "o-1" }, { documentId: "d-2", originalId: "o-2" }]
-
-  it("se vuelven a encolar y uno que falla no detiene a los demás", async () => {
+describe("volver a encolar documentos", () => {
+  it("sigue con los demás cuando uno falla y dice cuántos quedaron fuera", async () => {
     const warn = vi.fn()
     const dispatch = vi.fn().mockRejectedValueOnce(new Error("Redis")).mockResolvedValueOnce("ok")
-    expect(await queueMissingVectors({ store: { missing: async () => missing }, enabled: () => true, dispatch, warn })).toEqual({ available: true, pending: 2, dispatched: 1, failed: 1 })
-    expect(dispatch).toHaveBeenLastCalledWith("d-2", "o-2")
-    expect(warn).toHaveBeenCalledTimes(1)
-  })
 
-  it("solo se cuentan cuando no hay servicio", async () => {
-    const dispatch = vi.fn()
-    expect(await queueMissingVectors({ store: { missing: async () => missing }, enabled: () => false, dispatch, warn: vi.fn() })).toEqual({ available: false, pending: 2, dispatched: 0, failed: 0 })
-    expect(dispatch).not.toHaveBeenCalled()
+    const report = await queueDocuments([{ documentId: "d-1", originalId: "o-1" }, { documentId: "d-2", originalId: "o-2" }], dispatch, warn)
+
+    expect(report).toEqual({ pending: 2, dispatched: 1, failed: 1 })
+    expect(dispatch).toHaveBeenLastCalledWith("d-2", "o-2")
+    expect(warn).toHaveBeenCalledWith("No se pudo encolar un documento de apoyo.", { documento_apoyo_id: "d-1", error: "Redis" })
   })
 })

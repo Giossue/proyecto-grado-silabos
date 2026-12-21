@@ -57,6 +57,15 @@ describe("el servicio de embeddings", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("solo palabras"), { error: "caído" })
   })
 
+  it("vuelve a pedir una sola vez, al momento, cuando se corta la conexión", async () => {
+    const { calls, fetcher } = working()
+    const cut = vi.fn(fetcher).mockRejectedValueOnce(new TypeError("fetch failed"))
+
+    expect(await queryEmbedder(settings, cut)("faltas")).toHaveLength(VECTOR_SIZE)
+    expect(cut).toHaveBeenCalledTimes(2)
+    expect(calls).toHaveLength(1)
+  })
+
   it("escribe el vector como lo lee pgvector", () => {
     expect(vectorLiteral([0.5, -1])).toBe("[0.5,-1]")
   })

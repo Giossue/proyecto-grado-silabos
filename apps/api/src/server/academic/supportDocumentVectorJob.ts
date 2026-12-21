@@ -10,7 +10,7 @@ export type SupportDocumentVectorData = { documentId: string; originalId: string
 export function createSupportDocumentVectorJob(deps: () => SupportDocumentVectorDeps) {
   return defineJob<SupportDocumentVectorData>({
     name: "EmbedSupportDocumentJob",
-    queue: "documentos",
+    queue: "vectores",
     tries: 4,
     timeout: 1800,
     backoff: [60, 600, 3600],

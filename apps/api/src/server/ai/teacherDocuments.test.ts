@@ -75,15 +75,15 @@ describe("the support documents the assistant reads", () => {
     ])
   })
 
-  it("adds by words the fragments that still have no vector", async () => {
-    const { db, queries } = dbAnswering(career, listed, [fragment(RULES, 5)], [fragment(PROFILE, 2)], [fragment(PROFILE, 1), fragment(PROFILE, 2)])
+  it("mixes in by words the fragments that still have no vector, without leaving them for the end", async () => {
+    const { db, queries } = dbAnswering(career, listed, [fragment(RULES, 5), fragment(RULES, 9)], [fragment(PROFILE, 2)], [fragment(PROFILE, 1), fragment(PROFILE, 2)])
     const documents = (await supportDocumentsOn(db, "s-1", async () => [1]))!
 
     const found = await documents.search("perfil")
 
     expect(queries[3].sql).toContain("fragmento.vector_fragmento is null or not")
     expect(queries[3].values).toContain(true)
-    expect(found.map((hit) => hit.text)).toEqual(["R5", "P1\n\nP2"])
+    expect(found.map((hit) => hit.text)).toEqual(["R5", "P1\n\nP2", "R9"])
   })
 
   it("searches by words when there is no vector for the query, giving each fragment with the one before and after it and joining those that touch", async () => {

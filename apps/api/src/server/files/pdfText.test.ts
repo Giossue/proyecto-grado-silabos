@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import { MAX_OCR_PAGES, pdfPageTexts, pdfReaderSettings } from "./pdfText"
+import { MAX_OCR_PAGES, pdfPageTexts, pdfReaderSettings, withStrippedLines } from "./pdfText"
 
 const fixture = (name: string) => readFileSync(path.join(__dirname, "__fixtures__", "files", name))
 
@@ -143,6 +143,16 @@ describe("reading the text of a PDF", () => {
     expect(read.ocrFailed).toEqual([2])
     // LiteParse alone would retry for over a minute.
     expect(Date.now() - started).toBeLessThan(10_000)
+  })
+
+  it("keeps once, on the first page, a line the reader strips because it repeats on every page", () => {
+    const pages = ["a", "b", "c"].map((letter) => ({ text: `  Vigente desde marzo de 2026\n${letter.repeat(9)}\nUEB`, markdown: letter.repeat(9) }))
+
+    expect(withStrippedLines(pages)).toEqual(["Vigente desde marzo de 2026\n\naaaaaaaaa", "bbbbbbbbb", "ccccccccc"])
+  })
+
+  it("uses the plain text of a page whose Markdown came out empty, and adds nothing when nothing was lost", () => {
+    expect(withStrippedLines([{ text: "Solo texto", markdown: "" }, { text: "Uno", markdown: "**Uno**" }])).toEqual(["Solo texto", "**Uno**"])
   })
 
   it("gives the pages as Markdown, without image marks", async () => {
