@@ -12,6 +12,7 @@ import io
 import logging
 import os
 import threading
+import time
 from contextlib import asynccontextmanager
 from typing import Any, Protocol
 
@@ -23,6 +24,7 @@ from PIL import Image, UnidentifiedImageError
 DETECTOR = "PP-OCRv6_small_det"
 RECOGNIZER = "latin_PP-OCRv5_mobile_rec"
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s: %(message)s")
 log = logging.getLogger("ocr")
 
 
@@ -129,12 +131,16 @@ def create_app(engine: Engine | None = None, preload: bool = False) -> FastAPI:
             return JSONResponse({"error": f"No es una imagen válida: {error}"}, status_code=400)
         try:
             ocr_engine = current()
+            started = time.monotonic()
             with lock:
                 results = ocr_engine.predict(np.array(image))
         except Exception as error:  # noqa: BLE001 - el motor puede fallar de muchas formas; se responde 500 con el motivo
             log.exception("El OCR falló")
             return JSONResponse({"error": str(error)}, status_code=500)
-        return JSONResponse({"results": lines_of(results[0]) if results else []})
+        lines = lines_of(results[0]) if results else []
+        # Cuánto tarda cada página: es lo que dirá si el servidor aguanta los escaneos.
+        log.info("Página de %dx%d px: %d líneas en %.1f s", image.width, image.height, len(lines), time.monotonic() - started)
+        return JSONResponse({"results": lines})
 
     return app
 

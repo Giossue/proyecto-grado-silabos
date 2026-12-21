@@ -17,6 +17,8 @@ RUN if [ "$DEVICE" = "gpu" ]; then \
       pip install --no-cache-dir paddlepaddle==3.3.1; \
     fi \
   && pip install --no-cache-dir -r requirements.txt
+# La imagen pesa 1,7 GB y no se puede adelgazar quitando paquetes: PaddleX comprueba por nombre que estén
+# instalados `opencv-contrib-python`, `pandas` y `modelscope`, y sin ellos (o con OpenCV «headless») no arranca.
 
 COPY server.py .
 USER ocr
