@@ -52,18 +52,12 @@
     display: none !important;
 }
 
-/* Descargar se pide desde la cabecera de la pantalla, y solo cuando el sílabo está aprobado. */
+/* Descargar se pide desde la cabecera de la pantalla, y solo cuando el sílabo está aprobado; imprimir se apaga en PdfJsViewer. */
 #downloadButton,
 #secondaryDownload,
 #secondaryOpenFile,
 #secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
     display: none !important;
-}
-
-@media all and (max-width: 750px) {
-    #secondaryToolbarButtonContainer > .horizontalToolbarSeparator:first-of-type {
-        display: block !important;
-    }
 }
 
 .review-field-icons button::after,
