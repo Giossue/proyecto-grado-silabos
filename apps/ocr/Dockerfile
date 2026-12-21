@@ -26,6 +26,6 @@ USER ocr
 RUN if [ "$DEVICE" = "cpu" ]; then python -c "from server import build_engine; build_engine()"; fi
 
 EXPOSE 8829
-HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=10 \
+HEALTHCHECK --interval=10s --timeout=5s --start-period=180s --retries=10 \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8829/health', timeout=4)"]
 CMD ["uvicorn", "server:app", "--host", "0.0.0.0", "--port", "8829"]

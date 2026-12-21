@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
 import path from "node:path"
 import { afterEach, describe, expect, it } from "vitest"
-import { pdfPageTexts, pdfReaderSettings } from "./pdfText"
+import { MAX_OCR_PAGES, pdfPageTexts, pdfReaderSettings } from "./pdfText"
 
 const fixture = (name: string) => readFileSync(path.join(__dirname, "__fixtures__", "files", name))
 
@@ -40,6 +40,22 @@ async function fakeOcr(answer: (request: number) => { status: number; json: unkn
   })
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests, close: () => new Promise((resolve) => server.close(() => resolve())) }
+}
+
+/** A PDF of `count` pages with nothing on them: every page is one that needs OCR. */
+function blankPdf(count: number): Buffer {
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", `<< /Type /Pages /Kids [${Array.from({ length: count }, (_, index) => `${3 + index} 0 R`).join(" ")}] /Count ${count} >>`]
+  for (let index = 0; index < count; index++) objects.push("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>")
+  let out = "%PDF-1.4\n"
+  const offsets = objects.map((body, index) => {
+    const at = out.length
+    out += `${index + 1} 0 obj\n${body}\nendobj\n`
+    return at
+  })
+  const xref = out.length
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("")}`
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, "latin1")
 }
 
 const line = (text: string, y: number) => ({ text, bbox: [100, y, 900, y + 40], confidence: 0.97 })
@@ -81,6 +97,28 @@ describe("reading the text of a PDF", () => {
     expect(read.pages[1]).toMatch(/aprendizaje basado en proyectos/u)
     expect(read.ocrFailed).toEqual([])
   })
+
+  it("lists a scanned page the OCR service answered nothing for: it may have failed, and the warning asks someone to look", async () => {
+    open = await fakeOcr(() => ({ status: 200, json: { results: [] } }))
+
+    const read = await pdfPageTexts(fixture("texto-y-escaneo.pdf"), { ocrServerUrl: open.url })
+
+    expect(read.pages[1].trim()).toBe("")
+    expect(read.ocrFailed).toEqual([2])
+  })
+
+  it("reads only the first MAX_OCR_PAGES scanned pages and lists the rest as not read", async () => {
+    open = await fakeOcr(() => ({ status: 200, json: { results: [line("Página escaneada con texto suficiente", 100)] } }))
+    const count = MAX_OCR_PAGES + 2
+
+    const read = await pdfPageTexts(blankPdf(count), { ocrServerUrl: open.url })
+
+    expect(read.pages).toHaveLength(count)
+    expect(open.requests).toHaveLength(MAX_OCR_PAGES)
+    expect(read.pages[MAX_OCR_PAGES - 1]).toContain("Página escaneada")
+    expect(read.pages.slice(MAX_OCR_PAGES).map((page) => page.trim())).toEqual(["", ""])
+    expect(read.ocrFailed).toEqual([MAX_OCR_PAGES + 1, MAX_OCR_PAGES + 2])
+  }, 60_000)
 
   it("keeps the text pages and lists the scanned page when the OCR service says it is down, without asking it to read anything", async () => {
     open = await fakeOcr(() => ({ status: 500, json: { error: "sin memoria" } }), 503)

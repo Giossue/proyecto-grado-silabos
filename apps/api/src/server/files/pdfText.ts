@@ -46,7 +46,8 @@ function put(pages: string[], read: { pageNum: number; text: string }[]): void {
  * Reads the text of every page with LiteParse, without OCR. Only the pages that have almost no text (a scan)
  * are read again, those alone, with the OCR service (`OCR_SERVER_URL`, PaddleOCR in `apps/ocr`).
  * Without the service, or when it is down, the text pages are kept, the scanned pages come back empty and,
- * when there was a service to ask, they are listed in `ocrFailed`.
+ * when there was a service to ask, they are listed in `ocrFailed`; so are the pages the OCR left without text
+ * and the ones past `MAX_OCR_PAGES`.
  */
 export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pdfReaderSettings()): Promise<PdfPages> {
   const common = { quiet: true, continueOnPageError: true, maxPages: MAX_PAGES }
@@ -55,9 +56,12 @@ export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pd
   put(pages, first.pages)
   for (let index = 0; index < pages.length; index++) pages[index] ??= ""
 
-  const scanned = first.pages.filter((page) => letters(page.text) < MIN_PAGE_LETTERS).map((page) => page.pageNum).slice(0, MAX_OCR_PAGES)
+  const withoutText = first.pages.filter((page) => letters(page.text) < MIN_PAGE_LETTERS).map((page) => page.pageNum)
+  const scanned = withoutText.slice(0, MAX_OCR_PAGES)
+  // The pages past the limit are not read either, and the warning must say so.
+  const skipped = withoutText.slice(MAX_OCR_PAGES)
   if (scanned.length === 0 || settings.ocrServerUrl === "") return { pages, ocrFailed: [] }
-  if (!(await ocrIsUp(settings.ocrServerUrl))) return { pages, ocrFailed: scanned }
+  if (!(await ocrIsUp(settings.ocrServerUrl))) return { pages, ocrFailed: withoutText }
 
   try {
     const second = await new LiteParse({
@@ -75,8 +79,10 @@ export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pd
       pages,
       second.pages.filter((page) => letters(page.text) > letters(pages[page.pageNum - 1] ?? "")),
     )
-    return { pages, ocrFailed: [] }
+    // LiteParse does not report the pages whose OCR request failed, so a page that is still without text counts as
+    // not read (it may also be a blank page; the warning only asks someone to look).
+    return { pages, ocrFailed: [...scanned.filter((number) => letters(pages[number - 1] ?? "") < MIN_PAGE_LETTERS), ...skipped] }
   } catch {
-    return { pages, ocrFailed: scanned }
+    return { pages, ocrFailed: withoutText }
   }
 }

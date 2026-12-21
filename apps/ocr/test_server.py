@@ -89,6 +89,14 @@ def test_un_archivo_que_no_es_imagen_es_un_400_con_su_motivo():
     assert "imagen" in response.json()["error"]
 
 
+def test_una_imagen_demasiado_grande_es_un_400_y_no_un_500(monkeypatch):
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 100)
+    response = post(TestClient(create_app(FakeEngine(PAGE))), content=png(size=(100, 100)))
+
+    assert response.status_code == 400
+    assert "grande" in response.json()["error"]
+
+
 def test_si_el_motor_falla_responde_500_con_el_error_y_sigue_vivo():
     client = TestClient(create_app(FakeEngine(error=RuntimeError("sin memoria"))))
 

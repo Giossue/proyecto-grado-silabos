@@ -123,6 +123,8 @@ def create_app(engine: Engine | None = None, preload: bool = False) -> FastAPI:
         try:
             image = Image.open(io.BytesIO(file.file.read()))
             image = image.convert("RGB")
+        except Image.DecompressionBombError as error:
+            return JSONResponse({"error": f"La imagen es demasiado grande: {error}"}, status_code=400)
         except (UnidentifiedImageError, OSError) as error:
             return JSONResponse({"error": f"No es una imagen válida: {error}"}, status_code=400)
         try:
