@@ -20,7 +20,7 @@ Objetivo: dejar de usar `pdftotext` + `pdftoppm` + Tesseract del servidor y leer
 - [x] T2 (S4, S6) — leída la especificación del servidor de OCR de LiteParse (`OCR_API_SPEC.md`). **Aplazado por el usuario (S9):** medir tiempo por página en CPU, y probar `OCR_MKLDNN=1` en el Xeon.
 - [x] T3 (S6, S9) — servicio de OCR (`apps/ocr`): FastAPI + PaddleOCR, `POST /ocr` y `GET /health`, Dockerfile de CPU y de GPU, 9 pruebas (motor falso). Commit: este documento.
 - [x] T4 (S4, S5, S7) — API: `pdfPageTexts` sobre LiteParse en dos pasos, con servicio de OCR de mentira en las pruebas (7) y comprobado contra el servicio real con GPU. Suite de la API: 3249 pruebas. Commit: este documento.
-- [ ] T5 (S1) — imagen de la API sin poppler ni Tesseract; servicio nuevo en Dokploy. **Producción: pedir autorización antes.**
+- [~] T5 (S1) — imagen de la API sin poppler ni Tesseract; `silabos-ocr` y `OCR_SERVER_URL` (por omisión `http://silabos-ocr:8829`) en `compose.dokploy.yaml`. Las dos imágenes se construyen con podman y se comprobaron (API lee con LiteParse sin poppler; OCR de CPU contesta `/health`). **Falta:** revisión independiente y el push, que en Dokploy despliega (el usuario confirmó: «si eso hace»).
 - [~] T6 — `temp/sistema.md` (local, no está en git), `.env.example`, `compose.yaml` y `apps/ocr/README.md` al día. **Falta:** revisión independiente antes de T5 (toca la lectura de datos guardados y una imagen de producción).
 
 ## Log
