@@ -77,11 +77,21 @@ const loaded: ReadonlySignal<boolean> = {
     subscribe: (listener) => deadline.subscribe(listener),
 };
 
+const failed: ReadonlySignal<boolean> = {
+    get value() {
+        const key = queryKeyOf(sessionKey());
+
+        return key !== null && getQueryClient().getQueryState(key)?.status === 'error';
+    },
+    subscribe: (listener) => deadline.subscribe(listener),
+};
+
 export const useDeadline = () => {
     const { session } = useSession();
     const current = useSignal(deadline);
     const answered = useSignal(loaded);
+    const errored = useSignal(failed);
     const audience = audienceOf(session);
 
-    return { deadline: current, audience, noProcess: audience !== null && current === null && answered };
+    return { deadline: current, audience, noProcess: audience !== null && current === null && answered, pending: audience !== null && !answered && !errored };
 };

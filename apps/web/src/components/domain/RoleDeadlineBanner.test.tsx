@@ -14,12 +14,12 @@ const deadline: DashboardDeadline = {
   classes_ended: false,
 }
 
-const current: { deadline: DashboardDeadline | null; noProcess: boolean; audience: string } = { deadline, noProcess: false, audience: "coordinador" }
+const current: { deadline: DashboardDeadline | null; noProcess: boolean; audience: string; pending: boolean } = { deadline, noProcess: false, audience: "coordinador", pending: false }
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/coordinacion/revision/cola" }))
 vi.mock("@/state/deadline", () => ({
   deadlineState: { refresh: () => Promise.resolve() },
-  useDeadline: () => ({ deadline: current.deadline, audience: current.audience, noProcess: current.noProcess }),
+  useDeadline: () => ({ deadline: current.deadline, audience: current.audience, noProcess: current.noProcess, pending: current.pending }),
 }))
 
 describe("RoleDeadlineBanner", () => {
@@ -27,6 +27,15 @@ describe("RoleDeadlineBanner", () => {
     current.deadline = deadline
     current.noProcess = false
     current.audience = "coordinador"
+    current.pending = false
+  })
+
+  it("mientras llega el plazo, reserva el alto de la franja para que el contenido no salte", () => {
+    current.deadline = null
+    current.pending = true
+    const { container } = render(<RoleDeadlineBanner />)
+
+    expect(container.querySelector("[data-notice-skeleton]")).not.toBeNull()
   })
 
   it("con el plazo en curso, la franja se ve en todas las pantallas y la guía la señala", () => {

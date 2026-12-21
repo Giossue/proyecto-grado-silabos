@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState, type ReactNode } from "react"
+import { ShellSkeleton } from "@/components/ShellSkeleton"
 import { useCurrentFullPath } from "@/composables/useCurrentUrl"
 import { trackNavigation } from "@/lib/goBack"
 import { rememberIntendedRoute } from "@/lib/intended-route"
@@ -51,5 +52,7 @@ export default function RouteGuard({ children }: { children: ReactNode }) {
     }
   }, [fullPath, router])
 
-  return result?.allow ? children : null
+  if (result === null) return <ShellSkeleton />
+
+  return result.allow ? children : null
 }

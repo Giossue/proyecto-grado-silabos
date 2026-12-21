@@ -1,5 +1,6 @@
 import { CalendarClock } from "lucide-react"
 import type { Ref } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { cn } from "@/lib/utils"
@@ -72,6 +73,14 @@ export function NoticeStrip({ notice, overdue = false, flashing = false, ...prop
       <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
       <span className="font-medium">{notice.headline}</span>
       {notice.detail ? <span className={overdue ? "" : "text-notice-foreground/80"}>{notice.detail}</span> : null}
+    </div>
+  )
+}
+
+export function NoticeStripSkeleton() {
+  return (
+    <div data-notice-skeleton aria-hidden="true" className="flex items-center justify-center border-y border-notice-border bg-notice px-4 py-2.5 sm:px-6">
+      <Skeleton className="h-5 w-full max-w-md bg-notice-foreground/15" />
     </div>
   )
 }
