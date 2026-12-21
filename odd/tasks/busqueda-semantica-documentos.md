@@ -36,7 +36,7 @@ Objetivo: que el asistente del docente encuentre lo que dicen los documentos de 
 - [x] T5 (S7) — servicio de embeddings (Text Embeddings Inference), su cliente y su configuración.
 - [x] T6 (S7, S9) — trabajo que guarda los vectores al leer un documento, con reintento de los que falten.
 - [x] T7 (S8, S9) — búsqueda por significado en `teacherDocuments.ts`, con respaldo por palabras.
-- [~] T8 — prueba completa en local con los documentos reales, `temp/sistema.md`, revisión independiente. **Producción: confirmar pgvector y autorización del usuario antes del push, porque el push despliega.**
+- [~] T8 — prueba completa en local, `temp/sistema.md`, revisión independiente y producción (migrada y subida, L4). Falta medir la velocidad de los vectores en la CPU de producción.
 
 ## Log
 
@@ -52,4 +52,4 @@ Objetivo: que el asistente del docente encuentre lo que dicen los documentos de 
   - Revisión independiente (`/code-review medium`), 12 observaciones. Corregidas: tablas de una sola fila que se perdían; membretes borrados sin aviso (se guardan una vez); celdas combinadas a lo alto al partir una tabla; encabezado ajeno en una tabla nueva; referencias a artículos que cortaban párrafos; capítulos equivocados en anexos; `__` y barras invertidas en enlaces y correos; filas larguísimas; vectores en una cola propia (`vectores`); trozos sin vector intercalados y no al final; `documents:index` recupera documentos sin leer. La de anteponer título y sección no se aplica: contradice la medición, y se corrigió S7.
   - Camino completo con el worker real en local (PDF y Word): lectura, corte, vectores e índice solos; la conexión con el servicio se cortó una vez por `localhost` y el trabajo se recuperó en el reintento. Se añadió un reintento inmediato y `EMBEDDINGS_URL` usa `127.0.0.1` en local.
   - Suites: API 3.249; web, lo afectado (249).
-  - **Pendiente para producción (T8), en este orden y con autorización:** (1) confirmar que su PostgreSQL tenga pgvector disponible; (2) `CREATE EXTENSION vector` como superusuario; (3) respaldo y `prisma migrate deploy`; (4) push. Si se sube antes de la migración, el asistente no puede buscar en los documentos y los que se suban quedan sin leer (se recuperan con `pnpm documents:index`). La velocidad en CPU del KVM 8 no está medida.
+- L4 (2026-12-20) — producción, con autorización del usuario: pgvector 0.8.6 ya estaba instalado; respaldo, ensayo en una copia local y `prisma migrate deploy` de `20261221090000_vectores_documentos_apoyo`; push de `3a8ec306` y `45207834`. No había documentos de apoyo que volver a leer.
