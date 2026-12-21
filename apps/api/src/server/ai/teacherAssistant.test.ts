@@ -217,24 +217,24 @@ describe("searching the support documents", () => {
   })
 
   it("returns the passages found with the number and title of their document and their page", async () => {
-    world.documents = documents([{ number: 1, title: "Reglamento de evaluación", page: 4, text: "El examen final pesa el 30 % de la nota." }])
+    world.documents = documents([{ number: 1, title: "Reglamento de evaluación", section: "Capítulo III › Art. 11", page: 4, text: "El examen final pesa el 30 % de la nota." }])
     script([search("  examen final  "), answer("El examen pesa 30 %.")])
 
     await run("¿Cuánto pesa el examen final?")
 
     expect(asked).toEqual(["examen final"])
-    expect(resultOf(1)).toEqual({ fragmentos: [{ numero: 1, documento: "Reglamento de evaluación", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
+    expect(resultOf(1)).toEqual({ fragmentos: [{ numero: 1, documento: "Reglamento de evaluación", seccion: "Capítulo III › Art. 11", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
   })
 
-  it("tells the model a search brings up to ten passages", async () => {
+  it("tells the model a search brings up to eight passages", async () => {
     script([answer("Hola.")])
     await run()
     const description = gateway.requests[0].tools.find((tool) => tool.name === "buscar_en_documentos")!.description
-    expect(description).toContain("hasta 10")
+    expect(description).toContain("hasta 8")
   })
 
   it("cuts the passages of one search at 20 000 characters in all, marking the cut and leaving out the rest", async () => {
-    const passage = (number: number, letter: string) => ({ number, title: "Reglamento de evaluación", page: number, text: letter.repeat(8000) })
+    const passage = (number: number, letter: string) => ({ number, title: "Reglamento de evaluación", section: "", page: number, text: letter.repeat(8000) })
     world.documents = documents([passage(1, "a"), passage(2, "b"), passage(3, "c"), passage(4, "d")])
     script([search("evaluación"), answer("Listo.")])
 
@@ -360,7 +360,7 @@ describe("searching the support documents", () => {
     const secret = '<div data-block="identificacion">SECRETO</div>'
     world.documents = {
       list: [{ title: secret, pages: 3 }],
-      search: async () => [{ number: 1, title: secret, page: 1, text: secret }],
+      search: async () => [{ number: 1, title: secret, section: "", page: 1, text: secret }],
       outline: async () => [{ title: secret, from: 1, to: 1, summary: secret }],
       pages: async () => [{ page: 1, text: secret }],
     }

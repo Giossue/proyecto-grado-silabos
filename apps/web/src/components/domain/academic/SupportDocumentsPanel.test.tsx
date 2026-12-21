@@ -122,7 +122,7 @@ describe("Documentos de apoyo", () => {
   it("un documento sin vista previa no se abre al pulsar la fila, y su nombre y «Descargar» bajan el original", async () => {
     const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
     vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera"), doc("d2", "TIC TAC", "sin_vista")] })
-    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["xlsx"], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }))
+    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["docx"], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }))
     await mountPanel("teacher")
 
     expect(document.body.textContent).toContain("No se pudo preparar la vista")
@@ -135,7 +135,7 @@ describe("Documentos de apoyo", () => {
     fireEvent.click(screen.getByRole("button", { name: "Descargar TIC TAC" }))
     await flush()
     expect(downloadSupportDocument).toHaveBeenCalledWith("d2")
-    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("TIC TAC.xlsx")
+    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("TIC TAC.docx")
 
     fireEvent.click(screen.getByRole("button", { name: "TIC TAC" }))
     await flush()

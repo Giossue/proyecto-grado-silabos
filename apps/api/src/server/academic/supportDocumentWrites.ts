@@ -5,7 +5,6 @@ import type { BridgeDeps, AppSession } from "../auth/types"
 import { pathName, strSlug } from "../documents/slug"
 import { clientExtension, requestBody, postMaxSize, postTooLarge, type UploadedFile } from "../files/uploads"
 import { detectMimeType, guessExtension } from "../files/mimeType"
-import { spreadsheetProblem } from "../files/spreadsheetCells"
 import { isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { jsonError, apiJson, validationError } from "../http/responses"
 import { phpDirname, storageWriter, type StorageWriter } from "../http/storageWriter"
@@ -17,7 +16,7 @@ import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
 
 export const SUPPORT_DISK = "private"
 export const MAX_KILOBYTES = 20480
-export const EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx"]
+export const EXTENSIONS = ["pdf", "doc", "docx"]
 export const VIEW_PENDING = "pendiente"
 export const VIEW_READY = "lista"
 export const VIEW_NONE = "sin_vista"
@@ -138,7 +137,7 @@ const MESSAGES = {
   titleMax: "El nombre no puede pasar de 180 caracteres.",
   fileRequired: "Elija el archivo.",
   fileFile: "El campo archivo debe ser un archivo.",
-  fileType: "Use un PDF, Word o Excel.",
+  fileType: "Use un PDF o un Word.",
   fileMax: "El archivo no puede superar los 20 MB.",
 }
 
@@ -319,8 +318,6 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   const file = validateFile(body.files.file !== undefined ? body.files.file : body.input.file, errors)
   if (errors.file === undefined && file !== null) {
     if ((await coordinationCareer(session, deps)) === null) return finish(jsonError(403, ""))
-    const problem = spreadsheetProblem(file.bytes, clientExtension(file.originalName))
-    if (problem !== null) add(errors, "file", problem)
   }
   if (Object.keys(errors).length > 0) return finish(validationError(errors))
   const upload = file as UploadedFile
@@ -332,7 +329,6 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   const id = deps.newDocumentId()
   const path = `${await documentFolder(deps, careerId, title as string, null)}/original.${extension}`
   const isPdf = extension === "pdf"
-  const readsItself = isPdf || extension === "xlsx"
   await deps.storage.put(SUPPORT_DISK, path, content)
   const now = deps.now()
   const objectId = deps.newObjectId()
@@ -346,7 +342,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
     throw error
   }
   if (!isPdf) await deps.dispatchView(id, objectId)
-  if (readsItself) await queueSupportDocumentText(deps.dispatchText, id, objectId)
+  if (isPdf) await queueSupportDocumentText(deps.dispatchText, id, objectId)
   return finish(
     apiJson(
       { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now), ai_readable: true } },
@@ -376,16 +372,11 @@ export async function updateSupportDocument(request: Request, documentId: string
   validateTitle(title, errors)
   const sent = body.files.file !== undefined ? body.files.file : body.input.file
   const upload = phpFilled(sent) ? validateFile(sent, errors) : null
-  if (errors.file === undefined && upload !== null) {
-    const problem = spreadsheetProblem(upload.bytes, clientExtension(upload.originalName))
-    if (problem !== null) add(errors, "file", problem)
-  }
   if (Object.keys(errors).length > 0) return finish(validationError(errors))
 
   const now = deps.now()
   const extension = upload === null ? "" : clientExtension(upload.originalName).toLowerCase()
   const isPdf = extension === "pdf"
-  const readsItself = isPdf || extension === "xlsx"
   const objectId = upload === null ? null : deps.newObjectId()
   const own = upload === null ? null : await deps.store.documentFolder(documentId)
   const directory = upload === null ? null : await documentFolder(deps, careerId, title as string, own)
@@ -423,7 +414,7 @@ export async function updateSupportDocument(request: Request, documentId: string
               }
             }
             if (!isPdf) await deps.dispatchView(locked.id, objectId)
-            if (readsItself) await queueSupportDocumentText(deps.dispatchText, locked.id, objectId)
+            if (isPdf) await queueSupportDocumentText(deps.dispatchText, locked.id, objectId)
           })
         })
       } catch (error) {

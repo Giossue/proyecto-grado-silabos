@@ -1,4 +1,4 @@
-# Sílabos en Dokploy: la web, la API, el worker, el servicio de OCR y ONLYOFFICE.
+# Sílabos en Dokploy: la web, la API, el worker, los servicios de OCR y de embeddings y ONLYOFFICE.
 # PostgreSQL, Redis, Gotenberg y MinIO ya existen en el servidor y se alcanzan por `dokploy-network`.
 # El bucket de MinIO se crea una vez en su panel. Las migraciones NO se ejecutan solas: antes de aplicarlas
 # hay que respaldar la base. Después se ejecutan en la terminal de `silabos-api`:
@@ -33,6 +33,7 @@ x-api-environment: &api-environment
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   GOTENBERG_URL: ${GOTENBERG_URL:-http://gotenberg:3000}
   OCR_SERVER_URL: ${OCR_SERVER_URL:-http://silabos-ocr:8829}
+  EMBEDDINGS_URL: ${EMBEDDINGS_URL:-http://silabos-embeddings:80}
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://silabos-api:8000}
   STORAGE_DRIVER: s3
@@ -116,6 +117,15 @@ services:
     image: silabos-ueb-ocr:latest
     restart: unless-stopped
 
+  # Embeddings de los documentos de apoyo (en CPU), para buscar por significado. Solo lo llaman la API y el worker; no se publica.
+  # El modelo (unos 2,3 GB) se baja la primera vez y queda en el volumen. Necesita la extensión pgvector en PostgreSQL.
+  silabos-embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    command: ["--model-id", "Snowflake/snowflake-arctic-embed-l-v2.0", "--max-batch-tokens", "8192"]
+    volumes:
+      - embeddings:/data
+    restart: unless-stopped
+
   silabos-onlyoffice:
     build: ./infra/onlyoffice
     image: silabos-ueb-onlyoffice:latest
@@ -126,6 +136,7 @@ services:
 
 volumes:
   storage:
+  embeddings:
 
 networks:
   dokploy-network:

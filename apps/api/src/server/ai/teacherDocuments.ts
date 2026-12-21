@@ -1,18 +1,19 @@
 import type { Db } from "../../prisma/db"
 import { record } from "../configuration/phpValues"
+import { queryEmbedder, vectorLiteral, type QueryEmbedder } from "./embeddings"
 
-export const MAX_HITS = 10
+export const MAX_HITS = 8
 const MAX_TERMS = 12
 const JOIN = "\n\n"
 
 export type ListedDocument = { title: string; pages: number }
-export type DocumentHit = { number: number; title: string; page: number; text: string }
+export type DocumentHit = { number: number; title: string; section: string; page: number; text: string }
 export type DocumentSection = { title: string; from: number; to: number; summary: string }
 export type DocumentPage = { page: number; text: string }
 
 /** Support documents of the syllabus's career that have text and that Coordinación lets the AI read.
  * `list` numbers them from 1 for the whole answer, and the other methods take that number; only the fragments and the outline of each document's current file count.
- * `search` brings the best chunks with the one before and after each, joining those that touch; chunks that contain more distinct words of the query come first. */
+ * `search` brings the chunks closest in meaning to the query. Chunks without a vector, or all of them when the embeddings service does not answer, are searched by words: those that contain more distinct words come first, each with the one before and after it. */
 export type SupportDocuments = {
   list: ListedDocument[]
   search(query: string): Promise<DocumentHit[]>
@@ -20,7 +21,7 @@ export type SupportDocuments = {
   pages(number: number, from: number, to: number): Promise<DocumentPage[]>
 }
 
-type Fragment = { id: string; position: number; page: number; text: string }
+type Fragment = { id: string; position: number; page: number; section: string; text: string }
 type Passage = { id: string; from: number; to: number; best: Fragment }
 
 /** Words of a query as an OR text-search query, without accents like the stored `tsvector`. */
@@ -64,7 +65,7 @@ function sectionsOf(stored: string): DocumentSection[] {
   })
 }
 
-export async function supportDocumentsOn(db: Db, syllabusId: string): Promise<SupportDocuments | null> {
+export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery: QueryEmbedder = queryEmbedder()): Promise<SupportDocuments | null> {
   const [career] = await db.$queryRaw<{ id: string }[]>`select asignatura.carrera_id::text as id
     from silabos silabo
       inner join paralelos paralelo on paralelo.paralelo_id = silabo.paralelo_id
@@ -81,34 +82,51 @@ export async function supportDocumentsOn(db: Db, syllabusId: string): Promise<Su
   if (documents.length === 0) return null
   const numbers = new Map(documents.map((document, index) => [document.id, index + 1]))
   const idOf = (number: number): string | null => documents[number - 1]?.id ?? null
+  const numeric = (fragment: Fragment): Fragment => ({ ...fragment, position: Number(fragment.position), page: Number(fragment.page) })
+  const hitOf = (fragment: Fragment, text: string): DocumentHit => {
+    const number = numbers.get(fragment.id)!
+    return { number, title: documents[number - 1].title, section: fragment.section, page: fragment.page, text }
+  }
+  const byMeaning = async (vector: number[]): Promise<DocumentHit[]> => {
+    const found = await db.$queryRaw<Fragment[]>`select documento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
+        fragmento.pagina_fragmento::int as page, fragmento.seccion_fragmento as section, fragmento.texto_fragmento as text
+      from fragmentos_documento_apoyo fragmento
+        inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
+      where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa and fragmento.vector_fragmento is not null
+      order by fragmento.vector_fragmento <=> ${vectorLiteral(vector)}::vector asc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
+      limit ${MAX_HITS}`
+    return found.filter((hit) => numbers.has(hit.id)).map(numeric).map((hit) => hitOf(hit, hit.text))
+  }
+  const byWords = async (query: string, onlyWithoutVector: boolean): Promise<DocumentHit[]> => {
+    const terms = searchTerms(query)
+    if (terms === "") return []
+    const found = await db.$queryRaw<Fragment[]>`select documento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
+        fragmento.pagina_fragmento::int as page, fragmento.seccion_fragmento as section, fragmento.texto_fragmento as text
+      from fragmentos_documento_apoyo fragmento
+        inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id,
+        to_tsquery('spanish', ${terms}) consulta
+      where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa and fragmento.busqueda_fragmento @@ consulta
+        and (fragmento.vector_fragmento is null or not ${onlyWithoutVector}::boolean)
+      order by (select count(*) from unnest(string_to_array(${terms}, ' | ')) palabra where fragmento.busqueda_fragmento @@ to_tsquery('spanish', palabra)) desc,
+        ts_rank_cd(fragmento.busqueda_fragmento, consulta) desc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
+      limit ${MAX_HITS}`
+    const hits = found.filter((hit) => numbers.has(hit.id))
+    if (hits.length === 0) return []
+    const around = await db.$queryRaw<Fragment[]>`select fragmento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
+        fragmento.pagina_fragmento::int as page, fragmento.seccion_fragmento as section, fragmento.texto_fragmento as text
+      from fragmentos_documento_apoyo fragmento
+        inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
+        inner join unnest(${hits.map((hit) => hit.id)}::uuid[], ${hits.map((hit) => Number(hit.position))}::int[]) encontrado (documento_id, posicion)
+          on encontrado.documento_id = fragmento.documento_apoyo_id and fragmento.posicion_fragmento between encontrado.posicion - 1 and encontrado.posicion + 1
+      where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa`
+    return passagesOf(hits.map(numeric), around.map(numeric)).map(({ best, text }) => hitOf(best, text))
+  }
   return {
     list: documents.map((document) => ({ title: document.title, pages: Number(document.pages) })),
     async search(query) {
-      const terms = searchTerms(query)
-      if (terms === "") return []
-      const found = await db.$queryRaw<Fragment[]>`select documento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
-          fragmento.pagina_fragmento::int as page, fragmento.texto_fragmento as text
-        from fragmentos_documento_apoyo fragmento
-          inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id,
-          to_tsquery('spanish', ${terms}) consulta
-        where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa and fragmento.busqueda_fragmento @@ consulta
-        order by (select count(*) from unnest(string_to_array(${terms}, ' | ')) palabra where fragmento.busqueda_fragmento @@ to_tsquery('spanish', palabra)) desc,
-          ts_rank_cd(fragmento.busqueda_fragmento, consulta) desc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
-        limit ${MAX_HITS}`
-      const hits = found.filter((hit) => numbers.has(hit.id))
-      if (hits.length === 0) return []
-      const around = await db.$queryRaw<Fragment[]>`select fragmento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
-          fragmento.pagina_fragmento::int as page, fragmento.texto_fragmento as text
-        from fragmentos_documento_apoyo fragmento
-          inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
-          inner join unnest(${hits.map((hit) => hit.id)}::uuid[], ${hits.map((hit) => Number(hit.position))}::int[]) encontrado (documento_id, posicion)
-            on encontrado.documento_id = fragmento.documento_apoyo_id and fragmento.posicion_fragmento between encontrado.posicion - 1 and encontrado.posicion + 1
-        where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa`
-      const numeric = (fragment: Fragment): Fragment => ({ ...fragment, position: Number(fragment.position), page: Number(fragment.page) })
-      return passagesOf(hits.map(numeric), around.map(numeric)).map(({ best, text }) => {
-        const number = numbers.get(best.id)!
-        return { number, title: documents[number - 1].title, page: best.page, text }
-      })
+      const vector = await embedQuery(query)
+      if (vector === null) return byWords(query, false)
+      return [...(await byMeaning(vector)), ...(await byWords(query, true))]
     },
     async outline(number) {
       const id = idOf(number)

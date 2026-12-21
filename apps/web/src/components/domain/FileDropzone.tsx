@@ -38,12 +38,12 @@ const copyFor = (kind: FileKind, maxBytes: number) => {
   if (kind === "document") {
     return {
       accept:
-        ".pdf,.doc,.docx,.xlsx,.xls,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel",
+        ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       label: "Documento",
-      invalid: "Seleccione un PDF, Word o Excel",
+      invalid: "Seleccione un PDF o un Word",
       maxError: `Cada archivo puede pesar hasta ${formatLimit(maxBytes)}`,
-      emptyTitle: "Arrastre su PDF, Word o Excel aquí",
-      chooseLabel: "Cargar documento PDF, Word o Excel",
+      emptyTitle: "Arrastre su PDF o Word aquí",
+      chooseLabel: "Cargar documento PDF o Word",
       removeLabel: "Quitar documento",
       dropAnnouncement: "Suelte los documentos para adjuntarlos",
     }

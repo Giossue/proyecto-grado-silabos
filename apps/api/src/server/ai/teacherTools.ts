@@ -102,8 +102,8 @@ function listedDocument(value: unknown, session: TeacherToolSession): { number: 
 const searchDocuments: TeacherTool = {
   spec: {
     name: "buscar_en_documentos",
-    description: `Busca palabras en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos, cada uno con el texto de antes y de después, el número y el título de su documento y su página.`,
-    parameters: object({ consulta: { type: "string", description: "Palabras clave en español, por ejemplo «evaluación examen final ponderación»." } }),
+    description: `Busca por significado en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos, los más cercanos primero, cada uno con el número y el título de su documento, su sección y su página. Siempre devuelve lo más cercano, aunque no responda: use solo lo que de verdad contesta y, si nada lo hace, busque con otras palabras o dígalo.`,
+    parameters: object({ consulta: { type: "string", description: "Lo que busca, en español y en pocas palabras, por ejemplo «porcentaje mínimo de asistencia y justificación de faltas»." } }),
   },
   async run(args, session) {
     const documents = session.snapshot.documents
@@ -113,7 +113,7 @@ const searchDocuments: TeacherTool = {
     const definition = session.snapshot.template.definition
     const hits = withinReadLimit((await documents.search(query)).map((hit) => ({ ...hit, text: sendable(hit.text, definition) })))
     return toolOk({
-      fragmentos: hits.map((hit) => ({ numero: hit.number, documento: sendable(hit.title, definition), pagina: hit.page, texto: hit.text })),
+      fragmentos: hits.map((hit) => ({ numero: hit.number, documento: sendable(hit.title, definition), ...(hit.section === "" ? {} : { seccion: sendable(hit.section, definition) }), pagina: hit.page, texto: hit.text })),
       ...(hits.length === 0 ? { aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." } : {}),
     })
   },

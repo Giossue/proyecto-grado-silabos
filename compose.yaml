@@ -27,6 +27,7 @@ x-api-environment: &api-environment
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   GOTENBERG_URL: http://gotenberg:3000
   OCR_SERVER_URL: http://ocr:8829
+  EMBEDDINGS_URL: http://embeddings:80
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://api:8000}
   STORAGE_DRIVER: s3
@@ -67,7 +68,7 @@ x-api-environment: &api-environment
 
 services:
   postgres:
-    image: postgres:18
+    image: pgvector/pgvector:0.8.6-pg18-trixie
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-silabos_ueb}
       POSTGRES_USER: ${POSTGRES_USER:-silabos}
@@ -136,6 +137,13 @@ services:
   ocr:
     build: ./apps/ocr
     image: silabos-ueb-ocr:latest
+    restart: unless-stopped
+
+  embeddings:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9
+    command: ["--model-id", "Snowflake/snowflake-arctic-embed-l-v2.0", "--max-batch-tokens", "8192"]
+    volumes:
+      - embeddings:/data
     restart: unless-stopped
 
   onlyoffice:
@@ -226,6 +234,7 @@ services:
     restart: unless-stopped
 
 volumes:
+  embeddings:
   postgres:
   redis:
   minio:

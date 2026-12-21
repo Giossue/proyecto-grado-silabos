@@ -281,7 +281,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Subir documento</DialogTitle>
-              <DialogDescription>PDF, Word o Excel de hasta 20 MB</DialogDescription>
+              <DialogDescription>PDF o Word de hasta 20 MB</DialogDescription>
             </DialogHeader>
             <form className="flex flex-col gap-4" data-testid="support-document-form" onSubmit={(event) => void upload(event)} noValidate>
               <Field data-invalid={Boolean(fileError)}>

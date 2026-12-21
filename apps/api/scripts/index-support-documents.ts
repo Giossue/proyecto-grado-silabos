@@ -4,17 +4,29 @@ import { aiConfig } from "../src/server/ai/config"
 import { queueMissingOutlines } from "../src/server/academic/supportDocumentOutline"
 import { dispatchSupportDocumentOutline } from "../src/server/academic/supportDocumentOutlineJob"
 import { createSupportDocumentOutlineStore } from "../src/server/academic/supportDocumentOutlineStore"
+import { dispatchSupportDocumentVectors } from "../src/server/academic/supportDocumentVectorJob"
+import { queueMissingVectors } from "../src/server/academic/supportDocumentVectors"
+import { createSupportDocumentVectorStore } from "../src/server/academic/supportDocumentVectorStore"
+import { embeddingsEnabled, embeddingsSettings } from "../src/server/ai/embeddings"
 import { closeSharedQueues } from "../src/server/queue/dispatch"
 
 async function main(prisma: PrismaService): Promise<void> {
+  const warn = (message: string, context: Record<string, string>): void => console.warn(JSON.stringify({ message: "documents-index-warning", warning: message, ...context }))
+  const vectors = await queueMissingVectors({
+    store: createSupportDocumentVectorStore(prisma),
+    enabled: () => embeddingsEnabled(embeddingsSettings()),
+    dispatch: dispatchSupportDocumentVectors,
+    warn,
+  })
+  console.info(JSON.stringify({ message: vectors.available ? "documents-vectors-done" : "documents-vectors-unavailable", ...vectors }))
   const report = await queueMissingOutlines({
     store: createSupportDocumentOutlineStore(prisma),
     config: () => aiConfig(),
     dispatch: dispatchSupportDocumentOutline,
-    warn: (message, context) => console.warn(JSON.stringify({ message: "documents-index-warning", warning: message, ...context })),
+    warn,
   })
   console.info(JSON.stringify({ message: report.available ? "documents-index-done" : "documents-index-ai-unavailable", ...report }))
-  if (!report.available || report.failed > 0) process.exitCode = 1
+  if (!report.available || report.failed > 0 || !vectors.available || vectors.failed > 0) process.exitCode = 1
 }
 
 const prisma = new PrismaService()

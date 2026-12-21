@@ -108,7 +108,7 @@ describe("reading the text of a PDF", () => {
   })
 
   it("reads only the first MAX_OCR_PAGES scanned pages and lists the rest as not read", async () => {
-    open = await fakeOcr(() => ({ status: 200, json: { results: [line("Página escaneada con texto suficiente", 100)] } }))
+    open = await fakeOcr((request) => ({ status: 200, json: { results: [line(`Página escaneada ${"abcdefghij"[request % 10].repeat(6)}${"klmnopqrst"[Math.floor(request / 10)].repeat(6)} con texto suficiente`, 300)] } }))
     const count = MAX_OCR_PAGES + 2
 
     const read = await pdfPageTexts(blankPdf(count), { ocrServerUrl: open.url })
@@ -143,6 +143,12 @@ describe("reading the text of a PDF", () => {
     expect(read.ocrFailed).toEqual([2])
     // LiteParse alone would retry for over a minute.
     expect(Date.now() - started).toBeLessThan(10_000)
+  })
+
+  it("gives the pages as Markdown, without image marks", async () => {
+    const read = await pdfPageTexts(fixture("texto-y-escaneo.pdf"), { ocrServerUrl: "" })
+
+    expect(read.pages.join("")).not.toContain("![")
   })
 
   it("does not ask the OCR service when every page has text", async () => {

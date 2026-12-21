@@ -1,6 +1,5 @@
 import type { PrismaService } from "../../prisma/prisma.service"
 import { pdfPageTexts } from "../files/pdfText"
-import { spreadsheetPages } from "../files/spreadsheetText"
 import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { dispatch } from "../queue/dispatch"
@@ -8,6 +7,7 @@ import { defineJob } from "../queue/job"
 import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
 import { extractSupportDocumentText, type SupportDocumentTextDeps } from "./supportDocumentText"
 import { createSupportDocumentTextStore } from "./supportDocumentTextStore"
+import { dispatchSupportDocumentVectors } from "./supportDocumentVectorJob"
 
 export type SupportDocumentTextData = { documentId: string; originalId: string }
 
@@ -16,9 +16,9 @@ export function defaultSupportDocumentTextDeps(prisma: PrismaService): SupportDo
     store: createSupportDocumentTextStore(prisma),
     storage: storageWriter(),
     readPdf: pdfPageTexts,
-    readSpreadsheet: spreadsheetPages,
     newId: uuid7,
     dispatchOutline: dispatchSupportDocumentOutline,
+    dispatchVectors: dispatchSupportDocumentVectors,
     warn: (message, context) => console.warn(message, context),
   }
 }

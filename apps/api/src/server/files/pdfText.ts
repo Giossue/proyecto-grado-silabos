@@ -38,30 +38,32 @@ async function ocrIsUp(url: string): Promise<boolean> {
   }
 }
 
-function put(pages: string[], read: { pageNum: number; text: string }[]): void {
-  for (const page of read) pages[page.pageNum - 1] = page.text
+type ReadPage = { pageNum: number; text: string; markdown: string }
+
+function put(read: ReadPage[], pages: ReadPage[]): void {
+  for (const page of pages) read[page.pageNum - 1] = page
 }
 
 /**
- * Reads the text of every page with LiteParse, without OCR. Only the pages that have almost no text (a scan)
+ * Reads every page as Markdown (tables with merged cells come as HTML) with LiteParse, without OCR. Only the pages that have almost no text (a scan)
  * are read again, those alone, with the OCR service (`OCR_SERVER_URL`, PaddleOCR in `apps/ocr`).
  * Without the service, or when it is down, the text pages are kept, the scanned pages come back empty and,
  * when there was a service to ask, they are listed in `ocrFailed`; so are the pages the OCR left without text
  * and the ones past `MAX_OCR_PAGES`.
  */
 export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pdfReaderSettings()): Promise<PdfPages> {
-  const common = { quiet: true, continueOnPageError: true, maxPages: MAX_PAGES }
+  const common = { quiet: true, continueOnPageError: true, maxPages: MAX_PAGES, outputFormat: "markdown", imageMode: "off" } as const
   const first = await new LiteParse({ ...common, ocrEnabled: false }).parse(pdf)
-  const pages: string[] = []
-  put(pages, first.pages)
-  for (let index = 0; index < pages.length; index++) pages[index] ??= ""
+  const read: ReadPage[] = []
+  put(read, first.pages)
+  const result = (ocrFailed: number[]): PdfPages => ({ pages: Array.from(read, (page) => page?.markdown ?? ""), ocrFailed })
 
   const withoutText = first.pages.filter((page) => letters(page.text) < MIN_PAGE_LETTERS).map((page) => page.pageNum)
   const scanned = withoutText.slice(0, MAX_OCR_PAGES)
   // The pages past the limit are not read either, and the warning must say so.
   const skipped = withoutText.slice(MAX_OCR_PAGES)
-  if (scanned.length === 0 || settings.ocrServerUrl === "") return { pages, ocrFailed: [] }
-  if (!(await ocrIsUp(settings.ocrServerUrl))) return { pages, ocrFailed: withoutText }
+  if (scanned.length === 0 || settings.ocrServerUrl === "") return result([])
+  if (!(await ocrIsUp(settings.ocrServerUrl))) return result(withoutText)
 
   try {
     const second = await new LiteParse({
@@ -76,13 +78,13 @@ export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pd
       ocrFailureFatal: false,
     }).parse(pdf)
     put(
-      pages,
-      second.pages.filter((page) => letters(page.text) > letters(pages[page.pageNum - 1] ?? "")),
+      read,
+      second.pages.filter((page) => letters(page.text) > letters(read[page.pageNum - 1]?.text ?? "")),
     )
     // LiteParse does not report the pages whose OCR request failed, so a page that is still without text counts as
     // not read (it may also be a blank page; the warning only asks someone to look).
-    return { pages, ocrFailed: [...scanned.filter((number) => letters(pages[number - 1] ?? "") < MIN_PAGE_LETTERS), ...skipped] }
+    return result([...scanned.filter((number) => letters(read[number - 1]?.text ?? "") < MIN_PAGE_LETTERS), ...skipped])
   } catch {
-    return { pages, ocrFailed: withoutText }
+    return result(withoutText)
   }
 }

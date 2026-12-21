@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto"
-import { fitSheetsToPageWidth } from "../files/fitPageWidth"
 import { phpDirname, type StorageWriter } from "../http/storageWriter"
 import { queueSupportDocumentText, type StoredObjectInput } from "./supportDocumentWrites"
 
@@ -47,18 +46,9 @@ export async function prepareSupportDocumentView(documentId: string, deps: Suppo
     await deps.store.markWithoutView(documentId, original.objectId)
     return
   }
-  let content = await deps.storage.get(original.disk, original.path)
+  const content = await deps.storage.get(original.disk, original.path)
   const extension = extensionOf(original.path).toLowerCase()
-  let filename = `documento.${extension}`
-  if (extension === "xlsx" || extension === "xls") {
-    try {
-      if (extension !== "xlsx") throw new Error("Solo se ajustan libros .xlsx.")
-      content = await fitSheetsToPageWidth(content)
-      filename = "documento.xlsx"
-    } catch (error) {
-      deps.warn("Documento de apoyo convertido sin ajustar sus hojas.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
-    }
-  }
+  const filename = `documento.${extension}`
   const pdf = await deps.convertFile(content, filename)
   const path = `${phpDirname(original.path)}/vista.pdf`
   await deps.storage.put(original.disk, path, pdf)

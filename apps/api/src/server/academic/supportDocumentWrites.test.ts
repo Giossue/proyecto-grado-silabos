@@ -3,7 +3,6 @@ import { createHash } from "node:crypto"
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import JSZip from "jszip"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
@@ -268,28 +267,10 @@ describe("POST /api/v1/coordination/support-documents", () => {
     warned.mockRestore()
   })
 
-  it("queues the text of an .xlsx at once, read from its cells, without waiting for its view", async () => {
-    asRole("coordinador")
-    const id = JSON.parse((await read(await storeSupportDocument(upload("TIC TAC", { name: "tic.xlsx", content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
-    expect(dispatched).toEqual([id])
-    expect(texted).toEqual([id])
-  })
-
-  it("fits every Excel sheet to the page width before converting", async () => {
-    asRole("coordinador")
-    const id = JSON.parse((await read(await storeSupportDocument(upload("TIC TAC", { name: "tic.xlsx", content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
-    await prepareSupportDocumentView(id, viewDeps())
-    expect(converted.map((call) => call.filename)).toEqual(["documento.xlsx"])
-    const book = await JSZip.loadAsync(converted[0].content)
-    const sheets = await Promise.all(["xl/worksheets/sheet1.xml", "xl/worksheets/sheet2.xml"].map((name) => (book.file(name) as JSZip.JSZipObject).async("string")))
-    for (const sheet of sheets) expect(sheet).toMatch(/<pageSetUpPr fitToPage="1"\/>/)
-    expect(sheets[1]).toMatch(/orientation="landscape"/)
-  })
-
   it("leaves the document without a view when there is no converter", async () => {
     converterEnabled = false
     asRole("coordinador")
-    const id = JSON.parse((await read(await storeSupportDocument(upload("Malla en Excel", { name: "malla.xlsx", content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
+    const id = JSON.parse((await read(await storeSupportDocument(upload("Habilidades", { name: "habilidades.docx", content: fixture("habilidades.docx") }), deps()))).text).document.id as string
     await prepareSupportDocumentView(id, viewDeps())
     expect(documents.get(id)?.view).toBe("sin_vista")
     expect(await read(await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps()))).toEqual({ status: 404, text: '{"message":""}' })
@@ -312,8 +293,11 @@ describe("POST /api/v1/coordination/support-documents", () => {
     asRole("coordinador")
     expect(await read(await storeSupportDocument(upload("", { name: "notas.txt", content: "texto" }), deps()))).toEqual({
       status: 422,
-      text: '{"message":"Escriba el nombre del documento. (y 1 error más)","errors":{"title":["Escriba el nombre del documento."],"file":["Use un PDF, Word o Excel."]}}',
+      text: '{"message":"Escriba el nombre del documento. (y 1 error más)","errors":{"title":["Escriba el nombre del documento."],"file":["Use un PDF o un Word."]}}',
     })
+    for (const name of ["workbook.xlsx", "workbook.xls"]) {
+      expect(JSON.parse((await read(await storeSupportDocument(upload("Malla", { name, content: fixture(name) }), deps()))).text).errors.file).toEqual(["Use un PDF o un Word."])
+    }
     expect(await read(await storeSupportDocument(upload("Disfrazado", { name: "notas.pdf", content: "texto" }), deps()))).toMatchObject({ status: 422 })
     expect(await read(await storeSupportDocument(upload("Sin archivo", null), deps()))).toEqual({
       status: 422,
@@ -321,7 +305,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
     })
     expect(await read(await storeSupportDocument(upload("Texto", null, { file: "no es archivo" }), deps()))).toEqual({
       status: 422,
-      text: '{"message":"El campo archivo debe ser un archivo. (y 1 error más)","errors":{"file":["El campo archivo debe ser un archivo.","Use un PDF, Word o Excel."]}}',
+      text: '{"message":"El campo archivo debe ser un archivo. (y 1 error más)","errors":{"file":["El campo archivo debe ser un archivo.","Use un PDF o un Word."]}}',
     })
     expect(await read(await storeSupportDocument(upload("x".repeat(181), { name: "a.pdf", content: PDF }), deps()))).toEqual({
       status: 422,
@@ -334,7 +318,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
   it("lets only the career coordinator manage, and hides documents of other careers", async () => {
     asRole("docente")
     expect(await read(await storeSupportDocument(upload("Intento", { name: "a.pdf", content: PDF }), deps()))).toEqual({ status: 403, text: '{"message":""}' })
-    expect(await read(await storeSupportDocument(upload("Datos", { name: "datos.xlsx", content: fixture("datos-5001.xlsx") }), deps()))).toEqual({ status: 403, text: '{"message":""}' })
+    expect(await read(await storeSupportDocument(upload("Datos", { name: "datos.docx", content: fixture("habilidades.docx") }), deps()))).toEqual({ status: 403, text: '{"message":""}' })
 
     asRole("coordinador", OTHER_CAREER)
     const other = JSON.parse((await read(await storeSupportDocument(upload("Ajeno", { name: "ajeno.pdf", content: PDF }), deps()))).text).document.id as string
@@ -345,25 +329,6 @@ describe("POST /api/v1/coordination/support-documents", () => {
     asRole("coordinador")
     expect(await read(await destroySupportDocument(request("DELETE", `/api/v1/coordination/support-documents/${other}`), other, deps()))).toEqual({ status: 404, text: '{"message":""}' })
     expect(documents.has(other)).toBe(true)
-  })
-
-  it("rejects spreadsheets with more than 5,000 filled cells before queueing", async () => {
-    asRole("coordinador")
-    for (const name of ["datos-5001.xlsx", "datos-5001.xls"]) {
-      const response = JSON.parse((await read(await storeSupportDocument(upload("Datos masivos", { name, content: fixture(name) }), deps()))).text)
-      expect(response.errors.file).toEqual(["La hoja de cálculo tiene más de 5.000 celdas con datos. Divídala en archivos más pequeños o súbala como PDF."])
-    }
-    expect(documents.size).toBe(0)
-    expect(dispatched).toEqual([])
-  })
-
-  it("accepts spreadsheets up to 5,000 filled cells even with formatted empty cells", async () => {
-    asRole("coordinador")
-    for (const name of ["datos-5000-styled.xlsx", "datos-5000-styled.xls"]) {
-      expect((await storeSupportDocument(upload(`Datos ${name}`, { name, content: fixture(name) }), deps())).status).toBe(201)
-    }
-    expect(documents.size).toBe(2)
-    expect(dispatched).toHaveLength(2)
   })
 
   it("refuses an upload sent from another origin", async () => {
@@ -603,15 +568,15 @@ describe("POST /api/v1/coordination/support-documents/{document}", () => {
 })
 
 describe("GET /api/v1/support-documents/{document}/download", () => {
-  const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+  const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   const download = (id: string) => downloadSupportDocument(request("GET", `/api/v1/support-documents/${id}/download`), id, deps())
   const uploaded = async (title: string, name: string): Promise<string> =>
-    JSON.parse((await read(await storeSupportDocument(upload(title, { name, content: fixture("workbook.xlsx") }), deps()))).text).document.id as string
+    JSON.parse((await read(await storeSupportDocument(upload(title, { name, content: fixture("habilidades.docx") }), deps()))).text).document.id as string
 
   it("gives the career teacher and coordinator the original file of a document without a view, with its own name", async () => {
     converterEnabled = false
     asRole("coordinador")
-    const id = await uploaded("Malla", "Malla ñandú (2026).xlsx")
+    const id = await uploaded("Malla", "Malla ñandú (2026).docx")
     await prepareSupportDocumentView(id, viewDeps())
     expect(documents.get(id)?.view).toBe("sin_vista")
 
@@ -619,17 +584,17 @@ describe("GET /api/v1/support-documents/{document}/download", () => {
       asRole(role)
       const response = await download(id)
       expect(response.status).toBe(200)
-      expect(response.headers.get("content-type")).toBe(XLSX)
-      expect(response.headers.get("content-disposition")).toBe(`attachment; filename="malla-nandu-2026.xlsx"; filename*=UTF-8''Malla%20%C3%B1and%C3%BA%20%282026%29.xlsx`)
+      expect(response.headers.get("content-type")).toBe(DOCX)
+      expect(response.headers.get("content-disposition")).toBe(`attachment; filename="malla-nandu-2026.docx"; filename*=UTF-8''Malla%20%C3%B1and%C3%BA%20%282026%29.docx`)
       expect(response.headers.get("cache-control")).toBe("no-store, private")
       expect(response.headers.get("x-content-type-options")).toBe("nosniff")
-      expect(Buffer.from(await response.arrayBuffer()).equals(fixture("workbook.xlsx"))).toBe(true)
+      expect(Buffer.from(await response.arrayBuffer()).equals(fixture("habilidades.docx"))).toBe(true)
     }
   })
 
   it("also gives the original while the view is still pending", async () => {
     asRole("coordinador")
-    const id = await uploaded("Horario", "horario.xlsx")
+    const id = await uploaded("Horario", "horario.docx")
     expect(documents.get(id)?.view).toBe("pendiente")
     asRole("docente")
     expect((await download(id)).status).toBe(200)
@@ -637,7 +602,7 @@ describe("GET /api/v1/support-documents/{document}/download", () => {
 
   it("hides documents of other careers and refuses roles without career documents", async () => {
     asRole("coordinador", OTHER_CAREER)
-    const id = await uploaded("Ajeno", "ajeno.xlsx")
+    const id = await uploaded("Ajeno", "ajeno.docx")
     asRole("docente")
     expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":""}' })
     asRole("coordinador")
@@ -655,7 +620,7 @@ describe("GET /api/v1/support-documents/{document}/download", () => {
     expect((await downloadSupportDocument(request("GET", "/api/v1/support-documents/x/download"), "x", deps())).status).toBe(404)
 
     asRole("coordinador")
-    const id = await uploaded("Borrado", "borrado.xlsx")
+    const id = await uploaded("Borrado", "borrado.docx")
     await storage.delete("private", objects.get(documents.get(id)!.objectId)!.path)
     asRole("docente")
     expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":"No se encontró el archivo."}' })

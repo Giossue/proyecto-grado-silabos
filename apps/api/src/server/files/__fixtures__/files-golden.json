@@ -1,118 +1,89 @@
 {
     "tiny.pdf": {
-        "mime": "application/pdf",
-        "cells": null
+        "mime": "application/pdf"
     },
     "bom.pdf": {
-        "mime": "application/pdf",
-        "cells": null
+        "mime": "application/pdf"
     },
     "newline.pdf": {
-        "mime": "application/pdf",
-        "cells": null
+        "mime": "application/pdf"
     },
     "late.pdf": {
-        "mime": "application/octet-stream",
-        "cells": null
+        "mime": "application/octet-stream"
     },
     "too-late.pdf": {
-        "mime": "application/octet-stream",
-        "cells": null
+        "mime": "application/octet-stream"
     },
     "json.pdf": {
-        "mime": "application/json",
-        "cells": null
+        "mime": "application/json"
     },
     "empty.pdf": {
-        "mime": "application/x-empty",
-        "cells": null
+        "mime": "application/x-empty"
     },
     "notes.txt": {
-        "mime": "text/plain",
-        "cells": null
+        "mime": "text/plain"
     },
     "binary.doc": {
-        "mime": "application/octet-stream",
-        "cells": null
+        "mime": "application/octet-stream"
     },
     "habilidades.docx": {
-        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "cells": null
+        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     },
     "workbook.xlsx": {
-        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "cells": null
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
     "workbook.xls": {
-        "mime": "application/vnd.ms-excel",
-        "cells": null
+        "mime": "application/vnd.ms-excel"
     },
     "datos-5001.xlsx": {
-        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "cells": "La hoja de cálculo tiene más de 5.000 celdas con datos. Divídala en archivos más pequeños o súbala como PDF."
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
     "datos-5000-styled.xlsx": {
-        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "cells": null
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
     "datos-5001.xls": {
-        "mime": "application/vnd.ms-excel",
-        "cells": "La hoja de cálculo tiene más de 5.000 celdas con datos. Divídala en archivos más pequeños o súbala como PDF."
+        "mime": "application/vnd.ms-excel"
     },
     "datos-5000-styled.xls": {
-        "mime": "application/vnd.ms-excel",
-        "cells": null
+        "mime": "application/vnd.ms-excel"
     },
     "plain.zip": {
-        "mime": "application/zip",
-        "cells": null
+        "mime": "application/zip"
     },
     "rels-first.docx": {
-        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "cells": null
+        "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     },
     "deep.docx": {
-        "mime": "application/octet-stream",
-        "cells": null
+        "mime": "application/octet-stream"
     },
     "sixth.xlsx": {
-        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "cells": "No se pudo leer la hoja de cálculo. Revise que el archivo no esté dañado."
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
     "gap.xlsx": {
-        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "cells": "No se pudo leer la hoja de cálculo. Revise que el archivo no esté dañado."
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
     "xl-first.xlsx": {
-        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "cells": "No se pudo leer la hoja de cálculo. Revise que el archivo no esté dañado."
+        "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     },
     "word.doc": {
-        "mime": "application/x-ole-storage",
-        "cells": null
+        "mime": "application/x-ole-storage"
     },
     "book.xls": {
-        "mime": "application/vnd.ms-excel",
-        "cells": "No se pudo leer la hoja de cálculo. Revise que el archivo no esté dañado."
+        "mime": "application/vnd.ms-excel"
     },
     "other.doc": {
-        "mime": "application/x-ole-storage",
-        "cells": null
+        "mime": "application/x-ole-storage"
     },
     "app-word.doc": {
-        "mime": "application/msword",
-        "cells": null
+        "mime": "application/msword"
     },
     "app-other.xls": {
-        "mime": "application/vnd.ms-excel",
-        "cells": "No se pudo leer la hoja de cálculo. Revise que el archivo no esté dañado."
+        "mime": "application/vnd.ms-excel"
     },
     "app-none.doc": {
-        "mime": "application/vnd.ms-office",
-        "cells": null
+        "mime": "application/vnd.ms-office"
     },
     "app-excel.doc": {
-        "mime": "application/vnd.ms-excel",
-        "cells": null
+        "mime": "application/vnd.ms-excel"
     }
 }
