@@ -41,7 +41,7 @@ describe("extracting the text of a support document", () => {
         },
       },
       storage: { get: vi.fn(async () => Buffer.from("%PDF")) } as unknown as SupportDocumentTextDeps["storage"],
-      readPdf: vi.fn(async () => ({ pages: ["Primera página", "Segunda página"], ocrPages: [2], ocrFailed: [] })),
+      readPdf: vi.fn(async () => ({ pages: ["Primera página", "Segunda página"], ocrFailed: [] })),
       readSpreadsheet: vi.fn(async () => ["Hoja: Laboratorios\nLaboratorio de Inteligencia Artificial | 25 puestos"]),
       newId: () => `id-${++ids}`,
       dispatchOutline: async (documentId, originalId) => void outlined.push(`${documentId}:${originalId}`),
@@ -110,7 +110,7 @@ describe("extracting the text of a support document", () => {
 
   it("warns about the pages OCR could not read", async () => {
     const { deps } = world({ originalId: "o-1", original: { disk: "private", path: "x.pdf" }, pdf: { disk: "private", path: "x.pdf" } })
-    deps.readPdf = async () => ({ pages: ["Texto suficiente para no leer con OCR."], ocrPages: [], ocrFailed: [3, 4] })
+    deps.readPdf = async () => ({ pages: ["Texto suficiente para no leer con OCR."], ocrFailed: [3, 4] })
 
     await extractSupportDocumentText("d-1", deps)
 

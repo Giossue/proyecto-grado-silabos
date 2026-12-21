@@ -1,62 +1,82 @@
-import { execFile } from "node:child_process"
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { promisify } from "node:util"
+import { LiteParse } from "@llamaindex/liteparse"
 
-const run = promisify(execFile)
-
+/** A page with fewer letters than this has no text of its own and is read with OCR. */
 export const MIN_PAGE_LETTERS = 20
-export const MAX_OCR_PAGES = 80
-const COMMAND_SECONDS = 120
-const OUTPUT_BYTES = 64 * 1024 * 1024
 
-export type PdfPages = { pages: string[]; ocrPages: number[]; ocrFailed: number[] }
+/** Most pages read with OCR from one PDF (each one costs seconds in the OCR service). */
+export const MAX_OCR_PAGES = 80
+
+/** Most pages read from one PDF; a longer document keeps its first pages (every chunk of text costs a row). */
+export const MAX_PAGES = 500
+
+/** Page images go to the OCR service at this resolution; the models were measured at 300 dpi. */
+export const OCR_DPI = 300
+
+const HEALTH_SECONDS = 3
+
+export type PdfPages = { pages: string[]; ocrFailed: number[] }
+
+export type PdfReaderSettings = { ocrServerUrl: string }
+
+type Env = Record<string, string | undefined>
+
+export function pdfReaderSettings(env: Env = process.env): PdfReaderSettings {
+  return { ocrServerUrl: (env.OCR_SERVER_URL ?? "").replace(/\/+$/, "") }
+}
 
 const letters = (text: string): number => (text.match(/\p{L}/gu) ?? []).length
 
-async function command(file: string, args: string[]): Promise<string> {
-  const { stdout } = await run(file, args, { timeout: COMMAND_SECONDS * 1000, maxBuffer: OUTPUT_BYTES, encoding: "utf8" })
-  return stdout
-}
-
-async function ocrPage(pdfPath: string, directory: string, page: number): Promise<string> {
-  const prefix = join(directory, `pagina-${page}`)
-  await command("pdftoppm", ["-f", String(page), "-l", String(page), "-r", "300", "-gray", "-png", pdfPath, prefix])
-  const image = (await readdir(directory)).find((name) => name.startsWith(`pagina-${page}`) && name.endsWith(".png"))
-  if (image === undefined) return ""
+/**
+ * LiteParse retries a failing OCR service for a minute or more, so the service is asked first whether it is up:
+ * a dead service must cost the document seconds, not minutes.
+ */
+async function ocrIsUp(url: string): Promise<boolean> {
   try {
-    return await command("tesseract", [join(directory, image), "stdout", "-l", "spa", "--psm", "3"])
-  } finally {
-    await rm(join(directory, image), { force: true })
+    return (await fetch(`${url}/health`, { signal: AbortSignal.timeout(HEALTH_SECONDS * 1000) })).ok
+  } catch {
+    return false
   }
 }
 
-/** Reads the text of every page; a page with almost no letters is read with OCR (Spanish), up to MAX_OCR_PAGES pages. */
-export async function pdfPageTexts(pdf: Buffer): Promise<PdfPages> {
-  const directory = await mkdtemp(join(tmpdir(), "silabos-pdf-"))
+function put(pages: string[], read: { pageNum: number; text: string }[]): void {
+  for (const page of read) pages[page.pageNum - 1] = page.text
+}
+
+/**
+ * Reads the text of every page with LiteParse, without OCR. Only the pages that have almost no text (a scan)
+ * are read again, those alone, with the OCR service (`OCR_SERVER_URL`, PaddleOCR in `apps/ocr`).
+ * Without the service, or when it is down, the text pages are kept, the scanned pages come back empty and,
+ * when there was a service to ask, they are listed in `ocrFailed`.
+ */
+export async function pdfPageTexts(pdf: Buffer, settings: PdfReaderSettings = pdfReaderSettings()): Promise<PdfPages> {
+  const common = { quiet: true, continueOnPageError: true, maxPages: MAX_PAGES }
+  const first = await new LiteParse({ ...common, ocrEnabled: false }).parse(pdf)
+  const pages: string[] = []
+  put(pages, first.pages)
+  for (let index = 0; index < pages.length; index++) pages[index] ??= ""
+
+  const scanned = first.pages.filter((page) => letters(page.text) < MIN_PAGE_LETTERS).map((page) => page.pageNum).slice(0, MAX_OCR_PAGES)
+  if (scanned.length === 0 || settings.ocrServerUrl === "") return { pages, ocrFailed: [] }
+  if (!(await ocrIsUp(settings.ocrServerUrl))) return { pages, ocrFailed: scanned }
+
   try {
-    const pdfPath = join(directory, "documento.pdf")
-    await writeFile(pdfPath, pdf)
-    const text = await command("pdftotext", ["-enc", "UTF-8", "-layout", pdfPath, "-"])
-    const pages = text.split("\f")
-    if (pages.length > 1 && pages.at(-1)!.trim() === "") pages.pop()
-    const ocrPages: number[] = []
-    const ocrFailed: number[] = []
-    for (const [index, page] of pages.entries()) {
-      if (letters(page) >= MIN_PAGE_LETTERS || ocrPages.length + ocrFailed.length >= MAX_OCR_PAGES) continue
-      try {
-        const read = await ocrPage(pdfPath, directory, index + 1)
-        if (letters(read) > letters(page)) {
-          pages[index] = read
-          ocrPages.push(index + 1)
-        }
-      } catch {
-        ocrFailed.push(index + 1)
-      }
-    }
-    return { pages, ocrPages, ocrFailed }
-  } finally {
-    await rm(directory, { recursive: true, force: true })
+    const second = await new LiteParse({
+      ...common,
+      ocrEnabled: true,
+      // LiteParse posts to the address as given, so the endpoint goes in it.
+      ocrServerUrl: `${settings.ocrServerUrl}/ocr`,
+      ocrLanguage: "es",
+      dpi: OCR_DPI,
+      targetPages: scanned.join(","),
+      // Keep the pages already read when the OCR service fails halfway.
+      ocrFailureFatal: false,
+    }).parse(pdf)
+    put(
+      pages,
+      second.pages.filter((page) => letters(page.text) > letters(pages[page.pageNum - 1] ?? "")),
+    )
+    return { pages, ocrFailed: [] }
+  } catch {
+    return { pages, ocrFailed: scanned }
   }
 }

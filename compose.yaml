@@ -26,6 +26,7 @@ x-api-environment: &api-environment
   REDIS_URL: redis://redis:6379/0
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   GOTENBERG_URL: http://gotenberg:3000
+  OCR_SERVER_URL: http://ocr:8829
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://api:8000}
   STORAGE_DRIVER: s3
@@ -130,6 +131,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+    restart: unless-stopped
+
+  ocr:
+    build: ./apps/ocr
+    image: silabos-ueb-ocr:latest
     restart: unless-stopped
 
   onlyoffice:
