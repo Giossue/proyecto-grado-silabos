@@ -378,6 +378,7 @@
     --brand-accent: oklch(0.533 0.165 25.1);
     --navbar-border: var(--brand-accent);
     --avatar-body: #5b7be8;
+    --ai-arc: oklch(0.6 0.14 260 / 0.85);
     --avatar-outline: #1c1c1e;
     --layout-assistant-width: clamp(22rem, 32vw, 28rem);
     --layout-review-aside-min-width: 22rem;
@@ -551,11 +552,11 @@
     --popover-foreground: oklch(0.97 0 0);
     --primary: oklch(0.922 0 0);
     --primary-foreground: oklch(0.205 0 0);
-    --primary-readable: oklch(0.8 0.075 252.5);
+    --primary-readable: oklch(0.97 0 0);
     --button-primary: oklch(0.922 0 0);
     --button-primary-foreground: oklch(0.205 0 0);
-    --selection-background: oklch(0.74 0.075 252.5);
-    --selection-foreground: oklch(0.25 0.05 248);
+    --selection-background: oklch(0.922 0 0);
+    --selection-foreground: oklch(0.205 0 0);
     --secondary: oklch(0.379 0 0);
     --secondary-foreground: oklch(0.97 0 0);
     --muted: oklch(0.341 0 0);
@@ -574,13 +575,13 @@
     --notice: oklch(0.26 0.05 80.5);
     --notice-border: rgb(251 191 36 / 0.3);
     --notice-foreground: oklch(0.97 0 0);
-    --comment: oklch(0.385 0.067 252.5);
-    --comment-border: oklch(0.49 0.075 252.5);
-    --comment-foreground: oklch(0.9 0.035 252.5);
-    --comment-accent: oklch(0.79 0.08 252.5);
+    --comment: oklch(0.398 0 0);
+    --comment-border: oklch(0.51 0 0);
+    --comment-foreground: oklch(0.97 0 0);
+    --comment-accent: oklch(0.845 0 0);
     --border: oklch(0.439 0 0);
     --input: oklch(0.51 0 0);
-    --ring: oklch(0.74 0.075 252.5);
+    --ring: oklch(0.922 0 0);
     --surface-ring: oklch(1 0 0 / 0.1);
     --shadow-control-value: 0 0 #0000;
     --shadow-surface-value:
@@ -599,6 +600,7 @@
     --sidebar-accent: oklch(0.452 0.127 20.7);
     --sidebar-accent-foreground: oklch(1 0 0);
     --sidebar-border: oklch(1 0 0 / 0.1);
+    --sidebar-active: oklch(1 0 0 / 0.1);
     --sidebar-ring: oklch(0.98 0 0);
     --sidebar: var(--sidebar-background);
 
@@ -616,13 +618,17 @@
     --hours-complete: oklch(0.8 0.18 145);
     --warning-soft: oklch(0.41 0.07 80.5);
     --warning-soft-foreground: oklch(0.9 0.08 80.5);
-    --info-soft: oklch(0.4 0.06 252.5);
-    --info-soft-foreground: oklch(0.88 0.03 252.5);
+    --info: oklch(0.845 0 0);
+    --info-foreground: oklch(0.205 0 0);
+    --info-soft: oklch(0.439 0 0);
+    --info-soft-foreground: oklch(0.97 0 0);
     --toggle-active: color-mix(in oklab, var(--primary) 14%, var(--card));
     --toggle-active-foreground: var(--foreground);
     --toggle-active-border: color-mix(in oklab, var(--primary) 64%, var(--card));
     --overlay-scrim: oklch(0 0 0 / 0.5);
     --curriculum-prerequisite: var(--destructive-text);
+    --avatar-body: oklch(0.845 0 0);
+    --ai-arc: oklch(0.9 0 0 / 0.85);
 }
 
 .dark:not([data-a11y-theme='high-contrast']) .bg-popover {
@@ -1078,7 +1084,7 @@
 
 /* «Asistente IA»: a short, soft blue and red arc turns slowly around the usual border. */
 :root:not([data-a11y-theme='high-contrast']) .ai-button {
-  --ai-sweep: conic-gradient(from var(--ai-angle), var(--surface-ring) 0 55%, oklch(0.6 0.14 260 / 0.85) 70%, oklch(0.66 0.16 25 / 0.85) 80%, var(--surface-ring) 95%);
+  --ai-sweep: conic-gradient(from var(--ai-angle), var(--surface-ring) 0 55%, var(--ai-arc) 70%, oklch(0.66 0.16 25 / 0.85) 80%, var(--surface-ring) 95%);
   border: 1px solid transparent;
   /* Same soft fill as the other toolbar buttons (variant subtle), with the AI's turning border. */
   --ai-fill: color-mix(in oklab, var(--foreground) 5%, var(--background));

@@ -160,6 +160,32 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(resolve(dark, "brand-surface")).toBe(resolve(dark, "sidebar-background"))
   })
 
+  it("en el tema oscuro nada queda azul, salvo la hoja del documento y las unidades de la malla", () => {
+    const kept = /^--(document-|curriculum-unit-|chart-|brand-blue|shadow-color)/
+    const blueOver = (name: string): number => {
+      try {
+        const hex = toHex(resolve(dark, name.slice(2)).replace(/ \/ [\d.]+\)$/, ")"))
+        return parseInt(hex.slice(5, 7), 16) - parseInt(hex.slice(1, 3), 16)
+      } catch {
+        return 0
+      }
+    }
+    expect(Object.keys(dark).filter((name) => !kept.test(name) && blueOver(name) > 8)).toEqual([])
+    expect(dark["--sidebar-active"]).toBe("oklch(1 0 0 / 0.1)")
+
+    const editor = readFileSync(path.join(__dirname, "../../../../infra/onlyoffice/tema-ueb-oscuro.json"), "utf8")
+    expect([...editor.matchAll(/"([\w-]+)": "#([\da-f]{2})([\da-f]{2})([\da-f]{2})"/g)].filter(([, , red, green, blue]) => red !== green || green !== blue).map(([, name]) => name)).toEqual([])
+    expect(css.slice(css.indexOf(".ai-button {"), css.indexOf("@keyframes ai-border-turn"))).not.toMatch(/oklch\([\d.]+ [\d.]+ 2[0-9]{2}/)
+  })
+
+  it("en el tema oscuro las etiquetas de información y las correcciones se leen y se separan de la tarjeta", () => {
+    for (const [text, surface] of [["info-soft-foreground", "info-soft"], ["comment-foreground", "comment"], ["comment-accent", "comment"], ["info-foreground", "info"]] as const) {
+      expect(contrast(dark, text, surface), `${text} sobre ${surface}`).toBeGreaterThanOrEqual(4.5)
+    }
+    for (const surface of ["info-soft", "comment"]) expect(contrast(dark, surface, "card"), surface).toBeGreaterThanOrEqual(1.3)
+    expect(contrast(dark, "info-soft", "muted")).toBeGreaterThanOrEqual(1.3)
+  })
+
   it("en el tema oscuro, lo suave se distingue también dentro de los menús, que son más claros que las tarjetas", () => {
     const menu = { ...dark, ...declarations(/\.dark:not\(\[data-a11y-theme='high-contrast'\]\) \.bg-popover/) }
     expect(contrast(menu, "muted", "popover")).toBeGreaterThanOrEqual(1.15)
