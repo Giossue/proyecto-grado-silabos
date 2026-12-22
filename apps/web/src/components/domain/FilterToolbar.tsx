@@ -70,7 +70,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, a
       <MobileFilterSheet>
         {filters}
         {active && applied.length === 0 ? (
-          <Button type="button" variant="secondary" onClick={clear}>
+          <Button type="button" variant="outline" onClick={clear}>
             <FilterX aria-hidden="true" />
             Quitar filtros
           </Button>

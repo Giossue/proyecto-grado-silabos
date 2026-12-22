@@ -180,7 +180,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
             const full = disabled || rows.length >= MAX_ROWS
             return (
               <Fragment key={repeat.id}>
-                <Button type="button" variant="secondary" size="sm" className="w-fit" disabled={full} onClick={() => writeRows(repeat, [...rows, {}])}>
+                <Button type="button" variant="outline" size="sm" className="w-fit" disabled={full} onClick={() => writeRows(repeat, [...rows, {}])}>
                   <Plus data-icon="inline-start" aria-hidden="true" />
                   Agregar fila
                 </Button>
@@ -254,7 +254,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
         copies.map(copyTable)
       )}
       {repeat ? (
-        <Button type="button" variant="secondary" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
+        <Button type="button" variant="outline" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           Agregar tabla
         </Button>

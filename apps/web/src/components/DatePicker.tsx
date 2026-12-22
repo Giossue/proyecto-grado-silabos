@@ -130,7 +130,7 @@ export function DatePicker({
           />
           {!required && selected !== undefined ? (
             <div className="border-t p-2">
-              <Button type="button" variant="secondary" size="sm" className="w-full justify-center" onClick={() => select(undefined)}>
+              <Button type="button" variant="outline" size="sm" className="w-full justify-center" onClick={() => select(undefined)}>
                 <X data-icon="inline-start" aria-hidden="true" />
                 Quitar fecha
               </Button>

@@ -52,13 +52,13 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 | Tipo | Variante | Aspecto | Cuándo |
 |---|---|---|---|
 | Principal | `default` | azul, letra blanca; en el tema oscuro, gris claro con letra oscura | la acción más importante; una sola por pantalla o ventana (también importar) |
-| Secundario | `secondary` | gris suave, sin borde | herramientas sobre contenido (Anterior, Siguiente, Vista previa) y acciones pequeñas dentro del contenido (Agregar, Quitar, Quitar filtros) |
-| Outline | `outline` | fondo de tarjeta y borde | la otra acción junto al principal (Cancelar, Cerrar, Atrás, Editar) |
+| Outline | `outline` | fondo de tarjeta (blanco en claro) y borde | todo lo que no es principal: la otra acción junto al principal (Cancelar, Cerrar, Atrás, Editar), herramientas sobre contenido (Anterior, Siguiente, Vista previa, «Asistente IA») y acciones pequeñas (Agregar, Quitar, Quitar filtros) |
 | Destructivo | `destructive` | rojo sólido | solo al confirmar |
 | Destructivo outline | `destructive-outline` | como outline, letra roja | el botón que abre la confirmación o borra una fila |
 | Solo icono | `outline` con `size="icon"` o `"icon-sm"` | cuadrado, con tooltip | filas de tabla, tarjetas y el menú ⋮ de cabeceras y sílabo |
 
 - Dos tamaños: normal y `sm`.
+- No hay botones grises sin borde: la variante `secondary` se quitó (pedido por el usuario, 2026-12-22: «ya no los quiero […] poner los blanco de siempre»).
 - «Filtros» y «Columnas» de las tablas son `outline` y van separados, no unidos en un grupo (pedido por el usuario, 2026-12-21).
 - Al pulsar un botón `outline` que abre algo (Filtros, Columnas, ⋮), mientras está abierto lleva el mismo borde de foco que los desplegables (pedido por el usuario, 2026-12-21).
 - Ningún botón lleva sombra; solo la conservan los redondos flotantes, que van encima del contenido (pedido por el usuario, 2026-12-21).

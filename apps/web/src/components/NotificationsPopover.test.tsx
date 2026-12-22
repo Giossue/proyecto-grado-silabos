@@ -211,16 +211,16 @@ describe("NotificationsPopover", () => {
   })
 
   it("la campana queda marcada en la lista de avisos, no en la pestaña «Notificaciones» de Configuración", async () => {
-    const variantAt = async (path: string): Promise<string | null> => {
+    const markedAt = async (path: string): Promise<boolean> => {
       navigation.reset(path)
       const view = renderWithProviders(<NotificationsPopover />)
       await flush()
-      const variant = bell().getAttribute("data-variant")
+      const marked = bell().hasAttribute("data-active")
       view.unmount()
-      return variant
+      return marked
     }
 
-    expect(await variantAt("/docente/notificaciones")).toBe("secondary")
-    expect(await variantAt("/docente/configuracion")).toBe("ghost")
+    expect(await markedAt("/docente/notificaciones")).toBe(true)
+    expect(await markedAt("/docente/configuracion")).toBe(false)
   })
 })

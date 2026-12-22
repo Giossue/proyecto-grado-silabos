@@ -45,7 +45,7 @@ export default function VerifyEmailPage() {
       {error ? <FeedbackAlert message={error} /> : null}
 
       <div className="flex flex-col gap-6 text-center">
-        <Button type="button" disabled={processing} variant="secondary" onClick={() => void resend()}>
+        <Button type="button" disabled={processing} variant="outline" onClick={() => void resend()}>
           {processing ? <Spinner /> : null}
           Reenviar enlace de activación
         </Button>

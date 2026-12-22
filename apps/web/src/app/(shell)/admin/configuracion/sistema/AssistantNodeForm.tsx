@@ -162,7 +162,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
                 {draft.trusted_sites.map((site) => (
                   <li key={site} data-slot="trusted-site" className="flex items-center justify-between gap-2">
                     <span className="min-w-0 truncate">{site}</span>
-                    <Button type="button" variant="secondary" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
+                    <Button type="button" variant="outline" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
                       <Trash2 data-icon="inline-start" aria-hidden="true" />
                       Quitar
                     </Button>
@@ -186,7 +186,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
                 aria-label="Página confiable"
                 aria-describedby="settings-trusted-sites-help"
               />
-              <Button type="button" variant="secondary" onClick={() => withTypedSite()}>
+              <Button type="button" variant="outline" onClick={() => withTypedSite()}>
                 <Plus data-icon="inline-start" aria-hidden="true" />
                 Agregar página
               </Button>
@@ -202,7 +202,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
         processing={saving}
         secondary={
           node === "instrucciones" ? (
-            <Button type="button" variant="secondary" disabled={draft.instructions[part] === DEFAULT_INSTRUCTIONS[part]} onClick={() => writeInstruction(DEFAULT_INSTRUCTIONS[part])}>
+            <Button type="button" variant="outline" disabled={draft.instructions[part] === DEFAULT_INSTRUCTIONS[part]} onClick={() => writeInstruction(DEFAULT_INSTRUCTIONS[part])}>
               <RotateCcw data-icon="inline-start" aria-hidden="true" />
               Restaurar el original
             </Button>

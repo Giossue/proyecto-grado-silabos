@@ -33,7 +33,7 @@ export function TemplateConditionTag({ fieldId, sectionId, draft, variables = []
         <span className="truncate">{state.shown}</span>
       </Badge>
       {state.stale ? (
-        <Button type="button" variant="secondary" size="sm" disabled={!draft.editable} data-condition-remove onClick={() => draft.setFieldCondition(fieldId, null, [])}>
+        <Button type="button" variant="outline" size="sm" disabled={!draft.editable} data-condition-remove onClick={() => draft.setFieldCondition(fieldId, null, [])}>
           <X data-icon="inline-start" aria-hidden="true" />
           Mostrar siempre
         </Button>

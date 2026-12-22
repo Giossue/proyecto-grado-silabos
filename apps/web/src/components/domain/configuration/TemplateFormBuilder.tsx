@@ -218,7 +218,7 @@ type SectionAddButtonProps = {
 
 const SectionAddButton = memo(function SectionAddButton({ sectionId, title, disabled, onAddField }: SectionAddButtonProps) {
   return (
-    <Button type="button" variant="secondary" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={() => onAddField(sectionId)}>
+    <Button type="button" variant="outline" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={() => onAddField(sectionId)}>
       <Plus data-icon="inline-start" aria-hidden="true" />
       Agregar
     </Button>

@@ -19,7 +19,7 @@ import { useOpenNotification } from "@/composables/useOpenNotification"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { relativeTime } from "@/lib/relativeTime"
 import { paths, roleNotifications } from "@/lib/routes"
-import { withoutFinalPeriod } from "@/lib/utils"
+import { cn, withoutFinalPeriod } from "@/lib/utils"
 import { notificationKeys, notificationPreviewQuery, unreadCountQuery, type NotificationStatus } from "@/queries/notifications"
 import { sessionState, useSession } from "@/state/session"
 
@@ -129,9 +129,10 @@ export function NotificationsPopover() {
             <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant={open || isNotificationsPage ? "secondary" : "ghost"}
+                variant="ghost"
+                data-active={open || isNotificationsPage ? "" : undefined}
                 size="icon-sm"
-                className={HEADER_ACTION_CLASSES}
+                className={cn(HEADER_ACTION_CLASSES, (open || isNotificationsPage) && "bg-foreground/10")}
                 aria-label={unreadCount > 0 ? "Notificaciones sin leer" : "Notificaciones"}
                 onClick={goToPageWhenCompact}
               >
@@ -165,7 +166,7 @@ export function NotificationsPopover() {
       >
         <div className="flex items-center border-b py-3 pr-2 pl-4">
           <h2 id={titleId} className="mr-auto text-base font-semibold">Notificaciones</h2>
-          <Button type="button" variant="secondary" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0} onClick={() => void readAll()}>
+          <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0} onClick={() => void readAll()}>
             <CheckCheck data-icon="inline-start" aria-hidden="true" />
             Marcar todas como leídas
           </Button>

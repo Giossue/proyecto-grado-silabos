@@ -210,9 +210,9 @@ export default function LibraryReviewDetailPage() {
             {approvedDocument ? null : (
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 data-labeled-tool
-                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0 aria-pressed:bg-foreground/15"
+                className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0 aria-pressed:border-(--input-focus) aria-pressed:bg-control-hover aria-pressed:[box-shadow:var(--input-focus-shadow)]"
                 aria-label="Ver PDF"
                 aria-pressed={previewing}
                 onClick={() => setPreviewing((current) => !current)}

@@ -233,7 +233,7 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button type="button" size="sm" variant="secondary" disabled={busy} onClick={onClear}>
+      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClear}>
         <X data-icon="inline-start" aria-hidden="true" />
         Quitar selección
       </Button>

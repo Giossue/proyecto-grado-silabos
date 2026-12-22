@@ -358,7 +358,7 @@ export default function CoordinationReviewDetailPage() {
                     {comments.map((comment) => (
                       <li key={comment.id}>
                         <CommentCard comment={{ ...comment, part: null, quote: null }}>
-                          <Button type="button" variant="secondary" size="sm" onClick={() => removeComment(comment.id)}>
+                          <Button type="button" variant="outline" size="sm" onClick={() => removeComment(comment.id)}>
                             <Trash2 data-icon="inline-start" aria-hidden="true" />
                             Quitar
                           </Button>

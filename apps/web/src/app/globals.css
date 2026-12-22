@@ -1082,22 +1082,15 @@
   initial-value: 0deg;
 }
 
-/* «Asistente IA»: a short, soft blue and red arc turns slowly around the usual border. */
 :root:not([data-a11y-theme='high-contrast']) .ai-button {
   --ai-sweep: conic-gradient(from var(--ai-angle), var(--surface-ring) 0 55%, var(--ai-arc) 70%, oklch(0.66 0.16 25 / 0.85) 80%, var(--surface-ring) 95%);
+  --ai-fill: var(--control);
   border: 1px solid transparent;
-  /* Same soft fill as the other toolbar buttons (variant subtle), with the AI's turning border. */
-  --ai-fill: color-mix(in oklab, var(--foreground) 5%, var(--background));
-  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, var(--ai-sweep) border-box;
+  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, linear-gradient(var(--background), var(--background)) padding-box, var(--ai-sweep) border-box;
   animation: ai-border-turn 6s linear infinite;
 }
-:root:not([data-a11y-theme='high-contrast']) .ai-button:hover {
-  --ai-fill: color-mix(in oklab, var(--foreground) 10%, var(--background));
-  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, var(--ai-sweep) border-box;
-}
-:root:not([data-a11y-theme='high-contrast']) .ai-button[aria-expanded='true'] {
-  --ai-fill: color-mix(in oklab, var(--foreground) 15%, var(--background));
-  background: linear-gradient(var(--ai-fill), var(--ai-fill)) padding-box, var(--ai-sweep) border-box;
+:root:not([data-a11y-theme='high-contrast']) .ai-button:is(:hover, [aria-expanded='true']) {
+  --ai-fill: var(--control-hover);
 }
 @keyframes ai-border-turn {
   to {
@@ -1986,7 +1979,7 @@ html[data-motion='none'] [class*='animate-spin'] {
 }
 
 /* The app header shares the sidebar color, so its controls use the sidebar palette. */
-[data-app-header] [data-slot='button']:is(:hover, [aria-expanded='true'], [data-variant='secondary']) {
+[data-app-header] [data-slot='button']:is(:hover, [aria-expanded='true'], [data-active]) {
     background-color: var(--navbar-hover);
     color: var(--sidebar-foreground);
 }

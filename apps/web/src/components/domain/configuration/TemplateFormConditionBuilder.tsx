@@ -166,7 +166,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
           )
         })}
       </ul>
-      <Button type="button" variant="secondary" size="sm" className="self-start" disabled={disabled || rows.length >= CONDITION_RULES_MAX || !rows.every((row) => complete(row, sources))} data-condition-add onClick={() => setRows([...rows, EMPTY])}>
+      <Button type="button" variant="outline" size="sm" className="self-start" disabled={disabled || rows.length >= CONDITION_RULES_MAX || !rows.every((row) => complete(row, sources))} data-condition-add onClick={() => setRows([...rows, EMPTY])}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar regla
       </Button>

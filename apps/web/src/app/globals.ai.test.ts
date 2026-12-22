@@ -10,6 +10,7 @@ describe("botón «Asistente IA»", () => {
   it("solo lleva un borde suave que gira, sin brillo ni icono de color", () => {
     expect(rule).toContain("border: 1px solid transparent;")
     expect(rule).toContain("var(--surface-ring)")
+    expect(rule).toContain("--ai-fill: var(--control);")
     expect(rule).toContain("animation: ai-border-turn 6s linear infinite;")
     expect(css).not.toContain("ai-glow")
     expect(rule).not.toContain("box-shadow")

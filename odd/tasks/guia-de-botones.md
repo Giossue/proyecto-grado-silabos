@@ -24,3 +24,4 @@ Normalizar los botones de la web en pocos tipos fijos y dejar la guía escrita. 
 - L5 (2026-12-21) — el usuario, sobre «Filtros» y «Columnas» en gris: «toca ponerlos en un grupo, no me gusta como se ven». Quedan unidos y con borde.
 - L6 (2026-12-21) — el usuario: «estás unificando botones, era separar». «Filtros» y «Columnas» quedan separados, con borde.
 - L7 (2026-12-21) — el usuario: «debe salir el borde […] como los demás elementos», «cuando lo doy click». Los outline abiertos llevan el borde de foco de los campos.
+- L8 (2026-12-22) — el usuario, sobre «Asistente IA» y «Vista previa» en gris: «Este tipo de botones ya no los quiero, debes deshacerte y poner los blanco de siempre». Reemplaza el secundario de S2: 30 botones y la paginación pasan a `outline` y la variante `secondary` se quita. «Asistente IA» queda blanco con su borde que gira (supuesto: ese efecto lo pidió aparte).

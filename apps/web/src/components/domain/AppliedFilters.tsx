@@ -19,7 +19,7 @@ export function AppliedFilters({ filters, onClear }: { filters: AppliedFilter[];
   return (
     <div role="group" aria-label="Filtros aplicados" className="flex w-full flex-wrap items-center gap-2">
       {filters.map((filter) => (
-        <Button key={filter.label} type="button" variant="secondary" size="sm" className="text-sm" aria-label={`Quitar filtro ${filter.label}`} onClick={filter.onRemove}>
+        <Button key={filter.label} type="button" variant="outline" size="sm" className="text-sm" aria-label={`Quitar filtro ${filter.label}`} onClick={filter.onRemove}>
           {filter.label}
           <X data-icon="inline-end" aria-hidden="true" />
         </Button>

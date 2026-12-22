@@ -473,7 +473,7 @@ export function TemplateResponseTool({
               {advanced ? (
                 <Collapsible open={more} onOpenChange={setMore}>
                   <CollapsibleTrigger asChild>
-                    <Button type="button" variant="secondary" size="sm" className="w-fit" data-response-more>
+                    <Button type="button" variant="outline" size="sm" className="w-fit" data-response-more>
                       Más opciones
                       <ChevronDown data-icon="inline-end" aria-hidden="true" />
                     </Button>

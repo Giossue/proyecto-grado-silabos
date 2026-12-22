@@ -72,7 +72,7 @@ export function AccessibilityToolbar({ floating = false }: { floating?: boolean 
       <PersonStanding aria-hidden="true" className="size-7" />
     </Button>
   ) : (
-    <Button type="button" variant={open ? "secondary" : "ghost"} size="icon-sm" data-header-accessibility="" className="sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+    <Button type="button" variant="ghost" size="icon-sm" data-header-accessibility="" className="sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
       <PersonStanding aria-hidden="true" />
       <span className="text-xs font-medium sm:hidden" aria-hidden="true">Accesibilidad</span>
     </Button>
