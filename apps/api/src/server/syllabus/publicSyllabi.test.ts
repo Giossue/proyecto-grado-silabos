@@ -57,6 +57,7 @@ describe("consulta pública de sílabos", () => {
   it("en una carrera salen todas las materias y paralelos, y solo los aprobados llevan su sílabo", async () => {
     const body = (await (await publicCareerSyllabi(request(), CAREER, deps())).json()) as { subjects: { key: string; syllabus: string | null; parallel: string | null }[] }
 
+    expect(body).toMatchObject({ faculty_id: "f1" })
     expect(body.subjects.map((row) => [row.key, row.parallel, row.syllabus])).toEqual([["par-a", "A", SYLLABUS], ["par-b", "B", null], ["sub-2", null, null]])
   })
 

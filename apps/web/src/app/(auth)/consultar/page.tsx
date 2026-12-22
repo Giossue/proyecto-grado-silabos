@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft, ArrowRight, GraduationCap, LogIn, Search } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { Suspense, useState, type ReactNode } from "react"
 import { getPublicCareerSubjects, getPublicFaculties, publicSyllabusPdfAddress, type PublicSubject } from "@/api/publicSyllabi"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
@@ -17,7 +17,6 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useClientFilter } from "@/composables/useClientFilter"
-import { goBack } from "@/lib/goBack"
 import { errorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { mergeUrlParams } from "@/lib/urlFilters"
@@ -38,12 +37,12 @@ const careerAddress = (career: string): string => `${paths.publicSyllabi}?carrer
 const published = (total: number): string => (total === 0 ? "Aún no hay sílabos" : total === 1 ? "1 sílabo" : `${total} sílabos`)
 
 function BackLink({ href, children }: { href: string; children: string }) {
-  const router = useRouter()
-
   return (
-    <Button type="button" variant="link" size="sm" className="h-auto self-start px-0 text-brand-foreground" onClick={() => goBack(router, href)}>
-      <ArrowLeft aria-hidden="true" />
-      {children}
+    <Button asChild variant="link" size="sm" className="h-auto self-start px-0 text-brand-foreground">
+      <Link href={href}>
+        <ArrowLeft aria-hidden="true" />
+        {children}
+      </Link>
     </Button>
   )
 }
@@ -74,8 +73,8 @@ function SearchBox({ label, value, onChange }: { label: string; value: string; o
 
 function FacultyLogo({ logo }: { logo: string | null }) {
   return (
-    <span className="flex h-14 w-40 shrink-0 items-center justify-center rounded-lg bg-brand-logo-surface p-2">
-      {logo ? <Image src={logo} alt="" width={144} height={44} unoptimized className="max-h-full w-auto object-contain" /> : <GraduationCap className="size-7 text-(--brand-blue)" aria-hidden="true" />}
+    <span className="flex h-14 w-40 shrink-0 items-center">
+      {logo ? <Image src={logo} alt="" width={144} height={44} unoptimized className="max-h-full w-auto object-contain" /> : <GraduationCap className="size-8 text-primary-readable" aria-hidden="true" />}
     </span>
   )
 }
@@ -232,7 +231,7 @@ function CareerSubjects({ career }: { career: string }) {
 
   return (
     <>
-      <Hero title={query.data.career} detail={query.data.period ? `${query.data.faculty} · Periodo ${query.data.period.code}` : query.data.faculty} back={<BackLink href={paths.publicSyllabi}>Carreras</BackLink>}>
+      <Hero title={query.data.career} detail={query.data.period ? `${query.data.faculty} · Periodo ${query.data.period.code}` : query.data.faculty} back={<BackLink href={facultyAddress(query.data.faculty_id)}>Carreras</BackLink>}>
         <SearchBox label="Buscar materia" value={filter.search} onChange={filter.setSearch} />
       </Hero>
       <div className={`${PAGE} flex flex-col gap-8 py-8`}>

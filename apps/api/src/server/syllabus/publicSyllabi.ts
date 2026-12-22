@@ -113,6 +113,7 @@ export function publicCareerSyllabi(request: Request, careerId: string, deps: Pu
       period: shown(period),
       career: career.career,
       faculty: career.faculty,
+      faculty_id: career.faculty_id,
       logo: logoUrl(career.faculty_id, career.logo),
       curricula: curriculaOf([...subjects, ...approved]),
       subjects: subjectList(subjects, approved),

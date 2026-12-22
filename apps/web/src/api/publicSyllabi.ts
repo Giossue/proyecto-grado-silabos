@@ -10,7 +10,7 @@ export type PublicCurriculum = { id: string; code: string; modality: string };
 
 export type PublicSubject = { curriculum: string; key: string; syllabus: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null };
 
-export type PublicCareerSubjects = { period: PublicPeriod | null; career: string; faculty: string; logo: string | null; curricula: PublicCurriculum[]; subjects: PublicSubject[] };
+export type PublicCareerSubjects = { period: PublicPeriod | null; career: string; faculty: string; faculty_id: string; logo: string | null; curricula: PublicCurriculum[]; subjects: PublicSubject[] };
 
 export const getPublicFaculties = () => api<{ period: PublicPeriod | null; faculties: PublicFaculty[] }>('/public/syllabi/careers');
 

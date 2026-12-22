@@ -6,7 +6,7 @@ import { renderWithProviders } from "@/test/render"
 
 const current = { search: "" }
 
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(current.search), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }))
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(current.search) }))
 vi.mock("@/api/publicSyllabi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/publicSyllabi")>()), getPublicFaculties: vi.fn(), getPublicCareerSubjects: vi.fn() }))
 
 const period = { code: "ENERO-MAYO 2027", ends_on: "2027-05-28" }
@@ -26,6 +26,7 @@ describe("Consulta pública de sílabos", () => {
       period,
       career: "Software",
       faculty: "Informática",
+      faculty_id: "f1",
       logo: null,
       curricula: [{ id: "m1", code: "SW-2024", modality: "presencial" }],
       subjects: [
@@ -54,6 +55,7 @@ describe("Consulta pública de sílabos", () => {
     expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveAttribute("href", "/consultar?carrera=c2")
     expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveTextContent("Aún no hay sílabos")
     expect(screen.queryByText("Software")).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Facultades" })).toHaveAttribute("href", "/consultar")
   })
 
   it("una facultad sin carreras lo dice", async () => {
@@ -73,6 +75,7 @@ describe("Consulta pública de sílabos", () => {
     expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelos:AB")
     expect(screen.getByRole("button", { name: "Paralelo B: sílabo no publicado" })).toHaveAttribute("aria-disabled", "true")
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
+    expect(screen.getByRole("link", { name: "Carreras" })).toHaveAttribute("href", "/consultar?facultad=f1")
     expect(screen.queryByText("SW-B1-003")).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("Buscar materia"), { target: { value: "redes" } })
     expect(screen.queryByRole("region", { name: "Ciclo 1" })).not.toBeInTheDocument()
@@ -89,6 +92,7 @@ describe("Consulta pública de sílabos", () => {
       period,
       career: "Software",
       faculty: "Informática",
+      faculty_id: "f1",
       logo: null,
       curricula: [{ id: "m1", code: "SW-2024", modality: "presencial" }, { id: "m2", code: "SW-2026", modality: "en_linea" }],
       subjects: [
