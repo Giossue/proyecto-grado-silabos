@@ -33,7 +33,7 @@ import { queryErrorMessage } from "@/lib/queryClient"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
 import { processOverviewQuery } from "@/queries/processes"
 
-const STATE_LABELS = { abierto: "Abierto", pausado: "Pausado", cerrado: "Finalizado" } as const
+const STATE_LABELS = { abierto: "En curso", pausado: "Pausado", cerrado: "Finalizado" } as const
 const STATE_TONES = { abierto: "success", pausado: "warning", cerrado: "info" } as const
 
 const stateLabel = (row: ConvocationRow): string => (row.process ? STATE_LABELS[row.process.state] : "Sin iniciar")
@@ -56,7 +56,7 @@ const SORT_COLUMNS = {
 
 const STATE_OPTIONS = [
   { value: "sin_iniciar", label: "Sin iniciar" },
-  { value: "abierto", label: "Abiertos" },
+  { value: "abierto", label: "En curso" },
   { value: "pausado", label: "Pausados" },
   { value: "cerrado", label: "Finalizados" },
 ]
@@ -130,7 +130,7 @@ export default function AdminProcessesPage() {
                 <ConvocationPeriodDialog disabled onSaved={(message) => void changed(message)} />
               </span>
             </TooltipTrigger>
-            <TooltipContent>Hay un proceso de sílabos abierto o pausado. Finalícelo o elimínelo antes de abrir otro</TooltipContent>
+            <TooltipContent>Hay un proceso de sílabos en curso o pausado. Finalícelo o elimínelo antes de abrir otro</TooltipContent>
           </Tooltip>
         ) : loaded ? (
           // With setup steps left, the button opens «Antes de empezar» instead of the form.

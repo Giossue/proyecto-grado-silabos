@@ -57,12 +57,12 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
           <div className="flex min-w-0 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold">
-                <DateRange from={row.starts_on} to={row.ends_on} />
+                Elaboración de sílabos: <DateRange from={process.starts_at} to={process.due_at} />
               </h2>
               {status}
             </div>
             <p className="text-sm text-muted-foreground">
-              Elaboración de sílabos: <DateRange from={process.starts_at} to={process.due_at} />
+              Periodo académico: <DateRange from={row.starts_on} to={row.ends_on} />
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

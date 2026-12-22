@@ -203,6 +203,6 @@ export async function administratorMetrics(process: ProcessRecord | null, setup:
     },
     { key: "days_left", label: "Días para la entrega", value: days, suffix: "días", hint: daysHint },
     { key: "not_started", label: "Sílabos sin iniciar", value: counts.notStarted, suffix: null, hint: "Docentes que todavía no empiezan" },
-    { key: "in_progress", label: "Sílabos en curso", value: counts.total - counts.approved - counts.notStarted, suffix: null, hint: none ?? "En borrador, revisión o firma" },
+    { key: "in_progress", label: "Sílabos empezados", value: counts.total - counts.approved - counts.notStarted, suffix: null, hint: none ?? "En borrador, revisión o firma" },
   ]
 }

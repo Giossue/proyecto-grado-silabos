@@ -256,7 +256,7 @@ describe("dashboard", () => {
         { key: "progress", label: "Avance del proceso", value: 8, suffix: "%", hint: "1 de 13 sílabos aprobados" },
         { key: "days_left", label: "Días para la entrega", value: 7, suffix: "días", hint: "Entrega hasta el 30 de noviembre" },
         { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que todavía no empiezan" },
-        { key: "in_progress", label: "Sílabos en curso", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
+        { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
       ],
       setup: {
         title: "Antes de empezar",

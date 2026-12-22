@@ -102,7 +102,7 @@ describe("AdminProcessesPage", () => {
 
     const rows = [...container.querySelectorAll("tbody tr")]
     expect(rows).toHaveLength(1)
-    expect(container.querySelector('[aria-label="Proceso de sílabos en curso"]')!.textContent).toContain("Abierto")
+    expect(container.querySelector('[aria-label="Proceso de sílabos en curso"]')!.textContent).toContain("En curso")
     expect(rows[0]!.textContent).toContain("Sin iniciar")
     expect(rows[0]!.textContent).not.toContain("Sin fechas")
     expect([...rows[0]!.querySelectorAll("td")].map((cell) => cell.textContent)).toContain("—")
@@ -121,7 +121,7 @@ describe("AdminProcessesPage", () => {
         { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },
         { key: "days_left", label: "Días para la entrega", value: 15, suffix: "días", hint: "Entrega hasta el 20 de octubre" },
         { key: "not_started", label: "Sílabos sin iniciar", value: 8, suffix: null, hint: "Docentes que todavía no empiezan" },
-        { key: "in_progress", label: "Sílabos en curso", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
+        { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
       ],
       setup: null, deadline: null, coordination_convocation: null,
     })
@@ -131,7 +131,7 @@ describe("AdminProcessesPage", () => {
 
     expect(card.textContent).toContain("Plazo: día 5 de 20")
     expect(card.textContent).toContain("Quedan 15 días")
-    expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Sílabos en curso", "Sílabos sin iniciar"])
+    expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Sílabos empezados", "Sílabos sin iniciar"])
     expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Finalizar", "Más acciones del proceso"])
     expect(container.querySelector("table")).toBeNull()
     fireEvent.click(getByRole("button", { name: "Finalizar" }))
