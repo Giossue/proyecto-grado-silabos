@@ -24,7 +24,7 @@ import { studyModalityLabel } from "@silabos/shared/schemas/academic"
 
 const NO_SUBJECTS: PublicSubject[] = []
 
-const PAGE = "mx-auto w-full max-w-384 px-4 md:px-8"
+const PAGE = "mx-auto w-full max-w-6xl px-4 md:px-8"
 
 const HOVER_CARD = "transition-[translate,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-primary-readable hover:ring-2 hover:ring-primary-readable/15 motion-reduce:hover:translate-y-0"
 
@@ -119,7 +119,7 @@ function CardLink({ href, children, note, muted = false }: { href: string; child
   )
 }
 
-const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
 
 function Faculties() {
   const query = useFaculties()
@@ -256,7 +256,7 @@ function CareerSubjects({ career }: { career: string }) {
         {cycles.length === 0 ? <EmptyState title={query.data.subjects.length === 0 ? "Todavía no hay materias" : "Ninguna materia coincide con la búsqueda"} /> : cycles.map(({ cycle, subjects }) => (
           <section key={cycle} className="flex flex-col gap-3" aria-label={`Ciclo ${cycle}`}>
             <h2 className="border-b-2 border-primary-readable/25 pb-2 text-lg font-semibold">Ciclo {cycle}</h2>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {subjects.map((subject) => (
                 <li key={subject.code}>
                   <Card className={`h-full gap-3 p-4 ${subject.parallels.some((row) => row.syllabus !== null) ? HOVER_CARD : ""}`}>

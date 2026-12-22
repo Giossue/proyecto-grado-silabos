@@ -110,8 +110,8 @@ export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
     <div data-skeleton="option-bank" className="flex flex-col gap-4" aria-hidden="true">
       <Skeleton className="h-(--control-height) w-full" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {[0, 1, 2, 3].map((card) => (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((card) => (
           <Card key={card} className="min-w-0">
             <CardHeader className="gap-2">
               <Skeleton className="h-5 w-2/3" />
@@ -677,7 +677,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
           {filter.items.length === 0 ? (
             <p className="py-6 text-center text-muted-foreground">Ningún grupo coincide con la búsqueda</p>
           ) : (
-            <ul aria-label="Banco de opciones" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <ul aria-label="Banco de opciones" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filter.items.map((entry) => (
                 <li key={entry.id} className="min-w-0">
                   <EntryCard entry={entry} editable={editable} onEdit={openEdit} />

@@ -108,6 +108,7 @@ export default function TeacherSyllabiPage() {
     <PageFrame
       title={period ? `Sílabos - Período ${period}` : "Mis sílabos"}
       size="wide"
+      className="max-w-384"
       loading={firstLoad}
     >
       {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}

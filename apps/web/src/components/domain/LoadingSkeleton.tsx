@@ -201,12 +201,12 @@ function LoadingBody({
 
   if (variant === "workspace") {
     return (
-      <div className="mx-auto flex w-full max-w-384 min-w-0 flex-col gap-6 p-4 sm:p-6">
+      <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 p-4 sm:p-6">
         <div className="flex min-w-0 flex-col gap-2">
           <Skeleton className="h-8 w-72 max-w-full" />
           <Skeleton className="h-5 w-112 max-w-full" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {range(Math.max(1, workspaceCount)).map((card) => (
             <Card key={card} className="h-full min-w-0">
               <CardHeader className="gap-3">
@@ -263,7 +263,7 @@ function LoadingBody({
 
   if (variant === "cards") {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {range(rows).map((card) => (
           <Card key={card} className="min-w-0">
             <CardHeader className="gap-3">

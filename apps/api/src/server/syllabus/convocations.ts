@@ -1,5 +1,4 @@
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
-import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -100,11 +99,6 @@ export async function convocationsFor(request: Request, session: AppSession, dep
   })
 }
 
-function trackingRank({ visibleStatus }: ConvocationSyllabus): number {
-  if (visibleStatusResponsible(visibleStatus) === "coordinacion") return 0
-  return visibleStatus === "aprobado" ? 2 : 1
-}
-
 export function convocationBinder(id: string, deps: Pick<ConvocationDeps, "convocations">): Binder<ConvocationRecord> {
   return async () => {
     const convocation = isUuid(id) ? await deps.convocations.convocation(id) : null
@@ -128,7 +122,7 @@ export async function convocationDetailFor(session: AppSession, convocation: Con
   if (!mayView(session, convocation)) return aborted(403)
   const syllabi = (await deps.convocations.syllabi(convocation.id))
     .map((item, index) => ({ item, index }))
-    .sort((left, right) => trackingRank(left.item) - trackingRank(right.item) || byteOrder(`${left.item.liveSubject}|${left.item.parallel}`, `${right.item.liveSubject}|${right.item.parallel}`) || left.index - right.index)
+    .sort((left, right) => byteOrder(`${left.item.liveSubject}|${left.item.parallel}`, `${right.item.liveSubject}|${right.item.parallel}`) || left.index - right.index)
     .map(({ item }) => item)
   const count = (state: string) => syllabi.filter((item) => item.state === state).length
   return apiJson({
