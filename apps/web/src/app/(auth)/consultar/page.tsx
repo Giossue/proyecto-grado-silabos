@@ -36,9 +36,9 @@ const careerAddress = (career: string): string => `${paths.publicSyllabi}?carrer
 
 function BackLink({ href, children }: { href: string; children: string }) {
   return (
-    <Button asChild variant="link" size="sm" className="h-auto self-start px-0 text-brand-foreground">
+    <Button asChild variant="ghost" className="h-11 border border-brand-foreground/40 bg-brand-surface/60 px-4 text-base text-brand-foreground hover:bg-brand-surface hover:text-brand-foreground">
       <Link href={href}>
-        <ArrowLeft aria-hidden="true" />
+        <ArrowLeft data-icon="inline-start" className="size-5" aria-hidden="true" />
         {children}
       </Link>
     </Button>
@@ -50,7 +50,7 @@ function Hero({ title, detail, back, children }: { title: string; detail?: strin
     <section className="relative h-80 shrink-0 overflow-hidden bg-brand-surface text-brand-foreground">
       <Image src="/ueb-campus-login.webp" alt="" fill sizes="100vw" unoptimized className="object-cover" />
       <div className="absolute inset-0 bg-brand-surface/75" aria-hidden="true" />
-      {back ? <div className={`${PAGE} absolute inset-x-0 top-4 flex`}>{back}</div> : null}
+      {back ? <div className={`${PAGE} pointer-events-none absolute inset-x-0 top-4 z-10 flex [&>*]:pointer-events-auto`}>{back}</div> : null}
       <div className={`${PAGE} relative flex h-full flex-col items-center justify-center gap-4 text-center`}>
         <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1>
         {detail ? <p className="text-brand-foreground/90 text-balance">{detail}</p> : null}
