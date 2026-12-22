@@ -280,7 +280,7 @@ export function TemplateGridCell({ place, focused, onReturn, ...options }: Templ
           type="button"
           variant="outline"
           size="sm"
-          className="absolute z-10 -ml-1 h-6 -translate-x-full -translate-y-1/2 bg-popover px-2 text-xs shadow-surface"
+          className="absolute z-10 -ml-1 h-6 -translate-x-full -translate-y-1/2 bg-popover px-2 text-xs"
           style={{ top: place.top, left: place.right }}
           data-grid-options
           onMouseDown={(event) => event.preventDefault()}

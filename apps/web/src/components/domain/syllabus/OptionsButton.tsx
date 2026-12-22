@@ -50,7 +50,7 @@ export function OptionsButton({ groups, focused, onPick, onReturn, className }: 
           variant="outline"
           size="sm"
           data-options-button=""
-          className={cn("absolute -top-3 right-1 z-10 h-6 bg-popover px-2 text-xs shadow-surface", className)}
+          className={cn("absolute -top-3 right-1 z-10 h-6 bg-popover px-2 text-xs", className)}
           onMouseDown={(event) => event.preventDefault()}
         >
           <ListPlus data-icon="inline-start" aria-hidden="true" />

@@ -15,10 +15,10 @@ const body = (selector: string): string => {
 }
 
 describe("campos distintos de los botones", () => {
-  it("los botones outline llevan el borde y la sombra de las tablas, sin cambiar al pasar el cursor", () => {
+  it("los botones outline llevan el borde de las tablas, sin sombra y sin cambiar al pasar el cursor", () => {
     expect(body(BUTTONS)).toContain("--input: var(--surface-ring);")
     expect(body(BUTTONS)).toContain("--input-hover: var(--surface-ring);")
-    expect(body(BUTTONS)).toContain("box-shadow: var(--shadow-surface-value);")
+    expect(body(BUTTONS)).not.toContain("box-shadow")
   })
 
   it("los campos conservan el borde oscuro, sin sombra y sin cambiar al pasar el cursor", () => {

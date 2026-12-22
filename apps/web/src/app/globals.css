@@ -2037,7 +2037,6 @@ html[data-motion='none'] [class*='animate-spin'] {
     [data-slot='button']:is([data-variant='outline'], [data-variant='destructive-outline']) {
         --input: var(--surface-ring);
         --input-hover: var(--surface-ring);
-        box-shadow: var(--shadow-surface-value);
     }
 
     :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='native-select'], [data-slot='input-group']) {

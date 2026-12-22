@@ -5,7 +5,7 @@ Normalizar los botones de la web en pocos tipos fijos y dejar la guía escrita. 
 ## Specs
 
 - S1 — «quiero que normalicemos los estilos de los componentes, empecemos con los botones, la idea es pensar en establecer una guia de estilos […] principal, Secundario, Outlines, Destructive, solo icon outlines […] ahi tienes que establecer sun fondos, sombras, colores, etc. Lo digo porque hay demasiada variedad en diferentes pantallas, modales, etc» (usuario, 2026-12-21).
-- S2 — Aprobado («hazlo», 2026-12-21): principal (azul, sombra suave), secundario (gris suave, sin borde; reemplaza `subtle` y `secondary`), outline (fondo de tarjeta, borde y sombra), destructivo (rojo sólido solo al confirmar; outline con letra roja para abrir la confirmación), solo icono outline. Dos tamaños: normal y pequeño. `success` pasa a principal y `lg` se quita.
+- S2 — Aprobado («hazlo», 2026-12-21): principal (azul), secundario (gris suave, sin borde; reemplaza `subtle` y `secondary`), outline (fondo de tarjeta y borde), destructivo (rojo sólido solo al confirmar; outline con letra roja para abrir la confirmación), solo icono outline. Dos tamaños: normal y pequeño. `success` pasa a principal y `lg` se quita.
 - S3 — Aprobado con S2: quedan fuera de la guía el ojo de los campos, la ✕ de las ventanas, los iconos de la barra superior, la barra del editor y los enlaces «Volver».
 
 ## Tasks
@@ -20,3 +20,4 @@ Normalizar los botones de la web en pocos tipos fijos y dejar la guía escrita. 
 - L1 (2026-12-21) — pedido del usuario (S1).
 - L2 (2026-12-21) — inventario: 340 botones; `outline` 95, `ghost` 104 (52 solo icono sin borde), `default` 62, `subtle` 10, `destructive` 15, `secondary` 2, `success` 1; 108 con clases propias encima. Siguiente paso: que el usuario revise la vista previa.
 - L3 (2026-12-21) — el usuario: «hazlo». Aplicado: `subtle` y `secondary` quedan en `secondary`, se quitan `success` y `lg`, nueva `destructive-outline`, iconos de filas y tarjetas con borde, acciones de texto `ghost` pasan a secundario, y confirmar «Quitar tabla» y «Quitar opción» va en rojo. Pruebas de la web y `tsc` observados. Falta que el usuario lo mire.
+- L4 (2026-12-21) — el usuario: «ok, quita las sombras para los botones nomás». Se quitan de todos los botones, salvo los flotantes (supuesto).
