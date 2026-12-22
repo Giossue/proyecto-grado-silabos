@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import type { ScheduledSubjects, TeacherAssignments } from "@/api/career-academics"
-import { MallaToolbar, isOfMalla, openMallas, shownMalla } from "@/components/domain/academic/curriculum/MallaToolbar"
+import { MallaToolbar, mallaLabel, openMallas } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { ParallelBulkActions } from "@/components/domain/academic/ParallelBulkActions"
 import { ParallelCreationDialog } from "@/components/domain/academic/ParallelCreationDialog"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
+import { RowSecondary } from "@/components/domain/RowSecondary"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -54,9 +55,15 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   const [chosenMallaId, setChosenMallaId] = useState<string | null>(null)
   const [bulkBusy, setBulkBusy] = useState(false)
   const offeredMallas = openMallas(mallas)
-  const malla = shownMalla(offeredMallas, chosenMallaId)
+  const malla = offeredMallas.find((item) => item.id === chosenMallaId) ?? null
   const mallaCode = malla?.code ?? null
-  const rows = useMemo((): ScheduledRow[] => data.scheduledSubjects.filter((item) => mallaCode !== null && isOfMalla(item, { code: mallaCode })), [data.scheduledSubjects, mallaCode])
+  const shownNames = (malla ? [malla] : offeredMallas).map(mallaLabel).join("\n")
+  const rows = useMemo((): ScheduledRow[] => {
+    const names = new Set(shownNames.split("\n"))
+
+    return data.scheduledSubjects.filter((item) => names.has(item.malla_name ?? ""))
+  }, [data.scheduledSubjects, shownNames])
+  const namesMalla = malla === null && offeredMallas.length > 1
   const shiftOptions = data.options.shiftOptions
   const filter = useClientFilter(rows, searchable, filters, true)
   const sort = useTableSort(filter.items, sortColumns, true)
@@ -155,7 +162,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
 
   return (
     <div className="flex flex-col gap-4">
-      {malla ? <MallaToolbar className="max-sm:max-w-none" mallas={offeredMallas} selected={malla} disabled={bulkBusy} onSelect={switchMalla} /> : null}
+      {offeredMallas.length > 0 ? <MallaToolbar className="max-sm:max-w-none" mallas={offeredMallas} selected={malla} allLabel="Todas las mallas" disabled={bulkBusy} onSelect={switchMalla} /> : null}
       <ClientFilterBar
         filter={filter}
         inputId="scheduled-subjects-search"
@@ -210,7 +217,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
         </TableHeader>
         <TableBody>
           {!pagination.items.length ? (
-            <TableEmpty colSpan={6}>{filter.active ? "No hay materias que coincidan con los filtros" : malla ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
+            <TableEmpty colSpan={6}>{filter.active ? "No hay materias que coincidan con los filtros" : offeredMallas.length > 0 ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
           ) : (
             pagination.items.map((item) => (
               <TableRow
@@ -234,6 +241,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                     )}
                     {item.generates_syllabus === false ? <StatusBadge label="Sin sílabo" tone="info" /> : null}
                   </span>
+                  {namesMalla ? <RowSecondary>{item.malla_name}</RowSecondary> : null}
                 </TableCell>
                 <TableCell className={cn(item.subject_cycle === null && "text-muted-foreground")}>{item.subject_cycle === null ? "—" : item.subject_cycle}</TableCell>
                 <TableCell data-card-hide="true" className="py-0 sm:min-w-0!">

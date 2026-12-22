@@ -86,7 +86,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente. Pulse el ícono de comentar al lado de un campo: queda en amarillo y el docente lo ve junto a ese campo', 'top'),
   ],
   '/coordinacion/materias-asignaciones': [
-    step(MALLA, 'Malla', 'Se ve una malla a la vez. Elija aquí cuál', 'bottom'),
+    step(MALLA, 'Malla', 'Salen las materias de todas las mallas. Elija aquí una sola', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por ciclo, paralelo o jornada', 'bottom'),
     step(TABLE, 'Materias', 'Marque materias para agregar paralelos o poner docente a varias a la vez. Pulse una para cambiar sus paralelos', 'top'),
     step('[aria-label="Acciones masivas de materias"]', 'Para lo marcado', 'Agregue un paralelo o asigne jornada y docente a todo lo que marcó', 'bottom'),

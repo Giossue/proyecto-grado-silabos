@@ -681,8 +681,8 @@ describe("CoordinationAcademicStructurePage, materias y asignaciones por malla",
     renderWithProviders(<CoordinationAcademicStructurePage mode="schedule" adminCareer={adminCareer} />)
     await flush()
     const selector = (): HTMLElement => document.querySelector<HTMLElement>('[data-tour="malla-selector"]')!
-    expect(rows()).toEqual(["Redes"])
-    expect([...selector().querySelectorAll("[data-value]")].map((option) => option.getAttribute("data-value"))).toEqual(["malla-9", "malla-8"])
+    expect(rows()).toEqual(["RedesMalla SW-9", "CompiladoresMalla SW-8"])
+    expect([...selector().querySelectorAll("[data-value]")].map((option) => option.getAttribute("data-value"))).toEqual(["all", "malla-9", "malla-8"])
     const requests = [getCurriculum, getScheduledSubjects, getMallas, getTeacherAssignments].map((request) => vi.mocked(request).mock.calls.length)
 
     fireEvent.click(selector().querySelector('[data-value="malla-8"]')!)

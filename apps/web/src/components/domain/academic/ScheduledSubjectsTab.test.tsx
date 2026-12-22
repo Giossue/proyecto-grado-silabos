@@ -184,7 +184,7 @@ describe("ScheduledSubjectsTab", () => {
   })
 })
 
-describe("ScheduledSubjectsTab, una malla a la vez", () => {
+describe("ScheduledSubjectsTab, mallas", () => {
   const inMalla = (item: Row, code: string): Row => ({ ...item, malla_name: `Malla ${code}` })
   const twoMallas: ScheduledSubjects = {
     ...data,
@@ -202,26 +202,27 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
     api.createParallels.mockResolvedValue({ message: "ok" })
   })
 
-  it("abre la malla vigente con el desplegable de la pantalla Malla y solo sus materias, sin etiqueta en las filas", () => {
+  it("abre con «Todas las mallas» y dice de qué malla es cada materia", () => {
     mountTab(twoMallas, MALLAS)
 
-    expect(screen.getByRole("combobox", { name: "Malla" }).textContent).toBe("Malla SW-9 · Presencial · Vigente · 8 ciclos")
-    expect(subjectNames()).toEqual(["Arquitectura de Software", "Bases de Datos"])
+    expect(screen.getByRole("combobox", { name: "Malla" }).textContent).toBe("Todas las mallas")
+    expect(subjectNames()).toEqual(["Arquitectura de SoftwareMalla SW-9", "Bases de DatosMalla SW-9", "CálculoMalla SW-8"])
     expect(document.querySelector('[data-tour="filters"] [aria-label="Malla"]')).toBeNull()
     expect(document.querySelector('[data-tour="malla-selector"]')).toHaveClass("max-w-96", "max-sm:max-w-none")
   })
 
-  it("el desplegable ofrece las mallas abiertas, sin «Todas las mallas», «Nueva malla» ni las cerradas", async () => {
+  it("el desplegable ofrece «Todas las mallas» y las abiertas, sin «Nueva malla» ni las cerradas", async () => {
     const actor = userEvent.setup()
     mountTab(twoMallas, MALLAS)
 
-    expect(await optionsOf(actor, "Malla")).toEqual(["Malla SW-9 · Presencial · Vigente · 8 ciclos", "Malla SW-8 · Presencial · Vigente · 8 ciclos"])
-    expect(document.body.textContent).not.toContain("Todas las mallas")
+    expect(await optionsOf(actor, "Malla")).toEqual(["Todas las mallas", "Malla SW-9 · Presencial · Vigente · 8 ciclos", "Malla SW-8 · Presencial · Vigente · 8 ciclos"])
   })
 
   it("las opciones de ciclo, paralelo y jornada salen solo de la malla que se ve", async () => {
     const actor = userEvent.setup()
     mountTab(twoMallas, MALLAS)
+    await chooseMalla(actor, "SW-9")
+    expect(subjectNames()).toEqual(["Arquitectura de Software", "Bases de Datos"])
     expect(await optionsOf(actor, "Paralelo")).toEqual(["Todos los paralelos", "A", "B"])
 
     await chooseMalla(actor, "SW-8")
@@ -249,6 +250,7 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
   it("al cambiar de malla no queda nada marcado, tampoco al volver", async () => {
     const actor = userEvent.setup()
     mountTab(twoMallas, MALLAS)
+    await chooseMalla(actor, "SW-9")
     await mark("Seleccionar las materias visibles")
     expect(bulkBar()!.textContent).toContain("2 materias y 2 paralelos seleccionados")
 
@@ -264,6 +266,7 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
   it("una acción en lote sobre paralelos, después de cambiar de malla, solo toca los que se ven", async () => {
     const actor = userEvent.setup()
     mountTab(twoMallas, MALLAS)
+    await chooseMalla(actor, "SW-9")
     await mark("Seleccionar las materias visibles")
     await chooseMalla(actor, "SW-8")
     await mark("Seleccionar las materias visibles")
@@ -322,7 +325,9 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
   })
 
   it("si una recarga saca de la malla que se ve una materia marcada, deja de estar marcada", async () => {
+    const actor = userEvent.setup()
     const view = mountTab(twoMallas, MALLAS)
+    await chooseMalla(actor, "SW-9")
     await mark("Seleccionar Bases de Datos")
     expect(bulkBar()).not.toBeNull()
 
@@ -350,6 +355,7 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
     const actor = userEvent.setup()
     const many = (code: string) => Array.from({ length: 22 }, (_, index) => inMalla(row(`${code}-${index}`, `${code} materia ${String(index).padStart(2, "0")}`, `${code}-${index}`, 1, []), code))
     mountTab({ ...data, scheduledSubjects: [...many("SW-9"), ...many("SW-8")] }, MALLAS)
+    await chooseMalla(actor, "SW-9")
     await actor.click(screen.getByRole("button", { name: "Página siguiente" }))
     await flush()
     expect(subjectNames()).toEqual(["SW-9 materia 20", "SW-9 materia 21"])
@@ -374,7 +380,7 @@ describe("ScheduledSubjectsTab, una malla a la vez", () => {
     const actor = userEvent.setup()
     mountTab()
 
-    expect(await optionsOf(actor, "Malla")).toEqual(["Malla SW-9 · Presencial · Vigente · 8 ciclos"])
+    expect(await optionsOf(actor, "Malla")).toEqual(["Todas las mallas", "Malla SW-9 · Presencial · Vigente · 8 ciclos"])
     expect(subjectNames()).toEqual(["Arquitectura de Software", "Bases de Datos", "Cálculo"])
     expect(rowOf("Cálculo").textContent).not.toContain("Malla SW-9")
   })
