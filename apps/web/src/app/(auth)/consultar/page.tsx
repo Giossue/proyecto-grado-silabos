@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, GraduationCap, LogIn, Search } from "lucide-reac
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, type ReactNode } from "react"
+import { Suspense, useState, type ReactNode } from "react"
 import { getPublicCareerSubjects, getPublicFaculties, getPublicSyllabusPdf, type PublicSubject } from "@/api/publicSyllabi"
 import { AppearanceToggle } from "@/components/AppearanceToggle"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
@@ -17,11 +17,14 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useClientFilter } from "@/composables/useClientFilter"
 import { goBack } from "@/lib/goBack"
 import { errorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
+import { mergeUrlParams } from "@/lib/urlFilters"
+import { studyModalityLabel } from "@silabos/shared/schemas/academic"
 
 const NO_SUBJECTS: PublicSubject[] = []
 
@@ -219,10 +222,18 @@ function Parallel({ career, row }: { career: string; row: PublicSubject }) {
 function CareerSubjects({ career }: { career: string }) {
   const query = useCareerSubjects(career)
   const filter = useClientFilter(query.data?.subjects ?? NO_SUBJECTS, subjectText, undefined, true)
+  const params = useSearchParams()
+  const [chosen, setChosen] = useState(() => params.get("malla"))
 
   if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las materias" onRetry={() => void query.refetch()} />
   if (!query.data) return <Loading />
-  const cycles = byCycle(filter.items)
+  const { curricula } = query.data
+  const curriculum = curricula.find((item) => item.id === chosen) ?? curricula[0]
+  const cycles = byCycle(filter.items.filter((row) => row.curriculum === curriculum?.id))
+  const choose = (value: string): void => {
+    setChosen(value)
+    mergeUrlParams({ malla: value })
+  }
 
   return (
     <>
@@ -230,6 +241,17 @@ function CareerSubjects({ career }: { career: string }) {
         <SearchBox label="Buscar por materia o código" value={filter.search} onChange={filter.setSearch} />
       </Hero>
       <div className={`${PAGE} flex flex-col gap-8 py-8`}>
+        {curricula.length > 1 && curriculum ? (
+          <Tabs value={curriculum.id} onValueChange={choose}>
+            <TabsList className="h-auto flex-wrap justify-start" aria-label="Malla">
+              {curricula.map((item) => (
+                <TabsTrigger key={item.id} value={item.id} aria-controls={undefined} className="flex-none px-3">
+                  Malla {item.code} · {studyModalityLabel(item.modality)}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        ) : null}
         {cycles.length === 0 ? <EmptyState title={query.data.subjects.length === 0 ? "Todavía no hay materias" : "Ninguna materia coincide con la búsqueda"} /> : cycles.map(({ cycle, subjects }) => (
           <section key={cycle} className="flex flex-col gap-3" aria-label={`Ciclo ${cycle}`}>
             <h2 className="border-b-2 border-primary-readable/25 pb-2 text-lg font-semibold">Ciclo {cycle}</h2>

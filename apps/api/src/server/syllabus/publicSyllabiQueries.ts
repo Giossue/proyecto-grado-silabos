@@ -1,10 +1,11 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import type { ApprovedRow, CareerRow, FacultyRow, PublicPeriod, PublicSyllabiStore, SubjectRow } from "./publicSyllabi"
-import { careerLabelSql, openCurriculum, PARALLEL_CODE, PARALLEL_SHIFT, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_JOINS } from "./syllabusSql"
+import { careerLabelSql, PARALLEL_CODE, PARALLEL_SHIFT, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_JOINS } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const APPROVED = Prisma.sql`silabos.estado_silabo = 'aprobado'`
+const CURRICULUM = Prisma.sql`malla.malla_id::text as curriculum_id, malla.codigo_malla as curriculum_code, malla.modalidad_malla as modality`
 
 export function createPublicSyllabiStore(db: Db): PublicSyllabiStore {
   return {
@@ -46,19 +47,19 @@ export function createPublicSyllabiStore(db: Db): PublicSyllabiStore {
     subjects(careerId) {
       return rowsOf<SubjectRow>(
         db,
-        Prisma.sql`select asignatura.asignatura_id::text as subject_id, paralelo.paralelo_id::text as parallel_id, asignatura.nombre_asignatura as subject,
+        Prisma.sql`select ${CURRICULUM}, asignatura.asignatura_id::text as subject_id, paralelo.paralelo_id::text as parallel_id, asignatura.nombre_asignatura as subject,
             asignatura.codigo_asignatura as code, asignatura.ciclo_asignatura::int as cycle, paralelo.codigo_paralelo as parallel, paralelo.jornada_paralelo as shift
-          from asignaturas asignatura left join paralelos paralelo on paralelo.asignatura_id = asignatura.asignatura_id
-          where asignatura.carrera_id = ${careerId}::uuid and asignatura.asignatura_activa and asignatura.genera_silabo_asignatura and ${openCurriculum("asignatura")}
+          from asignaturas asignatura inner join mallas malla on malla.malla_id = asignatura.malla_id left join paralelos paralelo on paralelo.asignatura_id = asignatura.asignatura_id
+          where asignatura.carrera_id = ${careerId}::uuid and asignatura.asignatura_activa and asignatura.genera_silabo_asignatura and malla.estado_malla <> 'cerrada'
           order by asignatura.ciclo_asignatura, asignatura.orden_asignatura_en_ciclo, asignatura.nombre_asignatura, paralelo.codigo_paralelo`,
       )
     },
     approved(periodId, careerId) {
       return rowsOf<ApprovedRow>(
         db,
-        Prisma.sql`select silabos.silabo_id::text as id, silabos.paralelo_id::text as parallel_id, ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code,
+        Prisma.sql`select ${CURRICULUM}, silabos.silabo_id::text as id, silabos.paralelo_id::text as parallel_id, ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code,
             asignatura.ciclo_asignatura::int as cycle, ${PARALLEL_CODE} as parallel, ${PARALLEL_SHIFT} as shift
-          from silabos ${SYLLABUS_JOINS}
+          from silabos ${SYLLABUS_JOINS} inner join mallas malla on malla.malla_id = asignatura.malla_id
           where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid and carrera.carrera_id = ${careerId}::uuid`,
       )
     },

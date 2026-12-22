@@ -9,10 +9,13 @@ const period = { id: "01a28670-0000-7000-8000-000000000001", code: "ENERO-MAYO 2
 
 const request = (ip = "203.0.113.7") => new Request("http://localhost/api/v1/public/syllabi/careers", { headers: { "x-forwarded-for": ip } })
 
+const malla = { curriculum_id: "m1", curriculum_code: "SW-2024", modality: "presencial" }
+const online = { curriculum_id: "m2", curriculum_code: "SW-2026", modality: "en_linea" }
+
 const subjects = [
-  { subject_id: "sub-1", parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" },
-  { subject_id: "sub-1", parallel_id: "par-b", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "B", shift: "nocturna" },
-  { subject_id: "sub-2", parallel_id: null, subject: "Redes", code: "SW-B5-001", cycle: 5, parallel: null, shift: null },
+  { ...malla, subject_id: "sub-1", parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" },
+  { ...malla, subject_id: "sub-1", parallel_id: "par-b", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "B", shift: "nocturna" },
+  { ...online, subject_id: "sub-2", parallel_id: null, subject: "Redes", code: "SW-B5-001", cycle: 5, parallel: null, shift: null },
 ]
 
 function deps(changes: Partial<PublicSyllabiDeps["store"]> = {}, approvedPdf: PublicSyllabiDeps["approvedPdf"] = async () => ({ state: "ready", pdf: Buffer.from("%PDF-firmado") })): PublicSyllabiDeps {
@@ -26,7 +29,7 @@ function deps(changes: Partial<PublicSyllabiDeps["store"]> = {}, approvedPdf: Pu
       published: vi.fn(async () => [{ career_id: CAREER, total: 2 }]),
       career: vi.fn(async () => ({ career: "Software", faculty: "Informática", faculty_id: "f1", logo: true })),
       subjects: vi.fn(async () => subjects),
-      approved: vi.fn(async () => [{ id: SYLLABUS, parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" }]),
+      approved: vi.fn(async () => [{ ...malla, id: SYLLABUS, parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" }]),
       revision: vi.fn(async () => "revision-2"),
       ...changes,
     },
@@ -55,6 +58,13 @@ describe("consulta pública de sílabos", () => {
     const body = (await (await publicCareerSyllabi(request(), CAREER, deps())).json()) as { subjects: { key: string; syllabus: string | null; parallel: string | null }[] }
 
     expect(body.subjects.map((row) => [row.key, row.parallel, row.syllabus])).toEqual([["par-a", "A", SYLLABUS], ["par-b", "B", null], ["sub-2", null, null]])
+  })
+
+  it("dice las mallas de la carrera y a cuál pertenece cada materia", async () => {
+    const body = (await (await publicCareerSyllabi(request(), CAREER, deps())).json()) as { curricula: unknown; subjects: { key: string; curriculum: string }[] }
+
+    expect(body.curricula).toEqual([{ id: "m1", code: "SW-2024", modality: "presencial" }, { id: "m2", code: "SW-2026", modality: "en_linea" }])
+    expect(body.subjects.map((row) => [row.key, row.curriculum])).toEqual([["par-a", "m1"], ["par-b", "m1"], ["sub-2", "m2"]])
   })
 
   it("sin un período vigente con sílabos aprobados igual muestra las materias, pero ningún archivo", async () => {

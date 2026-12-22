@@ -6,9 +6,11 @@ export type PublicCareer = { id: string; name: string; syllabi: number };
 
 export type PublicFaculty = { id: string; name: string; logo: string | null; careers: PublicCareer[] };
 
-export type PublicSubject = { key: string; syllabus: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null };
+export type PublicCurriculum = { id: string; code: string; modality: string };
 
-export type PublicCareerSubjects = { period: PublicPeriod | null; career: string; faculty: string; logo: string | null; subjects: PublicSubject[] };
+export type PublicSubject = { curriculum: string; key: string; syllabus: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null };
+
+export type PublicCareerSubjects = { period: PublicPeriod | null; career: string; faculty: string; logo: string | null; curricula: PublicCurriculum[]; subjects: PublicSubject[] };
 
 export const getPublicFaculties = () => api<{ period: PublicPeriod | null; faculties: PublicFaculty[] }>('/public/syllabi/careers');
 

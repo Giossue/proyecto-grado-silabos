@@ -29,10 +29,11 @@ describe("Consulta pública de sílabos", () => {
       career: "Software",
       faculty: "Informática",
       logo: null,
+      curricula: [{ id: "m1", code: "SW-2024", modality: "presencial" }],
       subjects: [
-        { key: "a", syllabus: "s1", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" },
-        { key: "b", syllabus: null, subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "B", shift: "nocturna" },
-        { key: "c", syllabus: null, subject: "Redes", code: "SW-B5-001", cycle: 5, parallel: null, shift: null },
+        { curriculum: "m1", key: "a", syllabus: "s1", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" },
+        { curriculum: "m1", key: "b", syllabus: null, subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "B", shift: "nocturna" },
+        { curriculum: "m1", key: "c", syllabus: null, subject: "Redes", code: "SW-B5-001", cycle: 5, parallel: null, shift: null },
       ],
     })
   })
@@ -74,6 +75,34 @@ describe("Consulta pública de sílabos", () => {
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
     fireEvent.change(screen.getByLabelText("Buscar por materia o código"), { target: { value: "redes" } })
     expect(screen.queryByRole("region", { name: "Ciclo 1" })).not.toBeInTheDocument()
+  })
+
+  it("con una sola malla no salen pestañas, y con dos se ve una malla a la vez", async () => {
+    current.search = "carrera=c1"
+    const first = renderWithProviders(<PublicSyllabiPage />)
+    expect(await screen.findByRole("region", { name: "Ciclo 1" })).toBeInTheDocument()
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    first.unmount()
+
+    vi.mocked(getPublicCareerSubjects).mockResolvedValue({
+      period,
+      career: "Software",
+      faculty: "Informática",
+      logo: null,
+      curricula: [{ id: "m1", code: "SW-2024", modality: "presencial" }, { id: "m2", code: "SW-2026", modality: "en_linea" }],
+      subjects: [
+        { curriculum: "m1", key: "a", syllabus: null, subject: "Redes", code: "SW-B1-001", cycle: 1, parallel: "A", shift: null },
+        { curriculum: "m2", key: "b", syllabus: null, subject: "Redes en la nube", code: "SW-B1-001", cycle: 1, parallel: "A", shift: null },
+      ],
+    })
+    renderWithProviders(<PublicSyllabiPage />)
+
+    expect(await screen.findByRole("tab", { name: "Malla SW-2024 · Presencial" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByText("Redes")).toBeInTheDocument()
+    expect(screen.queryByText("Redes en la nube")).not.toBeInTheDocument()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Malla SW-2026 · En línea" }), { button: 0 })
+    expect(screen.getByText("Redes en la nube")).toBeInTheDocument()
+    expect(screen.queryByText("Redes")).not.toBeInTheDocument()
   })
 
   it("el documento se ve en el visor y se puede descargar", async () => {

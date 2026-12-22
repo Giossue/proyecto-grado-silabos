@@ -11,10 +11,12 @@ import { defaultSyllabusPdfDeps, type SyllabusPdfDeps } from "./syllabusPdf"
 export type PublicPeriod = { id: string; code: string; ends_on: string }
 export type FacultyRow = { faculty_id: string; faculty: string; logo: boolean; career_id: string | null; career: string | null }
 export type CareerRow = { career: string; faculty: string; faculty_id: string; logo: boolean }
-export type SubjectRow = { subject_id: string; parallel_id: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null }
-export type ApprovedRow = { id: string; parallel_id: string; subject: string; code: string; cycle: number; parallel: string; shift: string | null }
+export type CurriculumFields = { curriculum_id: string; curriculum_code: string; modality: string }
+export type SubjectRow = CurriculumFields & { subject_id: string; parallel_id: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null }
+export type ApprovedRow = CurriculumFields & { id: string; parallel_id: string; subject: string; code: string; cycle: number; parallel: string; shift: string | null }
 
-export type PublicSubject = { key: string; syllabus: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null }
+export type PublicCurriculum = { id: string; code: string; modality: string }
+export type PublicSubject = { curriculum: string; key: string; syllabus: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null }
 
 export interface PublicSyllabiStore {
   period(today: string): Promise<PublicPeriod | null>
@@ -86,10 +88,15 @@ function subjectList(subjects: SubjectRow[], approved: ApprovedRow[]): PublicSub
     const done = row.parallel_id === null ? undefined : pending.get(row.parallel_id)
     if (done !== undefined) pending.delete(done.parallel_id)
     const { subject, code, cycle, parallel, shift } = done ?? row
-    return { key: row.parallel_id ?? row.subject_id, syllabus: done?.id ?? null, subject, code, cycle, parallel, shift }
+    return { curriculum: row.curriculum_id, key: row.parallel_id ?? row.subject_id, syllabus: done?.id ?? null, subject, code, cycle, parallel, shift }
   })
-  const retired = [...pending.values()].map(({ id, parallel_id, subject, code, cycle, parallel, shift }) => ({ key: parallel_id, syllabus: id, subject, code, cycle, parallel, shift }))
+  const retired = [...pending.values()].map(({ curriculum_id, id, parallel_id, subject, code, cycle, parallel, shift }) => ({ curriculum: curriculum_id, key: parallel_id, syllabus: id, subject, code, cycle, parallel, shift }))
   return [...listed, ...retired].toSorted(bySubject)
+}
+
+function curriculaOf(rows: CurriculumFields[]): PublicCurriculum[] {
+  const found = new Map(rows.map((row) => [row.curriculum_id, { id: row.curriculum_id, code: row.curriculum_code, modality: row.modality }]))
+  return [...found.values()].toSorted((left, right) => left.code.localeCompare(right.code, "es"))
 }
 
 export function publicCareerSyllabi(request: Request, careerId: string, deps: PublicSyllabiDeps): Promise<Response> {
@@ -98,12 +105,14 @@ export function publicCareerSyllabi(request: Request, careerId: string, deps: Pu
     if (career === null) return jsonError(404, "Esta carrera no está disponible.")
     const period = await deps.store.period(deps.today())
     const approved = period === null ? [] : await deps.store.approved(period.id, careerId)
+    const subjects = await deps.store.subjects(careerId)
     return apiJson({
       period: shown(period),
       career: career.career,
       faculty: career.faculty,
       logo: logoUrl(career.faculty_id, career.logo),
-      subjects: subjectList(await deps.store.subjects(careerId), approved),
+      curricula: curriculaOf([...subjects, ...approved]),
+      subjects: subjectList(subjects, approved),
     })
   })
 }
