@@ -201,7 +201,7 @@ function LoadingBody({
 
   if (variant === "workspace") {
     return (
-      <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-6 p-4 sm:p-6">
+      <div className="mx-auto flex w-full max-w-384 min-w-0 flex-col gap-6 p-4 sm:p-6">
         <div className="flex min-w-0 flex-col gap-2">
           <Skeleton className="h-8 w-72 max-w-full" />
           <Skeleton className="h-5 w-112 max-w-full" />

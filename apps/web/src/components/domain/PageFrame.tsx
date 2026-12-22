@@ -30,7 +30,7 @@ type PageFrameProps = {
 
 const widthClasses = {
   full: "",
-  wide: "mx-auto w-full max-w-6xl",
+  wide: "mx-auto w-full max-w-384",
   narrow: "mx-auto w-full max-w-4xl",
 } as const
 

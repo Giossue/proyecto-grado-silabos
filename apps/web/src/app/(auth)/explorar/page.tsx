@@ -24,7 +24,7 @@ import { studyModalityLabel } from "@silabos/shared/schemas/academic"
 
 const NO_SUBJECTS: PublicSubject[] = []
 
-const PAGE = "mx-auto w-full max-w-6xl px-4 md:px-8"
+const PAGE = "mx-auto w-full max-w-384 px-4 md:px-8"
 
 const HOVER_CARD = "transition-[translate,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-primary-readable hover:ring-2 hover:ring-primary-readable/15 motion-reduce:hover:translate-y-0"
 

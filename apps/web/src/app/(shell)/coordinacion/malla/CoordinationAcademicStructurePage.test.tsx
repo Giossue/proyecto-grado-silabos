@@ -339,7 +339,7 @@ describe("CoordinationAcademicStructurePage, varias mallas", () => {
   ])("%s", async (_case, mallas, centered) => {
     if (mallas) vi.mocked(getMallas).mockResolvedValue(mallas)
     await mountPage()
-    expect(document.querySelector('[data-tour="page-header"]')!.closest(".overflow-x-clip")!.classList.contains("max-w-6xl")).toBe(centered)
+    expect(document.querySelector('[data-tour="page-header"]')!.closest(".overflow-x-clip")!.classList.contains("max-w-384")).toBe(centered)
   })
 
   it.each([
@@ -739,7 +739,7 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
     renderWithProviders(<CoordinationAcademicStructurePage mode={mode} adminCareer={{ id: "career-9", code: "RED" }} />)
     await flush()
     const tabsRow = document.querySelector('[aria-label="Trabajo de la carrera"]')!.closest("[data-career-tabs]")!
-    const frameIsColumn = header().closest(".overflow-x-clip")!.classList.contains("max-w-6xl")
+    const frameIsColumn = header().closest(".overflow-x-clip")!.classList.contains("max-w-384")
     expect(frameIsColumn || inPageColumn(header())).toBe(true)
     expect(frameIsColumn || inPageColumn(tabsRow)).toBe(true)
   })
