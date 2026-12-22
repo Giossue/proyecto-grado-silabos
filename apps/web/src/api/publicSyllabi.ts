@@ -1,4 +1,4 @@
-import { api } from '@/api/client';
+import { api, apiBlob } from '@/api/client';
 
 export type PublicPeriod = { code: string; ends_on: string };
 
@@ -16,4 +16,4 @@ export const getPublicFaculties = () => api<{ period: PublicPeriod | null; facul
 
 export const getPublicCareerSubjects = (career: string) => api<PublicCareerSubjects>(`/public/syllabi/careers/${encodeURIComponent(career)}`);
 
-export const publicSyllabusPdfAddress = (syllabus: string): string => `/api/v1/public/syllabi/${encodeURIComponent(syllabus)}/pdf`;
+export const getPublicSyllabusPdf = (syllabus: string) => apiBlob(`/public/syllabi/${encodeURIComponent(syllabus)}/pdf`);

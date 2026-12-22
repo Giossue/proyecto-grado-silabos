@@ -33,7 +33,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/activar-cuenta', meta: { shell: false } },
   { path: '/consultar', meta: { shell: false } },
   { path: '/verificar/firma/:code', meta: { shell: false } },
-  { path: '/visor-pdf', meta: { requiresAuth: true, shell: false } },
+  { path: '/visor-pdf', meta: { shell: false } },
   { path: '/verificar-correo', meta: { requiresAuth: true, shell: false } },
   { path: '/', meta: {}, redirect: '/ingresar' },
   { path: '/rol', meta: { requiresAuth: true, layout: 'workspace', title: 'Seleccionar ámbito de trabajo' } },

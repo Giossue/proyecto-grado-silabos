@@ -6,7 +6,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useState, type ReactNode } from "react"
-import { getPublicCareerSubjects, getPublicFaculties, publicSyllabusPdfAddress, type PublicSubject } from "@/api/publicSyllabi"
+import { getPublicCareerSubjects, getPublicFaculties, getPublicSyllabusPdf, type PublicSubject } from "@/api/publicSyllabi"
 import { AppearanceToggle } from "@/components/AppearanceToggle"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { EmptyState } from "@/components/domain/EmptyState"
@@ -19,8 +19,10 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useClientFilter } from "@/composables/useClientFilter"
 import { goBack } from "@/lib/goBack"
+import { openPdfWindow, pdfViewerAddress, showInPdfWindow } from "@/lib/openPdf"
 import { errorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
+import { toast } from "@/lib/toast"
 import { mergeUrlParams } from "@/lib/urlFilters"
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
 
@@ -200,17 +202,31 @@ function byCycle(rows: PublicSubject[]): Cycle[] {
 
 const CHIP = "inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-semibold focus-ring"
 
+const openSyllabus = async (syllabus: string): Promise<void> => {
+  const tab = openPdfWindow()
+  try {
+    const url = URL.createObjectURL(await getPublicSyllabusPdf(syllabus))
+    showInPdfWindow(tab, pdfViewerAddress(url))
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  } catch (reason) {
+    tab?.close()
+    toast.error(errorMessage(reason, "No se pudo abrir el sílabo"))
+  }
+}
+
 function Parallel({ row }: { row: PublicSubject }) {
+  const published = row.syllabus
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {row.syllabus === null ? (
+        {published === null ? (
           <button type="button" aria-disabled="true" aria-label={`Paralelo ${row.parallel}: sílabo no publicado`} className={`${CHIP} cursor-default border border-dashed text-muted-foreground`}>{row.parallel}</button>
         ) : (
-          <a href={publicSyllabusPdfAddress(row.syllabus)} target="_blank" rel="noopener" aria-label={`${row.subject}, Paralelo ${row.parallel}`} className={`${CHIP} bg-primary text-primary-foreground transition-[scale] duration-200 hover:scale-110`}>{row.parallel}</a>
+          <button type="button" aria-label={`${row.subject}, Paralelo ${row.parallel}`} className={`${CHIP} cursor-pointer bg-primary text-primary-foreground transition-[scale] duration-200 hover:scale-110`} onClick={() => void openSyllabus(published)}>{row.parallel}</button>
         )}
       </TooltipTrigger>
-      <TooltipContent>{row.syllabus === null ? "Sílabo no publicado" : "Ver el sílabo"}</TooltipContent>
+      <TooltipContent>{published === null ? "Sílabo no publicado" : "Ver el sílabo"}</TooltipContent>
     </Tooltip>
   )
 }
