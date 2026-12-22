@@ -9,8 +9,6 @@ import { roleHome } from "@/lib/routes"
 import { sessionState } from "@/state/session"
 import { settingsReturn } from "@/state/settingsReturn"
 
-const CONTENT_WIDTH = 576
-
 export function SettingsLayout({ children }: { children?: ReactNode }) {
   const router = useRouter()
   const goBack = (): void => {
@@ -22,13 +20,10 @@ export function SettingsLayout({ children }: { children?: ReactNode }) {
       title="Configuración"
       description="Administre su cuenta, su seguridad y sus avisos"
       size="wide"
-      headerWidth={CONTENT_WIDTH}
       eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
     >
-      <div className="flex min-w-0 flex-col gap-6">
-        <div className="mx-auto flex w-full min-w-0 flex-col gap-4" style={{ maxWidth: `${CONTENT_WIDTH}px` }}>
-          {children}
-        </div>
+      <div className="@container min-w-0">
+        <div className="grid min-w-0 gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3" data-settings-grid="">{children}</div>
       </div>
     </PageFrame>
   )

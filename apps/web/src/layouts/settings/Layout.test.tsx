@@ -62,5 +62,14 @@ describe("Configuración: Volver", () => {
     expect(screen.getByText("Contenido")).toBeTruthy()
     expect(screen.queryByRole("tablist")).toBeNull()
   })
+
+  it("usa el ancho de las demás pantallas y reparte las tarjetas en columnas cuando hay espacio", () => {
+    visit(paths.coordination.settings)
+    const { container } = renderWithProviders(<SettingsLayout><p>Contenido</p></SettingsLayout>)
+
+    const grid = container.querySelector("[data-settings-grid]")!
+    expect(grid.className).toContain("@5xl:grid-cols-3")
+    expect(grid.closest(".max-w-6xl")).not.toBeNull()
+  })
 })
 

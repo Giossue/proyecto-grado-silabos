@@ -1,7 +1,7 @@
 "use client"
 
 import { Plus, X } from "lucide-react"
-import { Children, Fragment, isValidElement, useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { Children, Fragment, isValidElement, useEffect, useState, type ReactNode } from "react"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCurrentFullPath } from "@/composables/useCurrentUrl"
@@ -15,7 +15,6 @@ type PageFrameProps = {
   /** Una línea, o varias (cada una en su renglón). Una línea puede llevar un chip u otro elemento. */
   description?: ReactNode | ReactNode[]
   size?: "full" | "wide" | "narrow"
-  headerWidth?: number
   headerClass?: string
   loading?: boolean
   actionsSkeleton?: string[]
@@ -46,7 +45,6 @@ export function PageFrame({
   title,
   description,
   size = "full",
-  headerWidth,
   headerClass,
   loading = false,
   actionsSkeleton = [],
@@ -58,7 +56,6 @@ export function PageFrame({
   actions,
   children,
 }: PageFrameProps) {
-  const headerStyle: CSSProperties | undefined = headerWidth ? { width: `${headerWidth}px`, maxWidth: "100%" } : undefined
   const descriptionLines: ReactNode[] = description === undefined ? [] : Array.isArray(description) ? description : [description]
   const { setTitle } = usePageTitle()
 
@@ -94,8 +91,7 @@ export function PageFrame({
       >
         <header
           data-tour="page-header"
-          className={cn("flex flex-col flex-wrap gap-4 sm:flex-row sm:items-center sm:justify-between", tools && "max-sm:flex-row max-sm:items-start", headerWidth && "mx-auto", headerClass)}
-          style={headerStyle}
+          className={cn("flex flex-col flex-wrap gap-4 sm:flex-row sm:items-center sm:justify-between", tools && "max-sm:flex-row max-sm:items-start", headerClass)}
         >
           <div className="flex min-w-min flex-1 flex-col gap-2">
             {eyebrow ? <div className="-mt-1">{eyebrow}</div> : null}

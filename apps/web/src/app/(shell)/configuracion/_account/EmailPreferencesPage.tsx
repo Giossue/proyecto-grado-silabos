@@ -7,9 +7,10 @@ import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { SettingsSection } from "@/components/domain/SettingsAccordionSection"
+import { SETTINGS_THIRD_CARD, SETTINGS_WHOLE_ROW, SettingsSection } from "@/components/domain/SettingsAccordionSection"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
+import { cn } from "@/lib/utils"
 import { errorMessage, queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { accountKeys, emailPreferencesQuery } from "@/queries/account"
@@ -48,16 +49,18 @@ export default function EmailPreferencesPage() {
   return (
     <>
       {loadError ? (
-        <LoadErrorState message={loadError} onRetry={load} />
+        <div className={SETTINGS_WHOLE_ROW}>
+          <LoadErrorState message={loadError} onRetry={load} />
+        </div>
       ) : !options ? (
         <LoadingSkeleton variant="settings" settingsSection="email" rows={1} />
       ) : (
-        <div data-tour="email-notices" className="flex flex-col gap-6">
+        <div data-tour="email-notices" className={cn("flex min-w-0 flex-col gap-6", SETTINGS_THIRD_CARD)}>
           {saveError ? <FeedbackAlert message={saveError} /> : null}
           {options.length === 0 ? (
             <EmptyState title="Su rol no recibe avisos por correo" />
           ) : (
-            <SettingsSection id="email-notices-section" title="Notificaciones">
+            <SettingsSection id="email-notices-section" title="Notificaciones" className="grow">
               {all.map((option) => (
                 <Field key={option.type} orientation="horizontal" className="items-center">
                   <Switch id={`email-notice-${option.type}`} checked={chosen[option.type] ?? false} disabled={saving.isPending} onCheckedChange={(checked) => toggle(option.type, checked)} />
