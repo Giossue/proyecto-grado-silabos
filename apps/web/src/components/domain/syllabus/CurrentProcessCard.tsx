@@ -106,10 +106,7 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="flex justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">{day < 1 ? "El plazo aún no empieza" : `Plazo: día ${Math.min(day, total)} de ${total}`}</span>
-            <span className="font-semibold">{leftText}</span>
-          </div>
+          <span className="text-sm font-semibold">{leftText}</span>
           <Progress aria-label="Plazo transcurrido" className="h-2.5 bg-secondary" value={day} max={total} tone={left < 0 ? "destructive" : "default"} />
         </div>
       </div>

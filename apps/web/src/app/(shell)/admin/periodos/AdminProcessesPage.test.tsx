@@ -129,8 +129,8 @@ describe("AdminProcessesPage", () => {
     await flush()
     const card = getByRole("region", { name: "Proceso de sílabos en curso" })
 
-    expect(card.textContent).toContain("Plazo: día 5 de 20")
     expect(card.textContent).toContain("Quedan 15 días")
+    expect(card.textContent).not.toContain("Plazo: día")
     expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Sílabos empezados", "Sílabos sin iniciar"])
     expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Finalizar", "Más acciones del proceso"])
     expect(container.querySelector("table")).toBeNull()
