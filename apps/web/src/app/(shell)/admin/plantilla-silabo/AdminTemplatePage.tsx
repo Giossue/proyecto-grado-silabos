@@ -245,7 +245,7 @@ export default function AdminTemplatePage() {
             ) : null}
           </div>
 
-          {editing ? null : lockBar}
+          {shown ? lockBar : null}
 
           {editing ? (
             <Suspense fallback={<TemplateBuilderLoadingSkeleton document={editsDocument} />}>

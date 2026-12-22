@@ -17,7 +17,7 @@ export function TemplateHome({ onChoose }: { onChoose: (choice: TemplateChoice) 
   return (
     <div className={GRID} data-template-home>
       {CHOICES.map(({ id, title, text, image, tour }) => (
-        <Button key={id} type="button" variant="outline" className={`${HEIGHT} flex-col gap-5 p-6 whitespace-normal`} data-template-choice={id} data-tour={tour} onClick={() => onChoose(id)}>
+        <Button key={id} type="button" variant="outline" className={`${HEIGHT} flex-col gap-5 p-6 whitespace-normal transition-[scale,background-color,box-shadow] duration-200 ease-out hover:z-10 hover:scale-105 hover:shadow-menu focus-visible:scale-105`} data-template-choice={id} data-tour={tour} onClick={() => onChoose(id)}>
           <Image src={image} width={240} height={160} unoptimized alt="" className="h-40 w-full object-contain" />
           <span className="flex flex-col gap-1">
             <span className="text-lg font-semibold">{title}</span>

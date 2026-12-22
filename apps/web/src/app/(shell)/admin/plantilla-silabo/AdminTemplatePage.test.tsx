@@ -616,10 +616,11 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
 
-    expect(body().textContent).toContain("Edición bloqueada")
-    expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
+    expect(body().textContent).not.toContain("Edición bloqueada")
     expect(["formulario", "formato"].map((id) => choice(id).disabled)).toEqual([false, false])
     await click(choice("formato"))
+    expect(body().textContent).toContain("Edición bloqueada")
+    expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
     expect((buttonWithText("Editar documento") as HTMLButtonElement).disabled).toBe(true)
 
     await click(buttonWithText("¿Por qué?"))
