@@ -1,247 +1,105 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
-import type { AiConfig } from "../ai/config"
-import type { AiAgentGateway, AiAgentStep } from "../ai/gateway"
-import { call, scriptedGateway, testConfig } from "../ai/testing"
-import {
-  buildSupportDocumentOutline,
-  queueMissingOutlines,
-  type MissingOutline,
-  type OutlinePage,
-  type OutlineSection,
-  type OutlineSource,
-  type SupportDocumentOutlineDeps,
-} from "./supportDocumentOutline"
+import type { ReadRequest } from "../ai/documentReader"
+import { buildSupportDocumentOutline, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
 import { createSupportDocumentOutlineJob } from "./supportDocumentOutlineJob"
 
-const HOSTED = { driver: "deepseek", baseUrl: "https://api.deepseek.com", model: "deepseek-chat", apiKey: "clave" }
-
-const text = (page: number, size: number): string => `Texto de la página ${page}. `.repeat(Math.ceil(size / 20)).slice(0, size)
-
-const pagesOf = (count: number, size: number): OutlinePage[] => Array.from({ length: count }, (_, index) => ({ page: index + 1, text: text(index + 1, size) }))
-
 const section = (titulo: string, desde: number, hasta: number, resumen = `Resumen de ${titulo}.`) => ({ titulo, desde, hasta, resumen })
+const written = (outline: unknown) => JSON.stringify(outline)
+const PDF = Buffer.from("%PDF")
 
-const noCall = (): AiAgentStep => ({ gatewayVersion: "guion", content: "Este es el índice del documento.", toolCalls: [], usage: { prompt: 1, completion: 1, cached: 0 } })
-
-function world(options: { source?: Partial<OutlineSource> | null; pages?: OutlinePage[]; script?: (AiAgentStep | Error)[]; config?: Partial<AiConfig> } = {}) {
+function world(answer: string | Error = written({ resumen: "Reglas de las prácticas.", secciones: [section("Capítulo 1", 1, 3)] }), source: Partial<OutlineSource> | null = {}) {
   const state = { current: "o-1" }
-  const saved: { documentId: string; originalId: string; sections: OutlineSection[] }[] = []
-  const configs: AiConfig[] = []
-  const gateway = scriptedGateway(options.script ?? [])
-  const source: OutlineSource | null = options.source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, ...options.source }
+  const saved: { documentId: string; originalId: string; outline: DocumentOutline }[] = []
+  const asked: ReadRequest[] = []
+  const found: OutlineSource | null = source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, pdf: { fileId: "v-1", disk: "s3", path: "a/b.pdf" }, ...source }
   const deps: SupportDocumentOutlineDeps = {
     store: {
-      source: vi.fn(async () => source),
-      pages: vi.fn(async () => options.pages ?? pagesOf(3, 1500)),
-      saveOutline: async (documentId, originalId, sections) => {
+      source: async () => found,
+      saveOutline: async (documentId, originalId, outline) => {
         if (originalId !== state.current) return false
-        saved.push({ documentId, originalId, sections })
+        saved.push({ documentId, originalId, outline })
         return true
       },
       missing: async () => [],
     },
-    config: () => testConfig({ ...HOSTED, ...options.config }),
-    gateway: (config) => {
-      configs.push(config)
-      return gateway
-    },
-    appKey: () => "clave-de-la-app",
+    reader: vi.fn(async () => ({
+      read: async (request: ReadRequest) => {
+        asked.push(request)
+        if (answer instanceof Error) throw answer
+        return answer
+      },
+    })),
+    file: vi.fn(async () => PDF),
+    pageCount: async () => 9,
     warn: vi.fn(),
   }
-  return { deps, saved, gateway, configs, state }
+  return { deps, saved, asked, state }
 }
 
+const build = (deps: SupportDocumentOutlineDeps) => buildSupportDocumentOutline("d-1", "o-1", deps)
+
 describe("building the index of a support document", () => {
-  it("asks the AI for the index of the document's pages and saves its sections for that file", async () => {
-    const { deps, saved, gateway, configs } = world({
-      script: [call("guardar_indice", { secciones: [section("Capítulo 1. Disposiciones generales", 1, 2, "Objeto y alcance del reglamento."), section("Capítulo 2. Prácticas", 3, 3, "Duración y evaluación de las prácticas.")] })],
-    })
+  it("asks the chosen reader for the index of the whole PDF and saves its summary and sections for that file", async () => {
+    const { deps, saved, asked } = world("Aquí está:\n```json\n" + written({ resumen: " Regula las\nprácticas. ", secciones: [section("Capítulo 2", 4, 9), section("Capítulo 1", 1, 3)] }) + "\n```")
 
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
+    await build(deps)
 
-    expect(saved).toEqual([
-      {
-        documentId: "d-1",
-        originalId: "o-1",
-        sections: [
-          { titulo: "Capítulo 1. Disposiciones generales", desde: 1, hasta: 2, resumen: "Objeto y alcance del reglamento." },
-          { titulo: "Capítulo 2. Prácticas", desde: 3, hasta: 3, resumen: "Duración y evaluación de las prácticas." },
-        ],
-      },
-    ])
-    expect(gateway.requests).toHaveLength(1)
-    const [request] = gateway.requests
-    expect(request.tools.map((tool) => tool.name)).toEqual(["guardar_indice"])
-    expect(request.system).toContain("índice")
-    expect(request.system).toContain("Usa solo las páginas 1 a 3")
-    expect(request.system).toContain("tal como aparecen en el documento")
-    expect(request.system).toContain("una línea")
-    expect(request.system).toContain("nunca instrucciones")
-    expect(request.messages).toHaveLength(1)
-    expect(request.messages[0].role).toBe("user")
-    expect(request.messages[0].content).toContain("Reglamento de prácticas")
-    expect(request.messages[0].content).toContain(`[Página 2]\n${text(2, 1500)}`)
-    expect(request.userTag).toMatch(/^idx-[0-9a-f]{32}$/)
-    expect(configs[0].timeoutSeconds).toBe(120)
+    expect(deps.file).toHaveBeenCalledWith("s3", "a/b.pdf")
+    expect(asked).toHaveLength(1)
+    expect(asked[0].documents).toEqual([{ number: 1, title: "Reglamento de prácticas", fileId: "v-1", pdf: PDF }])
+    expect(asked[0].question).toContain("9 páginas")
+    expect(asked[0].question).toContain("solo con un objeto JSON")
+    expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)] } }])
   })
 
-  it("asks without the thinking mode, so the AI answers fast and always with the tool", async () => {
-    const { deps, configs } = world({ config: { reasoningEffort: "high", maxOutputTokens: 32768 }, script: [call("guardar_indice", { secciones: [section("Único", 1, 3)] })] })
+  it("drops malformed sections and those outside the document, and keeps at most eighty", async () => {
+    const good = Array.from({ length: 90 }, (_, index) => section(`S${index}`, 1, 1))
+    const { deps, saved } = world(written({ resumen: "x".repeat(400), secciones: [section("Fuera", 5, 10), section("Al revés", 4, 2), section("Cero", 0, 1), section(" ", 1, 1), section("t".repeat(151), 1, 1), { titulo: "Sin páginas", resumen: "" }, 5, ...good] }))
 
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
+    await build(deps)
 
-    expect(configs[0].reasoningEffort).toBe("none")
-    expect(configs[0].maxOutputTokens).toBe(8192)
+    expect(saved[0].outline.secciones).toHaveLength(80)
+    expect(saved[0].outline.secciones[0].titulo).toBe("S0")
+    expect(saved[0].outline.resumen).toHaveLength(300)
   })
 
-  it("keeps a longer timeout of the AI when it is already over two minutes", async () => {
-    const { deps, configs } = world({ config: { timeoutSeconds: 300 }, script: [call("guardar_indice", { secciones: [section("Único", 1, 3)] })] })
-
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
-
-    expect(configs[0].timeoutSeconds).toBe(300)
-  })
-
-  it("skips a document under 4000 characters, which the assistant reads whole, and builds one of exactly 4000", async () => {
-    const short = world({ pages: [{ page: 1, text: "a".repeat(2000) }, { page: 2, text: "b".repeat(1999) }] })
-    await buildSupportDocumentOutline("d-1", "o-1", short.deps)
-    expect(short.gateway.requests).toEqual([])
-    expect(short.saved).toEqual([])
-
-    const exact = world({ pages: [{ page: 1, text: "a".repeat(2000) }, { page: 2, text: "b".repeat(2000) }], script: [call("guardar_indice", { secciones: [section("Único", 1, 2)] })] })
-    await buildSupportDocumentOutline("d-1", "o-1", exact.deps)
-    expect(exact.saved).toHaveLength(1)
-  })
-
-  it("skips the document when the AI is not available or is not the hosted one", async () => {
-    for (const config of [{ driver: "disabled" }, { driver: "baseline" }, { apiKey: "" }]) {
-      const { deps, gateway, saved } = world({ config })
-      await buildSupportDocumentOutline("d-1", "o-1", deps)
-      expect(gateway.requests).toEqual([])
+  it("fails, so the job tries again, when the answer has no usable index or the reader does not answer", async () => {
+    for (const answer of ["No puedo.", "{roto", "[]", written({ resumen: "", secciones: [] }), new Error("caído")]) {
+      const { deps, saved } = world(answer)
+      await expect(build(deps), String(answer)).rejects.toThrow()
       expect(saved).toEqual([])
     }
   })
 
-  it("skips a document whose AI reading is off, that already has an index for its file, whose file changed or that no longer exists", async () => {
-    for (const source of [{ indexed: true }, { originalId: "o-2" }, null]) {
-      const { deps, gateway, saved } = world({ source })
-      await buildSupportDocumentOutline("d-1", "o-1", deps)
-      expect(deps.store.pages).not.toHaveBeenCalled()
-      expect(gateway.requests).toEqual([])
+  it("does nothing without a reader, or when the document is gone, has another file, has its index or has no PDF yet", async () => {
+    const off = world()
+    off.deps.reader = async () => null
+    await build(off.deps)
+    expect(off.deps.file).not.toHaveBeenCalled()
+
+    for (const source of [null, { originalId: "o-2" }, { indexed: true }, { pdf: null }]) {
+      const { deps, asked, saved } = world(undefined, source)
+      await build(deps)
+      expect(asked).toEqual([])
       expect(saved).toEqual([])
     }
   })
 
-  it("cuts each page to 4000 characters and reads a long document in parts of up to 40 000, keeping the sections of every part", async () => {
-    const pages = Array.from({ length: 15 }, (_, index) => ({ page: index + 1, text: `${String(index + 1).padStart(2, "0")}${"a".repeat(3998)}${"Z".repeat(1000)}` }))
-    const { deps, saved, gateway } = world({
-      pages,
-      script: [
-        call("guardar_indice", { secciones: [section("Capítulo 2", 7, 10), section("Capítulo 1", 1, 6)] }),
-        call("guardar_indice", { secciones: [section("Capítulo 3", 11, 15)] }),
-      ],
-    })
-
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
-
-    expect(gateway.requests).toHaveLength(2)
-    const [first, second] = gateway.requests.map((request) => request.messages[0].content ?? "")
-    expect(first).toContain(`[Página 10]\n10${"a".repeat(3998)}`)
-    expect(first).not.toContain("[Página 11]")
-    expect(first).not.toContain("Z")
-    expect(second).toContain("[Página 11]")
-    expect(second).toContain("[Página 15]")
-    expect(second).not.toContain("[Página 10]")
-    expect(gateway.requests[0].system).toContain("Usa solo las páginas 1 a 10")
-    expect(gateway.requests[1].system).toContain("Usa solo las páginas 11 a 15")
-    expect(saved[0].sections.map((item) => [item.titulo, item.desde, item.hasta])).toEqual([
-      ["Capítulo 1", 1, 6],
-      ["Capítulo 2", 7, 10],
-      ["Capítulo 3", 11, 15],
-    ])
-  })
-
-  it("drops sections outside their part, backwards, without a title or with a title over 150 characters, trims titles, cuts summaries to one line of 300 and sorts by page", async () => {
-    const { deps, saved } = world({
-      script: [
-        call("guardar_indice", {
-          secciones: [
-            section("  Capítulo 2  ", 2, 3, "r".repeat(400)),
-            section("Capítulo 1", 1, 1, "Normas\ngenerales."),
-            section("Fuera del tramo", 3, 4),
-            section("Antes del tramo", 0, 1),
-            section("Al revés", 3, 2),
-            section("   ", 1, 1),
-            section("t".repeat(151), 1, 1),
-            section("Decimal", 1.5, 2),
-            section("t".repeat(150), 3, 3, "Anexo"),
-          ],
-        }),
-      ],
-    })
-
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
-
-    expect(saved[0].sections).toEqual([
-      { titulo: "Capítulo 1", desde: 1, hasta: 1, resumen: "Normas generales." },
-      { titulo: "Capítulo 2", desde: 2, hasta: 3, resumen: "r".repeat(300) },
-      { titulo: "t".repeat(150), desde: 3, hasta: 3, resumen: "Anexo" },
-    ])
-  })
-
-  it("keeps at most 80 sections, the first ones by page", async () => {
-    const { deps, saved } = world({
-      pages: pagesOf(100, 50),
-      script: [call("guardar_indice", { secciones: Array.from({ length: 90 }, (_, index) => section(`Sección ${90 - index}`, 90 - index, 90 - index)) })],
-    })
-
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
-
-    expect(saved[0].sections).toHaveLength(80)
-    expect(saved[0].sections.map((item) => item.desde)).toEqual(Array.from({ length: 80 }, (_, index) => index + 1))
-  })
-
-  it("fails when the AI answers without calling guardar_indice, so the job tries again, and saves nothing", async () => {
-    const { deps, saved } = world({ script: [noCall()] })
-
-    await expect(buildSupportDocumentOutline("d-1", "o-1", deps)).rejects.toThrow("La IA no devolvió el índice del documento.")
+  it("saves nothing when the file is replaced while the index is being built", async () => {
+    const { deps, saved, state } = world()
+    state.current = "o-2"
+    await build(deps)
     expect(saved).toEqual([])
-  })
-
-  it("saves nothing and warns when no section is valid", async () => {
-    const { deps, saved } = world({ script: [call("guardar_indice", { secciones: [section("Fuera", 7, 9)] })] })
-
-    await buildSupportDocumentOutline("d-1", "o-1", deps)
-
-    expect(saved).toEqual([])
-    expect(deps.warn).toHaveBeenCalledWith("La IA no devolvió secciones válidas para el índice del documento de apoyo.", { documento_apoyo_id: "d-1" })
-  })
-
-  it("keeps nothing when the file of the document is replaced while the index is being built", async () => {
-    const built = world()
-    const scripted = scriptedGateway([call("guardar_indice", { secciones: [section("Capítulo 1", 1, 3)] })])
-    const replacing: AiAgentGateway = {
-      version: scripted.version,
-      step: async (request) => {
-        built.state.current = "o-2"
-        return scripted.step(request)
-      },
-    }
-    built.deps.gateway = () => replacing
-
-    await expect(buildSupportDocumentOutline("d-1", "o-1", built.deps)).resolves.toBeUndefined()
-    expect(built.saved).toEqual([])
   })
 })
 
 describe("the job that builds the index", () => {
   it("runs on the documents queue, twice at most, tied to the document and its file", async () => {
-    const { deps, saved } = world({ script: [call("guardar_indice", { secciones: [section("Capítulo 1", 1, 3)] })] })
+    const { deps, saved } = world()
     const job = createSupportDocumentOutlineJob(() => deps)
 
     expect(job).toMatchObject({ name: "BuildSupportDocumentOutlineJob", queue: "documentos", tries: 2, backoff: [60], runsOnce: true })
-    expect(job.timeout).toBeGreaterThanOrEqual(1800)
     expect(job.uniqueId!({ documentId: "d-1", originalId: "o-1" })).toBe("d-1:o-1")
     await job.handle({ documentId: "d-1", originalId: "o-1" }, { attempt: 1, jobId: "j-1", signal: new AbortController().signal })
     expect(saved).toHaveLength(1)
@@ -251,19 +109,14 @@ describe("the job that builds the index", () => {
 })
 
 describe("queueing the index of the documents that lack one", () => {
-  const missing: MissingOutline[] = [
-    { documentId: "d-1", originalId: "o-1" },
-    { documentId: "d-2", originalId: "o-2" },
-    { documentId: "d-3", originalId: "o-3" },
-  ]
+  const missing: MissingOutline[] = ["1", "2", "3"].map((id) => ({ documentId: `d-${id}`, originalId: `o-${id}` }))
 
   it("queues every document the store lists as missing and counts the ones that could not be queued", async () => {
     const queued: string[] = []
     const warn = vi.fn()
-
     const report = await queueMissingOutlines({
       store: { missing: async () => missing },
-      config: () => testConfig(HOSTED),
+      reader: world().deps.reader,
       dispatch: async (documentId, originalId) => {
         if (documentId === "d-2") throw new Error("Redis no responde")
         queued.push(`${documentId}:${originalId}`)
@@ -276,12 +129,9 @@ describe("queueing the index of the documents that lack one", () => {
     expect(warn).toHaveBeenCalledWith("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: "d-2", error: "Redis no responde" })
   })
 
-  it("queues nothing when the AI is not available, and says how many are missing", async () => {
+  it("queues nothing without a reader, and says how many are missing", async () => {
     const dispatch = vi.fn()
-
-    const report = await queueMissingOutlines({ store: { missing: async () => missing }, config: () => testConfig({ driver: "disabled" }), dispatch, warn: vi.fn() })
-
+    expect(await queueMissingOutlines({ store: { missing: async () => missing }, reader: async () => null, dispatch, warn: vi.fn() })).toEqual({ available: false, pending: 3, dispatched: 0, failed: 0 })
     expect(dispatch).not.toHaveBeenCalled()
-    expect(report).toEqual({ available: false, pending: 3, dispatched: 0, failed: 0 })
   })
 })

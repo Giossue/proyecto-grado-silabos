@@ -7,10 +7,8 @@ import { useEffect, useState } from "react"
 export const PROGRESS_LABELS: Record<string, string> = {
   leer_campos: "Leyó lo que escribió en el sílabo",
   leer_malla: "Revisó la malla",
-  leer_documentos: "Leyó completos los documentos de apoyo",
-  buscar_en_documentos: "Buscó en los documentos de apoyo",
   ver_indice_documento: "Revisó el índice de los documentos de apoyo",
-  leer_paginas_documento: "Leyó páginas de los documentos de apoyo",
+  leer_documentos: "Leyó los documentos de apoyo",
   buscar_en_internet: "Buscó en internet",
   leer_pagina: "Leyó páginas de internet",
 }

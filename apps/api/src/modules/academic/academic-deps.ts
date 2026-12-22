@@ -14,7 +14,7 @@ import { createMallaDeps } from "../../server/academic/mallaWriteStore"
 import type { StructureImportDeps } from "../../server/academic/structureImports"
 import { createStructureImportTransactions } from "../../server/academic/structureImportStore"
 import type { SupportDocumentDeps } from "../../server/academic/supportDocuments"
-import { dispatchSupportDocumentText } from "../../server/academic/supportDocumentTextJob"
+import { dispatchSupportDocumentOutline } from "../../server/academic/supportDocumentOutlineJob"
 import { dispatchSupportDocumentView } from "../../server/academic/supportDocumentViewJob"
 import { defaultSupportDocumentWriteDeps, type SupportDocumentWriteDeps } from "../../server/academic/supportDocumentWrites"
 import type { BridgeDeps } from "../../server/auth/types"
@@ -97,7 +97,7 @@ export class AcademicDeps {
   }
 
   supportDocumentWrites(): SupportDocumentWriteDeps {
-    return { ...defaultSupportDocumentWriteDeps(this.supportDocumentsRepository, dispatchSupportDocumentView, dispatchSupportDocumentText), bridge: this.bridge, limiter: this.limiter }
+    return { ...defaultSupportDocumentWriteDeps(this.supportDocumentsRepository, dispatchSupportDocumentView, dispatchSupportDocumentOutline), bridge: this.bridge, limiter: this.limiter }
   }
 
   careerTeachers(): IdentityWriteDeps {

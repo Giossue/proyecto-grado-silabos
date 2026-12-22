@@ -25,7 +25,6 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1177.0",
-    "@llamaindex/liteparse": "^2.26.0",
     "@nestjs/common": "12.6.2",
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.2",

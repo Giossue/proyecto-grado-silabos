@@ -104,7 +104,6 @@ function notesOf(item: ReadableField): string {
 }
 
 function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | null, reader: DocumentReader | null): string {
-  const access = reader === null ? "consultar con buscar_en_documentos, o por su número con ver_indice_documento y leer_paginas_documento" : "leer completos por su número con leer_documentos, o consultar con buscar_en_documentos, ver_indice_documento y leer_paginas_documento"
   const fields = snapshot.fields.map((item) => `- ${item.field.key} | ${inline(item.sectionTitle)} | ${inline(item.label)}${notesOf(item)}`)
   const catalog =
     fields.length === 0
@@ -114,10 +113,11 @@ function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | 
     snapshot.firstIncomplete === null
       ? "Todos los campos obligatorios tienen texto."
       : `El formulario se llena en orden: están abiertas todas las secciones hasta «${inline(snapshot.firstIncomplete)}», la primera incompleta. Solo las que vienen después están cerradas hasta completarla.`
+  const definition = snapshot.template.definition
   const documents =
-    snapshot.documents === null
+    snapshot.documents === null || reader === null
       ? ""
-      : `Documentos de apoyo de la carrera que puede ${access}:\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, snapshot.template.definition))}`).join("\n")}\n\n`
+      : `Documentos de apoyo de la carrera que puede leer con leer_documentos por su número (número. título: de qué trata):\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, definition))}${document.summary === "" ? "" : `: ${inline(sendable(document.summary, definition))}`}`).join("\n")}\n\n`
   const pages = web === null ? "" : `Páginas confiables donde puede buscar con buscar_en_internet:\n${web.sites.map((site) => `- ${site}`).join("\n")}\n\n`
   return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${documents}${pages}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }

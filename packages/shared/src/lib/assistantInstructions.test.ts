@@ -21,12 +21,11 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(3)
   })
 
-  it("tell the assistant to look at the index of a document, read the pages it chooses and use the word search as support, citing document and page", () => {
+  it("tell the assistant to choose the documents by title and summary, look at an index only when in doubt and read them with one question", () => {
     const documentStep = DEFAULT_INSTRUCTIONS.trabajo.split("\n").find((line) => line.startsWith("3. "))!
-    expect(documentStep.indexOf("ver_indice_documento")).toBeGreaterThan(-1)
-    expect(documentStep.indexOf("leer_paginas_documento")).toBeGreaterThan(documentStep.indexOf("ver_indice_documento"))
-    expect(documentStep.indexOf("buscar_en_documentos")).toBeGreaterThan(documentStep.indexOf("leer_paginas_documento"))
-    expect(documentStep).toContain("número del documento")
+    expect(documentStep.indexOf("leer_documentos")).toBeGreaterThan(documentStep.indexOf("resumen"))
+    expect(documentStep).toContain("ver_indice_documento")
+    for (const tool of ["buscar_en_documentos", "leer_paginas_documento"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toContain(tool)
   })
 
   it("tell the assistant to name a document by its title, never by the number it uses with the tools", () => {

@@ -3,8 +3,8 @@ import { ANSWER, toolError, toolFinish, toolOk, type ToolResult } from "./assist
 import type { AiToolCall, AiToolSpec } from "./gateway"
 import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
-import { DocumentReaderUnavailable, READ_SECONDS, READER_CHARACTERS, type DocumentReader, type WholeDocument } from "./documentReader"
-import { MAX_HITS } from "./teacherDocuments"
+import { DocumentReaderUnavailable, READER_BYTES, READER_INSTRUCTIONS, type DocumentReader } from "./documentReader"
+import type { ListedDocument } from "./teacherDocuments"
 import { WebPageRefused, WebSearchUnavailable, type WebSearch, type WebSource } from "./webSearch"
 
 const FIELD_CHARACTERS = 20000
@@ -73,140 +73,73 @@ const readCurriculum: TeacherTool = {
 }
 
 const QUERY_CHARACTERS = 200
-const READ_CHARACTERS = 20000
-const MAX_PAGES = 10
-const NO_OUTLINE = "Este documento no tiene índice; lea sus páginas con leer_paginas_documento o busque con buscar_en_documentos."
+const NO_OUTLINE = "Este documento todavía no tiene índice; léalo con leer_documentos."
 
-/** Keeps the parts in order until their texts add up to READ_CHARACTERS: the one that passes it is cut and ends with CUT, and the rest are left out. */
-function withinReadLimit<T extends { text: string }>(parts: T[]): T[] {
-  const kept: T[] = []
-  let left = READ_CHARACTERS
-  for (const part of parts) {
-    const size = [...part.text].length
-    if (size > left) return [...kept, { ...part, text: cut(part.text, left) + CUT }]
-    kept.push(part)
-    left -= size
-  }
-  return kept
-}
-
-const withDocuments = (session: TeacherToolSession): boolean => session.snapshot.documents !== null
+const withDocuments = (session: TeacherToolSession): boolean => session.snapshot.documents !== null && (session.reader ?? null) !== null
 const documentNumber = { type: "integer", description: "Número del documento en la lista del pedido." }
 
-/** The document the model names by its number in the list of the request, or null. */
-function listedDocument(value: unknown, session: TeacherToolSession): { number: number; title: string; pages: number } | null {
+function listedDocument(value: unknown, session: TeacherToolSession): (ListedDocument & { number: number }) | null {
   const listed = session.snapshot.documents?.list ?? []
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > listed.length) return null
   return { number: value, ...listed[value - 1] }
 }
 
 const QUESTION_CHARACTERS = 1000
+const ANSWER_CHARACTERS = 12000
+const READ_SECONDS = 90
 const ANSWER_SECONDS = 30
 const MIN_READ_SECONDS = 10
-const NO_TIME = "No queda tiempo para leer los documentos completos. Responda con lo que ya tiene o use buscar_en_documentos."
-const TOO_MUCH_TEXT = "Esos documentos juntos son demasiado largos. Pida menos documentos o use ver_indice_documento y leer_paginas_documento."
+const NO_TIME = "No queda tiempo para leer los documentos. Responda con lo que ya tiene."
+const TOO_LARGE = "Esos documentos juntos son demasiado grandes. Pida menos documentos por vez."
 
-const readWholeDocuments: TeacherTool = {
+const readDocuments: TeacherTool = {
   spec: {
     name: "leer_documentos",
-    description: "Lee completos uno o varios documentos de apoyo y contesta una pregunta sobre ellos, con la página de cada dato. Ve todo el texto, también las tablas y lo que está repartido en varias partes: es la mejor forma de saber qué dicen, contar, listar o comparar.",
+    description: "Lee completos uno o varios documentos de apoyo y contesta una pregunta sobre ellos, con la página de cada dato. Ve todo: el texto, las tablas, los gráficos y las imágenes. Sirve para saber qué dicen, contar, listar o comparar.",
     parameters: object({
-      documentos: { type: "array", items: { type: "integer" }, description: "Números de los documentos en la lista del pedido: los que puedan tratar el tema." },
+      documentos: { type: "array", items: { type: "integer" }, description: "Números de los documentos en la lista del pedido: solo los que puedan tratar el tema." },
       pregunta: { type: "string", description: "Lo que necesita saber, en una pregunta completa y sin datos de personas." },
     }),
   },
-  available: (session) => withDocuments(session) && (session.reader ?? null) !== null,
+  available: withDocuments,
   async run(args, session) {
-    const asked = items(args.documentos)
-    const chosen = [...new Set(asked ?? [])].map((number) => listedDocument(number, session))
-    if (chosen.length === 0 || chosen.includes(null)) return toolError("«documentos» debe ser una lista con números de documentos de la lista del pedido.")
+    const chosen = [...new Set(items(args.documentos) ?? [])].map((number) => listedDocument(number, session))
+    const asked = chosen.filter((document) => document !== null)
+    if (asked.length === 0 || asked.length < chosen.length) return toolError("«documentos» debe ser una lista con números de documentos de la lista del pedido.")
     const question = typeof args.pregunta === "string" ? cleanText(args.pregunta) : ""
     if (question === "" || [...question].length > QUESTION_CHARACTERS) return toolError(`Escriba en «pregunta» de 1 a ${QUESTION_CHARACTERS} caracteres.`)
-    const definition = session.snapshot.template.definition
-    const documents: WholeDocument[] = []
-    let size = 0
-    for (const document of chosen) {
-      if (document === null) continue
-      const pages = (await session.snapshot.documents!.pages(document.number, 1, document.pages)).map((page) => ({ page: page.page, text: sendable(page.text, definition) }))
-      size += pages.reduce((sum, page) => sum + page.text.length, 0)
-      if (size > READER_CHARACTERS) return toolError(TOO_MUCH_TEXT)
-      documents.push({ number: document.number, title: sendable(document.title, definition), pages })
-    }
+    if (asked.reduce((sum, document) => sum + document.bytes, 0) > READER_BYTES) return toolError(TOO_LARGE)
     const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
     if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
-    try {
-      const answer = await session.reader!.read(question, documents, seconds)
-      return toolOk({ documentos: documents.map((document) => ({ numero: document.number, titulo: document.title })), respuesta: sendable(answer, definition) })
-    } catch (error) {
-      if (!(error instanceof DocumentReaderUnavailable)) throw error
-      return toolError(`No se pudieron leer los documentos completos: ${error.message} Use buscar_en_documentos o leer_paginas_documento.`)
-    }
-  },
-}
-
-const searchDocuments: TeacherTool = {
-  spec: {
-    name: "buscar_en_documentos",
-    description: `Busca por palabras en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos, primero los que reúnen más de las palabras buscadas, cada uno con el número y el título de su documento, su sección y su página. Ponga las palabras que puede usar el documento, con sus sinónimos. Use solo lo que de verdad contesta y, si nada lo hace, busque con otras palabras o dígalo.`,
-    parameters: object({ consulta: { type: "string", description: "Palabras que busca, en español, por ejemplo «porcentaje mínimo asistencia inasistencia faltas justificación»." } }),
-  },
-  async run(args, session) {
-    const documents = session.snapshot.documents
-    if (documents === null) return toolError("La carrera no tiene documentos de apoyo con texto.")
-    const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
-    if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
     const definition = session.snapshot.template.definition
-    const hits = withinReadLimit((await documents.search(query)).map((hit) => ({ ...hit, text: sendable(hit.text, definition) })))
-    return toolOk({
-      fragmentos: hits.map((hit) => ({ numero: hit.number, documento: sendable(hit.title, definition), ...(hit.section === "" ? {} : { seccion: sendable(hit.section, definition) }), pagina: hit.page, texto: hit.text })),
-      ...(hits.length === 0 ? { aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." } : {}),
-    })
+    try {
+      const documents = await Promise.all(asked.map(async (document) => ({ number: document.number, title: sendable(document.title, definition), ...(await session.snapshot.documents!.file(document.number)) })))
+      const answer = await session.reader!.read({ instructions: READER_INSTRUCTIONS, question, documents, seconds })
+      return toolOk({ documentos: documents.map((document) => ({ numero: document.number, titulo: document.title })), respuesta: sendable(cut(answer, ANSWER_CHARACTERS), definition) })
+    } catch (error) {
+      return toolError(`No se pudieron leer los documentos: ${error instanceof DocumentReaderUnavailable ? error.message : "no se pudo abrir el archivo."} Responda con lo que ya tiene y diga que no pudo consultarlos.`)
+    }
   },
 }
 
 const documentOutline: TeacherTool = {
   spec: {
     name: "ver_indice_documento",
-    description: "Muestra el índice de un documento de apoyo: su título, cuántas páginas tiene y sus capítulos y secciones, cada uno con sus páginas y un resumen de una línea.",
+    description: "Muestra el índice de un documento de apoyo: de qué trata y sus capítulos y secciones, cada uno con sus páginas y un resumen de una línea. Sirve para saber si trata el tema antes de leerlo.",
     parameters: object({ documento: documentNumber }),
   },
   available: withDocuments,
-  async run(args, session) {
+  run(args, session) {
     const document = listedDocument(args.documento, session)
     if (document === null) return toolError("No hay un documento con ese número.")
     const definition = session.snapshot.template.definition
-    const sections = await session.snapshot.documents!.outline(document.number)
+    const sections = session.snapshot.documents!.outline(document.number)
     return toolOk({
       documento: sendable(document.title, definition),
-      paginas: document.pages,
+      ...(document.summary === "" ? {} : { trata: sendable(document.summary, definition) }),
       secciones: sections.map((section) => ({ titulo: sendable(section.title, definition), desde: section.from, hasta: section.to, resumen: sendable(section.summary, definition) })),
       ...(sections.length === 0 ? { aviso: NO_OUTLINE } : {}),
     })
-  },
-}
-
-const readDocumentPages: TeacherTool = {
-  spec: {
-    name: "leer_paginas_documento",
-    description: `Lee completas las páginas de un documento de apoyo, de «desde» a «hasta», hasta ${MAX_PAGES} por vez.`,
-    parameters: object({
-      documento: documentNumber,
-      desde: { type: "integer", description: "Primera página que quiere leer." },
-      hasta: { type: "integer", description: "Última página que quiere leer." },
-    }),
-  },
-  available: withDocuments,
-  async run(args, session) {
-    const document = listedDocument(args.documento, session)
-    if (document === null) return toolError("No hay un documento con ese número.")
-    const { desde: from, hasta: to } = args
-    if (typeof from !== "number" || typeof to !== "number" || !Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to > document.pages || from > to || to - from >= MAX_PAGES) {
-      return toolError(`Pida de 1 a ${MAX_PAGES} páginas, entre la 1 y la ${document.pages}.`)
-    }
-    const definition = session.snapshot.template.definition
-    const found = new Map((await session.snapshot.documents!.pages(document.number, from, to)).map((page) => [page.page, page.text]))
-    const pages = Array.from({ length: to - from + 1 }, (_, index) => from + index).map((page) => ({ page, text: sendable(found.get(page) ?? "", definition) }))
-    return toolOk({ documento: sendable(document.title, definition), paginas: withinReadLimit(pages).map((page) => ({ pagina: page.page, texto: page.text })) })
   },
 }
 
@@ -290,7 +223,7 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, readWholeDocuments, searchDocuments, documentOutline, readDocumentPages, searchWeb, readPage, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, documentOutline, readDocuments, searchWeb, readPage, respond]
 
 /** The tools this session offers the model, in order. */
 export function teacherToolsFor(session: TeacherToolSession): TeacherTool[] {

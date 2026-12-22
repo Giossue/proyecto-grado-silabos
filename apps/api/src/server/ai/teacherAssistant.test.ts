@@ -7,10 +7,10 @@ import { STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS, userTag } from "./assistantSha
 import { aiConfig, type AiConfig } from "./config"
 import { AiContractException, AiProviderError, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
 import { assistantSnapshot, OMITTED } from "./teacherContext"
-import { DocumentReaderUnavailable, READER_CHARACTERS, type DocumentReader, type WholeDocument } from "./documentReader"
+import { DocumentReaderUnavailable, READER_BYTES, READER_INSTRUCTIONS, type DocumentReader, type ReadRequest } from "./documentReader"
 import { runTeacherAssistant, teacherHistory, TEACHER_NOT_ALLOWED, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
 import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER } from "./teacherGateway"
-import type { DocumentHit, SupportDocuments } from "./teacherDocuments"
+import type { SupportDocuments } from "./teacherDocuments"
 import { teacherSystemPrompt } from "./teacherPrompt"
 import { markTeacherChoice } from "../configuration/teacherText"
 import { answerSpace, docOf, fieldByKey, line, para, snapshotOf, teacherWorld, teacherWrites, words, type TeacherWorld } from "./teacherTesting"
@@ -46,7 +46,7 @@ const everythingSent = () => JSON.stringify(gateway.requests)
 const idOf = async (key: string) => (await snapshotOf(world)).fields.find((readable) => readable.field.key === key)!.field.id
 
 describe("what the teacher assistant sends first", () => {
-  it("uses its own Spanish instructions, four tools and the pseudonym of the teacher", async () => {
+  it("uses its own Spanish instructions, its tools and the pseudonym of the teacher", async () => {
     script([answer("Hola.")])
 
     await run()
@@ -54,7 +54,7 @@ describe("what the teacher assistant sends first", () => {
     const [request] = gateway.requests
     expect(request.system).toBe(teacherSystemPrompt())
     expect(request.system).toContain("asistente del docente")
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "responder"])
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
     expect(request.tools.at(-1)!.parameters).toMatchObject({ properties: { mensaje: { type: "string" } }, required: ["mensaje"], additionalProperties: false })
     expect(Object.keys(request.tools.at(-1)!.parameters.properties as PhpRecord)).toEqual(["mensaje"])
     expect(request.userTag).toBe("doc-seudonimo")
@@ -155,325 +155,130 @@ describe("reading the curriculum", () => {
   })
 })
 
-describe("searching the support documents", () => {
-  const search = (consulta: unknown) => call("buscar_en_documentos", { consulta })
+describe("reading the support documents", () => {
   const outlineOf = (documento: unknown) => call("ver_indice_documento", { documento })
-  const pagesOf = (documento: unknown, desde: unknown, hasta: unknown) => call("leer_paginas_documento", { documento, desde, hasta })
-  const asked: string[] = []
-  const opened: unknown[][] = []
-  const documents = (hits: DocumentHit[] = [], extra: Partial<SupportDocuments> = {}): SupportDocuments => ({
+  const readingOf = (documentos: unknown, pregunta: unknown = "¿Cuántas faltas se permiten?") => call("leer_documentos", { documentos, pregunta })
+  const documents = (extra: Partial<SupportDocuments> = {}): SupportDocuments => ({
     list: [
-      { title: "Reglamento de evaluación", pages: 34 },
-      { title: "Perfil de egreso", pages: 3 },
+      { title: "Reglamento de evaluación", summary: "Cómo se califica.", bytes: 1000 },
+      { title: "Perfil de egreso", summary: "", bytes: 2000 },
     ],
-    search: async (query: string) => {
-      asked.push(query)
-      return hits
-    },
-    outline: async (number) => {
-      opened.push(["indice", number])
-      return []
-    },
-    pages: async (number, from, to) => {
-      opened.push(["paginas", number, from, to])
-      return []
-    },
+    outline: (number) => (number === 1 ? [{ title: "Capítulo 1", from: 1, to: 4, summary: "Cada parcial." }] : []),
+    file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from(`PDF ${number}`) }),
     ...extra,
   })
-  const NO_OUTLINE = "Este documento no tiene índice; lea sus páginas con leer_paginas_documento o busque con buscar_en_documentos."
-  const BAD_RANGE = "Pida de 1 a 10 páginas, entre la 1 y la 34."
+  const reading = (reply: string | Error = "El 70 % (documento 1, página 2).") => {
+    const received: ReadRequest[] = []
+    const reader: DocumentReader = {
+      read: async (request) => {
+        received.push(request)
+        if (reply instanceof Error) throw reply
+        return reply
+      },
+    }
+    return { reader, received }
+  }
 
-  beforeEach(() => {
-    asked.length = 0
-    opened.length = 0
-  })
-
-  it("lists the documents in the opening by number, says to use that number with the new tools, and lists nothing when the career has none", async () => {
-    world.documents = documents([])
+  it("lists each document with its number and what it is about, and offers both tools, only with documents and a reader", async () => {
+    world.documents = documents()
     script([answer("Hola.")])
-    await run("¿Cuánto pesa el examen final?")
-    const opening = gateway.requests[0].messages.at(-1)!.content!
-    expect(opening).toContain(
-      "Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos, o por su número con ver_indice_documento y leer_paginas_documento:\n1. Reglamento de evaluación\n2. Perfil de egreso\n\nPedido del docente:",
+    await run("¿Cuánto pesa el examen final?", [], { reader: reading().reader })
+    expect(gateway.requests[0].messages.at(-1)!.content!).toContain(
+      "Documentos de apoyo de la carrera que puede leer con leer_documentos por su número (número. título: de qué trata):\n1. Reglamento de evaluación: Cómo se califica.\n2. Perfil de egreso\n\nPedido del docente:",
     )
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "ver_indice_documento", "leer_documentos", "responder"])
 
-    world.documents = null
-    script([answer("Hola.")])
-    await run()
-    expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
-  })
-
-  describe("reading them whole", () => {
-    const wholeOf = (documentos: unknown, pregunta: unknown = "¿Cuántas faltas se permiten?") => call("leer_documentos", { documentos, pregunta })
-    const reading = (reply: string | Error = "El 70 % (documento 1, página 2).") => {
-      const received: { question: string; documents: WholeDocument[] }[] = []
-      const seconds: (number | undefined)[] = []
-      const reader: DocumentReader = {
-        read: async (question, documents, given) => {
-          seconds.push(given)
-          received.push({ question, documents })
-          if (reply instanceof Error) throw reply
-          return reply
-        },
-      }
-      return { reader, received, seconds }
+    for (const [found, reader] of [[documents(), null], [null, reading().reader]] as const) {
+      world.documents = found
+      script([calls(["leer_documentos", { documentos: [1], pregunta: "¿?" }], ["ver_indice_documento", { documento: 1 }]), answer("Sin documentos.")])
+      await run("Hola", [], { reader })
+      expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
+      expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
+      expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual([{ error: "Esa función no existe." }, { error: "Esa función no existe." }])
     }
-    const withPages = (text = "Texto") => documents([], { pages: async (number, from, to) => [{ page: from, text: `${text} ${number}` }, { page: to, text: "Fin" }] })
-
-    it("offers leer_documentos and names it in the opening only with documents and a reader", async () => {
-      world.documents = withPages()
-      script([answer("Hola.")])
-      await run("Hola", [], { reader: reading().reader })
-      expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("leer_documentos")
-      expect(gateway.requests[0].messages.at(-1)!.content!).toContain("Documentos de apoyo de la carrera que puede leer completos por su número con leer_documentos, o consultar con")
-
-      script([wholeOf([1]), answer("Hola.")])
-      await run()
-      expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("leer_documentos")
-      expect(resultOf(1)).toEqual({ error: "Esa función no existe." })
-
-      world.documents = null
-      script([answer("Hola.")])
-      await run("Hola", [], { reader: reading().reader })
-      expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("leer_documentos")
-    })
-
-    it("sends every page of the chosen documents once and gives back the answer with their titles", async () => {
-      world.documents = withPages()
-      const { reader, received } = reading()
-      script([wholeOf([2, 1, 2]), answer("Listo.")])
-      await run("Hola", [], { reader })
-      expect(received).toEqual([
-        {
-          question: "¿Cuántas faltas se permiten?",
-          documents: [
-            { number: 2, title: "Perfil de egreso", pages: [{ page: 1, text: "Texto 2" }, { page: 3, text: "Fin" }] },
-            { number: 1, title: "Reglamento de evaluación", pages: [{ page: 1, text: "Texto 1" }, { page: 34, text: "Fin" }] },
-          ],
-        },
-      ])
-      expect(resultOf(1)).toEqual({ documentos: [{ numero: 2, titulo: "Perfil de egreso" }, { numero: 1, titulo: "Reglamento de evaluación" }], respuesta: "El 70 % (documento 1, página 2)." })
-    })
-
-    it("refuses documents outside the list, an empty question and more text than the limit, without calling the reader", async () => {
-      const { reader, received } = reading()
-      for (const [asked, error] of [
-        [wholeOf([]), "«documentos» debe ser"],
-        [wholeOf([1, 3]), "«documentos» debe ser"],
-        [wholeOf("1"), "«documentos» debe ser"],
-        [wholeOf([1], " "), "Escriba en «pregunta»"],
-      ] as const) {
-        world.documents = withPages()
-        script([asked, answer("Listo.")])
-        await run("Hola", [], { reader })
-        expect(resultOf(1).error).toContain(error)
-      }
-      world.documents = withPages("x".repeat(READER_CHARACTERS))
-      script([wholeOf([1]), answer("Listo.")])
-      await run("Hola", [], { reader })
-      expect(resultOf(1).error).toContain("demasiado largos")
-      expect(received).toEqual([])
-    })
-
-    it("gives the reader only the time that leaves room for an answer, and does not call it when there is none", async () => {
-      world.documents = withPages()
-      const plenty = reading()
-      script([wholeOf([1]), answer("Listo.")])
-      await run("Hola", [], { reader: plenty.reader })
-      expect(plenty.seconds).toEqual([60])
-
-      const short = reading()
-      script([wholeOf([1]), answer("Listo.")])
-      await run("Hola", [], { reader: short.reader, config: { ...config, maxSeconds: 75 } })
-      expect(short.seconds).toEqual([45])
-
-      const none = reading()
-      script([wholeOf([1]), answer("Con lo que tengo.")])
-      const outcome = await run("Hola", [], { reader: none.reader, config: { ...config, maxSeconds: 35 } })
-      expect(none.received).toEqual([])
-      expect(resultOf(1).error).toContain("No queda tiempo")
-      expect(outcome.message).toBe("Con lo que tengo.")
-    })
-
-    it("keeps going with the other tools when the reader does not answer", async () => {
-      world.documents = withPages()
-      script([wholeOf([1]), answer("Con la búsqueda.")])
-      const outcome = await run("Hola", [], { reader: reading(new DocumentReaderUnavailable("el lector de documentos no respondió.")).reader })
-      expect(resultOf(1).error).toBe("No se pudieron leer los documentos completos: el lector de documentos no respondió. Use buscar_en_documentos o leer_paginas_documento.")
-      expect(outcome).toMatchObject({ status: "completado", message: "Con la búsqueda." })
-    })
   })
 
-  it("offers ver_indice_documento and leer_paginas_documento only when the career has documents", async () => {
-    world.documents = documents([])
-    script([answer("Hola.")])
-    await run()
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "ver_indice_documento", "leer_paginas_documento", "responder"])
-
-    world.documents = null
-    script([calls(["ver_indice_documento", { documento: 1 }], ["leer_paginas_documento", { documento: 1, desde: 1, hasta: 2 }]), answer("Sin documentos.")])
-    await run()
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("ver_indice_documento")
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("leer_paginas_documento")
-    expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual([{ error: "Esa función no existe." }, { error: "Esa función no existe." }])
-  })
-
-  it("returns the passages found with the number and title of their document and their page", async () => {
-    world.documents = documents([{ number: 1, title: "Reglamento de evaluación", section: "Capítulo III › Art. 11", page: 4, text: "El examen final pesa el 30 % de la nota." }])
-    script([search("  examen final  "), answer("El examen pesa 30 %.")])
-
-    await run("¿Cuánto pesa el examen final?")
-
-    expect(asked).toEqual(["examen final"])
-    expect(resultOf(1)).toEqual({ fragmentos: [{ numero: 1, documento: "Reglamento de evaluación", seccion: "Capítulo III › Art. 11", pagina: 4, texto: "El examen final pesa el 30 % de la nota." }] })
-  })
-
-  it("tells the model a search brings up to eight passages", async () => {
-    script([answer("Hola.")])
-    await run()
-    const description = gateway.requests[0].tools.find((tool) => tool.name === "buscar_en_documentos")!.description
-    expect(description).toContain("hasta 8")
-  })
-
-  it("cuts the passages of one search at 20 000 characters in all, marking the cut and leaving out the rest", async () => {
-    const passage = (number: number, letter: string) => ({ number, title: "Reglamento de evaluación", section: "", page: number, text: letter.repeat(8000) })
-    world.documents = documents([passage(1, "a"), passage(2, "b"), passage(3, "c"), passage(4, "d")])
-    script([search("evaluación"), answer("Listo.")])
-
-    await run()
-
-    const found = resultOf(1).fragmentos as PhpRecord[]
-    expect(found.map((hit) => hit.pagina)).toEqual([1, 2, 3])
-    expect(found.map((hit) => hit.texto)).toEqual(["a".repeat(8000), "b".repeat(8000), "c".repeat(4000) + "\n[texto recortado]"])
-  })
-
-  it("suggests other words when nothing is found", async () => {
-    world.documents = documents([])
-    script([search("rúbrica"), answer("No encontré.")])
-
-    await run()
-
-    expect(resultOf(1)).toEqual({ fragmentos: [], aviso: "No se encontró nada con esas palabras. Pruebe con otras o con sinónimos." })
-  })
-
-  it("refuses an empty query and says when the career has no documents with text", async () => {
-    world.documents = documents([])
-    script([search("   "), answer("Sin consulta.")])
-    await run()
-    expect(resultOf(1)).toEqual({ error: "Escriba en «consulta» de 1 a 200 caracteres." })
-    expect(asked).toEqual([])
-
-    world.documents = null
-    script([search("examen"), answer("Sin documentos.")])
-    await run()
-    expect(resultOf(1)).toEqual({ error: "La carrera no tiene documentos de apoyo con texto." })
-  })
-
-  it("shows the outline of a document by its number with its title, page count and sections, and says when it has none", async () => {
-    const sections = [
-      { title: "Capítulo 1. Evaluación", from: 1, to: 4, summary: "Cómo se califica cada parcial." },
-      { title: "Capítulo 2. Recuperación", from: 5, to: 9, summary: "Quién rinde el examen de recuperación." },
-    ]
-    world.documents = documents([], {
-      outline: async (number) => {
-        opened.push(["indice", number])
-        return number === 1 ? sections : []
+  it("sends the PDF of the chosen documents once and gives back the answer with their titles", async () => {
+    world.documents = documents()
+    const { reader, received } = reading()
+    script([readingOf([2, 1, 2]), answer("Listo.")])
+    await run("Hola", [], { reader })
+    expect(received).toEqual([
+      {
+        instructions: READER_INSTRUCTIONS,
+        question: "¿Cuántas faltas se permiten?",
+        documents: [
+          { number: 2, title: "Perfil de egreso", fileId: "v-2", pdf: Buffer.from("PDF 2") },
+          { number: 1, title: "Reglamento de evaluación", fileId: "v-1", pdf: Buffer.from("PDF 1") },
+        ],
+        seconds: 90,
       },
-    })
-    script([outlineOf(1), outlineOf(2), answer("Listo.")])
-
-    await run("¿Qué dice el reglamento de la recuperación?")
-
-    expect(opened).toEqual([
-      ["indice", 1],
-      ["indice", 2],
     ])
-    expect(resultOf(1)).toEqual({
-      documento: "Reglamento de evaluación",
-      paginas: 34,
-      secciones: [
-        { titulo: "Capítulo 1. Evaluación", desde: 1, hasta: 4, resumen: "Cómo se califica cada parcial." },
-        { titulo: "Capítulo 2. Recuperación", desde: 5, hasta: 9, resumen: "Quién rinde el examen de recuperación." },
-      ],
-    })
-    expect(resultOf(2)).toEqual({ documento: "Perfil de egreso", paginas: 3, secciones: [], aviso: NO_OUTLINE })
+    expect(resultOf(1)).toEqual({ documentos: [{ numero: 2, titulo: "Perfil de egreso" }, { numero: 1, titulo: "Reglamento de evaluación" }], respuesta: "El 70 % (documento 1, página 2)." })
   })
 
-  it("refuses a document number that is not in the list", async () => {
-    world.documents = documents([])
-    script([calls(["ver_indice_documento", { documento: 0 }], ["ver_indice_documento", { documento: 3 }], ["ver_indice_documento", { documento: "1" }], ["leer_paginas_documento", { documento: 1.5, desde: 1, hasta: 2 }]), answer("Listo.")])
-
-    await run()
-
-    expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual(Array.from({ length: 4 }, () => ({ error: "No hay un documento con ese número." })))
-    expect(opened).toEqual([])
+  it("refuses documents outside the list, an empty question and files that are too large together, without calling the reader", async () => {
+    const { reader, received } = reading()
+    const large = documents({ list: [{ title: "Grande", summary: "", bytes: READER_BYTES }, { title: "Otro", summary: "", bytes: 1 }] })
+    for (const [asked, error, found] of [
+      [readingOf([]), "«documentos» debe ser", documents()],
+      [readingOf([1, 3]), "«documentos» debe ser", documents()],
+      [readingOf("1"), "«documentos» debe ser", documents()],
+      [readingOf([1], " "), "Escriba en «pregunta»", documents()],
+      [readingOf([1, 2]), "demasiado grandes", large],
+    ] as const) {
+      world.documents = found
+      script([asked, answer("Listo.")])
+      await run("Hola", [], { reader })
+      expect(resultOf(1).error).toContain(error)
+    }
+    expect(received).toEqual([])
   })
 
-  it("reads the pages asked for, each with its text, and an empty text for a page without any", async () => {
-    world.documents = documents([], {
-      pages: async (number, from, to) => {
-        opened.push(["paginas", number, from, to])
-        return [
-          { page: 12, text: "Artículo 30. El examen final pesa el 30 %.\n\nArtículo 31. La recuperación reemplaza la nota más baja." },
-          { page: 14, text: "Artículo 35. Asistencia mínima del 70 %." },
-        ]
-      },
-    })
-    script([pagesOf(1, 12, 14), answer("Listo.")])
+  it("gives the reader only the time that leaves room for an answer, and does not call it when there is none", async () => {
+    world.documents = documents()
+    const short = reading()
+    script([readingOf([1]), answer("Listo.")])
+    await run("Hola", [], { reader: short.reader, config: { ...config, maxSeconds: 75 } })
+    expect(short.received[0].seconds).toBe(45)
 
-    await run("¿Qué dice el reglamento de la recuperación?")
-
-    expect(opened).toEqual([["paginas", 1, 12, 14]])
-    expect(resultOf(1)).toEqual({
-      documento: "Reglamento de evaluación",
-      paginas: [
-        { pagina: 12, texto: "Artículo 30. El examen final pesa el 30 %.\n\nArtículo 31. La recuperación reemplaza la nota más baja." },
-        { pagina: 13, texto: "" },
-        { pagina: 14, texto: "Artículo 35. Asistencia mínima del 70 %." },
-      ],
-    })
+    const none = reading()
+    script([readingOf([1]), answer("Con lo que tengo.")])
+    const outcome = await run("Hola", [], { reader: none.reader, config: { ...config, maxSeconds: 35 } })
+    expect(none.received).toEqual([])
+    expect(resultOf(1).error).toContain("No queda tiempo")
+    expect(outcome.message).toBe("Con lo que tengo.")
   })
 
-  it("reads at most ten pages at a time, inside the document, naming the valid range otherwise", async () => {
-    world.documents = documents([])
-    script([calls(["leer_paginas_documento", { documento: 1, desde: 0, hasta: 2 }], ["leer_paginas_documento", { documento: 1, desde: 5, hasta: 4 }], ["leer_paginas_documento", { documento: 1, desde: 30, hasta: 35 }], ["leer_paginas_documento", { documento: 1, desde: 1, hasta: 11 }], ["leer_paginas_documento", { documento: 1, desde: "1", hasta: 2 }]), pagesOf(1, 25, 34), answer("Listo.")])
-
-    await run()
-
-    expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual(Array.from({ length: 5 }, () => ({ error: BAD_RANGE })))
-    expect(opened).toEqual([["paginas", 1, 25, 34]])
-    expect((resultOf(2).paginas as PhpRecord[]).map((page) => page.pagina)).toEqual([25, 26, 27, 28, 29, 30, 31, 32, 33, 34])
+  it("keeps answering when the reader or the storage fails, without passing on the detail", async () => {
+    for (const [reply, file, detail] of [
+      [new DocumentReaderUnavailable("el lector de documentos no respondió."), undefined, "el lector de documentos no respondió."],
+      ["Sí.", async () => Promise.reject(new Error("s3://secreto")), "no se pudo abrir el archivo."],
+    ] as const) {
+      world.documents = documents(file === undefined ? {} : { file })
+      script([readingOf([1]), answer("No pude consultarlos.")])
+      const outcome = await run("Hola", [], { reader: reading(reply).reader })
+      expect(resultOf(1).error).toBe(`No se pudieron leer los documentos: ${detail} Responda con lo que ya tiene y diga que no pudo consultarlos.`)
+      expect(outcome).toMatchObject({ status: "completado", message: "No pude consultarlos." })
+    }
   })
 
-  it("cuts the pages read at 20 000 characters in all, marking the cut and leaving out the rest", async () => {
-    world.documents = documents([], { pages: async () => ["a", "b", "c", "d"].map((letter, index) => ({ page: index + 1, text: letter.repeat(8000) })) })
-    script([pagesOf(1, 1, 4), answer("Listo.")])
-
-    await run()
-
-    expect(resultOf(1).paginas).toEqual([
-      { pagina: 1, texto: "a".repeat(8000) },
-      { pagina: 2, texto: "b".repeat(8000) },
-      { pagina: 3, texto: "c".repeat(4000) + "\n[texto recortado]" },
-    ])
+  it("shows the index of a document, says when it has none and refuses a number outside the list", async () => {
+    world.documents = documents()
+    script([outlineOf(1), outlineOf(2), outlineOf(3), answer("Listo.")])
+    await run("Hola", [], { reader: reading().reader })
+    expect(resultOf(1)).toEqual({ documento: "Reglamento de evaluación", trata: "Cómo se califica.", secciones: [{ titulo: "Capítulo 1", desde: 1, hasta: 4, resumen: "Cada parcial." }] })
+    expect(resultOf(2)).toEqual({ documento: "Perfil de egreso", secciones: [], aviso: "Este documento todavía no tiene índice; léalo con leer_documentos." })
+    expect(resultOf(3)).toEqual({ error: "No hay un documento con ese número." })
   })
 
-  it("never sends document text that carries disability data", async () => {
+  it("never sends the model document text that carries disability data", async () => {
     const secret = '<div data-block="identificacion">SECRETO</div>'
-    world.documents = {
-      list: [{ title: secret, pages: 3 }],
-      search: async () => [{ number: 1, title: secret, section: "", page: 1, text: secret }],
-      outline: async () => [{ title: secret, from: 1, to: 1, summary: secret }],
-      pages: async () => [{ page: 1, text: secret }],
-    }
-    script([search("examen"), outlineOf(1), pagesOf(1, 1, 1), answer("Listo.")])
-
-    await run()
-
+    world.documents = documents({ list: [{ title: secret, summary: secret, bytes: 1 }], outline: () => [{ title: secret, from: 1, to: 1, summary: secret }] })
+    script([readingOf([1]), outlineOf(1), answer("Listo.")])
+    await run("Hola", [], { reader: reading(secret).reader })
     expect(everythingSent()).not.toContain("SECRETO")
-    expect(resultOf(1)).toEqual({ fragmentos: [{ numero: 1, documento: OMITTED, pagina: 1, texto: OMITTED }] })
-    expect(resultOf(2)).toEqual({ documento: OMITTED, paginas: 3, secciones: [{ titulo: OMITTED, desde: 1, hasta: 1, resumen: OMITTED }] })
-    expect(resultOf(3)).toEqual({ documento: OMITTED, paginas: [{ pagina: 1, texto: OMITTED }] })
+    expect(resultOf(1)).toEqual({ documentos: [{ numero: 1, titulo: OMITTED }], respuesta: OMITTED })
   })
 })
 
@@ -912,7 +717,7 @@ describe("searching the trusted pages on the internet", () => {
     await run("Deme temas", [], { web: fakeWeb() })
 
     const [request] = gateway.requests
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_documentos", "buscar_en_internet", "leer_pagina", "responder"])
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_internet", "leer_pagina", "responder"])
     expect(request.messages.at(-1)!.content).toContain("Páginas confiables donde puede buscar con buscar_en_internet:\n- scielo.org\n- redalyc.org")
 
     script([answer("Hola.")])

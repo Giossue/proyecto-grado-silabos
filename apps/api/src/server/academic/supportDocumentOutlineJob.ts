@@ -1,7 +1,7 @@
+import { PDFDocument } from "pdf-lib"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { aiConfig } from "../ai/config"
-import { gatewayFor } from "../ai/gateway"
-import { appKey } from "../http/config"
+import { chosenDocumentReader } from "../ai/chosenDocumentReader"
+import { storageWriter } from "../http/storageWriter"
 import { dispatch } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { buildSupportDocumentOutline, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
@@ -12,9 +12,9 @@ export type SupportDocumentOutlineData = { documentId: string; originalId: strin
 export function defaultSupportDocumentOutlineDeps(prisma: PrismaService): SupportDocumentOutlineDeps {
   return {
     store: createSupportDocumentOutlineStore(prisma),
-    config: () => aiConfig(),
-    gateway: (config) => gatewayFor(config),
-    appKey,
+    reader: () => chosenDocumentReader(prisma),
+    file: (disk, path) => storageWriter().get(disk, path),
+    pageCount: async (pdf) => (await PDFDocument.load(pdf, { ignoreEncryption: true, updateMetadata: false })).getPageCount(),
     warn: (message, context) => console.warn(message, context),
   }
 }

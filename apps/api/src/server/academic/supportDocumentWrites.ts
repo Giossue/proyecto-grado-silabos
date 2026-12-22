@@ -5,7 +5,7 @@ import type { BridgeDeps, AppSession } from "../auth/types"
 import { pathName, strSlug } from "../documents/slug"
 import { clientExtension, requestBody, postMaxSize, postTooLarge, type UploadedFile } from "../files/uploads"
 import { detectMimeType, guessExtension } from "../files/mimeType"
-import { isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
+import { isPhpArray, type PhpArray, type PhpValue } from "../http/input"
 import { jsonError, apiJson, validationError } from "../http/responses"
 import { phpDirname, storageWriter, type StorageWriter } from "../http/storageWriter"
 import { sharedRateLimiter, throttle, type RateLimiter, type Throttle } from "../http/throttle"
@@ -88,23 +88,22 @@ export type SupportDocumentWriteDeps = {
   newDocumentId: () => string
   newObjectId: () => string
   dispatchView: (documentId: string, originalId: string) => Promise<unknown>
-  dispatchText: (documentId: string, originalId: string) => Promise<unknown>
+  dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
   maxPostSize: number
 }
 
-/** Reading the text is a later extra: if it cannot be queued, the document is still saved. */
-export async function queueSupportDocumentText(dispatchText: SupportDocumentWriteDeps["dispatchText"], documentId: string, originalId: string): Promise<void> {
+export async function queueSupportDocumentOutline(dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"], documentId: string, originalId: string): Promise<void> {
   try {
-    await dispatchText(documentId, originalId)
+    await dispatchOutline(documentId, originalId)
   } catch (error) {
-    console.warn("No se pudo encolar la lectura del texto del documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
+    console.warn("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
   }
 }
 
 export function defaultSupportDocumentWriteDeps(
   store: SupportDocumentWriteStore,
   dispatchView: SupportDocumentWriteDeps["dispatchView"],
-  dispatchText: SupportDocumentWriteDeps["dispatchText"],
+  dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"],
 ): SupportDocumentWriteDeps {
   return {
     bridge: defaultBridgeDeps(),
@@ -115,7 +114,7 @@ export function defaultSupportDocumentWriteDeps(
     newDocumentId: randomUUID,
     newObjectId: uuid7,
     dispatchView,
-    dispatchText,
+    dispatchOutline,
     maxPostSize: postMaxSize(),
   }
 }
@@ -332,7 +331,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
     throw error
   }
   if (!isPdf) await deps.dispatchView(id, objectId)
-  if (isPdf) await queueSupportDocumentText(deps.dispatchText, id, objectId)
+  if (isPdf) await queueSupportDocumentOutline(deps.dispatchOutline, id, objectId)
   return finish(
     apiJson(
       { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now) } },
@@ -404,7 +403,7 @@ export async function updateSupportDocument(request: Request, documentId: string
               }
             }
             if (!isPdf) await deps.dispatchView(locked.id, objectId)
-            if (isPdf) await queueSupportDocumentText(deps.dispatchText, locked.id, objectId)
+            if (isPdf) await queueSupportDocumentOutline(deps.dispatchOutline, locked.id, objectId)
           })
         })
       } catch (error) {

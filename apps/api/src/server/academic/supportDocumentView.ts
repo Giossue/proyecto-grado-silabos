@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { phpDirname, type StorageWriter } from "../http/storageWriter"
-import { queueSupportDocumentText, type StoredObjectInput } from "./supportDocumentWrites"
+import { queueSupportDocumentOutline, type StoredObjectInput } from "./supportDocumentWrites"
 
 export type ViewOriginal = { objectId: string; disk: string; path: string; name: string; ownerId: string | null }
 
@@ -22,7 +22,7 @@ export type SupportDocumentViewDeps = {
   converterEnabled: () => boolean
   convertFile: (content: Buffer, filename: string) => Promise<Buffer>
   newObjectId: () => string
-  dispatchText: (documentId: string, originalId: string) => Promise<unknown>
+  dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
   now: () => number
   warn: (message: string, context: Record<string, string>) => void
 }
@@ -71,7 +71,7 @@ export async function prepareSupportDocumentView(documentId: string, deps: Suppo
     return true
   })
   if (!stored) await deps.storage.delete(original.disk, path)
-  else await queueSupportDocumentText(deps.dispatchText, documentId, original.objectId)
+  else await queueSupportDocumentOutline(deps.dispatchOutline, documentId, original.objectId)
 }
 
 export async function failSupportDocumentView(documentId: string, error: Error, deps: Pick<SupportDocumentViewDeps, "store" | "warn">, originalId?: string): Promise<void> {
