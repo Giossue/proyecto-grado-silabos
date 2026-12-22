@@ -69,7 +69,8 @@ describe("Consulta pública de sílabos", () => {
     renderWithProviders(<PublicSyllabiPage />)
 
     expect(await screen.findByRole("link", { name: "Estructuras Discretas, Paralelo A" })).toHaveAttribute("href", "/consultar?carrera=c1&silabo=s1")
-    expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelo B · no publicado")
+    expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelos:AB")
+    expect(screen.getByRole("button", { name: "Paralelo B: sílabo no publicado" })).toHaveAttribute("aria-disabled", "true")
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
     fireEvent.change(screen.getByLabelText("Buscar por materia o código"), { target: { value: "redes" } })
     expect(screen.queryByRole("region", { name: "Ciclo 1" })).not.toBeInTheDocument()

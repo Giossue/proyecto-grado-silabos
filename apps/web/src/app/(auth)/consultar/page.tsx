@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useClientFilter } from "@/composables/useClientFilter"
 import { goBack } from "@/lib/goBack"
 import { errorMessage } from "@/lib/queryClient"
@@ -198,16 +199,20 @@ function byCycle(rows: PublicSubject[]): Cycle[] {
   return [...cycles].map(([cycle, subjects]) => ({ cycle, subjects: [...subjects.values()] }))
 }
 
-function Parallel({ career, row }: { career: string; row: PublicSubject }) {
-  const label = `Paralelo ${row.parallel}`
-  if (row.syllabus === null) return <span className="rounded-md border border-dashed px-3 py-1.5 text-sm text-muted-foreground">{label} · no publicado</span>
+const CHIP = "inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-semibold focus-ring"
 
+function Parallel({ career, row }: { career: string; row: PublicSubject }) {
   return (
-    <Button asChild size="sm">
-      <Link href={syllabusAddress(career, row.syllabus)} aria-label={`${row.subject}, ${label}`}>
-        {label}
-      </Link>
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        {row.syllabus === null ? (
+          <button type="button" aria-disabled="true" aria-label={`Paralelo ${row.parallel}: sílabo no publicado`} className={`${CHIP} cursor-default border border-dashed text-muted-foreground`}>{row.parallel}</button>
+        ) : (
+          <Link href={syllabusAddress(career, row.syllabus)} aria-label={`${row.subject}, Paralelo ${row.parallel}`} className={`${CHIP} bg-primary text-primary-foreground transition-[scale] duration-200 hover:scale-110`}>{row.parallel}</Link>
+        )}
+      </TooltipTrigger>
+      <TooltipContent>{row.syllabus === null ? "Sílabo no publicado" : "Ver el sílabo"}</TooltipContent>
+    </Tooltip>
   )
 }
 
@@ -237,7 +242,12 @@ function CareerSubjects({ career }: { career: string }) {
                       <span className="text-sm text-muted-foreground">{subject.code}</span>
                     </span>
                     <span className="mt-auto flex flex-wrap items-center gap-2">
-                      {subject.parallels.length === 0 ? <span className="text-sm text-muted-foreground">No hay sílabo publicado</span> : subject.parallels.map((row) => <Parallel key={row.key} career={career} row={row} />)}
+                      {subject.parallels.length === 0 ? <span className="text-sm text-muted-foreground">No hay sílabo publicado</span> : (
+                        <>
+                          <span className="text-sm text-muted-foreground">{subject.parallels.length === 1 ? "Paralelo:" : "Paralelos:"}</span>
+                          {subject.parallels.map((row) => <Parallel key={row.key} career={career} row={row} />)}
+                        </>
+                      )}
                     </span>
                   </Card>
                 </li>
