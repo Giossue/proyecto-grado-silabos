@@ -30,7 +30,7 @@ function deps(changes: Partial<PublicSyllabiDeps["store"]> = {}, approvedPdf: Pu
       career: vi.fn(async () => ({ career: "Software", faculty: "Informática", faculty_id: "f1", logo: true })),
       subjects: vi.fn(async () => subjects),
       approved: vi.fn(async () => [{ ...malla, id: SYLLABUS, parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" }]),
-      revision: vi.fn(async () => "revision-2"),
+      revision: vi.fn(async () => ({ id: "revision-2", subject: "Algoritmos y Lógica de Programación", parallel: "A" })),
       ...changes,
     },
     approvedPdf,
@@ -83,6 +83,7 @@ describe("consulta pública de sílabos", () => {
 
     expect(approvedPdf).toHaveBeenCalledExactlyOnceWith("revision-2")
     expect(response.headers.get("content-type")).toBe("application/pdf")
+    expect(response.headers.get("content-disposition")).toBe("inline; filename=silabo-algoritmos-y-logica-de-programacion-a.pdf")
     expect(await response.text()).toBe("%PDF-firmado")
   })
 

@@ -1,6 +1,6 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import type { ApprovedRow, CareerRow, FacultyRow, PublicPeriod, PublicSyllabiStore, SubjectRow } from "./publicSyllabi"
+import type { ApprovedRow, CareerRow, FacultyRow, PublicPeriod, PublicSyllabiStore, PublishedRevision, SubjectRow } from "./publicSyllabi"
 import { careerLabelSql, PARALLEL_CODE, PARALLEL_SHIFT, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_JOINS } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
@@ -64,14 +64,14 @@ export function createPublicSyllabiStore(db: Db): PublicSyllabiStore {
       )
     },
     async revision(periodId, syllabusId) {
-      const [row] = await rowsOf<{ id: string }>(
+      const [row] = await rowsOf<PublishedRevision>(
         db,
-        Prisma.sql`select revision.revision_silabo_id::text as id from silabos ${SYLLABUS_JOINS}
+        Prisma.sql`select revision.revision_silabo_id::text as id, ${SUBJECT_NAME} as subject, ${PARALLEL_CODE} as parallel from silabos ${SYLLABUS_JOINS}
           inner join revisiones_silabo revision on revision.silabo_id = silabos.silabo_id
           where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid and silabos.silabo_id = ${syllabusId}::uuid
           order by revision.numero_revision desc limit 1`,
       )
-      return row?.id ?? null
+      return row ?? null
     },
   }
 }

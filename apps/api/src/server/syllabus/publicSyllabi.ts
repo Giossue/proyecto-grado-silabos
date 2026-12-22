@@ -1,6 +1,7 @@
 import type { PrismaService } from "../../prisma/prisma.service"
 import { isUuid } from "../academic/structure"
 import { clientIp } from "../auth/runtime"
+import { strSlug } from "../documents/slug"
 import { pdfResponse } from "../configuration/templateFormRoutes"
 import { sharedRateLimiter, throttle, type RateLimiter } from "../http/throttle"
 import { apiJson, jsonError } from "../http/responses"
@@ -25,8 +26,10 @@ export interface PublicSyllabiStore {
   career(careerId: string): Promise<CareerRow | null>
   subjects(careerId: string): Promise<SubjectRow[]>
   approved(periodId: string, careerId: string): Promise<ApprovedRow[]>
-  revision(periodId: string, syllabusId: string): Promise<string | null>
+  revision(periodId: string, syllabusId: string): Promise<PublishedRevision | null>
 }
+
+export type PublishedRevision = { id: string; subject: string; parallel: string }
 
 export type PublicSyllabiDeps = {
   store: PublicSyllabiStore
@@ -122,8 +125,8 @@ export function publicSyllabusFile(request: Request, syllabusId: string, deps: P
     const period = isUuid(syllabusId) ? await deps.store.period(deps.today()) : null
     const revision = period === null ? null : await deps.store.revision(period.id, syllabusId)
     if (revision === null) return jsonError(404, NOT_AVAILABLE)
-    const stored = await deps.approvedPdf(revision)
-    if (stored?.state === "ready") return pdfResponse(stored.pdf, "silabo.pdf")
+    const stored = await deps.approvedPdf(revision.id)
+    if (stored?.state === "ready") return pdfResponse(stored.pdf, `${strSlug(`silabo ${revision.subject} ${revision.parallel}`)}.pdf`)
     return stored?.state === "preparing" ? jsonError(409, PREPARING) : jsonError(404, NOT_AVAILABLE)
   })
 }
