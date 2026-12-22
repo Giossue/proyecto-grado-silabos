@@ -47,11 +47,11 @@ function BackLink({ href, children }: { href: string; children: string }) {
 
 function Hero({ title, detail, back, children }: { title: string; detail?: string; back?: ReactNode; children?: ReactNode }) {
   return (
-    <section className="relative overflow-hidden bg-brand-surface text-brand-foreground">
+    <section className="relative h-80 shrink-0 overflow-hidden bg-brand-surface text-brand-foreground">
       <Image src="/ueb-campus-login.webp" alt="" fill sizes="100vw" unoptimized className="object-cover" />
       <div className="absolute inset-0 bg-brand-surface/75" aria-hidden="true" />
-      <div className={`${PAGE} relative flex flex-col items-center gap-4 py-10 text-center md:py-14`}>
-        {back}
+      {back ? <div className={`${PAGE} absolute inset-x-0 top-4 flex`}>{back}</div> : null}
+      <div className={`${PAGE} relative flex h-full flex-col items-center justify-center gap-4 text-center`}>
         <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1>
         {detail ? <p className="text-brand-foreground/90 text-balance">{detail}</p> : null}
         {children}
