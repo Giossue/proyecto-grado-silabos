@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
-import { aiConfig } from "./config"
-import { documentReaderFor, DocumentReaderUnavailable, readersReady, UPLOAD_SECONDS, type ReadRequest } from "./documentReader"
+import { aiConfig, withProvider } from "./config"
+import { documentReaderFor, DocumentReaderUnavailable, UPLOAD_SECONDS, type ReadRequest } from "./documentReader"
 
 const ENV = { AI_DRIVER: "deepseek", AI_BASE_URL: "https://api.deepseek.com", AI_MODEL: "deepseek-v4-pro", AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }
 const PDF = Buffer.from("%PDF-prueba")
@@ -38,19 +38,13 @@ function http(...answers: (Response | Error)[]) {
 const uploaded = (id: string) => Response.json({ id })
 const deepseekAnswer = (content: string, finish_reason = "stop") => Response.json({ choices: [{ finish_reason, message: { content } }] })
 const geminiAnswer = (text: string, status = "completed") => Response.json({ status, steps: [{ type: "thought", signature: "x" }, { type: "model_output", content: [{ type: "text", text }] }] })
-const reader = (name: "deepseek" | "gemini", deps: ReturnType<typeof http>["deps"], files = cache().files, env: Record<string, string> = ENV) => documentReaderFor(name, aiConfig(env), files, deps)!
+const reader = (name: "deepseek" | "gemini", deps: ReturnType<typeof http>["deps"], files = cache().files, env: Record<string, string> = ENV) => documentReaderFor(withProvider(aiConfig(env), name), files, deps)!
 
-describe("los lectores de documentos disponibles", () => {
-  it("son los que tienen su clave en el servidor", () => {
-    expect(readersReady(aiConfig(ENV))).toEqual(["deepseek", "gemini"])
-    expect(readersReady(aiConfig({ ...ENV, GEMINI_API_KEY: "" }))).toEqual(["deepseek"])
-    expect(readersReady(aiConfig({ GEMINI_API_KEY: "clave-g" }))).toEqual(["gemini"])
-    expect(readersReady(aiConfig({ ...ENV, AI_DRIVER: "baseline", GEMINI_API_KEY: " " }))).toEqual([])
-  })
-
-  it("no cambia por otro el elegido cuando le falta la clave", () => {
-    expect(documentReaderFor("gemini", aiConfig({ ...ENV, GEMINI_API_KEY: "" }), cache().files)).toBeNull()
-    expect(documentReaderFor("deepseek", aiConfig({ GEMINI_API_KEY: "clave-g" }), cache().files)).toBeNull()
+describe("el lector de documentos", () => {
+  it("es la IA elegida, y no hay lector si le falta la clave o con el simulador", () => {
+    expect(documentReaderFor(withProvider(aiConfig({ ...ENV, GEMINI_API_KEY: "" }), "gemini"), cache().files)).toBeNull()
+    expect(documentReaderFor(withProvider(aiConfig({ GEMINI_API_KEY: "clave-g" }), "deepseek"), cache().files)).toBeNull()
+    expect(documentReaderFor(aiConfig({ ...ENV, AI_DRIVER: "baseline" }), cache().files)).toBeNull()
   })
 })
 

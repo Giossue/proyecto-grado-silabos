@@ -119,12 +119,12 @@ describe("PUT admin/system-settings/{section}", () => {
     stored.set("teacher_assistant.trusted_sites", ["scielo.org"])
     const on = await update("asistente-docente", { enabled: true })
     expect(on.status).toBe(200)
-    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW }])
 
     writes = []
     const off = await update("asistente-docente", { enabled: "0" })
-    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: false, actorId: golden.userId, at: NOW }])
   })
 
@@ -135,24 +135,24 @@ describe("PUT admin/system-settings/{section}", () => {
       { field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW },
       { field: "teacher_assistant.trusted_sites", value: ["scielo.org", "repositorio.ueb.edu.ec"], actorId: golden.userId, at: NOW },
     ])
-    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" }, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
 
     writes = []
     expect((await update("asistente-docente", { enabled: true, trusted_sites: [] })).status).toBe(200)
     expect(writes.at(-1)).toEqual({ field: "teacher_assistant.trusted_sites", value: [], actorId: golden.userId, at: NOW })
   })
 
-  it("saves who reads the support documents, keeps it when it is not sent and refuses any other name", async () => {
-    const saved = await update("asistente-docente", { enabled: true, document_reader: "gemini" })
+  it("saves the AI of the assistant, keeps it when it is not sent and refuses any other name", async () => {
+    const saved = await update("asistente-docente", { enabled: true, provider: "gemini" })
     expect(saved.status).toBe(200)
-    expect(writes.at(-1)).toEqual({ field: "teacher_assistant.document_reader", value: "gemini", actorId: golden.userId, at: NOW })
-    expect((saved.json.teacher_assistant as { document_reader: unknown }).document_reader).toMatchObject({ value: "gemini", source: "pantalla" })
+    expect(writes.at(-1)).toEqual({ field: "teacher_assistant.provider", value: "gemini", actorId: golden.userId, at: NOW })
+    expect((saved.json.teacher_assistant as { provider: unknown }).provider).toMatchObject({ value: "gemini", source: "pantalla" })
 
     writes = []
     await update("asistente-docente", { enabled: true })
     expect(writes.map((write) => write.field)).toEqual(["teacher_assistant.enabled"])
     writes = []
-    expect((await update("asistente-docente", { enabled: true, document_reader: "otro" })).status).toBe(422)
+    expect((await update("asistente-docente", { enabled: true, provider: "otro" })).status).toBe(422)
     expect(writes).toEqual([])
   })
 

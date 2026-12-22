@@ -6,10 +6,10 @@ import { isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/
 import { forbidden, apiJson, serverError, validationError } from "../http/responses"
 import { throttle, type RateLimiter, type Throttle } from "../http/throttle"
 import { changedInstructions } from "@silabos/shared/lib/assistantInstructions"
-import { documentReaderFrom } from "@silabos/shared/lib/documentReaders"
+import { assistantProviderFrom } from "@silabos/shared/lib/assistantProviders"
 import { PASSWORD_SECTIONS, systemSettingsSchema, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { validateSchema } from "../http/schemaValidation"
-import { describeSettings, DOCUMENT_READER_SETTING, effectiveSettings, INSTRUCTIONS_SETTING, TEACHER_ASSISTANT_SETTING, TRUSTED_SITES_SETTING, type SystemSettingsDeps } from "./systemSettings"
+import { describeSettings, PROVIDER_SETTING, effectiveSettings, INSTRUCTIONS_SETTING, TEACHER_ASSISTANT_SETTING, TRUSTED_SITES_SETTING, type SystemSettingsDeps } from "./systemSettings"
 
 export type SettingRow = { field: string; value: unknown }
 
@@ -41,9 +41,9 @@ function sectionValues(section: string, input: PhpArray): SettingRow[] {
   }
   if (section === "asistente-docente") {
     const sites = input.trusted_sites === undefined ? [] : [{ field: TRUSTED_SITES_SETTING, value: trustedSitesFrom(input.trusted_sites) }]
-    const reader = input.document_reader === undefined ? [] : [{ field: DOCUMENT_READER_SETTING, value: documentReaderFrom(input.document_reader) }]
+    const provider = input.provider === undefined ? [] : [{ field: PROVIDER_SETTING, value: assistantProviderFrom(input.provider) }]
     const instructions = input.instructions === undefined ? [] : [{ field: INSTRUCTIONS_SETTING, value: changedInstructions(input.instructions) }]
-    return [{ field: TEACHER_ASSISTANT_SETTING, value: phpBoolean(input.enabled) }, ...sites, ...reader, ...instructions]
+    return [{ field: TEACHER_ASSISTANT_SETTING, value: phpBoolean(input.enabled) }, ...sites, ...provider, ...instructions]
   }
   return [
     { field: "library.driver", value: phpString(input.driver) },

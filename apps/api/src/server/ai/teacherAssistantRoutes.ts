@@ -4,7 +4,7 @@ import type { AppSession, BridgeDeps } from "../auth/types"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { uuid7 } from "../http/uuid7"
 import { teacherAssistantEnabledOn } from "../operations/systemSettings"
-import { aiConfig } from "./config"
+import { assistantConfigOn } from "./assistantProvider"
 import { dispatchTeacherAssistantAnswer } from "./teacherAnswerJobDefinition"
 import { createTeacherAssistantStore } from "./teacherAssistantStore"
 import { toRuntime } from "../configuration/templateDraft"
@@ -44,7 +44,7 @@ export function defaultTeacherAssistantRouteDeps(prisma: PrismaService, bridge: 
   return {
     bridge,
     store: createTeacherAssistantStore(prisma),
-    config: () => aiConfig(),
+    config: () => assistantConfigOn(prisma),
     enabled: () => teacherAssistantEnabledOn(prisma),
     today: institutionToday,
     now: systemNow,
@@ -138,7 +138,7 @@ export function sendTeacherAssistantMessageFor(request: Request, auth: TeacherAs
   return settled(async () => {
     await allowed(auth, deps)
     const input = toRuntime(await requestInput(request)) as PhpArray
-    const { errors } = await validateSchema(teacherAssistantRequestSchema(deps.config().chatMessageCharacters), input)
+    const { errors } = await validateSchema(teacherAssistantRequestSchema((await deps.config()).chatMessageCharacters), input)
     if (errors !== null) return validationError(errors)
     const text = phpTrim(phpString(input.message))
     const key = phpString(input.idempotency_key).toLowerCase()

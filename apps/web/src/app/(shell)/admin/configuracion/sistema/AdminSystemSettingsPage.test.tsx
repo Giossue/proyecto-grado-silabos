@@ -17,7 +17,7 @@ vi.mock("@/layouts/settings/Layout", () => ({ SettingsLayout: ({ children }: { c
 const settings = (): SystemSettings => ({
   notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
   library: { driver: { value: "koha", source: "pantalla" }, base_url: { value: "http://biblioteca.ueb.edu.ec", source: "pantalla" } },
-  teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek", "gemini"] } },
+  teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek", "gemini"] } },
 })
 
 const button = (text: string): HTMLButtonElement[] =>
@@ -115,36 +115,46 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledTimes(1)
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [], document_reader: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [], provider: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
     expect(toggle().getAttribute("aria-checked")).toBe("true")
     expect(saveIn("Asistente del docente").disabled).toBe(true)
   })
 
-  it("se elige quién lee los documentos de apoyo y se guarda con el asistente", async () => {
+  it("un desplegable bajo el interruptor elige la IA de todo el asistente y se guarda con él", async () => {
     vi.mocked(updateSystemSettings).mockResolvedValue(settings())
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
     await openSection("Asistente del docente")
-    const reader = (name: string): HTMLButtonElement => [...document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((item) => item.textContent === name)!
-    expect(reader("DeepSeek").getAttribute("aria-checked")).toBe("true")
+    const trigger = (): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>("#settings-assistant-provider")!
+    expect(document.body.querySelector('label[for="settings-assistant-provider"]')!.textContent).toBe("Inteligencia artificial")
+    expect(trigger().textContent).toBe("DeepSeek")
+    expect(document.querySelector("#settings-teacher-assistant")!.compareDocumentPosition(trigger()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.body.textContent).toContain("Solo busca en estas páginas y sus subdominios")
     expect(document.body.textContent).not.toContain("Falta la clave")
 
-    fireEvent.click(reader("Gemini"))
+    fireEvent.keyDown(trigger(), { key: "Enter" })
     await flush()
+    const gemini = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent === "Gemini")!
+    fireEvent.keyDown(gemini, { key: "Enter" })
+    await flush()
+    expect(trigger().textContent).toBe("Gemini")
+    expect(document.body.textContent).toContain("Con Gemini el asistente no busca en internet")
     fireEvent.click(saveIn("Asistente del docente"))
     await flush()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", expect.objectContaining({ document_reader: "gemini" }))
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", expect.objectContaining({ provider: "gemini" }))
   })
 
-  it("una opción sin clave en el servidor sale apagada y lo dice", async () => {
-    vi.mocked(getSystemSettings).mockResolvedValue({ ...settings(), teacher_assistant: { ...settings().teacher_assistant, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek"] } } })
+  it("una IA sin clave en el servidor sale apagada y lo dice", async () => {
+    vi.mocked(getSystemSettings).mockResolvedValue({ ...settings(), teacher_assistant: { ...settings().teacher_assistant, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] } } })
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
     await openSection("Asistente del docente")
-    const gemini = [...document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((item) => item.textContent === "Gemini")!
-    expect(gemini.disabled).toBe(true)
+    fireEvent.keyDown(document.body.querySelector("#settings-assistant-provider")!, { key: "Enter" })
+    await flush()
+    const gemini = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find((item) => item.textContent === "Gemini")!
+    expect(gemini.getAttribute("aria-disabled")).toBe("true")
     expect(document.body.textContent).toContain("Falta la clave en el servidor: Gemini")
   })
 
@@ -174,7 +184,7 @@ describe("Configuración › Sistema", () => {
 
     fireEvent.click(saveIn("Asistente del docente"))
     await flush()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"], document_reader: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"], provider: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
   })
 
@@ -254,7 +264,7 @@ describe("Configuración › Sistema", () => {
     expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", {
       enabled: false,
       trusted_sites: [],
-      document_reader: "deepseek",
+      provider: "deepseek",
       instructions: { ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor de la UEB.", limites: "" },
     })
   })

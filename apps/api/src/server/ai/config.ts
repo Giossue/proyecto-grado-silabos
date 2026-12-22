@@ -1,3 +1,5 @@
+import { ASSISTANT_PROVIDERS, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+
 export type AiConfig = {
   driver: string
   baseUrl: string
@@ -107,8 +109,26 @@ function filled(value: string): boolean {
   return value.trim() !== ""
 }
 
+const driverOf = (config: AiConfig): string => config.driver.trim().toLowerCase()
+
+const READY: Record<AssistantProvider, (config: AiConfig) => boolean> = {
+  deepseek: (config) => driverOf(config) === "deepseek" && filled(config.baseUrl) && filled(config.templateModel || config.model) && filled(config.apiKey),
+  gemini: (config) => driverOf(config) !== "baseline" && filled(config.geminiApiKey),
+}
+
+export function providersReady(config: AiConfig): AssistantProvider[] {
+  return ASSISTANT_PROVIDERS.filter((provider) => READY[provider](config))
+}
+
+export function withProvider(config: AiConfig, provider: AssistantProvider): AiConfig {
+  return provider === "gemini" && driverOf(config) !== "baseline" ? { ...config, driver: "gemini" } : config
+}
+
+export function hostedProvider(config: AiConfig): AssistantProvider | null {
+  const driver = driverOf(config)
+  return ASSISTANT_PROVIDERS.find((provider) => provider === driver && READY[provider](config)) ?? null
+}
+
 export function assistantAvailable(config: AiConfig): boolean {
-  const driver = config.driver.trim().toLowerCase()
-  if (driver === "baseline") return true
-  return driver === "deepseek" && filled(config.baseUrl) && filled(config.templateModel || config.model) && filled(config.apiKey)
+  return driverOf(config) === "baseline" || hostedProvider(config) !== null
 }

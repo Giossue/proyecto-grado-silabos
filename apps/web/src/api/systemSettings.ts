@@ -1,4 +1,4 @@
-import type { DocumentReaderName } from '@silabos/shared/lib/documentReaders';
+import type { AssistantProvider } from '@silabos/shared/lib/assistantProviders';
 import { api } from '@/api/client';
 
 export type SettingSource = 'pantalla' | 'entorno';
@@ -7,7 +7,7 @@ type Field<T> = { value: T; source: SettingSource };
 export type SystemSettings = {
   notifications: { emails: Field<boolean | null>; digest_time: Field<string | null> };
   library: { driver: Field<string | null>; base_url: Field<string | null> };
-  teacher_assistant: { enabled: Field<boolean | null>; trusted_sites?: Field<string[]>; document_reader?: Field<DocumentReaderName> & { available: DocumentReaderName[] }; instructions?: Field<Record<string, string>> };
+  teacher_assistant: { enabled: Field<boolean | null>; trusted_sites?: Field<string[]>; provider?: Field<AssistantProvider> & { available: AssistantProvider[] }; instructions?: Field<Record<string, string>> };
 };
 
 export type SettingsSection = 'notificaciones' | 'biblioteca' | 'asistente-docente';

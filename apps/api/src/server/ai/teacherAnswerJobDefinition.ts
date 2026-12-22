@@ -6,8 +6,9 @@ import { teacherAssistantEnabledOn, trustedSitesOn } from "../operations/systemS
 import { dispatch } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { institutionToday, systemNow } from "../shared/clock"
-import { aiConfig } from "./config"
-import { chosenDocumentReader } from "./chosenDocumentReader"
+import { assistantConfigOn } from "./assistantProvider"
+import { documentReaderFor } from "./documentReader"
+import { uploadedFilesOn } from "./uploadedFiles"
 import { answerTeacherAssistant, failTeacherAssistant, teacherSessionOn, type TeacherAnswerDeps } from "./teacherAnswerJob"
 import { createTeacherAssistantStore } from "./teacherAssistantStore"
 import { teacherGatewayFor } from "./teacherGateway"
@@ -18,7 +19,7 @@ export type TeacherAnswerJobData = { messageId: string }
 export function defaultTeacherAnswerDeps(prisma: PrismaService): TeacherAnswerDeps {
   return {
     store: createTeacherAssistantStore(prisma),
-    config: () => aiConfig(),
+    config: () => assistantConfigOn(prisma),
     enabled: () => teacherAssistantEnabledOn(prisma),
     today: institutionToday,
     teacherSession: teacherSessionOn(sessionStoreOn(prisma)),
@@ -26,7 +27,7 @@ export function defaultTeacherAnswerDeps(prisma: PrismaService): TeacherAnswerDe
     appKey,
     now: systemNow,
     web: async (config) => webSearchOn(config, await trustedSitesOn(prisma)),
-    reader: (config) => chosenDocumentReader(prisma, config),
+    reader: async (config) => documentReaderFor(config, uploadedFilesOn()),
     optionBank: (syllabusId) => optionBankForSyllabus(prisma, syllabusId),
   }
 }

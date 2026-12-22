@@ -17,7 +17,7 @@ export const HISTORY_TURNS = 6
 export const JOB_FAILED = "asistente_fallido"
 export const PSEUDONYM_PREFIX = "doc"
 
-export type TeacherAccessDeps = { config: () => AiConfig; enabled: () => Promise<boolean> }
+export type TeacherAccessDeps = { config: () => AiConfig | Promise<AiConfig>; enabled: () => Promise<boolean> }
 export type TeacherAnswerDeps = TeacherAccessDeps & {
   store: TeacherAssistantStore
   today: () => string
@@ -32,7 +32,7 @@ export type TeacherAnswerDeps = TeacherAccessDeps & {
 }
 
 export async function assistantSwitchedOn(deps: TeacherAccessDeps): Promise<boolean> {
-  return (await deps.enabled()) && assistantAvailable(deps.config())
+  return (await deps.enabled()) && assistantAvailable(await deps.config())
 }
 
 export function teacherSessionOn(sessions: SessionStore) {
@@ -111,7 +111,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
   if (question === null || question.syllabusId !== message.syllabusId || question.userId !== message.userId || snapshot === null) {
     return close(messageId, deps, JOB_FAILED, TEACHER_UNAVAILABLE)
   }
-  const config = deps.config()
+  const config = await deps.config()
   const outcome = await runTeacherAssistant(
     {
       gateway: deps.gateway(config),

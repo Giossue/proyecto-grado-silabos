@@ -5,8 +5,8 @@ Objetivo: que el asistente del docente conteste sobre los documentos de apoyo le
 ## Specs
 
 - S1 — Pedido del usuario (2026-12-22), textual: «o sea, añade la opción con gemini, tengamos las 2 opciones». Antes: «No, quitemos lo de vectores y demás».
-- S2 — Elegido por el usuario (2026-12-22): el selector va en pantalla, en Administración › Configuración › «Asistente del docente». Cambia en parte la decisión anterior («el proveedor de IA no se configura en pantalla»): solo se elige quién lee los documentos; las claves y los modelos siguen en el servidor.
-- S3 — El asistente sigue siendo el mismo (`AI_*`). Gana la herramienta `leer_documentos` (números de documento y pregunta), que manda el texto completo al lector elegido y recibe la respuesta con sus páginas.
+- S2 — Un solo desplegable bajo el interruptor del asistente, con DeepSeek o Gemini, que vale para todo: conversar, leer documentos y armar índices (cambio del usuario, L7). Las claves y los modelos siguen en el servidor.
+- S3 — La herramienta `leer_documentos` (números de documento y pregunta) usa la misma IA elegida y recibe la respuesta con sus páginas.
 - S4 — Se manda el PDF, no texto guardado (cambio del usuario, L5). Gemini lo recibe dentro del pedido con `store: false`; DeepSeek exige subirlo a su Files API y queda allí hasta 7 días.
 - S5 — Una opción sin clave en el servidor sale apagada. Si el lector elegido no tiene clave o falla, no se usa el otro por su cuenta: el asistente dice que no pudo consultar los documentos.
 - S6 — Tope de 40 MB por lectura (supuesto). El asistente elige qué leer por el título y el resumen de cada documento, que la IA arma una vez al subirlo.
@@ -17,6 +17,7 @@ Objetivo: que el asistente del docente conteste sobre los documentos de apoyo le
 - [x] T2 (S2, S5) — ajuste `teacher_assistant.document_reader`, pantalla, guía y pruebas.
 - [~] T3 — prueba real con los dos lectores, `temp/sistema.md`, revisión y producción (`GEMINI_API_KEY` en Dokploy).
 - [x] T4 (S4–S6) — quitar el texto guardado (tabla, búsqueda, páginas, LiteParse y OCR), índice desde el PDF y migración `20261222150000_sin_texto_documentos_apoyo`.
+- [x] T5 (S2, S3) — IA general: ajuste `teacher_assistant.provider`, pasarela de Gemini, desplegable y pruebas.
 
 ## Log
 
@@ -33,3 +34,6 @@ Objetivo: que el asistente del docente conteste sobre los documentos de apoyo le
   - Subido en `60a0fe98` y `fbfde755` (este quita el OCR); revisión independiente sin pendientes. Producción: respaldo, ensayo en copia y migración aplicada con las tablas vacías. Falta probarlo allá con un documento real y `GEMINI_API_KEY` en Dokploy.
 - L6 (2026-12-22) — pedido del usuario, textual: «en las instrucciones del agente del asistente puedes mejorar el prompt o ya lo hiciste?». Cambios: usa los documentos también antes de sugerir evaluación, metodología, habilidades blandas, perfil o conducta ética; no repite una lectura que no encontró el dato; da las dos versiones si hay contradicción; la malla del sistema vale más que la de un documento; responde solo lo que se preguntó cuando es algo puntual (sin tope de frases: el tope quitado el 2026-12-09 producía «;»); un ejemplo con documento.
   - Comparación con las mismas 10 preguntas (`deepseek-v4-pro`, lector DeepSeek): de 20,7 a 17,4 s, de 2,4 a 2,1 pasos y de 703 a 422 caracteres, sin fallos. Después se ajustaron dos casos (campo que no ve y objetivo general) y se repitieron cinco preguntas dos veces.
+- L7 (2026-12-22) — pedido del usuario, textual: «Sería un solo desplegable como tiene la hora, debe ser un desplegable abajo del toggle con deepseeek o gemini, y es de manera general». El ajuste anterior (`document_reader`) no llegó a guardarse en ninguna base; no hay migración.
+  - Asistente completo con `gemini-helium`, 5 preguntas: 5 de 5 (lee 64 horas en la foto de la malla), de 5 a 27 s con razonamiento `low` y de 18 a 45 s con `high`, sin mejor resultado: queda `low`.
+  - Internet con Gemini: probado y no incluido. `google_search` respeta `site:`, pero obliga a mostrar sus sugerencias, y `url_context` bloqueó 4 de 5 páginas por derechos. Hoy no hay páginas confiables guardadas.

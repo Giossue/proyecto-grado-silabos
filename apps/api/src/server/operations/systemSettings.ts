@@ -1,9 +1,8 @@
 import { assistantInstructionsFrom, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
-import { documentReaderFrom, type DocumentReaderName } from "@silabos/shared/lib/documentReaders"
+import { assistantProviderFrom, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
 import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import type { Db } from "../../prisma/db"
-import { aiConfig } from "../ai/config"
-import { readersReady } from "../ai/documentReader"
+import { aiConfig, providersReady } from "../ai/config"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps } from "../auth/types"
 import { apiJson } from "../http/responses"
@@ -18,7 +17,7 @@ export type SystemSettingsDeps = {
 
 export const TEACHER_ASSISTANT_SETTING = "teacher_assistant.enabled"
 export const TRUSTED_SITES_SETTING = "teacher_assistant.trusted_sites"
-export const DOCUMENT_READER_SETTING = "teacher_assistant.document_reader"
+export const PROVIDER_SETTING = "teacher_assistant.provider"
 export const INSTRUCTIONS_SETTING = "teacher_assistant.instructions"
 const FIELDS: [field: string, section: "notifications" | "library" | "teacher_assistant"][] = [
   ["notifications.emails", "notifications"],
@@ -27,7 +26,7 @@ const FIELDS: [field: string, section: "notifications" | "library" | "teacher_as
   ["library.base_url", "library"],
   [TEACHER_ASSISTANT_SETTING, "teacher_assistant"],
   [TRUSTED_SITES_SETTING, "teacher_assistant"],
-  [DOCUMENT_READER_SETTING, "teacher_assistant"],
+  [PROVIDER_SETTING, "teacher_assistant"],
   [INSTRUCTIONS_SETTING, "teacher_assistant"],
 ]
 const FORBIDDEN = "No tiene permiso para hacer esto."
@@ -66,7 +65,7 @@ export function environmentSettings(environment: SettingsEnvironment): Record<st
     "library.base_url": envValue(environment, "KOHA_BASE_URL"),
     [TEACHER_ASSISTANT_SETTING]: false,
     [TRUSTED_SITES_SETTING]: [],
-    [DOCUMENT_READER_SETTING]: documentReaderFrom(null),
+    [PROVIDER_SETTING]: assistantProviderFrom(null),
     [INSTRUCTIONS_SETTING]: {},
   }
 }
@@ -90,8 +89,8 @@ export async function trustedSitesOn(db: Db): Promise<string[]> {
   return trustedSitesFrom((await storedSettingsOn(db)()).get(TRUSTED_SITES_SETTING))
 }
 
-export async function documentReaderOn(db: Db): Promise<DocumentReaderName> {
-  return documentReaderFrom((await storedSettingsOn(db)()).get(DOCUMENT_READER_SETTING))
+export async function assistantProviderOn(db: Db): Promise<AssistantProvider> {
+  return assistantProviderFrom((await storedSettingsOn(db)()).get(PROVIDER_SETTING))
 }
 
 export async function assistantInstructionsOn(db: Db): Promise<AssistantInstructions> {
@@ -101,7 +100,7 @@ export async function assistantInstructionsOn(db: Db): Promise<AssistantInstruct
 export function effectiveSettings(stored: Map<string, unknown>, environment: SettingsEnvironment): Record<string, unknown> {
   const defaults = environmentSettings(environment)
   const settings = Object.fromEntries(FIELDS.map(([field]) => [field, stored.has(field) ? stored.get(field) : defaults[field]]))
-  return { ...settings, [TRUSTED_SITES_SETTING]: trustedSitesFrom(settings[TRUSTED_SITES_SETTING]), [DOCUMENT_READER_SETTING]: documentReaderFrom(settings[DOCUMENT_READER_SETTING]), [INSTRUCTIONS_SETTING]: assistantInstructionsFrom(settings[INSTRUCTIONS_SETTING]) }
+  return { ...settings, [TRUSTED_SITES_SETTING]: trustedSitesFrom(settings[TRUSTED_SITES_SETTING]), [PROVIDER_SETTING]: assistantProviderFrom(settings[PROVIDER_SETTING]), [INSTRUCTIONS_SETTING]: assistantInstructionsFrom(settings[INSTRUCTIONS_SETTING]) }
 }
 
 export function describeSettings(stored: Map<string, unknown>, environment: SettingsEnvironment) {
@@ -110,7 +109,7 @@ export function describeSettings(stored: Map<string, unknown>, environment: Sett
   for (const [field, section] of FIELDS) {
     result[section][field.slice(field.indexOf(".") + 1)] = { value: effective[field], source: stored.has(field) ? "pantalla" : "entorno" }
   }
-  result.teacher_assistant.document_reader = { ...(result.teacher_assistant.document_reader as object), available: readersReady(aiConfig(environment)) }
+  result.teacher_assistant.provider = { ...(result.teacher_assistant.provider as object), available: providersReady(aiConfig(environment)) }
   return result
 }
 

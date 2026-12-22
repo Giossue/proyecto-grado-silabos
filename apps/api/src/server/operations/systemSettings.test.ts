@@ -52,21 +52,21 @@ describe("system settings", () => {
       '{"notifications":{"emails":{"value":true,"source":"entorno"},"digest_time":{"value":"08:00","source":"entorno"}},' +
         '"library":{"driver":{"value":"koha","source":"entorno"},"base_url":{"value":"https://biblioteca.ueb.edu.ec","source":"entorno"}},' +
         '"teacher_assistant":{"enabled":{"value":false,"source":"entorno"},"trusted_sites":{"value":[],"source":"entorno"},' +
-        '"document_reader":{"value":"deepseek","source":"entorno","available":["deepseek"]},' +
+        '"provider":{"value":"deepseek","source":"entorno","available":["deepseek"]},' +
         `"instructions":{"value":${JSON.stringify(DEFAULT_INSTRUCTIONS)},"source":"entorno"}}}`,
     )
     expect(response.text).not.toContain("4c2e")
   })
 
-  it("says which document readers have a key, without showing any key, and ignores a damaged choice", async () => {
+  it("says which AIs have a key, without showing any key, and ignores a damaged choice", async () => {
     environment = { ...ENVIRONMENT, GEMINI_API_KEY: "clave-de-gemini" }
-    stored = new Map<string, unknown>([["teacher_assistant.document_reader", "gemini"]])
+    stored = new Map<string, unknown>([["teacher_assistant.provider", "gemini"]])
     const chosen = await show()
-    expect(JSON.parse(chosen.text).teacher_assistant.document_reader).toEqual({ value: "gemini", source: "pantalla", available: ["deepseek", "gemini"] })
+    expect(JSON.parse(chosen.text).teacher_assistant.provider).toEqual({ value: "gemini", source: "pantalla", available: ["deepseek", "gemini"] })
     expect(chosen.text).not.toContain("clave-de-gemini")
 
-    stored = new Map<string, unknown>([["teacher_assistant.document_reader", "otro"]])
-    expect(JSON.parse((await show()).text).teacher_assistant.document_reader.value).toBe("deepseek")
+    stored = new Map<string, unknown>([["teacher_assistant.provider", "otro"]])
+    expect(JSON.parse((await show()).text).teacher_assistant.provider.value).toBe("deepseek")
   })
 
   it("forbids every other role", async () => {
@@ -79,7 +79,7 @@ describe("system settings", () => {
     expect(JSON.parse((await show()).text)).toEqual({
       notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
       library: { driver: { value: "disabled", source: "entorno" }, base_url: { value: null, source: "entorno" } },
-      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, document_reader: { value: "deepseek", source: "entorno", available: [] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } },
+      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, provider: { value: "deepseek", source: "entorno", available: [] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } },
     })
   })
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import type { Db } from "../../prisma/db"
 import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
-import { assistantInstructionsOn, documentReaderOn, teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
+import { assistantInstructionsOn, assistantProviderOn, teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
 
 function dbWith(rows: [string, unknown][]) {
   const queries: string[] = []
@@ -51,10 +51,10 @@ describe("trustedSitesOn", () => {
   })
 })
 
-describe("documentReaderOn", () => {
+describe("assistantProviderOn", () => {
   it("is the one Administration chose, or DeepSeek until it chooses", async () => {
-    expect(await documentReaderOn(dbWith([["teacher_assistant.document_reader", "gemini"]]).db)).toBe("gemini")
-    expect(await documentReaderOn(dbWith([]).db)).toBe("deepseek")
+    expect(await assistantProviderOn(dbWith([["teacher_assistant.provider", "gemini"]]).db)).toBe("gemini")
+    expect(await assistantProviderOn(dbWith([]).db)).toBe("deepseek")
   })
 })
 

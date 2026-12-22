@@ -1,5 +1,6 @@
 import type { PhpRecord } from "../configuration/phpValues"
 import { thinks, type AiConfig } from "./config"
+import { geminiGateway } from "./geminiGateway"
 import { isPhpFloat, phpJson, phpJsonDecode } from "./php"
 
 export type AiToolSpec = { name: string; description: string; parameters: PhpRecord }
@@ -255,35 +256,27 @@ function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
   }
 }
 
-export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps): AiAgentGateway {
-  const version = () => `deepseek:${modelOf(config)}`
-  async function attempt(endpoint: string, body: string, apiKey: string): Promise<{ status: number; body: string }> {
-    let response: Response
+export async function postJson(config: AiConfig, deps: HttpDeps, endpoint: string, headers: Record<string, string>, payload: string): Promise<PhpRecord> {
+  async function attempt(): Promise<{ status: number; body: string }> {
     try {
-      response = await deps.fetch(endpoint, {
+      const response = await deps.fetch(endpoint, {
         method: "POST",
-        headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-        body,
+        headers: { Accept: "application/json", "Content-Type": "application/json", ...headers },
+        body: payload,
         redirect: "manual",
         signal: AbortSignal.timeout(config.timeoutSeconds * 1000),
       })
+      return { status: response.status, body: await response.text() }
     } catch (error) {
       throw new ConnectionFailure(error instanceof Error ? error.message : String(error))
     }
-    let text: string
-    try {
-      text = await response.text()
-    } catch (error) {
-      throw new ConnectionFailure(error instanceof Error ? error.message : String(error))
-    }
-    return { status: response.status, body: text }
   }
-  async function send(endpoint: string, body: string, apiKey: string): Promise<{ status: number; body: string }> {
+  async function send(): Promise<{ status: number; body: string }> {
     const delays = config.retryDelaysMs.length > 0 ? config.retryDelaysMs : [0]
     const tries = delays.length + 1
     for (let index = 1; ; index++) {
       try {
-        const response = await attempt(endpoint, body, apiKey)
+        const response = await attempt()
         const successful = response.status >= 200 && response.status < 300
         if (successful || !RETRYABLE_STATUSES.includes(response.status) || index >= tries) return response
       } catch (error) {
@@ -293,6 +286,23 @@ export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps
       if (delay) await deps.sleep(delay)
     }
   }
+  let response: { status: number; body: string }
+  try {
+    response = await send()
+  } catch (error) {
+    if (error instanceof ConnectionFailure) throw new AiProviderError(UNAVAILABLE, "El proveedor de IA no respondió.")
+    if (error instanceof AiProviderError) throw error
+    throw new AiProviderError(UNAVAILABLE, "No fue posible contactar el proveedor de IA.")
+  }
+  if (response.status < 200 || response.status >= 300) throw failure(response.status, response.body)
+  if (Buffer.byteLength(response.body) > config.responseBytes) throw new AiContractException("La respuesta excede el tamaño permitido.")
+  const envelope = jsonOrNull(response.body)
+  if (!isAssoc(envelope) || Object.keys(envelope).length === 0) throw new AiContractException("El proveedor no devolvió un objeto JSON válido.")
+  return envelope
+}
+
+export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps): AiAgentGateway {
+  const version = () => `deepseek:${modelOf(config)}`
   return {
     version,
     async step(request) {
@@ -300,19 +310,7 @@ export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps
       const strict = config.strictTools
       const payload = hostedPayload(config, request, strict)
       const endpoint = endpointOf(config, strict)
-      const apiKey = apiKeyOf(config)
-      let response: { status: number; body: string }
-      try {
-        response = await send(endpoint, phpJson(payload), apiKey)
-      } catch (error) {
-        if (error instanceof ConnectionFailure) throw new AiProviderError(UNAVAILABLE, "El proveedor de IA no respondió.")
-        if (error instanceof AiProviderError) throw error
-        throw new AiProviderError(UNAVAILABLE, "No fue posible contactar el proveedor de IA.")
-      }
-      if (response.status < 200 || response.status >= 300) throw failure(response.status, response.body)
-      if (Buffer.byteLength(response.body) > config.responseBytes) throw new AiContractException("La respuesta excede el tamaño permitido.")
-      const envelope = jsonOrNull(response.body)
-      if (!isAssoc(envelope) || Object.keys(envelope).length === 0) throw new AiContractException("El proveedor no devolvió un objeto JSON válido.")
+      const envelope = await postJson(config, deps, endpoint, { Authorization: `Bearer ${apiKeyOf(config)}` }, phpJson(payload))
       return parseStep(version(), envelope)
     },
   }
@@ -320,5 +318,6 @@ export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps
 
 export function gatewayFor(config: AiConfig, deps: HttpDeps = defaultHttpDeps): AiAgentGateway {
   if (config.driver === "deepseek") return hostedGateway(config, deps)
+  if (config.driver === "gemini") return geminiGateway(config, deps)
   return disabledGateway
 }

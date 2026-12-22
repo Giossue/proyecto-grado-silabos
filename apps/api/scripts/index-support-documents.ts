@@ -1,6 +1,6 @@
 import "../src/config/load-env"
 import { PrismaService } from "../src/prisma/prisma.service"
-import { chosenDocumentReader } from "../src/server/ai/chosenDocumentReader"
+import { assistantDocumentReaderOn } from "../src/server/ai/assistantProvider"
 import { queueMissingOutlines } from "../src/server/academic/supportDocumentOutline"
 import { dispatchSupportDocumentOutline } from "../src/server/academic/supportDocumentOutlineJob"
 import { createSupportDocumentOutlineStore } from "../src/server/academic/supportDocumentOutlineStore"
@@ -11,7 +11,7 @@ async function main(prisma: PrismaService): Promise<void> {
   const warn = (message: string, context: Record<string, string>): void => console.warn(JSON.stringify({ message: "documents-index-warning", warning: message, ...context }))
   const report = await queueMissingOutlines({
     store: createSupportDocumentOutlineStore(prisma),
-    reader: () => chosenDocumentReader(prisma),
+    reader: () => assistantDocumentReaderOn(prisma),
     dispatch: dispatchSupportDocumentOutline,
     warn,
   })
