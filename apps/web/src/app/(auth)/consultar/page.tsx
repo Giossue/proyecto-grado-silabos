@@ -6,7 +6,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, type ReactNode } from "react"
-import { getPublicCareerSubjects, getPublicFaculties, getPublicSyllabusPdf, type PublicFaculty, type PublicSubject } from "@/api/publicSyllabi"
+import { getPublicCareerSubjects, getPublicFaculties, getPublicSyllabusPdf, type PublicCareer, type PublicFaculty, type PublicSubject } from "@/api/publicSyllabi"
 import { AppearanceToggle } from "@/components/AppearanceToggle"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
@@ -29,8 +29,13 @@ const PAGE = "mx-auto w-full max-w-6xl px-4 md:px-8"
 
 const HOVER_CARD = "transition-[translate,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-primary-readable hover:ring-2 hover:ring-primary-readable/15 motion-reduce:hover:translate-y-0"
 
+const NO_CAREERS: PublicCareer[] = []
+
 const facultyText = (faculty: PublicFaculty) => [faculty.name, ...faculty.careers.map((career) => career.name)]
+const careerText = (career: PublicCareer) => [career.name]
 const subjectText = (subject: PublicSubject) => [subject.subject, subject.code]
+
+const facultyAddress = (faculty: string): string => `${paths.publicSyllabi}?facultad=${encodeURIComponent(faculty)}`
 
 const careerAddress = (career: string): string => `${paths.publicSyllabi}?carrera=${encodeURIComponent(career)}`
 
@@ -99,48 +104,85 @@ function Failed({ error, fallback, onRetry }: { error: unknown; fallback: string
   )
 }
 
+const counted = (total: number, one: string, many: string): string => (total === 1 ? `1 ${one}` : `${total} ${many}`)
+
+function useFaculties() {
+  return useQuery({ queryKey: ["public-faculties"], queryFn: getPublicFaculties, retry: false })
+}
+
+function CardLink({ href, children, note, muted = false }: { href: string; children: ReactNode; note: string; muted?: boolean }) {
+  return (
+    <li>
+      <Link href={href} className="group block h-full rounded-lg focus-ring">
+        <Card className={`h-full gap-3 p-5 ${HOVER_CARD}`}>
+          {children}
+          <span className="mt-auto flex items-center justify-between gap-2 text-sm">
+            <span className={muted ? "text-muted-foreground" : "font-medium text-primary-readable"}>{note}</span>
+            <ArrowRight className="size-4 text-muted-foreground transition-transform duration-250 group-hover:translate-x-1" aria-hidden="true" />
+          </span>
+        </Card>
+      </Link>
+    </li>
+  )
+}
+
+const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+
 function Faculties() {
-  const query = useQuery({ queryKey: ["public-faculties"], queryFn: getPublicFaculties, retry: false })
+  const query = useFaculties()
   const filter = useClientFilter(query.data?.faculties ?? NO_FACULTIES, facultyText, undefined, true)
 
-  if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las carreras" onRetry={() => void query.refetch()} />
+  if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las facultades" onRetry={() => void query.refetch()} />
   if (!query.data) return <Loading />
   const { period } = query.data
 
   return (
     <>
-      <Hero title="Sílabos de la universidad" detail={period ? `Periodo ${period.code}. Busque su carrera y abra el sílabo de su materia` : "Busque su carrera para ver sus materias"}>
-        <SearchBox label="Buscar carrera o facultad" value={filter.search} onChange={filter.setSearch} />
+      <Hero title="Sílabos de la universidad" detail={period ? `Periodo ${period.code}. Elija su facultad` : "Elija su facultad"}>
+        <SearchBox label="Buscar facultad o carrera" value={filter.search} onChange={filter.setSearch} />
       </Hero>
-      <div className={`${PAGE} flex flex-col gap-10 py-8`}>
-        {filter.items.length === 0 ? <EmptyState title="Ninguna carrera coincide con la búsqueda" /> : filter.items.map((faculty) => (
-          <section key={faculty.id} className="flex flex-col gap-4" aria-label={faculty.name}>
-            <div className="flex flex-wrap items-center gap-4 border-b-2 border-primary-readable/25 pb-3">
-              <FacultyLogo logo={faculty.logo} />
-              <h2 className="text-xl font-semibold text-balance">{faculty.name}</h2>
-            </div>
-            {faculty.careers.length === 0 ? <p className="text-sm text-muted-foreground">Todavía no hay carreras</p> : (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {faculty.careers.map((career) => (
-                  <li key={career.id}>
-                    <Link href={careerAddress(career.id)} className="group block h-full rounded-lg focus-ring">
-                      <Card className={`h-full gap-3 p-5 ${HOVER_CARD}`}>
-                        <span className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary-readable">
-                          <GraduationCap className="size-6" aria-hidden="true" />
-                        </span>
-                        <span className="text-lg font-semibold text-balance group-hover:text-primary-readable">{career.name}</span>
-                        <span className="mt-auto flex items-center justify-between gap-2 text-sm">
-                          <span className={career.syllabi === 0 ? "text-muted-foreground" : "font-medium text-primary-readable"}>{published(career.syllabi)}</span>
-                          <ArrowRight className="size-4 text-muted-foreground transition-transform duration-250 group-hover:translate-x-1" aria-hidden="true" />
-                        </span>
-                      </Card>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
+      <div className={`${PAGE} py-8`}>
+        {filter.items.length === 0 ? <EmptyState title="Ninguna facultad coincide con la búsqueda" /> : (
+          <ul className={CARD_GRID} aria-label="Facultades">
+            {filter.items.map((faculty) => (
+              <CardLink key={faculty.id} href={facultyAddress(faculty.id)} note={counted(faculty.careers.length, "carrera", "carreras")} muted={faculty.careers.length === 0}>
+                <FacultyLogo logo={faculty.logo} />
+                <span className="text-lg font-semibold text-balance group-hover:text-primary-readable">{faculty.name}</span>
+              </CardLink>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  )
+}
+
+function Careers({ faculty }: { faculty: string }) {
+  const query = useFaculties()
+  const found = query.data?.faculties.find((item) => item.id === faculty)
+  const filter = useClientFilter(found?.careers ?? NO_CAREERS, careerText, undefined, true)
+
+  if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las carreras" onRetry={() => void query.refetch()} />
+  if (!query.data) return <Loading />
+
+  return (
+    <>
+      <Hero title={found?.name ?? "Facultad"} detail={query.data.period ? `Periodo ${query.data.period.code}. Elija su carrera` : "Elija su carrera"} back={<BackLink href={paths.publicSyllabi}>Facultades</BackLink>}>
+        <SearchBox label="Buscar carrera" value={filter.search} onChange={filter.setSearch} />
+      </Hero>
+      <div className={`${PAGE} py-8`}>
+        {filter.items.length === 0 ? <EmptyState title={found && found.careers.length > 0 ? "Ninguna carrera coincide con la búsqueda" : "Todavía no hay carreras"} /> : (
+          <ul className={CARD_GRID} aria-label="Carreras">
+            {filter.items.map((career) => (
+              <CardLink key={career.id} href={careerAddress(career.id)} note={published(career.syllabi)} muted={career.syllabi === 0}>
+                <span className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary-readable">
+                  <GraduationCap className="size-6" aria-hidden="true" />
+                </span>
+                <span className="text-lg font-semibold text-balance group-hover:text-primary-readable">{career.name}</span>
+              </CardLink>
+            ))}
+          </ul>
+        )}
       </div>
     </>
   )
@@ -242,11 +284,13 @@ function SyllabusDocument({ career, syllabus }: { career: string; syllabus: stri
 
 function Content() {
   const params = useSearchParams()
+  const faculty = params.get("facultad")
   const career = params.get("carrera")
   const syllabus = params.get("silabo")
 
   if (career && syllabus) return <SyllabusDocument career={career} syllabus={syllabus} />
   if (career) return <CareerSubjects key={career} career={career} />
+  if (faculty) return <Careers key={faculty} faculty={faculty} />
   return <Faculties />
 }
 

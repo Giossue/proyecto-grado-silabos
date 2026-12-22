@@ -37,15 +37,33 @@ describe("Consulta pública de sílabos", () => {
     })
   })
 
-  it("muestra todas las facultades y carreras, también las que no tienen sílabos, y permite buscarlas sin tildes", async () => {
+  it("primero salen solo las facultades, con cuántas carreras tienen, y se pueden buscar por una carrera", async () => {
     renderWithProviders(<PublicSyllabiPage />)
 
-    expect(await screen.findByRole("link", { name: /Software/ })).toHaveAttribute("href", "/consultar?carrera=c1")
-    expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveTextContent("Aún no hay sílabos")
-    expect(screen.getByRole("region", { name: "Jurisprudencia" })).toHaveTextContent("Todavía no hay carreras")
+    expect(await screen.findByRole("link", { name: /Informática/ })).toHaveAttribute("href", "/consultar?facultad=f1")
+    expect(screen.getByRole("link", { name: /Jurisprudencia/ })).toHaveTextContent("0 carreras")
+    expect(screen.queryByText("Software")).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/ingresar")
-    fireEvent.change(screen.getByLabelText("Buscar carrera o facultad"), { target: { value: "enfermeria" } })
-    expect(screen.queryByRole("link", { name: /Software/ })).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("Buscar facultad o carrera"), { target: { value: "enfermeria" } })
+    expect(screen.queryByRole("link", { name: /Informática/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Salud/ })).toBeInTheDocument()
+  })
+
+  it("dentro de una facultad salen sus carreras, también las que no tienen sílabos", async () => {
+    current.search = "facultad=f2"
+    renderWithProviders(<PublicSyllabiPage />)
+
+    expect(await screen.findByRole("heading", { name: "Salud" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveAttribute("href", "/consultar?carrera=c2")
+    expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveTextContent("Aún no hay sílabos")
+    expect(screen.queryByText("Software")).not.toBeInTheDocument()
+  })
+
+  it("una facultad sin carreras lo dice", async () => {
+    current.search = "facultad=f3"
+    renderWithProviders(<PublicSyllabiPage />)
+
+    expect(await screen.findByText("Todavía no hay carreras")).toBeInTheDocument()
   })
 
   it("en una carrera salen las materias por ciclo, con sus paralelos y los que no tienen sílabo publicado", async () => {
