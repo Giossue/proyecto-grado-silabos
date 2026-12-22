@@ -16,7 +16,7 @@ Objetivo: que el asistente del docente conteste sobre los documentos de apoyo le
 - [x] T1 (S3–S6) — lector (`documentReader.ts`), herramienta, instrucciones y pruebas de la API.
 - [x] T2 (S2, S5) — ajuste `teacher_assistant.document_reader`, pantalla, guía y pruebas.
 - [~] T3 — prueba real con los dos lectores, `temp/sistema.md`, revisión y producción (`GEMINI_API_KEY` en Dokploy).
-- [~] T4 (S4–S6) — quitar el texto guardado (tabla, búsqueda, páginas, LiteParse y OCR), índice desde el PDF y migración `20261222150000_sin_texto_documentos_apoyo`.
+- [x] T4 (S4–S6) — quitar el texto guardado (tabla, búsqueda, páginas, LiteParse y OCR), índice desde el PDF y migración `20261222150000_sin_texto_documentos_apoyo`.
 
 ## Log
 
@@ -30,3 +30,4 @@ Objetivo: que el asistente del docente conteste sobre los documentos de apoyo le
   - En la app se envía el texto guardado, no el PDF: una imagen dentro de una página con texto se pierde (el OCR solo lee páginas sin texto).
 - L5 (2026-12-22) — pedido del usuario, textual: «Entonces, deshagamonos del almacenamiento del texto de los pdfs» y, tras explicarle cómo elige el agente y proponerle conservar solo el índice, «ahhh ok, ya entiendo, borra nomás eso, sigamos nomás». Se le avisó que se van la búsqueda, el OCR y el respaldo si la IA falla.
   - Prueba real con los tres PDF y la foto de la malla titulada «Resolución 045»: los dos lectores arman el índice (12 a 43 s); el asistente la reconoce por su resumen. Con Gemini lee 64 horas y 4 créditos de la foto; con DeepSeek dice que no aparece, sin inventar.
+  - Subido en `60a0fe98` y `fbfde755` (este quita el OCR); revisión independiente sin pendientes. Producción: respaldo, ensayo en copia y migración aplicada con las tablas vacías. Falta probarlo allá con un documento real y `GEMINI_API_KEY` en Dokploy.
