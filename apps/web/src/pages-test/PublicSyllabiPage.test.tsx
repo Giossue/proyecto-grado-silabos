@@ -1,6 +1,6 @@
 import { fireEvent, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import PublicSyllabiPage from "@/app/(auth)/consultar/page"
+import PublicSyllabiPage from "@/app/(auth)/explorar/page"
 import { getPublicCareerSubjects, getPublicFaculties } from "@/api/publicSyllabi"
 import { renderWithProviders } from "@/test/render"
 
@@ -40,7 +40,7 @@ describe("Consulta pública de sílabos", () => {
   it("primero salen solo las facultades, con cuántas carreras tienen y sin buscador", async () => {
     renderWithProviders(<PublicSyllabiPage />)
 
-    expect(await screen.findByRole("link", { name: /Informática/ })).toHaveAttribute("href", "/consultar?facultad=f1")
+    expect(await screen.findByRole("link", { name: /Informática/ })).toHaveAttribute("href", "/explorar?facultad=f1")
     expect(screen.getByRole("link", { name: /Jurisprudencia/ })).toHaveTextContent("0 carreras")
     expect(screen.queryByText("Software")).not.toBeInTheDocument()
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument()
@@ -52,10 +52,10 @@ describe("Consulta pública de sílabos", () => {
     renderWithProviders(<PublicSyllabiPage />)
 
     expect(await screen.findByRole("heading", { name: "Salud" })).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveAttribute("href", "/consultar?carrera=c2")
+    expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveAttribute("href", "/explorar?carrera=c2")
     expect(screen.getByRole("link", { name: /Enfermería/ })).not.toHaveTextContent("sílabos")
     expect(screen.queryByText("Software")).not.toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Facultades" })).toHaveAttribute("href", "/consultar")
+    expect(screen.getByRole("link", { name: "Facultades" })).toHaveAttribute("href", "/explorar")
   })
 
   it("una facultad sin carreras lo dice", async () => {
@@ -75,7 +75,7 @@ describe("Consulta pública de sílabos", () => {
     expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelos:AB")
     expect(screen.getByRole("button", { name: "Paralelo B: sílabo no publicado" })).toHaveAttribute("aria-disabled", "true")
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
-    expect(screen.getByRole("link", { name: "Carreras" })).toHaveAttribute("href", "/consultar?facultad=f1")
+    expect(screen.getByRole("link", { name: "Carreras" })).toHaveAttribute("href", "/explorar?facultad=f1")
     expect(screen.queryByText("SW-B1-003")).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText("Buscar materia"), { target: { value: "redes" } })
     expect(screen.queryByRole("region", { name: "Ciclo 1" })).not.toBeInTheDocument()

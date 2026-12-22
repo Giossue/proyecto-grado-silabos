@@ -35,3 +35,4 @@ Objetivo: que cualquiera, sin iniciar sesión, pueda ver y descargar los sílabo
 - L5 (2026-12-21) — S9 hecho: portada con foto, facultades con logo, carreras en tarjetas y materias por ciclo con sus paralelos.
 - L6 (2026-12-21) — corrección del usuario, textual: «No, mejor hagamos que sea primero por facultad nomás que salga, cuando entre a una ahí me saldrá las carreras dentro». Reemplaza esa parte de S9: facultades → carreras → materias.
 - L7 (2026-12-21) — ajustes del usuario: sin buscadores de facultad y carrera, sin códigos, paralelos en círculos, malla en desplegable y, textual, «el botón abre el blob nomás, no otra página»: el paralelo abre el PDF en otra pestaña y se quitó la pantalla del documento (cambia S5).
+- L9 (2026-12-21) — «y consultar como que no queda bien» … «explorar mejor»: la dirección es `/explorar` y el enlace del ingreso «Explorar sílabos» (cambia S2 y S5). La ventana flotante de L8 se deshizo: el paralelo abre el PDF en otra pestaña.

@@ -11,7 +11,7 @@ export const paths = {
   root: '/',
   login: '/ingresar',
   passwordRecovery: '/recuperar-contrasena',
-  publicSyllabi: '/consultar',
+  publicSyllabi: '/explorar',
   passwordReset: '/restablecer-contrasena',
   accountActivation: '/activar-cuenta',
   emailVerificationRequired: '/verificar-correo',

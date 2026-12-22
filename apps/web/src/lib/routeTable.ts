@@ -31,7 +31,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/recuperar-contrasena', meta: { guest: true } },
   { path: '/restablecer-contrasena', meta: {} },
   { path: '/activar-cuenta', meta: { shell: false } },
-  { path: '/consultar', meta: { shell: false } },
+  { path: '/explorar', meta: { shell: false } },
   { path: '/verificar/firma/:code', meta: { shell: false } },
   { path: '/visor-pdf', meta: { requiresAuth: true, shell: false } },
   { path: '/verificar-correo', meta: { requiresAuth: true, shell: false } },
