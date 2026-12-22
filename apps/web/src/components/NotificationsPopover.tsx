@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react"
 import { markAllNotificationsRead, markNotificationRead, type Notification } from "@/api/notifications"
+import { HEADER_ACTION_CLASSES } from "@/components/HeaderShapes"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -130,7 +131,7 @@ export function NotificationsPopover() {
                 type="button"
                 variant={open || isNotificationsPage ? "secondary" : "ghost"}
                 size="icon-sm"
-                className="relative sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5"
+                className={HEADER_ACTION_CLASSES}
                 aria-label={unreadCount > 0 ? "Notificaciones sin leer" : "Notificaciones"}
                 onClick={goToPageWhenCompact}
               >

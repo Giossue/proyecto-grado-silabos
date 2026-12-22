@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
@@ -16,9 +16,9 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from "@ueb-development/ui-core/components/sidebar"
-import { useCurrentUrl } from "@/composables/useCurrentUrl"
+import { isUrlCurrent } from "@/composables/useCurrentUrl"
 import { toUrl } from "@/lib/utils"
-import type { NavItem } from "@/types"
+import type { NavigableHref, NavItem } from "@/types"
 
 /** Icono de la opción; con algo pendiente lleva el punto rojo arriba a la derecha, como el de la campana. */
 function NavIcon({ item }: { item: NavItem }) {
@@ -35,10 +35,12 @@ function NavIcon({ item }: { item: NavItem }) {
 }
 
 export function NavMain({ items }: { items: NavItem[] }) {
-  const { isCurrentUrl, isCurrentOrParentUrl } = useCurrentUrl()
+  const pathname = usePathname()
   const router = useRouter()
   const { state, isMobile } = useSidebar()
   const showsFlyout = state === "collapsed" && !isMobile
+  const isCurrentUrl = (href: NavigableHref): boolean => isUrlCurrent(href, pathname)
+  const isCurrentOrParentUrl = (href: NavigableHref): boolean => isUrlCurrent(href, pathname, true)
   const isItemActive = (item: NavItem): boolean =>
     item.isActive === true ||
     [item.href, ...(item.activeUrls ?? [])].some((url) => isCurrentOrParentUrl(url)) ||

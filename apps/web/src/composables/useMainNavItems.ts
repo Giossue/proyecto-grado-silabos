@@ -16,12 +16,12 @@ const markPending = ([first, ...rest]: NavItem[]): NavItem[] =>
 
 export const mainNavItemsFor = (session: Session | null, pendingRoles: string[] = []): NavItem[] => {
     const code = session?.active_role?.code;
-    const items = buildItems(code);
+    const items = navItemsOf(code);
 
     return code !== undefined && ROLES_WITH_PENDING.includes(code) && pendingRoles.includes(code) ? markPending(items) : items;
 };
 
-const buildItems = (code: string | undefined): NavItem[] => {
+export const navItemsOf = (code: string | undefined): NavItem[] => {
     return [
         ...(code === 'administrador'
             ? [

@@ -90,7 +90,7 @@
     --text-curriculum-metric: 0.6rem;
     --text-pagination: 0.8125rem;
     --font-sans:
-        'Inter Variable', ui-sans-serif, system-ui, sans-serif,
+        var(--font-inter, 'Inter Variable'), 'Inter Variable', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -347,7 +347,7 @@
     body,
     html {
         --font-sans:
-            'Inter Variable', ui-sans-serif, system-ui, sans-serif,
+            var(--font-inter, 'Inter Variable'), 'Inter Variable', ui-sans-serif, system-ui, sans-serif,
             'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
             'Noto Color Emoji';
     }

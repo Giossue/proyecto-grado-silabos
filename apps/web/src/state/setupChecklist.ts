@@ -63,6 +63,15 @@ watchSessionKey(keyOf, (key, previous) => {
     if (key) void load();
 });
 
+const settled: ReadonlySignal<boolean> = {
+    get value() {
+        const key = queryKeyOf(sessionKey());
+
+        return key === null || (getQueryClient().getQueryState(key)?.status ?? 'pending') !== 'pending';
+    },
+    subscribe: (listener) => setup.subscribe(listener),
+};
+
 export const setupChecklistState = {
     setup: setup as ReadonlySignal<SetupChecklist | null>,
     startKey: (): string | null => startKeyOf(sessionState.current.value),
@@ -86,5 +95,6 @@ export const useSetupChecklist = () => {
         steps: stepsOf(checklist, startKey),
         start: startOf(checklist, startKey),
         openRequests: useSignal(openRequests),
+        settled: useSignal(settled),
     };
 };

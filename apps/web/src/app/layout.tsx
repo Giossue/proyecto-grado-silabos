@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./brand.css";
+import { brandFont, textFont } from "@/app/fonts";
 import { AppProviders } from "@/components/AppProviders";
 import { preferencesScript } from "@/lib/preferencesScript";
 
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className={`${brandFont.variable} ${textFont.variable}`} suppressHydrationWarning>
       <head>
         <title>Sílabos UEB</title>
         <script dangerouslySetInnerHTML={{ __html: preferencesScript }} />

@@ -1,17 +1,5 @@
-@font-face {
-    font-family: 'UEB Script';
-    src: url('/fonts/ueb-script/UEBScript.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-    size-adjust: 85%;
-    ascent-override: 85%;
-    descent-override: 35%;
-    line-gap-override: 0%;
-}
-
 :root {
-    --ueb-font-brand: 'UEB Script', var(--ueb-font-heading);
+    --ueb-font-brand: var(--font-ueb-script), var(--ueb-font-heading);
 }
 
 :root[data-a11y-reading-mode='true'] {

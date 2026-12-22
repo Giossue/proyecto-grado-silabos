@@ -4,6 +4,7 @@ import { checklist, type Checklist } from "driver.js/checklist"
 import { ListChecks } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
+import { HEADER_ACTION_CLASSES, HeaderActionShape } from "@/components/HeaderShapes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -29,7 +30,7 @@ export function SetupChecklist() {
   const fullPath = useCurrentFullPath()
   const { session } = useSession()
   const role = session?.active_role?.code ?? ""
-  const { setup, steps, start, openRequests } = useSetupChecklist()
+  const { setup, steps, start, openRequests, settled } = useSetupChecklist()
   const panel = useRef<Checklist | null>(null)
   const handledRequests = useRef(openRequests)
 
@@ -95,7 +96,7 @@ export function SetupChecklist() {
     panel.current?.hide()
   }, [])
 
-  if (steps.length === 0) return null
+  if (steps.length === 0) return settled ? null : <HeaderActionShape icon={ListChecks} label="Pendientes" extra="checklist" />
 
   return (
     <TooltipProvider>
@@ -105,7 +106,7 @@ export function SetupChecklist() {
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="relative sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5"
+            className={HEADER_ACTION_CLASSES}
             aria-label={pending ? `${label}: hay pasos sin completar` : label}
             data-setup-checklist=""
             onClick={() => panel.current?.toggle()}

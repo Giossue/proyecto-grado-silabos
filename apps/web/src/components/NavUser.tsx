@@ -1,6 +1,7 @@
 "use client"
 
 import { ChevronDown, CircleUser } from "lucide-react"
+import { HEADER_USER_CLASSES } from "@/components/HeaderShapes"
 import { UserInfo } from "@/components/UserInfo"
 import { UserMenuContent } from "@/components/UserMenuContent"
 import { Button } from "@/components/ui/button"
@@ -19,7 +20,7 @@ export function NavUser() {
         <Button
           type="button"
           variant="ghost"
-          className="h-10 rounded-full pr-3 pl-1 max-sm:rounded-md max-sm:px-2 max-sm:h-12 max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:order-2"
+          className={HEADER_USER_CLASSES}
           data-user-menu=""
         >
           <CircleUser className="sm:hidden size-5" aria-hidden="true" />

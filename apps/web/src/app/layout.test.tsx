@@ -1,6 +1,14 @@
+import { existsSync } from "node:fs"
+import path from "node:path"
 import type { ReactElement } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import RootLayout from "@/app/layout"
+
+type FontOptions = { src: string; variable: string; display: string; preload?: boolean }
+
+const fonts = vi.hoisted(() => [] as FontOptions[])
+
+vi.mock("next/font/local", () => ({ default: (options: FontOptions) => (fonts.push(options), { variable: `con${options.variable}` }) }))
 
 type Node = ReactElement<{ children?: unknown; dangerouslySetInnerHTML?: { __html: string } }>
 
@@ -38,5 +46,22 @@ describe("el tema antes de pintar la pantalla", () => {
 
     localStorage.setItem("appearance", "light")
     expect(runBeforePaint()).toBe(false)
+  })
+})
+
+describe("las letras de la barra", () => {
+  it("se piden antes de pintar, desde archivos que existen, y están disponibles en toda la página", () => {
+    const html = RootLayout({ children: null } as never) as ReactElement<{ className: string }>
+
+    expect(fonts.map(({ variable }) => variable)).toEqual(["--font-ueb-script", "--font-inter"])
+    for (const { src, preload } of fonts) {
+      expect(existsSync(path.resolve("src/app", src)), src).toBe(true)
+      expect(preload).not.toBe(false)
+    }
+    expect(html.props.className).toBe("con--font-ueb-script con--font-inter")
+  })
+
+  it("la de marca no enseña otra letra mientras llega", () => {
+    expect(fonts.find(({ variable }) => variable === "--font-ueb-script")!.display).toBe("block")
   })
 })
