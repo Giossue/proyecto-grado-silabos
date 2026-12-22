@@ -79,10 +79,12 @@ function FacultyLogo({ logo }: { logo: string | null }) {
 
 function Loading() {
   return (
-    <div className={`${PAGE} flex flex-col gap-4 py-8`} aria-busy="true">
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-8 w-64" />
-      <Skeleton className="h-52 w-full" />
+    <div aria-busy="true">
+      <Skeleton className="h-80 w-full rounded-none" />
+      <div className={`${PAGE} flex flex-col gap-4 py-8`}>
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-52 w-full" />
+      </div>
     </div>
   )
 }
