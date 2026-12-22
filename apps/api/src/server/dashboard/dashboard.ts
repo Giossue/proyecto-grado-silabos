@@ -133,9 +133,9 @@ export async function dashboardDeadlineFor(session: AppSession, deps: DashboardC
   return apiJson({ deadline })
 }
 
-async function administratorDashboard(deps: DashboardCoreDeps, today: string): Promise<Record<string, unknown>> {
+async function administratorDashboard(deps: DashboardCoreDeps): Promise<Record<string, unknown>> {
   return {
-    metrics: await administratorMetrics(await deps.dashboard.inProgressProcess(), deps.setup, today),
+    metrics: await administratorMetrics(await deps.dashboard.latestProcess(), deps.setup),
     setup: await administratorSetup(deps.setup, deps.templates),
     deadline: null,
     coordination_convocation: null,
@@ -177,7 +177,7 @@ export async function dashboardFor(session: AppSession, deps: DashboardCoreDeps)
   const today = deps.today()
   if (role === "administrador" || role === "coordinador") {
     try {
-      return apiJson(role === "administrador" ? await administratorDashboard(deps, today) : await coordinatorDashboard(session.activeRole?.careerId ?? null, deps, today))
+      return apiJson(role === "administrador" ? await administratorDashboard(deps) : await coordinatorDashboard(session.activeRole?.careerId ?? null, deps, today))
     } catch (error) {
       if (error instanceof HttpFailure) return error.response
       throw error

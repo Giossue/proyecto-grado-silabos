@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { MetricTiles } from "@/components/domain/MetricTiles"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
@@ -40,7 +39,10 @@ const stateLabel = (row: ConvocationRow): string => (row.process ? STATE_LABELS[
 const stateTone = (row: ConvocationRow): StatusTone => (row.process ? STATE_TONES[row.process.state] : "neutral")
 const formatDate = (value: string): string => formatDateDisplay(value, { dateStyle: "medium" })
 
-const isInProgress = (row: ConvocationRow): row is ConvocationRow & { process: NonNullable<ConvocationRow["process"]> } => row.process?.state === "en_curso" || row.process?.state === "pausado"
+type RowWithProcess = ConvocationRow & { process: NonNullable<ConvocationRow["process"]> }
+
+const hasProcess = (row: ConvocationRow): row is RowWithProcess => row.process !== null
+const isInProgress = (row: ConvocationRow): row is RowWithProcess => row.process?.state === "en_curso" || row.process?.state === "pausado"
 
 const searchable = (row: ConvocationRow): string[] => [row.code]
 
@@ -84,8 +86,8 @@ export default function AdminProcessesPage() {
       .toSorted((a, b) => b.starts_on.localeCompare(a.starts_on))
       .map((period) => ({ ...period, process: byPeriod.get(period.id) ?? null }))
   }, [governance, processData])
-  // The open or paused process has its own card; the table lists every other period.
-  const featured = useMemo(() => rows.find(isInProgress) ?? null, [rows])
+  const inProgress = useMemo(() => rows.find(isInProgress) ?? null, [rows])
+  const featured = useMemo(() => inProgress ?? rows.find(hasProcess) ?? null, [inProgress, rows])
   const listed = useMemo(() => rows.filter((row) => row !== featured), [rows, featured])
   const filter = useClientFilter(listed, searchable, FILTERS, true)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
@@ -123,7 +125,7 @@ export default function AdminProcessesPage() {
       loading={!loaded && !error}
       actionsSkeleton={loading && !loaded ? ["w-44"] : []}
       actions={
-        loaded && setupReady && featured ? (
+        loaded && setupReady && inProgress ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="inline-flex" tabIndex={0}>
@@ -156,7 +158,6 @@ export default function AdminProcessesPage() {
           onChanged={(message) => void changed(message)}
         />
       ) : null}
-      {loaded && !featured && summary?.metrics.length ? <MetricTiles metrics={summary.metrics} /> : null}
       {loaded && (!featured || listed.length > 0) ? (
         <div className="flex flex-col gap-4">
           {featured ? <h2 className="text-lg font-semibold">Otros periodos</h2> : null}

@@ -254,9 +254,8 @@ describe("dashboard", () => {
     expect(response.json).toEqual({
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 8, suffix: "%", hint: "1 de 13 sílabos aprobados" },
-        { key: "days_left", label: "Días para la entrega", value: 7, suffix: "días", hint: "Entrega hasta el 30 de noviembre" },
-        { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que todavía no empiezan" },
         { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
+        { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que todavía no empiezan" },
       ],
       setup: {
         title: "Antes de empezar",
@@ -286,18 +285,19 @@ describe("dashboard", () => {
     expect(calls).toContain(`counts:${PROCESS}`)
   })
 
-  it("tells Administration the deadline has passed and that nothing runs without a process", async () => {
+  it("tells Administration how the last process ended when none is in progress, and sends no metrics when there has never been one", async () => {
     asRole("administrador", null)
-    let metrics = (await call(dashboardIndex, "/api/v1/dashboard", "2026-12-02")).json?.metrics as Record<string, unknown>[]
-    expect(metrics[1]).toEqual({ key: "days_left", label: "Días para la entrega", value: 0, suffix: "días", hint: "El plazo venció el 30 de noviembre" })
+    const metrics = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.metrics
     inProgress = null
-    metrics = (await call(dashboardIndex, "/api/v1/dashboard")).json?.metrics as Record<string, unknown>[]
-    expect(metrics.map((metric) => [metric.value, metric.hint])).toEqual([
-      [0, "Sin proceso en curso"],
-      [0, "Sin proceso en curso"],
-      [0, "Docentes que todavía no empiezan"],
-      [0, "Sin proceso en curso"],
+    latest = process({ state: "cerrado" })
+    expect(await metrics()).toEqual([
+      { key: "progress", label: "Avance del proceso", value: 8, suffix: "%", hint: "1 de 13 sílabos aprobados" },
+      { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "Quedaron en borrador, revisión o firma" },
+      { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que no empezaron" },
     ])
+    expect(calls).toContain(`counts:${PROCESS}`)
+    latest = null
+    expect(await metrics()).toEqual([])
   })
 
   it("keeps the template step pending until the template can be used, and says what is missing", async () => {

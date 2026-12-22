@@ -73,6 +73,13 @@ const period = (id: string, code: string, process: { id: string; state: "en_curs
 })
 const processOf = (state: "en_curso" | "cerrado") => ({ id: "pr1", name: "Convocatoria", state, template: "x", period_id: "p1", period_name: "Septiembre-Marzo 2026-2027", starts_at: "2026-10-01", due_at: "2026-10-20", convocations_count: 0, configurable: true, deletable: true, extensions_used: 0, delete_block_reason: null, extension_limit_on: "2027-03-31", extension_block_reason: null })
 const closedProcess = processOf("cerrado")
+const finished = () => {
+  api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
+  api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [
+    { ...period("p0", "Abril-Agosto 2026", { id: "pr0", state: "cerrado" }), starts_on: "2026-04-01", ends_on: "2026-08-28" }, period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "cerrado" }),
+  ] }, options: {} })
+  api.getProcesses.mockResolvedValue({ processes: [{ ...closedProcess, id: "pr0", period_id: "p0", starts_at: "2026-04-06", due_at: "2026-04-20" }, closedProcess], template: null, periods: [], active_process: null })
+}
 
 const mountPage = () => renderWithProviders(<AdminProcessesPage />)
 const periodDialog = (container: HTMLElement) => container.querySelector("[data-period-dialog]")!
@@ -119,7 +126,6 @@ describe("AdminProcessesPage", () => {
     api.getDashboard.mockResolvedValue({
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },
-        { key: "days_left", label: "Días para la entrega", value: 15, suffix: "días", hint: "Entrega hasta el 20 de octubre" },
         { key: "not_started", label: "Sílabos sin iniciar", value: 8, suffix: null, hint: "Docentes que todavía no empiezan" },
         { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
       ],
@@ -166,14 +172,15 @@ describe("AdminProcessesPage", () => {
     api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
     const step = (key: string, done: boolean) => ({ key, label: `Paso ${key}`, hint: `Pista ${key}`, done, action: null })
     api.getDashboard.mockResolvedValue({
-      metrics: [{ key: "not_started", label: "Sílabos sin iniciar", value: 3, suffix: null, hint: "Pista" }],
+      metrics: [],
       setup: { title: "Antes de empezar", intro: "", done: 1, total: 6, started: false, steps: [step("faculties", true), step("careers", false), step("accounts", false), step("coordinators", false), step("template", false), step("process", false)] },
       deadline: null, coordination_convocation: null,
     })
-    const { container } = mountPage()
+    const { container, queryByRole } = mountPage()
     await flush()
 
-    expect(container.textContent).toContain("Sílabos sin iniciar")
+    expect(queryByRole("region")).toBeNull()
+    expect(container.textContent).toContain("No hay periodos registrados")
     expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     expect(document.body.textContent).not.toContain("para abrir un periodo académico")
     const requests = setupChecklistState.openRequests.value
@@ -183,16 +190,30 @@ describe("AdminProcessesPage", () => {
     expect(periodDialog(container).getAttribute("data-open")).toBe("false")
   })
 
-  it("con todo finalizado permite abrir una nuevo periodo académico", async () => {
+  it("sin proceso en curso, la misma tarjeta muestra cómo terminó el último y deja abrir otro periodo", async () => {
+    vi.setSystemTime(new Date("2026-12-22T12:00:00"))
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
-    api.getAcademicGovernance.mockResolvedValue({ lock_reason: "Periodo académico cerrado", catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "cerrado" })] }, options: {} })
-    api.getProcesses.mockResolvedValue({ processes: [closedProcess], template: null, periods: [], active_process: null })
-    const { container, unmount } = mountPage()
+    api.getAcademicGovernance.mockResolvedValue({ lock_reason: "Periodo académico cerrado", catalogs: { faculties: [], careers: [], periods: [{ ...period("p1", "Julio-Diciembre 2026", { id: "pr1", state: "cerrado" }), starts_on: "2026-07-17", ends_on: "2026-12-18" }] }, options: {} })
+    api.getProcesses.mockResolvedValue({ processes: [{ ...closedProcess, starts_at: "2026-11-27", due_at: "2026-12-18", extension_block_reason: "El plazo ya llega al último día de clases (18/12/2026)." }], template: null, periods: [], active_process: null })
+    api.getDashboard.mockResolvedValue({
+      metrics: [
+        { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },
+        { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "Quedaron en borrador, revisión o firma" },
+        { key: "not_started", label: "Sílabos sin iniciar", value: 8, suffix: null, hint: "Docentes que no empezaron" },
+      ],
+      setup: null, deadline: null, coordination_convocation: null,
+    })
+    const { container, getByRole, unmount } = mountPage()
     await flush()
+    const card = getByRole("region", { name: "Último proceso de sílabos" })
 
-    expect(container.querySelector("tbody tr")!.textContent).toContain("Finalizado")
-    expect(container.textContent).not.toContain("Cerrado")
-    expect(container.textContent).not.toContain("Periodo académico en curso")
+    expect(card.textContent).toContain("Finalizado")
+    expect([...card.querySelectorAll("time")].map((time) => time.getAttribute("dateTime"))).toEqual(["2026-11-27", "2026-12-18", "2026-07-17", "2026-12-18"])
+    expect([...card.querySelectorAll("dl > div")].map((figure) => figure.textContent)).toEqual(["Avance del proceso18%2 de 11 sílabos aprobados", "Sílabos empezados1Quedaron en borrador, revisión o firma", "Sílabos sin iniciar8Docentes que no empezaron"])
+    expect(card.querySelector('[role="progressbar"]')).toBeNull()
+    expect(card.textContent).not.toMatch(/Quedan? \d|plazo venció/)
+    expect(card.querySelectorAll("button")).toHaveLength(0)
+    expect(container.querySelector("table")).toBeNull()
     expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))
@@ -202,11 +223,25 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
+  it("con varios finalizados, la tarjeta lleva el más reciente y lo reabre mientras dure su periodo; los demás quedan en la tabla", async () => {
+    vi.setSystemTime(new Date("2026-12-22T12:00:00"))
+    finished()
+    const { container, getByRole, unmount } = mountPage()
+    await flush()
+    const card = getByRole("region", { name: "Último proceso de sílabos" })
+
+    expect(card.querySelector("time")?.getAttribute("dateTime")).toBe("2026-10-01")
+    expect([...container.querySelectorAll("tbody tr td:first-child button")].map((cell) => cell.getAttribute("aria-label"))).toEqual(["Abril-Agosto 2026"])
+    expect([...card.querySelectorAll("button")].map((button) => button.textContent)).toEqual(["Reabrir"])
+    fireEvent.click(getByRole("button", { name: "Reabrir" }))
+    await flush()
+    expect(getByRole("dialog").textContent).toContain("Reabrir")
+    unmount()
+  })
+
   it("el filtro de estado llama «Finalizados» a los periodos académicos cerrados", async () => {
     stubs.inlineSelect = true
-    api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
-    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "cerrado" })] }, options: {} })
-    api.getProcesses.mockResolvedValue({ processes: [closedProcess], template: null, periods: [], active_process: null })
+    finished()
     const { container, unmount } = mountPage()
     await flush()
 
@@ -217,9 +252,7 @@ describe("AdminProcessesPage", () => {
 
   it("al prorrogar un periodo académico finalizado avisa con el mensaje del servidor y vuelve a cargar la lista", async () => {
     stubs.stubOptions = true
-    api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
-    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "cerrado" })] }, options: {} })
-    api.getProcesses.mockResolvedValue({ processes: [closedProcess], template: null, periods: [], active_process: null })
+    finished()
     const { container, unmount } = mountPage()
     await flush()
 

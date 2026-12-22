@@ -41,7 +41,6 @@ export interface SetupRepository {
 
 
 const TEMPLATE_HINT = "En «Formulario», las preguntas del docente; en «Documento», la hoja de Word que usa sus respuestas."
-const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 
 function step(key: string, label: string, hint: string, done: boolean, action: string | null = null): SetupStep {
   return { key, label, hint, done, action }
@@ -177,32 +176,25 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
   return { ...checklist, started }
 }
 
-function daysBetween(from: string, to: string): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000)
-}
-
-function dayOfMonth(day: string): string {
-  const [, month, date] = day.split("-")
-  return `${Number(date)} de ${MONTHS[Number(month) - 1]}`
-}
-
-export async function administratorMetrics(process: ProcessRecord | null, setup: SetupRepository, today: string) {
-  const none = process === null ? "Sin proceso en curso" : null
-  const counts = process === null ? { total: 0, approved: 0, notStarted: 0 } : await setup.processSyllabusCounts(process.id)
-  const dueOn = process?.dueOn ?? null
-  const days = dueOn === null ? 0 : Math.max(0, daysBetween(today, dueOn))
-  const daysHint =
-    none !== null ? none : dueOn === null ? "Sin fecha de entrega" : dueOn < today ? `El plazo venció el ${dayOfMonth(dueOn)}` : `Entrega hasta el ${dayOfMonth(dueOn)}`
+export async function administratorMetrics(process: ProcessRecord | null, setup: SetupRepository) {
+  if (process === null) return []
+  const { total, approved, notStarted } = await setup.processSyllabusCounts(process.id)
+  const finished = process.state === "cerrado"
   return [
     {
       key: "progress",
       label: "Avance del proceso",
-      value: counts.total === 0 ? 0 : Math.round((counts.approved * 100) / counts.total),
+      value: total === 0 ? 0 : Math.round((approved * 100) / total),
       suffix: "%",
-      hint: none ?? `${counts.approved} de ${counts.total} sílabos aprobados`,
+      hint: `${approved} de ${total} sílabos aprobados`,
     },
-    { key: "days_left", label: "Días para la entrega", value: days, suffix: "días", hint: daysHint },
-    { key: "not_started", label: "Sílabos sin iniciar", value: counts.notStarted, suffix: null, hint: "Docentes que todavía no empiezan" },
-    { key: "in_progress", label: "Sílabos empezados", value: counts.total - counts.approved - counts.notStarted, suffix: null, hint: none ?? "En borrador, revisión o firma" },
+    {
+      key: "in_progress",
+      label: "Sílabos empezados",
+      value: total - approved - notStarted,
+      suffix: null,
+      hint: finished ? "Quedaron en borrador, revisión o firma" : "En borrador, revisión o firma",
+    },
+    { key: "not_started", label: "Sílabos sin iniciar", value: notStarted, suffix: null, hint: finished ? "Docentes que no empezaron" : "Docentes que todavía no empiezan" },
   ]
 }

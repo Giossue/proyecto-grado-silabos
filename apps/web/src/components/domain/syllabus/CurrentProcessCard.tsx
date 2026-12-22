@@ -41,17 +41,18 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
   const today = useInstitutionToday()
   const processActions = useRef<SyllabusProcessActionsHandle>(null)
   const { process } = row
+  const finished = process.state === "cerrado"
   const total = daysBetween(process.starts_at, process.due_at) + 1
   const day = daysBetween(process.starts_at, today) + 1
   const left = daysBetween(today, process.due_at)
   const leftText = left < 0 ? "El plazo venció" : left === 0 ? "Vence hoy" : left === 1 ? "Queda 1 día" : `Quedan ${left} días`
-  const actions = actionsFor(row)
+  const actions = finished && row.ends_on < today ? [] : actionsFor(row)
   const remove = actions.find((action) => action.key === "eliminar")
   const figures = FIGURES.flatMap((key) => metrics.filter((metric) => metric.key === key))
   const run = (key: string): void => processActions.current?.run(key as ProcessActionKey)
 
   return (
-    <Card data-tour="metrics" role="region" aria-label="Proceso de sílabos en curso" className="gap-0 py-0">
+    <Card data-tour="metrics" role="region" aria-label={finished ? "Último proceso de sílabos" : "Proceso de sílabos en curso"} className="gap-0 py-0">
       <div className="flex flex-col gap-5 p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
@@ -65,50 +66,54 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
               Periodo académico: <DateRange from={row.starts_on} to={row.ends_on} />
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {actions
-              .filter((action) => action.key !== "eliminar")
-              .map((action) => {
-                const Icon = action.icon
-                const button = (
-                  <Button type="button" variant={action.destructive ? "destructive-outline" : "outline"} disabled={action.disabled} onClick={() => run(action.key)}>
-                    <Icon data-icon="inline-start" aria-hidden="true" />
-                    {action.label}
-                  </Button>
-                )
+          {actions.length ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {actions
+                .filter((action) => action.key !== "eliminar")
+                .map((action) => {
+                  const Icon = action.icon
+                  const button = (
+                    <Button type="button" variant={action.destructive ? "destructive-outline" : "outline"} disabled={action.disabled} onClick={() => run(action.key)}>
+                      <Icon data-icon="inline-start" aria-hidden="true" />
+                      {action.label}
+                    </Button>
+                  )
 
-                return action.disabled && action.disabledReason ? (
-                  <Tooltip key={action.key}>
-                    <TooltipTrigger asChild>
-                      <span className="inline-flex" tabIndex={0}>
-                        {button}
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent>{withoutFinalPeriod(action.disabledReason)}</TooltipContent>
-                  </Tooltip>
-                ) : (
-                  <span key={action.key} className="inline-flex">
-                    {button}
-                  </span>
-                )
-              })}
-            {remove ? (
-              <TableActionsMenu label="Más acciones del proceso">
-                <DropdownMenuItem variant="destructive" disabled={remove.disabled} onSelect={() => run(remove.key)}>
-                  <Trash2 aria-hidden="true" />
-                  <span className="flex flex-col">
-                    {remove.label}
-                    {remove.disabledReason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(remove.disabledReason)}</span> : null}
-                  </span>
-                </DropdownMenuItem>
-              </TableActionsMenu>
-            ) : null}
+                  return action.disabled && action.disabledReason ? (
+                    <Tooltip key={action.key}>
+                      <TooltipTrigger asChild>
+                        <span className="inline-flex" tabIndex={0}>
+                          {button}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent>{withoutFinalPeriod(action.disabledReason)}</TooltipContent>
+                    </Tooltip>
+                  ) : (
+                    <span key={action.key} className="inline-flex">
+                      {button}
+                    </span>
+                  )
+                })}
+              {remove ? (
+                <TableActionsMenu label="Más acciones del proceso">
+                  <DropdownMenuItem variant="destructive" disabled={remove.disabled} onSelect={() => run(remove.key)}>
+                    <Trash2 aria-hidden="true" />
+                    <span className="flex flex-col">
+                      {remove.label}
+                      {remove.disabledReason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(remove.disabledReason)}</span> : null}
+                    </span>
+                  </DropdownMenuItem>
+                </TableActionsMenu>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        {finished ? null : (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-sm font-semibold">{leftText}</span>
+            <Progress aria-label="Plazo transcurrido" className="h-2.5 bg-secondary" value={day} max={total} tone={left < 0 ? "destructive" : "default"} />
           </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold">{leftText}</span>
-          <Progress aria-label="Plazo transcurrido" className="h-2.5 bg-secondary" value={day} max={total} tone={left < 0 ? "destructive" : "default"} />
-        </div>
+        )}
       </div>
       {figures.length ? (
         <dl className="grid border-t sm:grid-cols-3 max-sm:divide-y sm:divide-x">
