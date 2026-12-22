@@ -7,8 +7,7 @@ import { renderWithProviders } from "@/test/render"
 const current = { search: "" }
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(current.search), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }))
-vi.mock("@/api/publicSyllabi", () => ({ getPublicFaculties: vi.fn(), getPublicCareerSubjects: vi.fn(), getPublicSyllabusPdf: vi.fn().mockResolvedValue(new Blob(["%PDF"])) }))
-vi.mock("@/components/domain/PdfJsViewer", () => ({ PdfJsViewer: ({ title }: { title: string }) => <div data-pdf-double>{title}</div> }))
+vi.mock("@/api/publicSyllabi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/publicSyllabi")>()), getPublicFaculties: vi.fn(), getPublicCareerSubjects: vi.fn() }))
 vi.mock("@/components/AppearanceToggle", () => ({ AppearanceToggle: () => null }))
 
 const period = { code: "ENERO-MAYO 2027", ends_on: "2027-05-28" }
@@ -69,7 +68,9 @@ describe("Consulta pública de sílabos", () => {
     current.search = "carrera=c1"
     renderWithProviders(<PublicSyllabiPage />)
 
-    expect(await screen.findByRole("link", { name: "Estructuras Discretas, Paralelo A" })).toHaveAttribute("href", "/consultar?carrera=c1&silabo=s1")
+    const parallel = await screen.findByRole("link", { name: "Estructuras Discretas, Paralelo A" })
+    expect(parallel).toHaveAttribute("href", "/api/v1/public/syllabi/s1/pdf")
+    expect(parallel).toHaveAttribute("target", "_blank")
     expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelos:AB")
     expect(screen.getByRole("button", { name: "Paralelo B: sílabo no publicado" })).toHaveAttribute("aria-disabled", "true")
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
@@ -105,14 +106,5 @@ describe("Consulta pública de sílabos", () => {
     fireEvent.click(await screen.findByRole("option", { name: "Malla SW-2026 · En línea" }))
     expect(screen.getByText("Redes en la nube")).toBeInTheDocument()
     expect(screen.queryByText("Redes")).not.toBeInTheDocument()
-  })
-
-  it("el documento se ve en el visor y se puede descargar", async () => {
-    current.search = "carrera=c1&silabo=s1"
-    renderWithProviders(<PublicSyllabiPage />)
-
-    expect(await screen.findByRole("heading", { name: "Estructuras Discretas" })).toBeInTheDocument()
-    expect(await screen.findByText("Sílabo Estructuras Discretas A")).toBeInTheDocument()
-    expect(await screen.findByRole("button", { name: "Descargar" })).toBeInTheDocument()
   })
 })

@@ -6,11 +6,9 @@ import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useState, type ReactNode } from "react"
-import { getPublicCareerSubjects, getPublicFaculties, getPublicSyllabusPdf, type PublicSubject } from "@/api/publicSyllabi"
+import { getPublicCareerSubjects, getPublicFaculties, publicSyllabusPdfAddress, type PublicSubject } from "@/api/publicSyllabi"
 import { AppearanceToggle } from "@/components/AppearanceToggle"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
-import { DocumentPdf } from "@/components/domain/DocumentPdf"
-import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Button } from "@/components/ui/button"
@@ -37,8 +35,6 @@ const subjectText = (subject: PublicSubject) => [subject.subject]
 const facultyAddress = (faculty: string): string => `${paths.publicSyllabi}?facultad=${encodeURIComponent(faculty)}`
 
 const careerAddress = (career: string): string => `${paths.publicSyllabi}?carrera=${encodeURIComponent(career)}`
-
-const syllabusAddress = (career: string, syllabus: string): string => `${careerAddress(career)}&silabo=${encodeURIComponent(syllabus)}`
 
 const published = (total: number): string => (total === 0 ? "Aún no hay sílabos" : total === 1 ? "1 sílabo" : `${total} sílabos`)
 
@@ -204,14 +200,14 @@ function byCycle(rows: PublicSubject[]): Cycle[] {
 
 const CHIP = "inline-flex h-8 min-w-8 items-center justify-center rounded-full px-2 text-sm font-semibold focus-ring"
 
-function Parallel({ career, row }: { career: string; row: PublicSubject }) {
+function Parallel({ row }: { row: PublicSubject }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         {row.syllabus === null ? (
           <button type="button" aria-disabled="true" aria-label={`Paralelo ${row.parallel}: sílabo no publicado`} className={`${CHIP} cursor-default border border-dashed text-muted-foreground`}>{row.parallel}</button>
         ) : (
-          <Link href={syllabusAddress(career, row.syllabus)} aria-label={`${row.subject}, Paralelo ${row.parallel}`} className={`${CHIP} bg-primary text-primary-foreground transition-[scale] duration-200 hover:scale-110`}>{row.parallel}</Link>
+          <a href={publicSyllabusPdfAddress(row.syllabus)} target="_blank" rel="noopener" aria-label={`${row.subject}, Paralelo ${row.parallel}`} className={`${CHIP} bg-primary text-primary-foreground transition-[scale] duration-200 hover:scale-110`}>{row.parallel}</a>
         )}
       </TooltipTrigger>
       <TooltipContent>{row.syllabus === null ? "Sílabo no publicado" : "Ver el sílabo"}</TooltipContent>
@@ -271,7 +267,7 @@ function CareerSubjects({ career }: { career: string }) {
                       {subject.parallels.length === 0 ? <span className="text-sm text-muted-foreground">No hay sílabo publicado</span> : (
                         <>
                           <span className="text-sm text-muted-foreground">{subject.parallels.length === 1 ? "Paralelo:" : "Paralelos:"}</span>
-                          {subject.parallels.map((row) => <Parallel key={row.key} career={career} row={row} />)}
+                          {subject.parallels.map((row) => <Parallel key={row.key} row={row} />)}
                         </>
                       )}
                     </span>
@@ -286,34 +282,11 @@ function CareerSubjects({ career }: { career: string }) {
   )
 }
 
-const fileName = (row: PublicSubject | undefined): string => (row ? `Sílabo ${row.subject} ${row.parallel}` : "Sílabo")
-
-function SyllabusDocument({ career, syllabus }: { career: string; syllabus: string }) {
-  const list = useCareerSubjects(career)
-  const found = list.data?.subjects.find((item) => item.syllabus === syllabus)
-  const queryKey = ["public-syllabus-pdf", syllabus]
-  const load = () => getPublicSyllabusPdf(syllabus)
-  const pdf = useQuery({ queryKey, queryFn: load, enabled: false })
-
-  return (
-    <>
-      <Hero title={found?.subject ?? "Sílabo"} detail={found ? `Paralelo ${found.parallel}` : undefined} back={<BackLink href={careerAddress(career)}>Materias de la carrera</BackLink>}>
-        {found && pdf.data ? <DownloadPdfButton queryKey={queryKey} load={load} fileName={fileName(found)} /> : null}
-      </Hero>
-      <div className={`${PAGE} py-8`}>
-        <DocumentPdf queryKey={queryKey} load={load} title={fileName(found)} missing={<EmptyState title="Este sílabo no está disponible" />} />
-      </div>
-    </>
-  )
-}
-
 function Content() {
   const params = useSearchParams()
   const faculty = params.get("facultad")
   const career = params.get("carrera")
-  const syllabus = params.get("silabo")
 
-  if (career && syllabus) return <SyllabusDocument career={career} syllabus={syllabus} />
   if (career) return <CareerSubjects key={career} career={career} />
   if (faculty) return <Careers key={faculty} faculty={faculty} />
   return <Faculties />
