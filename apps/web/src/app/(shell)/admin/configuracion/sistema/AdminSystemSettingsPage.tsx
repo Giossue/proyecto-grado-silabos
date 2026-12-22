@@ -4,16 +4,18 @@ import { Info, Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from "react"
 import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
+import { DEFAULT_DOCUMENT_READER, DOCUMENT_READER_NAMES, DOCUMENT_READERS, documentReaderFrom, type DocumentReaderName } from "@silabos/shared/lib/documentReaders"
 import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost, trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { ApiError } from "@/api/client"
 import { updateSystemSettings, type SettingsSection, type SystemSettings } from "@/api/systemSettings"
+import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
 import { Button } from "@/components/ui/button"
 import { IconTooltip } from "@/components/domain/IconTooltip"
-import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
@@ -25,7 +27,7 @@ import { withoutFinalPeriod } from "@/lib/utils"
 import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
-type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[]; instructions: AssistantInstructions }
+type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[]; document_reader: DocumentReaderName; instructions: AssistantInstructions }
 // The Koha catalogue is configured on the server (CATALOG_DRIVER, KOHA_BASE_URL); this screen no longer shows it.
 type Forms = { notifications: NotificationsForm; teacherAssistant: TeacherAssistantForm }
 type Snapshot = { notifications: string; teacherAssistant: string }
@@ -40,6 +42,7 @@ const formsFrom = (value: SystemSettings): Forms => ({
   teacherAssistant: {
     enabled: value.teacher_assistant.enabled.value === true,
     trusted_sites: trustedSitesFrom(value.teacher_assistant.trusted_sites?.value),
+    document_reader: documentReaderFrom(value.teacher_assistant.document_reader?.value),
     instructions: assistantInstructionsFrom(value.teacher_assistant.instructions?.value),
   },
 })
@@ -64,7 +67,7 @@ export default function AdminSystemSettingsPage() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [requestError, setRequestError] = useState<string | null>(null)
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
-  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [], instructions: DEFAULT_INSTRUCTIONS })
+  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [], document_reader: DEFAULT_DOCUMENT_READER, instructions: DEFAULT_INSTRUCTIONS })
   const [siteDraft, setSiteDraft] = useState("")
   const [siteError, setSiteError] = useState<string | null>(null)
   const siteInput = useRef<HTMLInputElement>(null)
@@ -144,6 +147,9 @@ export default function AdminSystemSettingsPage() {
     setTeacherAssistant((previous) => ({ ...previous, trusted_sites: previous.trusted_sites.filter((item) => item !== site) }))
   }
 
+  const readersReady = settings?.teacher_assistant.document_reader?.available ?? []
+  const readersWithoutKey = DOCUMENT_READERS.filter((reader) => !readersReady.includes(reader)).map((reader) => DOCUMENT_READER_NAMES[reader])
+
   const siteMessage = siteError ?? errors.trusted_sites
 
   const writeInstruction = (clave: keyof AssistantInstructions, text: string): void =>
@@ -207,6 +213,19 @@ export default function AdminSystemSettingsPage() {
                     Activar el asistente del docente
                   </FieldLabel>
                 </FieldContent>
+              </Field>
+              <Separator />
+              <Field data-invalid={Boolean(errors.document_reader)}>
+                <FieldTitle className="font-heading">Quién lee los documentos de apoyo</FieldTitle>
+                <FieldDescription>La IA que lee completos los documentos de la carrera para responder al docente</FieldDescription>
+                <ChoiceGroup
+                  label="Quién lee los documentos de apoyo"
+                  value={teacherAssistant.document_reader}
+                  options={DOCUMENT_READERS.map((reader) => ({ value: reader, label: DOCUMENT_READER_NAMES[reader], disabled: !readersReady.includes(reader) }))}
+                  onValueChange={(reader) => setTeacherAssistant((previous) => ({ ...previous, document_reader: documentReaderFrom(reader) }))}
+                />
+                {readersWithoutKey.length > 0 ? <p className="text-muted-foreground">Falta la clave en el servidor: {readersWithoutKey.join(" y ")}</p> : null}
+                {errors.document_reader ? <FieldError errors={[errors.document_reader]} /> : null}
               </Field>
               <Separator />
               <Field data-invalid={Boolean(siteMessage)}>

@@ -97,7 +97,7 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
 }
 
 // The tools the teacher can see as progress; anything else stored in the message is left out.
-const PROGRESS_TOOLS = new Set(["leer_campos", "leer_malla", "buscar_en_documentos", "ver_indice_documento", "leer_paginas_documento", "buscar_en_internet", "leer_pagina"])
+const PROGRESS_TOOLS = new Set(["leer_campos", "leer_malla", "leer_documentos", "buscar_en_documentos", "ver_indice_documento", "leer_paginas_documento", "buscar_en_internet", "leer_pagina"])
 
 const progressOf = (message: TeacherMessage): string[] => {
   const stored = message.content.progreso

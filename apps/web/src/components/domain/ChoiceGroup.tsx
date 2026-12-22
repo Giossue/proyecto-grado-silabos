@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 
 type ChoiceGroupProps = {
   value?: string
-  options: Array<{ value: string; label: string }>
+  options: Array<{ value: string; label: string; disabled?: boolean }>
   label: string
   disabled?: boolean
   className?: string
@@ -44,7 +44,7 @@ export function ChoiceGroup({ value, options, label, disabled, className, cleara
       onValueChange={onValueChange}
     >
       {options.map((option) => (
-        <RadioGroupItem key={option.value} value={option.value} variant="choice">
+        <RadioGroupItem key={option.value} value={option.value} disabled={option.disabled} variant="choice">
           {option.label}
         </RadioGroupItem>
       ))}

@@ -6,6 +6,7 @@ import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit, ROLE_TEACHER } from "../syllabus/policy"
 import { userTag } from "./assistantShared"
 import { assistantAvailable, type AiConfig } from "./config"
+import type { DocumentReader } from "./documentReader"
 import type { AiAgentGateway } from "./gateway"
 import type { WebSearch } from "./webSearch"
 import { NOT_ALLOWED, runTeacherAssistant, TEACHER_NOT_ALLOWED, TEACHER_UNAVAILABLE, type TeacherOutcome } from "./teacherAssistant"
@@ -26,6 +27,7 @@ export type TeacherAnswerDeps = TeacherAccessDeps & {
   now: () => number
   /** The search on the trusted pages for this run; null when the list is empty or the provider has no search. */
   web?: (config: AiConfig) => Promise<WebSearch | null>
+  reader?: (config: AiConfig) => Promise<DocumentReader | null>
   optionBank?: (syllabusId: string) => Promise<OptionBankEntry[]>
 }
 
@@ -116,6 +118,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
       config,
       permitted: async () => (await editableSyllabus(message, deps)) !== null,
       web: (await deps.web?.(config)) ?? null,
+      reader: snapshot.documents === null ? null : ((await deps.reader?.(config)) ?? null),
       progress: (used) => saveProgress(messageId, used, deps),
     },
     snapshot,

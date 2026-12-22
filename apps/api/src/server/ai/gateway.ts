@@ -95,7 +95,7 @@ function phpRtrimSlashes(value: string): string {
   return value.replace(/\/+$/, "")
 }
 
-function endpointOf(config: AiConfig, strict: boolean): string {
+export function endpointOf(config: AiConfig, strict: boolean): string {
   const baseUrl = phpRtrimSlashes(config.baseUrl.trim())
   const invalid = () => new AiProviderError(UNAVAILABLE, "La URL del proveedor de IA debe ser una URL HTTPS válida.")
   const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/?#]*)([^#]*)(#.*)?$/.exec(baseUrl)

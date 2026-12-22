@@ -1,5 +1,6 @@
 import { ANSWER, STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS } from "./assistantShared"
 import type { AiConfig } from "./config"
+import type { DocumentReader } from "./documentReader"
 import {
   AiContractException,
   AiGatewayUnavailable,
@@ -63,6 +64,7 @@ export type TeacherAssistantDeps = {
   now?: () => number
   randomId?: () => string
   web?: WebSearch | null
+  reader?: DocumentReader | null
   /** Called after each tool that does not end the answer, with every tool used so far, so the teacher sees the progress. */
   progress?: (used: string[]) => Promise<void>
 }
@@ -101,7 +103,8 @@ function notesOf(item: ReadableField): string {
   return notes.length === 0 ? "" : `\n  ${notes.join(" · ")}`
 }
 
-function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | null): string {
+function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | null, reader: DocumentReader | null): string {
+  const access = reader === null ? "consultar con buscar_en_documentos, o por su número con ver_indice_documento y leer_paginas_documento" : "leer completos por su número con leer_documentos, o consultar con buscar_en_documentos, ver_indice_documento y leer_paginas_documento"
   const fields = snapshot.fields.map((item) => `- ${item.field.key} | ${inline(item.sectionTitle)} | ${inline(item.label)}${notesOf(item)}`)
   const catalog =
     fields.length === 0
@@ -114,7 +117,7 @@ function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | 
   const documents =
     snapshot.documents === null
       ? ""
-      : `Documentos de apoyo de la carrera que puede consultar con buscar_en_documentos, o por su número con ver_indice_documento y leer_paginas_documento:\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, snapshot.template.definition))}`).join("\n")}\n\n`
+      : `Documentos de apoyo de la carrera que puede ${access}:\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, snapshot.template.definition))}`).join("\n")}\n\n`
   const pages = web === null ? "" : `Páginas confiables donde puede buscar con buscar_en_internet:\n${web.sites.map((site) => `- ${site}`).join("\n")}\n\n`
   return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${documents}${pages}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }
@@ -129,8 +132,10 @@ export async function runTeacherAssistant(
   const now = () => (deps.now ?? Date.now)()
   const turns = teacherHistory(history, snapshot)
   const web = deps.web ?? null
-  const session: TeacherToolSession = { snapshot, read: new Set(), web, sources: [] }
-  const messages: AiMessage[] = [...historyMessages(turns, snapshot), { role: "user", content: opening(snapshot, request, web) }]
+  const reader = deps.reader ?? null
+  const deadline = now() + deps.config.maxSeconds * 1000
+  const session: TeacherToolSession = { snapshot, read: new Set(), web, reader, secondsLeft: () => (deadline - now()) / 1000, sources: [] }
+  const messages: AiMessage[] = [...historyMessages(turns, snapshot), { role: "user", content: opening(snapshot, request, web, reader) }]
   const tools = teacherToolsFor(session).map((tool) => tool.spec)
   // In the last step only responder is offered, so a long search ends with what was found instead of failing.
   const lastTools = tools.filter((tool) => tool.name === ANSWER)
@@ -154,7 +159,6 @@ export async function runTeacherAssistant(
   const failed = (code: string, steps: number) => outcome("fallido", MESSAGES[code] ?? TEACHER_UNAVAILABLE, code, steps)
   const record = (paso: number, funcion: string, ok: boolean) => trace.push({ paso, funcion: strLimit(funcion, 60), resultado: ok ? "ok" : "error" })
 
-  const deadline = now() + deps.config.maxSeconds * 1000
   const implicit = (answer: AiAgentStep): AiToolCall => {
     const args = { mensaje: answer.content ?? "" }
     return { id: `implicita-${(deps.randomId ?? (() => strRandom(8)))()}`, name: ANSWER, arguments: args, rawArguments: phpJson(args, { unicode: true }) }

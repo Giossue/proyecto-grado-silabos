@@ -2,6 +2,7 @@ import { z } from "zod"
 import { is, nullableField, requiredField, sometimesField } from "./fields"
 import { phpLooseEquals } from "./php"
 import { instructionFailures } from "../lib/assistantInstructions"
+import { DOCUMENT_READERS } from "../lib/documentReaders"
 
 export const SCREEN_PATTERN = /^\/[a-z0-9/:_-]*$/
 
@@ -66,6 +67,7 @@ function trustedSitesFailures(value: unknown): string[] {
 export const teacherAssistantSettingsSchema = z.object({
   enabled: requiredField("asistente del docente", [is.boolean()]),
   trusted_sites: sometimesField("páginas confiables", [is.array(), is.refined((value) => trustedSitesFailures(value))]),
+  document_reader: sometimesField("lector de documentos", [is.oneOf([...DOCUMENT_READERS])]),
   instructions: sometimesField("instrucciones", [is.refined((value) => instructionFailures(value))]),
 })
 

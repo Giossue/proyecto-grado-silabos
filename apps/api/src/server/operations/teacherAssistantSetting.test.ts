@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest"
 import type { Db } from "../../prisma/db"
 import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
-import { assistantInstructionsOn, teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
+import { assistantInstructionsOn, documentReaderOn, teacherAssistantEnabledOn, trustedSitesOn } from "./systemSettings"
 
 function dbWith(rows: [string, unknown][]) {
   const queries: string[] = []
@@ -48,6 +48,13 @@ describe("trustedSitesOn", () => {
   it("is empty when the saved value is not a list or the settings cannot be read", async () => {
     for (const value of ["scielo.org", null, { sitio: 1 }, true]) expect(await trustedSitesOn(dbWith([["teacher_assistant.trusted_sites", value]]).db), JSON.stringify(value)).toEqual([])
     expect(await trustedSitesOn({ $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db)).toEqual([])
+  })
+})
+
+describe("documentReaderOn", () => {
+  it("is the one Administration chose, or DeepSeek until it chooses", async () => {
+    expect(await documentReaderOn(dbWith([["teacher_assistant.document_reader", "gemini"]]).db)).toBe("gemini")
+    expect(await documentReaderOn(dbWith([]).db)).toBe("deepseek")
   })
 })
 

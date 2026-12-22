@@ -3,6 +3,9 @@ export type AiConfig = {
   baseUrl: string
   model: string
   apiKey: string
+  documentsModel: string
+  geminiApiKey: string
+  geminiModel: string
   connectTimeoutSeconds: number
   timeoutSeconds: number
   templateModel: string
@@ -81,6 +84,9 @@ export function aiConfig(env: Env = process.env): AiConfig {
     baseUrl: text(envValue(env, "AI_BASE_URL")),
     model: text(envValue(env, "AI_MODEL")),
     apiKey: text(envValue(env, "AI_API_KEY")),
+    documentsModel: text(envValue(env, "AI_DOCUMENTS_MODEL")).trim() || "deepseek-flash",
+    geminiApiKey: text(envValue(env, "GEMINI_API_KEY")),
+    geminiModel: text(envValue(env, "GEMINI_MODEL")).trim() || "gemini-helium",
     connectTimeoutSeconds: integer(envValue(env, "AI_CONNECT_TIMEOUT"), 2),
     timeoutSeconds: integer(envValue(env, "AI_TIMEOUT"), 20),
     templateModel: text(envValue(env, "AI_TEMPLATE_MODEL")),

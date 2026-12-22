@@ -17,7 +17,7 @@ vi.mock("@/layouts/settings/Layout", () => ({ SettingsLayout: ({ children }: { c
 const settings = (): SystemSettings => ({
   notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
   library: { driver: { value: "koha", source: "pantalla" }, base_url: { value: "http://biblioteca.ueb.edu.ec", source: "pantalla" } },
-  teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" } },
+  teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek", "gemini"] } },
 })
 
 const button = (text: string): HTMLButtonElement[] =>
@@ -115,11 +115,37 @@ describe("Configuración › Sistema", () => {
     await flush()
 
     expect(updateSystemSettings).toHaveBeenCalledTimes(1)
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [], instructions: DEFAULT_INSTRUCTIONS })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [], document_reader: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
     expect(toggle().getAttribute("aria-checked")).toBe("true")
     expect(saveIn("Asistente del docente").disabled).toBe(true)
+  })
+
+  it("se elige quién lee los documentos de apoyo y se guarda con el asistente", async () => {
+    vi.mocked(updateSystemSettings).mockResolvedValue(settings())
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+    const reader = (name: string): HTMLButtonElement => [...document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((item) => item.textContent === name)!
+    expect(reader("DeepSeek").getAttribute("aria-checked")).toBe("true")
+    expect(document.body.textContent).not.toContain("Falta la clave")
+
+    fireEvent.click(reader("Gemini"))
+    await flush()
+    fireEvent.click(saveIn("Asistente del docente"))
+    await flush()
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", expect.objectContaining({ document_reader: "gemini" }))
+  })
+
+  it("una opción sin clave en el servidor sale apagada y lo dice", async () => {
+    vi.mocked(getSystemSettings).mockResolvedValue({ ...settings(), teacher_assistant: { ...settings().teacher_assistant, document_reader: { value: "deepseek", source: "entorno", available: ["deepseek"] } } })
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openSection("Asistente del docente")
+    const gemini = [...document.body.querySelectorAll<HTMLButtonElement>('[role="radio"]')].find((item) => item.textContent === "Gemini")!
+    expect(gemini.disabled).toBe(true)
+    expect(document.body.textContent).toContain("Falta la clave en el servidor: Gemini")
   })
 
   it("las páginas confiables se agregan, se quitan y se guardan con el asistente", async () => {
@@ -148,7 +174,7 @@ describe("Configuración › Sistema", () => {
 
     fireEvent.click(saveIn("Asistente del docente"))
     await flush()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"], instructions: DEFAULT_INSTRUCTIONS })
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"], document_reader: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
   })
 
@@ -228,6 +254,7 @@ describe("Configuración › Sistema", () => {
     expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", {
       enabled: false,
       trusted_sites: [],
+      document_reader: "deepseek",
       instructions: { ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor de la UEB.", limites: "" },
     })
   })

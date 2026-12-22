@@ -3,6 +3,7 @@ import { ANSWER, toolError, toolFinish, toolOk, type ToolResult } from "./assist
 import type { AiToolCall, AiToolSpec } from "./gateway"
 import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
+import { DocumentReaderUnavailable, READ_SECONDS, READER_CHARACTERS, type DocumentReader, type WholeDocument } from "./documentReader"
 import { MAX_HITS } from "./teacherDocuments"
 import { WebPageRefused, WebSearchUnavailable, type WebSearch, type WebSource } from "./webSearch"
 
@@ -15,7 +16,7 @@ const MESSAGE_FORMAT =
   "Respuesta para el docente en Markdown sencillo. Como máximo, una frase corta de apertura. Si sugiere textos, un grupo por campo: el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**), una línea en blanco y el texto listo para pegar. Varios elementos siempre en lista, uno por línea, empezando con «- » o «1. », nunca unidos con «;» ni con comas. No uses cursivas. Un tema con subtemas: el tema en su línea («- **Tema**») y cada subtema en su propia línea, con dos espacios antes de «- », aunque la ayuda del campo los muestre en una sola línea. Una línea en blanco entre grupos y entre párrafos. Si una idea sale de una página de internet, cita su número entre corchetes justo después de la idea, por ejemplo «Límites laterales [2]». Nunca escribas una lista de fuentes, títulos ni direcciones de páginas: el panel las muestra. No expliques los números entre corchetes."
 
 /** `sources` are the pages found or read in this turn, numbered in the order they appeared. */
-export type TeacherToolSession = { snapshot: AssistantSnapshot; read: Set<string>; web?: WebSearch | null; sources: WebSource[] }
+export type TeacherToolSession = { snapshot: AssistantSnapshot; read: Set<string>; web?: WebSearch | null; reader?: DocumentReader | null; secondsLeft?: () => number; sources: WebSource[] }
 
 /** `available` hides a tool from the model (and refuses its calls) when the session lacks what it needs. */
 export type TeacherTool = { spec: AiToolSpec; available?: (session: TeacherToolSession) => boolean; run(args: PhpRecord, session: TeacherToolSession): ToolResult | Promise<ToolResult> }
@@ -97,6 +98,50 @@ function listedDocument(value: unknown, session: TeacherToolSession): { number: 
   const listed = session.snapshot.documents?.list ?? []
   if (typeof value !== "number" || !Number.isInteger(value) || value < 1 || value > listed.length) return null
   return { number: value, ...listed[value - 1] }
+}
+
+const QUESTION_CHARACTERS = 1000
+const ANSWER_SECONDS = 30
+const MIN_READ_SECONDS = 10
+const NO_TIME = "No queda tiempo para leer los documentos completos. Responda con lo que ya tiene o use buscar_en_documentos."
+const TOO_MUCH_TEXT = "Esos documentos juntos son demasiado largos. Pida menos documentos o use ver_indice_documento y leer_paginas_documento."
+
+const readWholeDocuments: TeacherTool = {
+  spec: {
+    name: "leer_documentos",
+    description: "Lee completos uno o varios documentos de apoyo y contesta una pregunta sobre ellos, con la página de cada dato. Ve todo el texto, también las tablas y lo que está repartido en varias partes: es la mejor forma de saber qué dicen, contar, listar o comparar.",
+    parameters: object({
+      documentos: { type: "array", items: { type: "integer" }, description: "Números de los documentos en la lista del pedido: los que puedan tratar el tema." },
+      pregunta: { type: "string", description: "Lo que necesita saber, en una pregunta completa y sin datos de personas." },
+    }),
+  },
+  available: (session) => withDocuments(session) && (session.reader ?? null) !== null,
+  async run(args, session) {
+    const asked = items(args.documentos)
+    const chosen = [...new Set(asked ?? [])].map((number) => listedDocument(number, session))
+    if (chosen.length === 0 || chosen.includes(null)) return toolError("«documentos» debe ser una lista con números de documentos de la lista del pedido.")
+    const question = typeof args.pregunta === "string" ? cleanText(args.pregunta) : ""
+    if (question === "" || [...question].length > QUESTION_CHARACTERS) return toolError(`Escriba en «pregunta» de 1 a ${QUESTION_CHARACTERS} caracteres.`)
+    const definition = session.snapshot.template.definition
+    const documents: WholeDocument[] = []
+    let size = 0
+    for (const document of chosen) {
+      if (document === null) continue
+      const pages = (await session.snapshot.documents!.pages(document.number, 1, document.pages)).map((page) => ({ page: page.page, text: sendable(page.text, definition) }))
+      size += pages.reduce((sum, page) => sum + page.text.length, 0)
+      if (size > READER_CHARACTERS) return toolError(TOO_MUCH_TEXT)
+      documents.push({ number: document.number, title: sendable(document.title, definition), pages })
+    }
+    const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
+    if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
+    try {
+      const answer = await session.reader!.read(question, documents, seconds)
+      return toolOk({ documentos: documents.map((document) => ({ numero: document.number, titulo: document.title })), respuesta: sendable(answer, definition) })
+    } catch (error) {
+      if (!(error instanceof DocumentReaderUnavailable)) throw error
+      return toolError(`No se pudieron leer los documentos completos: ${error.message} Use buscar_en_documentos o leer_paginas_documento.`)
+    }
+  },
 }
 
 const searchDocuments: TeacherTool = {
@@ -245,7 +290,7 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, searchDocuments, documentOutline, readDocumentPages, searchWeb, readPage, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, readWholeDocuments, searchDocuments, documentOutline, readDocumentPages, searchWeb, readPage, respond]
 
 /** The tools this session offers the model, in order. */
 export function teacherToolsFor(session: TeacherToolSession): TeacherTool[] {

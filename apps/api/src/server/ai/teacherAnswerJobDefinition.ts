@@ -2,11 +2,12 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { optionBankForSyllabus } from "../academic/optionBankStore"
 import { sessionStoreOn } from "../../modules/auth/repositories/session-store.repository"
 import { appKey } from "../http/config"
-import { teacherAssistantEnabledOn, trustedSitesOn } from "../operations/systemSettings"
+import { documentReaderOn, teacherAssistantEnabledOn, trustedSitesOn } from "../operations/systemSettings"
 import { dispatch } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { institutionToday, systemNow } from "../shared/clock"
 import { aiConfig } from "./config"
+import { documentReaderFor } from "./documentReader"
 import { answerTeacherAssistant, failTeacherAssistant, teacherSessionOn, type TeacherAnswerDeps } from "./teacherAnswerJob"
 import { createTeacherAssistantStore } from "./teacherAssistantStore"
 import { teacherGatewayFor } from "./teacherGateway"
@@ -25,6 +26,7 @@ export function defaultTeacherAnswerDeps(prisma: PrismaService): TeacherAnswerDe
     appKey,
     now: systemNow,
     web: async (config) => webSearchOn(config, await trustedSitesOn(prisma)),
+    reader: async (config) => documentReaderFor(await documentReaderOn(prisma), config),
     optionBank: (syllabusId) => optionBankForSyllabus(prisma, syllabusId),
   }
 }

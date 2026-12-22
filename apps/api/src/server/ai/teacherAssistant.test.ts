@@ -7,6 +7,7 @@ import { STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS, userTag } from "./assistantSha
 import { aiConfig, type AiConfig } from "./config"
 import { AiContractException, AiProviderError, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
 import { assistantSnapshot, OMITTED } from "./teacherContext"
+import { DocumentReaderUnavailable, READER_CHARACTERS, type DocumentReader, type WholeDocument } from "./documentReader"
 import { runTeacherAssistant, teacherHistory, TEACHER_NOT_ALLOWED, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
 import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER } from "./teacherGateway"
 import type { DocumentHit, SupportDocuments } from "./teacherDocuments"
@@ -200,6 +201,107 @@ describe("searching the support documents", () => {
     script([answer("Hola.")])
     await run()
     expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
+  })
+
+  describe("reading them whole", () => {
+    const wholeOf = (documentos: unknown, pregunta: unknown = "¿Cuántas faltas se permiten?") => call("leer_documentos", { documentos, pregunta })
+    const reading = (reply: string | Error = "El 70 % (documento 1, página 2).") => {
+      const received: { question: string; documents: WholeDocument[] }[] = []
+      const seconds: (number | undefined)[] = []
+      const reader: DocumentReader = {
+        read: async (question, documents, given) => {
+          seconds.push(given)
+          received.push({ question, documents })
+          if (reply instanceof Error) throw reply
+          return reply
+        },
+      }
+      return { reader, received, seconds }
+    }
+    const withPages = (text = "Texto") => documents([], { pages: async (number, from, to) => [{ page: from, text: `${text} ${number}` }, { page: to, text: "Fin" }] })
+
+    it("offers leer_documentos and names it in the opening only with documents and a reader", async () => {
+      world.documents = withPages()
+      script([answer("Hola.")])
+      await run("Hola", [], { reader: reading().reader })
+      expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("leer_documentos")
+      expect(gateway.requests[0].messages.at(-1)!.content!).toContain("Documentos de apoyo de la carrera que puede leer completos por su número con leer_documentos, o consultar con")
+
+      script([wholeOf([1]), answer("Hola.")])
+      await run()
+      expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("leer_documentos")
+      expect(resultOf(1)).toEqual({ error: "Esa función no existe." })
+
+      world.documents = null
+      script([answer("Hola.")])
+      await run("Hola", [], { reader: reading().reader })
+      expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("leer_documentos")
+    })
+
+    it("sends every page of the chosen documents once and gives back the answer with their titles", async () => {
+      world.documents = withPages()
+      const { reader, received } = reading()
+      script([wholeOf([2, 1, 2]), answer("Listo.")])
+      await run("Hola", [], { reader })
+      expect(received).toEqual([
+        {
+          question: "¿Cuántas faltas se permiten?",
+          documents: [
+            { number: 2, title: "Perfil de egreso", pages: [{ page: 1, text: "Texto 2" }, { page: 3, text: "Fin" }] },
+            { number: 1, title: "Reglamento de evaluación", pages: [{ page: 1, text: "Texto 1" }, { page: 34, text: "Fin" }] },
+          ],
+        },
+      ])
+      expect(resultOf(1)).toEqual({ documentos: [{ numero: 2, titulo: "Perfil de egreso" }, { numero: 1, titulo: "Reglamento de evaluación" }], respuesta: "El 70 % (documento 1, página 2)." })
+    })
+
+    it("refuses documents outside the list, an empty question and more text than the limit, without calling the reader", async () => {
+      const { reader, received } = reading()
+      for (const [asked, error] of [
+        [wholeOf([]), "«documentos» debe ser"],
+        [wholeOf([1, 3]), "«documentos» debe ser"],
+        [wholeOf("1"), "«documentos» debe ser"],
+        [wholeOf([1], " "), "Escriba en «pregunta»"],
+      ] as const) {
+        world.documents = withPages()
+        script([asked, answer("Listo.")])
+        await run("Hola", [], { reader })
+        expect(resultOf(1).error).toContain(error)
+      }
+      world.documents = withPages("x".repeat(READER_CHARACTERS))
+      script([wholeOf([1]), answer("Listo.")])
+      await run("Hola", [], { reader })
+      expect(resultOf(1).error).toContain("demasiado largos")
+      expect(received).toEqual([])
+    })
+
+    it("gives the reader only the time that leaves room for an answer, and does not call it when there is none", async () => {
+      world.documents = withPages()
+      const plenty = reading()
+      script([wholeOf([1]), answer("Listo.")])
+      await run("Hola", [], { reader: plenty.reader })
+      expect(plenty.seconds).toEqual([60])
+
+      const short = reading()
+      script([wholeOf([1]), answer("Listo.")])
+      await run("Hola", [], { reader: short.reader, config: { ...config, maxSeconds: 75 } })
+      expect(short.seconds).toEqual([45])
+
+      const none = reading()
+      script([wholeOf([1]), answer("Con lo que tengo.")])
+      const outcome = await run("Hola", [], { reader: none.reader, config: { ...config, maxSeconds: 35 } })
+      expect(none.received).toEqual([])
+      expect(resultOf(1).error).toContain("No queda tiempo")
+      expect(outcome.message).toBe("Con lo que tengo.")
+    })
+
+    it("keeps going with the other tools when the reader does not answer", async () => {
+      world.documents = withPages()
+      script([wholeOf([1]), answer("Con la búsqueda.")])
+      const outcome = await run("Hola", [], { reader: reading(new DocumentReaderUnavailable("el lector de documentos no respondió.")).reader })
+      expect(resultOf(1).error).toBe("No se pudieron leer los documentos completos: el lector de documentos no respondió. Use buscar_en_documentos o leer_paginas_documento.")
+      expect(outcome).toMatchObject({ status: "completado", message: "Con la búsqueda." })
+    })
   })
 
   it("offers ver_indice_documento and leer_paginas_documento only when the career has documents", async () => {
