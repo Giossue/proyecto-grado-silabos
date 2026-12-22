@@ -131,7 +131,7 @@ export function impactSummary(rows: { career: string; impact: SyllabusImpact }[]
 }
 
 export const openConvocationsOf = (processId: string): Prisma.Sql =>
-  Prisma.sql`convocatoria.convocatoria_universidad_id = ${processId}::uuid and convocatoria.estado_convocatoria_carrera = 'abierto'`
+  Prisma.sql`convocatoria.convocatoria_universidad_id = ${processId}::uuid and convocatoria.estado_convocatoria_carrera = 'en_curso'`
 
 export const convocationsIn = (ids: string[]): Prisma.Sql => (ids.length === 0 ? Prisma.sql`false` : Prisma.sql`convocatoria.convocatoria_carrera_id in (${uuidList(ids)})`)
 

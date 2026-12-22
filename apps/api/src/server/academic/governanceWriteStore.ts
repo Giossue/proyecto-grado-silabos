@@ -109,8 +109,8 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
     periodRunning: (periodId) =>
       convocationExists(
         db,
-        Prisma.sql`convocatoria.estado_convocatoria_carrera = ${"abierto"}`,
-        processWhere(Prisma.sql`proceso.estado_convocatoria_universidad = ${"abierto"}`),
+        Prisma.sql`convocatoria.estado_convocatoria_carrera = ${"en_curso"}`,
+        processWhere(Prisma.sql`proceso.estado_convocatoria_universidad = ${"en_curso"}`),
         processWhere(Prisma.sql`proceso.periodo_academico_id = ${periodId}::uuid`),
       ),
     async updateColumns(entity, id, columns) {

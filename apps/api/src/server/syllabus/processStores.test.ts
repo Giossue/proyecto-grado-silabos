@@ -30,9 +30,9 @@ const noop = () => {}
 
 describe("process transaction statements", () => {
   it("locks the process row for update before pausing it in two updates", async () => {
-    const { db, statements } = recordingDb(() => [{ state: "abierto" }])
+    const { db, statements } = recordingDb(() => [{ state: "en_curso" }])
     const tx = processTx(db, noop, 0)
-    expect(await tx.lockProcess(PROCESS)).toBe("abierto")
+    expect(await tx.lockProcess(PROCESS)).toBe("en_curso")
     await tx.pause(PROCESS)
     expect(statements[0]).toMatch(/from convocatorias_universidad where .* limit 1 for update$/)
     expect(statements[1]).toMatch(/^update convocatorias_universidad set estado_convocatoria_universidad = \$1 where/)
@@ -51,13 +51,13 @@ describe("process write transaction statements", () => {
   it("locks the process, its convocations and their syllabi in that order", async () => {
     const { db, statements } = recordingDb((query) =>
       query.text.includes("cantidad_prorrogas")
-        ? [{ id: PROCESS, state: "abierto", periodId: "p", period: null, dueAt: "1800000000", extensions: 1, periodEndsOn: "2026-12-31", finalized: false }]
+        ? [{ id: PROCESS, state: "en_curso", periodId: "p", period: null, dueAt: "1800000000", extensions: 1, periodEndsOn: "2026-12-31", finalized: false }]
         : [{ id: CONVOCATION }],
     )
     const tx = processWriteTx(db, noop, 1_800_000_000)
     expect(await tx.lockProcess(PROCESS)).toEqual({
       id: PROCESS,
-      state: "abierto",
+      state: "en_curso",
       periodId: "p",
       period: "Período",
       dueAt: 1_800_000_000,
@@ -127,7 +127,7 @@ describe("closing transaction statements", () => {
 describe("convocation transaction statements", () => {
   it("opens a career row already open, locks the process in progress for share and only the convocation row of the joined query", async () => {
     const { db, statements } = recordingDb((query) =>
-      query.text.includes("from convocatorias_carreras") ? [{ id: CONVOCATION, careerId: "c", careerLabel: "Software", state: "abierto", processState: "abierto", dueAt: "1800000000" }] : [{ id: PROCESS, state: "pausado" }],
+      query.text.includes("from convocatorias_carreras") ? [{ id: CONVOCATION, careerId: "c", careerLabel: "Software", state: "en_curso", processState: "en_curso", dueAt: "1800000000" }] : [{ id: PROCESS, state: "pausado" }],
     )
     const tx = convocationWriteTx(db, noop, 1_800_000_000)
     expect(await tx.lockInProgressProcess()).toEqual({ id: PROCESS, state: "pausado" })

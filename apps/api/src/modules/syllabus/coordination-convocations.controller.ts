@@ -21,7 +21,7 @@ export class CoordinationConvocationsController {
   @Get()
   @Authenticated(ACTIVE_ROLE)
   @ApiQuery({ name: "q", required: false })
-  @ApiQuery({ name: "state", required: false, enum: ["all", "sin_iniciar", "preparacion", "abierto", "cerrado"] })
+  @ApiQuery({ name: "state", required: false, enum: ["all", "sin_iniciar", "preparacion", "en_curso", "cerrado"] })
   @ApiQuery({ name: "page", required: false, type: Number })
   @ApiOkResponse({ description: "Procesos institucionales con el proceso de sílabos de la carrera del rol activo, de 20 en 20." })
   @ApiUnprocessableEntityResponse(VALIDATION)

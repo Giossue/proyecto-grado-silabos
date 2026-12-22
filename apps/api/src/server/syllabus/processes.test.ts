@@ -28,7 +28,7 @@ let created: { periodId: string; startsAt: string; dueAt: string }[]
 
 const process = (overrides: Partial<ProcessRow> = {}): ProcessRow => ({
   id: PROCESS,
-  state: "abierto",
+  state: "en_curso",
   period: "2026-2",
   periodId: "e0000000-0000-4000-8000-000000000001",
   periodEndsOn: "2027-03-20",
@@ -107,7 +107,7 @@ beforeEach(() => {
   }
   templates = { template: goldenTemplate() }
   rows = [process(), process({ id: CLOSED, state: "cerrado", period: "2026-1", startsOn: "2026-04-01", dueOn: "2026-05-01", periodEndsOn: "2026-08-30", extensions: 1, convocationsCount: 0 })]
-  lockedState = "abierto"
+  lockedState = "en_curso"
   log = []
   today = "2026-11-23"
   hasDocument = true
@@ -127,7 +127,7 @@ describe("GET /api/v1/admin/processes", () => {
           {
             id: PROCESS,
             name: "2026-2",
-            state: "abierto",
+            state: "en_curso",
             template: "Plantilla institucional de sílabo",
             period_id: "e0000000-0000-4000-8000-000000000001",
             period_name: "2026-2",
@@ -161,7 +161,7 @@ describe("GET /api/v1/admin/processes", () => {
         ],
         template: "Plantilla institucional de sílabo",
         periods: [{ id: "e0000000-0000-4000-8000-000000000001", codigo: "2026-2" }],
-        active_process: { name: "2026-2", period: "2026-2", state: "abierto" },
+        active_process: { name: "2026-2", period: "2026-2", state: "en_curso" },
       }),
     )
   })

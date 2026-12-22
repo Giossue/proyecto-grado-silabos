@@ -19,7 +19,7 @@ let drafted: PhpRecord
 
 const session = (careerId = CAREER): AppSession => ({ user: makeUser(), activeRole: makeAssignment({ role: "docente", careerId }), eligibleRoles: [], session: {} }) as unknown as AppSession
 const syllabus = (overrides: Partial<DetailSyllabus> = {}): DetailSyllabus =>
-  ({ id: "50000000-0000-4000-8000-000000000001", state: "borrador", careerId: CAREER, convocationState: "abierto", processState: "abierto", dueOn: "2026-12-31", currentTeacher: true, writtenByUser: true, context: {}, ...overrides }) as DetailSyllabus
+  ({ id: "50000000-0000-4000-8000-000000000001", state: "borrador", careerId: CAREER, convocationState: "en_curso", processState: "en_curso", dueOn: "2026-12-31", currentTeacher: true, writtenByUser: true, context: {}, ...overrides }) as DetailSyllabus
 const deps = (overrides: Partial<SyllabusPdfDeps> = {}): SyllabusPdfDeps => ({
   store: {
     revisions: async () => revisions,

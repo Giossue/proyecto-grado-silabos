@@ -59,7 +59,7 @@ function closingTx(executor: Db): ClosingTx {
       await executor.$executeRaw`update convocatorias_carreras set estado_convocatoria_carrera = ${"cerrado"},
         estado_previo_cierre_convocatoria_carrera = convocatorias_carreras.estado_convocatoria_carrera
         where (convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid
-          and convocatorias_carreras.estado_convocatoria_carrera = ${"abierto"} and ${PROCESS_ALIVE})`
+          and convocatorias_carreras.estado_convocatoria_carrera = ${"en_curso"} and ${PROCESS_ALIVE})`
     },
   }
 }
@@ -83,7 +83,7 @@ export async function endedProcessesOn(executor: Db, today: string): Promise<str
     executor,
     Prisma.sql`select proceso.convocatoria_universidad_id::text as id from convocatorias_universidad proceso
       inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
-      where proceso.estado_convocatoria_universidad in ('abierto', 'pausado') and periodo.fecha_fin_periodo < ${today}::date`,
+      where proceso.estado_convocatoria_universidad in ('en_curso', 'pausado') and periodo.fecha_fin_periodo < ${today}::date`,
   )
   return rows.map((row) => row.id)
 }

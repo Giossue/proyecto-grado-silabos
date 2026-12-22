@@ -41,7 +41,7 @@ export type CoordinationConvocation = {
   process_id: string;
   period: string;
   convocation_id: string | null;
-  state: 'abierto' | 'cerrado' | null;
+  state: 'en_curso' | 'cerrado' | null;
   process_open: boolean;
 };
 

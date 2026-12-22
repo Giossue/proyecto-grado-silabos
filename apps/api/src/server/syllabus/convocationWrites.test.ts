@@ -38,13 +38,13 @@ function fakeTx(notifications: ConvocationWriteTx["notifications"]): Convocation
     careerHasConvocation: async (careerId, processId) => rows.some((row) => row.careerId === careerId && row.processId === processId),
     async createConvocation(careerId, processId) {
       const id = convocationOf(careerId)
-      rows.push({ id, careerId, processId, state: "abierto" })
+      rows.push({ id, careerId, processId, state: "en_curso" })
       log.push(`create:${careerId}`)
       return id
     },
     async lockConvocation(id) {
       const row = rows.find((candidate) => candidate.id === id)
-      return row ? { id, careerId: row.careerId, careerLabel: LABELS[row.careerId], state: row.state, processState: inProgress?.state ?? "abierto", dueAt: DUE_AT } : null
+      return row ? { id, careerId: row.careerId, careerLabel: LABELS[row.careerId], state: row.state, processState: inProgress?.state ?? "en_curso", dueAt: DUE_AT } : null
     },
     lockInProgressProcess: async () => inProgress,
   }
@@ -63,7 +63,7 @@ beforeEach(() => {
   })
   careers = [SOFTWARE, NETWORKS, EMPTY]
   rows = []
-  inProgress = { id: PROCESS, state: "abierto" }
+  inProgress = { id: PROCESS, state: "en_curso" }
   teachers = new Map([
     ["cc000000-0000-4000-8000-000000000001", new Map([[TEACHER, 2]])],
     ["cc000000-0000-4000-8000-000000000002", new Map([[OTHER_TEACHER, 1]])],
@@ -73,12 +73,12 @@ beforeEach(() => {
 
 describe("opening the process of every active career when Administration opens the period", () => {
   it("leaves each active career open, generates what can be generated and tells each teacher, even a career with nothing yet", async () => {
-    const opened = await run((tx) => openActiveCareers(tx, { id: PROCESS, state: "abierto" }))
+    const opened = await run((tx) => openActiveCareers(tx, { id: PROCESS, state: "en_curso" }))
     expect(opened).toEqual([convocationOf(SOFTWARE), convocationOf(NETWORKS), convocationOf(EMPTY)])
     expect(rows.map((row) => [row.careerId, row.processId, row.state])).toEqual([
-      [SOFTWARE, PROCESS, "abierto"],
-      [NETWORKS, PROCESS, "abierto"],
-      [EMPTY, PROCESS, "abierto"],
+      [SOFTWARE, PROCESS, "en_curso"],
+      [NETWORKS, PROCESS, "en_curso"],
+      [EMPTY, PROCESS, "en_curso"],
     ])
     expect(log.filter((entry) => entry.startsWith("generate:"))).toEqual([
       `generate:${convocationOf(SOFTWARE)}:${OPENING}`,
@@ -92,8 +92,8 @@ describe("opening the process of every active career when Administration opens t
   })
 
   it("does not open a career twice", async () => {
-    rows = [{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "abierto" }]
-    const opened = await run((tx) => openActiveCareers(tx, { id: PROCESS, state: "abierto" }))
+    rows = [{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "en_curso" }]
+    const opened = await run((tx) => openActiveCareers(tx, { id: PROCESS, state: "en_curso" }))
     expect(opened).toEqual([convocationOf(NETWORKS), convocationOf(EMPTY)])
     expect(log).not.toContain(`create:${SOFTWARE}`)
     expect(notices.mails.map((mail) => mail.to)).toEqual(["luis@ueb.edu.ec"])
@@ -104,7 +104,7 @@ describe("opening a career created or reactivated during a process", () => {
   it("opens it in the open process and generates its syllabi", async () => {
     careers = [SOFTWARE]
     expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBe(convocationOf(SOFTWARE))
-    expect(rows).toEqual([{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "abierto" }])
+    expect(rows).toEqual([{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "en_curso" }])
     expect(log).toEqual([`create:${SOFTWARE}`, `generate:${convocationOf(SOFTWARE)}:${OPENING}`])
     expect(notices.mails).toHaveLength(1)
   })
@@ -113,7 +113,7 @@ describe("opening a career created or reactivated during a process", () => {
     careers = [SOFTWARE]
     inProgress = { id: PROCESS, state: "pausado" }
     expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBe(convocationOf(SOFTWARE))
-    expect(rows.map((row) => row.state)).toEqual(["abierto"])
+    expect(rows.map((row) => row.state)).toEqual(["en_curso"])
     expect(log).toEqual([`create:${SOFTWARE}`])
     expect(notices.mails).toEqual([])
   })
@@ -121,8 +121,8 @@ describe("opening a career created or reactivated during a process", () => {
   it("does nothing without a process in progress or when the career is already open", async () => {
     inProgress = null
     expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBeNull()
-    inProgress = { id: PROCESS, state: "abierto" }
-    rows = [{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "abierto" }]
+    inProgress = { id: PROCESS, state: "en_curso" }
+    rows = [{ id: convocationOf(SOFTWARE), careerId: SOFTWARE, processId: PROCESS, state: "en_curso" }]
     expect(await run((tx) => openCareerInProgressProcess(tx, SOFTWARE))).toBeNull()
     expect(log).toEqual([])
   })

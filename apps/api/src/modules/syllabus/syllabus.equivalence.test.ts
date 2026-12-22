@@ -103,8 +103,8 @@ function facts(overrides: Partial<DetailSyllabus> = {}): DetailSyllabus {
     state: "borrador",
     visibleStatus: "borrador",
     careerId: CAREER,
-    convocationState: "abierto",
-    processState: "abierto",
+    convocationState: "en_curso",
+    processState: "en_curso",
     dueOn: "2099-12-31",
     currentTeacher: true,
     writtenByUser: true,
@@ -150,13 +150,13 @@ function freshState(): State {
     bridge: fakeDeps(world(TEACHER)),
     facts: facts(),
     source: facts({ id: SOURCE, state: "aprobado" }),
-    lock: { state: "borrador", processState: "abierto", version: 3 },
+    lock: { state: "borrador", processState: "en_curso", version: 3 },
     revisions: new Map([
       [REVISION, revision(REVISION, 1, { campos: { objetivo: "Antes" } })],
       [LATER_REVISION, revision(LATER_REVISION, 2, { campos: { objetivo: "Después" } })],
     ]),
-    convocationState: "abierto",
-    processState: "abierto",
+    convocationState: "en_curso",
+    processState: "en_curso",
     approved: false,
     approval: { approvedAt: "2026-11-20T10:00:00+00:00", approvedBy: "Coordinadora" },
     artifact: { state: "en_cola", requestedBy: golden.userId, object: null },
@@ -219,7 +219,7 @@ function deps() {
     convocations: recorder("convocations", {
       page: async (...args: unknown[]) => {
         note("convocations.page", ...args)
-        return { total: 1, items: [{ processId: PROCESS, processState: "abierto", period: "2026-2027", convocationId: CONVOCATION, convocationState: state.convocationState, syllabiCount: 2 }] }
+        return { total: 1, items: [{ processId: PROCESS, processState: "en_curso", period: "2026-2027", convocationId: CONVOCATION, convocationState: state.convocationState, syllabiCount: 2 }] }
       },
       convocation: async (id: string) => {
         note("convocations.find", id)
@@ -298,7 +298,7 @@ function deps() {
     syllabi: {
       page: async (...args) => {
         note("teacher.page", ...args)
-        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", visibleStatus: "borrador", startedAt: null, parallel: "A", savedAt: null, process: { convocationState: "abierto", processState: "abierto", dueOn: "2999-01-01" } }] }
+        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", visibleStatus: "borrador", startedAt: null, parallel: "A", savedAt: null, process: { convocationState: "en_curso", processState: "en_curso", dueOn: "2999-01-01" } }] }
       },
       convocationOpen: async () => true,
       past: async (userId, careerId) => {
@@ -370,7 +370,7 @@ function deps() {
     payload: async () => ({}),
     store: recorder("submissions", {
       syllabus: syllabusOf,
-      schedule: async () => ({ convocationState: "abierto", processState: state.processState, startsOn: "2026-10-01", dueOn: state.facts?.dueOn ?? "2099-12-31" }),
+      schedule: async () => ({ convocationState: "en_curso", processState: state.processState, startsOn: "2026-10-01", dueOn: state.facts?.dueOn ?? "2099-12-31" }),
       revisionByKey: async () => null,
       snapshot: async (id: string) => {
         note("submissions.snapshot", id)
@@ -600,16 +600,16 @@ const statuses = (answers: Answer[]) => answers.map((answer) => answer.status)
 describe("the syllabus flow served by Nest answers exactly like the route handlers it replaces", () => {
   describe("coordination convocations", () => {
     it("lists and shows with the same answers", async () => {
-      scenario = () => ({ ...asCoordinator(), convocationState: "abierto" })
+      scenario = () => ({ ...asCoordinator(), convocationState: "en_curso" })
       const answers = await expectSame(
-        { method: "GET", path: "/api/v1/coordination/convocations?q=2026&state=abierto&page=1" },
+        { method: "GET", path: "/api/v1/coordination/convocations?q=2026&state=en_curso&page=1" },
         { method: "GET", path: `/api/v1/coordination/convocations/${CONVOCATION}` },
       )
       expect(statuses(answers)).toEqual([200, 200])
     })
 
     it("answers validation and missing convocations the same way", async () => {
-      scenario = () => ({ ...asCoordinator(), convocationState: "abierto" })
+      scenario = () => ({ ...asCoordinator(), convocationState: "en_curso" })
       const answers = await expectSame(
         { method: "GET", path: "/api/v1/coordination/convocations?state=otro&q[]=x" },
         { method: "GET", path: `/api/v1/coordination/convocations/${MISSING}` },
@@ -681,7 +681,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     })
 
     it("requests a correction with the same validation, block and stale-revision answers", async () => {
-      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "abierto", version: 4 } })
+      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "en_curso", version: 4 } })
       const answers = await expectSame(
         { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/request-correction`, body: { justification: "corta" } },
         { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/request-correction`, body: { justification: ["lista"] } },
@@ -695,10 +695,10 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     })
 
     it("approves with a signature the same way, including the replayed approval and a stale revision", async () => {
-      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "abierto", version: 4 }, approved: true })
+      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "en_curso", version: 4 }, approved: true })
       const replay = await expectSame({ method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null, fecha_revision: "2026-11-30" } })
       expect(replay[0].status).toBe(200)
-      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "abierto", version: 4 } })
+      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "en_revision" }), lock: { state: "en_revision", processState: "en_curso", version: 4 } })
       const answers = await expectSame(
         { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: "texto", fecha_revision: "2026-11-30" } },
         { method: "POST", path: `/api/v1/coordination/reviews/${REVISION}/approve`, body: { signature: null, fecha_revision: "2026-11-30" } },
@@ -709,7 +709,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     })
 
     it("resets an approved syllabus with the same state answers", async () => {
-      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "aprobado" }), lock: { state: "borrador", processState: "abierto", version: 4 } })
+      scenario = () => ({ ...asCoordinator(), facts: facts({ state: "aprobado" }), lock: { state: "borrador", processState: "en_curso", version: 4 } })
       const answers = await expectSame(
         { method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/reset`, body: {} },
         { method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/reset`, body: { reason: "Cambió la malla" } },
@@ -750,7 +750,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     })
 
     it("starts and copies a draft with the same state, source and validation answers", async () => {
-      scenario = () => ({ facts: facts({ state: "sin_iniciar" }), lock: { state: "borrador", processState: "abierto", version: 1 } })
+      scenario = () => ({ facts: facts({ state: "sin_iniciar" }), lock: { state: "borrador", processState: "en_curso", version: 1 } })
       const answers = await expectSame(
         { method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/start` },
         { method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/copy-from/${MISSING}`, body: { version_bloqueo: 1 } },

@@ -28,8 +28,8 @@ export function storeWorld(userId: string, allowed: string[] = []): StoreWorld {
     facts: {
       state: "borrador",
       careerId: CAREER_ID,
-      convocationState: "abierto",
-      processState: "abierto",
+      convocationState: "en_curso",
+      processState: "en_curso",
       dueOn: "2099-12-31",
       writtenByUser: true,
       hasLibrarySubmission: false,

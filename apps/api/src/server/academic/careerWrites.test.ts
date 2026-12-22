@@ -441,7 +441,7 @@ describe("PATCH /api/v1/coordination/academic/asignatura/{record}", () => {
 
   it("turning syllabus generation back on creates the subject syllabi in the open process at once", async () => {
     subjects.set(SUBJECT, subjectRow(SUBJECT, CAREER, { genera_silabo_asignatura: false }))
-    convocation = { id: "open-convocation", state: "abierto", processState: "abierto" }
+    convocation = { id: "open-convocation", state: "en_curso", processState: "en_curso" }
     const body = { ...subjectBody, code: "SW-B1-001", generates_syllabus: true }
     expect((await update("asignatura", SUBJECT, body)).status).toBe(200)
     expect(log.filter((line) => line.startsWith("generate"))).toEqual([`generate-subject:open-convocation:${SUBJECT}`])
@@ -531,7 +531,7 @@ describe("a parallel that appears while the career convocation is open", () => {
   const CONVOCATION = "01a1c5bc-8000-7000-8000-000000000001"
 
   it("receives its syllabus right away when it is created", async () => {
-    convocation = { id: CONVOCATION, state: "abierto", processState: "abierto" }
+    convocation = { id: CONVOCATION, state: "en_curso", processState: "en_curso" }
     expect((await storeParallels({ subject_id: SUBJECT, codes: ["B", "C"], shift: "vespertina", user_id: TEACHER })).json).toEqual({ message: "2 paralelos creados dentro de su carrera." })
     expect(log).toEqual([
       "begin",
@@ -550,7 +550,7 @@ describe("a parallel that appears while the career convocation is open", () => {
   })
 
   it("receives its syllabus right away when it gets its teacher", async () => {
-    convocation = { id: CONVOCATION, state: "abierto", processState: "abierto" }
+    convocation = { id: CONVOCATION, state: "en_curso", processState: "en_curso" }
     expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).text).toBe(ASSIGNED)
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `assign:${TEACHER_ROLE}:${PARALLEL}`, `restart:${PARALLEL}`, `generate:${CONVOCATION}:${PARALLEL}`, "commit"])
     log = []
@@ -568,9 +568,9 @@ describe("a parallel that appears while the career convocation is open", () => {
   })
 
   it.each([
-    ["a paused convocation", { state: "pausado", processState: "abierto" }],
-    ["a paused institutional process", { state: "abierto", processState: "pausado" }],
-    ["a convocation in preparation", { state: "preparacion", processState: "abierto" }],
+    ["a paused convocation", { state: "pausado", processState: "en_curso" }],
+    ["a paused institutional process", { state: "en_curso", processState: "pausado" }],
+    ["a convocation in preparation", { state: "preparacion", processState: "en_curso" }],
     ["a finalized convocation", { state: "cerrado", processState: "cerrado" }],
   ])("waits with %s, as before", async (_, states) => {
     convocation = { id: CONVOCATION, ...states }
@@ -586,7 +586,7 @@ describe("a parallel that appears while the career convocation is open", () => {
   })
 
   it("rolls the syllabus back with the parallel when the assignment fails", async () => {
-    convocation = { id: CONVOCATION, state: "abierto", processState: "abierto" }
+    convocation = { id: CONVOCATION, state: "en_curso", processState: "en_curso" }
     grants[0].careerId = OTHER_CAREER
     await storeParallels({ subject_id: SUBJECT, codes: ["B"], shift: "matutina", user_id: TEACHER })
     expect(log.some((entry) => entry.startsWith("generate:"))).toBe(false)

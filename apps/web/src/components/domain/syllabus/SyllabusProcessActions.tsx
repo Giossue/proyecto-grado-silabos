@@ -113,7 +113,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
       {menu ? (
         <TableActionsMenu label={`Acciones para ${process.name}`}>
           {children}
-          {process.state === "abierto" ? (
+          {process.state === "en_curso" ? (
             <DropdownMenuItem disabled={processing} onSelect={() => void begin("pausar")}>
               <Pause aria-hidden="true" />
               Pausar
@@ -133,7 +133,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
             </span>
           </DropdownMenuItem>
           {process.state !== "cerrado" ? <DropdownMenuSeparator /> : null}
-          {process.state === "abierto" || process.state === "pausado" ? (
+          {process.state === "en_curso" || process.state === "pausado" ? (
             <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => setEnding("cerrar")}>
               <Lock aria-hidden="true" />
               Finalizar

@@ -169,7 +169,7 @@ model convocatorias_universidad {
   convocatoria_universidad_id     String                   @id @db.Uuid
   fecha_inicio                    DateTime                 @db.Timestamptz(0)
   fecha_entrega                   DateTime                 @db.Timestamptz(0)
-  estado_convocatoria_universidad String                   @default("abierto") @db.VarChar(20)
+  estado_convocatoria_universidad String                   @default("en_curso") @db.VarChar(20)
   periodo_academico_id            String                   @unique(map: "convocatorias_universidad_periodo_academico_id_unica") @db.Uuid
   pausado_en                      DateTime?                @db.Timestamptz(6)
   cantidad_prorrogas              Int                      @default(0)

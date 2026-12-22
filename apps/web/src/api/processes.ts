@@ -3,7 +3,7 @@ import { api } from '@/api/client';
 export type SyllabusProcess = {
   id: string;
   name: string;
-  state: 'abierto' | 'pausado' | 'cerrado';
+  state: 'en_curso' | 'pausado' | 'cerrado';
   template: string;
   period_id: string;
   period_name: string;

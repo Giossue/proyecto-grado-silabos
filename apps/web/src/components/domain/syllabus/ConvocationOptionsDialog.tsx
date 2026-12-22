@@ -32,13 +32,13 @@ export const actionsFor = (row: ConvocationRow): DialogAction[] => {
       { key: "eliminar-periodo", label: "Eliminar periodo", icon: Trash2, destructive: true, disabled: locked, disabledReason: reason },
     ]
   }
-  const active = process.state === "abierto" || process.state === "pausado"
+  const active = process.state === "en_curso" || process.state === "pausado"
   const extension = { disabled: Boolean(process.extension_block_reason), disabledReason: process.extension_block_reason ?? undefined }
 
   if (!active) return [{ key: "reabrir", label: "Reabrir", icon: RefreshCcw, ...extension }]
 
   return [
-    ...(process.state === "abierto" ? [{ key: "pausar", label: "Pausar", icon: Pause }] : []),
+    ...(process.state === "en_curso" ? [{ key: "pausar", label: "Pausar", icon: Pause }] : []),
     ...(process.state === "pausado" ? [{ key: "reanudar", label: "Reanudar", icon: Play }] : []),
     { key: "prorrogar", label: "Prorrogar plazo", icon: CalendarClock, ...extension },
     { key: "cerrar", label: "Finalizar", icon: Lock, destructive: true },

@@ -87,7 +87,7 @@ async function lockOpenConvocations(executor: Executor, processId: string): Prom
   const rows = await rowsOf<{ id: string }>(
     executor,
     Prisma.sql`select convocatoria_carrera_id::text as id from convocatorias_carreras where convocatoria_universidad_id = ${processId}::uuid
-      and estado_convocatoria_carrera = 'abierto'
+      and estado_convocatoria_carrera = 'en_curso'
       and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)
       order by convocatoria_carrera_id asc for update`,
   )
@@ -210,13 +210,13 @@ export async function reopenProcess(work: InProgressWork, processId: string): Pr
       await executor.$executeRaw(Prisma.sql`update silabos set datos_academicos_silabo = ${JSON.stringify(phpShape(context))}::jsonb where silabo_id = ${syllabus.id}::uuid`)
     }
   }
-  const reopened = convocations.filter((row) => row.previous === "abierto").map((row) => row.id)
+  const reopened = convocations.filter((row) => row.previous === "en_curso").map((row) => row.id)
   if (ids.length > 0) {
     await executor.$executeRaw(Prisma.sql`update convocatorias_carreras set estado_convocatoria_carrera = estado_previo_cierre_convocatoria_carrera, estado_previo_cierre_convocatoria_carrera = null
       where convocatoria_carrera_id in (${uuidList(ids)})
         and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`)
   }
-  await executor.$executeRaw(Prisma.sql`update convocatorias_universidad set estado_convocatoria_universidad = 'abierto', finalizada_en = null, pausado_en = null
+  await executor.$executeRaw(Prisma.sql`update convocatorias_universidad set estado_convocatoria_universidad = 'en_curso', finalizada_en = null, pausado_en = null
     where convocatoria_universidad_id = ${processId}::uuid`)
   return reopened
 }

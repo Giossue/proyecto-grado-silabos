@@ -30,7 +30,7 @@ export function displayDay(day: string): string {
 export async function anotherProcessInProgress(executor: Executor, processId: string, lock = false): Promise<boolean> {
   const rows = await rowsOf<{ id: string }>(
     executor,
-    Prisma.sql`select convocatoria_universidad_id::text as id from convocatorias_universidad where estado_convocatoria_universidad in ('abierto', 'pausado')
+    Prisma.sql`select convocatoria_universidad_id::text as id from convocatorias_universidad where estado_convocatoria_universidad in ('en_curso', 'pausado')
       and convocatoria_universidad_id <> ${processId}::uuid ${lock ? Prisma.sql`for update` : Prisma.sql`limit 1`}`,
   )
   return rows.length > 0
@@ -92,7 +92,7 @@ export class FinalizedChangeNotice {
           and not exists (select 1 from convocatorias_universidad posterior
             inner join periodos_academicos periodo_posterior on periodo_posterior.periodo_academico_id = posterior.periodo_academico_id
             where posterior.convocatoria_universidad_id <> proceso.convocatoria_universidad_id
-              and (posterior.estado_convocatoria_universidad in ('abierto', 'pausado') or periodo_posterior.fecha_inicio_periodo > periodo.fecha_inicio_periodo))
+              and (posterior.estado_convocatoria_universidad in ('en_curso', 'pausado') or periodo_posterior.fecha_inicio_periodo > periodo.fecha_inicio_periodo))
           ${periodId === null ? Prisma.empty : Prisma.sql`and proceso.periodo_academico_id = ${periodId}::uuid`}`,
     )
     const reopenable: string[] = []

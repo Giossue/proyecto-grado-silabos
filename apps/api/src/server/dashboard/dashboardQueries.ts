@@ -15,7 +15,7 @@ const PROCESS_FROM = Prisma.sql`from convocatorias_universidad
   inner join periodos_academicos on periodos_academicos.periodo_academico_id = convocatorias_universidad.periodo_academico_id`
 
 const CONVOCATION = Prisma.sql`convocatorias_carreras.convocatoria_carrera_id::text as id, convocatorias_carreras.estado_convocatoria_carrera as state`
-const IN_PROGRESS = Prisma.sql`convocatorias_universidad.estado_convocatoria_universidad in ('abierto', 'pausado')`
+const IN_PROGRESS = Prisma.sql`convocatorias_universidad.estado_convocatoria_universidad in ('en_curso', 'pausado')`
 
 function currentTeacher(userId: string): Prisma.Sql {
   return Prisma.sql`exists (select docentes_vigentes_silabo.silabo_id from docentes_vigentes_silabo

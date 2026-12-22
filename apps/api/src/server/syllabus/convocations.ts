@@ -46,7 +46,7 @@ export interface ConvocationRepository {
 export type ConvocationDeps = { bridge: BridgeDeps; convocations: ConvocationRepository; now: () => number }
 
 const PER_PAGE = 20
-const CONVOCATION_STATES = ["sin_iniciar", "preparacion", "abierto", "cerrado"]
+const CONVOCATION_STATES = ["sin_iniciar", "preparacion", "en_curso", "cerrado"]
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
 export function defaultConvocationDeps(prisma: PrismaService): ConvocationDeps {

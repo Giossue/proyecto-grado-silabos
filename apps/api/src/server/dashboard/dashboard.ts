@@ -35,7 +35,7 @@ type Deadline = Record<string, unknown>
 
 const PROCESS_PAUSED = "pausado"
 const PROCESS_CLOSED = "cerrado"
-const PROCESS_OPEN = "abierto"
+const PROCESS_OPEN = "en_curso"
 const CONVOCATION_CLOSED = "cerrado"
 
 function daysBetween(from: string, to: string): number {

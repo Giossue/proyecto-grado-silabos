@@ -35,7 +35,7 @@ vi.mock("@/components/domain/FormModal", async (importOriginal) => {
   }
 })
 
-const process = (extensionsUsed = 0, state: SyllabusProcess["state"] = "abierto"): SyllabusProcess => ({
+const process = (extensionsUsed = 0, state: SyllabusProcess["state"] = "en_curso"): SyllabusProcess => ({
   id: "process-1",
   name: "Octubre-Febrero 2026-2027",
   state,

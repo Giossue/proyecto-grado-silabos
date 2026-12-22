@@ -40,7 +40,7 @@ export function processTxOn(tx: Prisma.TransactionClient, afterCommit: AfterComm
     },
     async lockInProgress() {
       const [row] = await tx.$queryRaw<{ id: string; periodId: string }[]>`select convocatoria_universidad_id::text as "id", periodo_academico_id::text as "periodId"
-        from convocatorias_universidad where estado_convocatoria_universidad in ('abierto', 'pausado') limit 1 for update`
+        from convocatorias_universidad where estado_convocatoria_universidad in ('en_curso', 'pausado') limit 1 for update`
       if (!row) return null
       const period = await tx.periodos_academicos.findFirst({ where: { periodo_academico_id: row.periodId }, select: { codigo_periodo_academico: true } })
       return { id: row.id, period: period?.codigo_periodo_academico ?? null }
@@ -51,7 +51,7 @@ export function processTxOn(tx: Prisma.TransactionClient, afterCommit: AfterComm
     async createProcess(periodId, startsAt, dueAt) {
       const id = uuid7()
       await tx.convocatorias_universidad.createMany({
-        data: [{ periodo_academico_id: periodId, fecha_inicio: new Date(startsAt), fecha_entrega: new Date(dueAt), estado_convocatoria_universidad: "abierto", convocatoria_universidad_id: id }],
+        data: [{ periodo_academico_id: periodId, fecha_inicio: new Date(startsAt), fecha_entrega: new Date(dueAt), estado_convocatoria_universidad: "en_curso", convocatoria_universidad_id: id }],
       })
       return id
     },

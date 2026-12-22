@@ -4,9 +4,9 @@ export const SYLLABUS_SCOPE = Prisma.sql`exists (select * from convocatorias_car
   and exists (select * from convocatorias_universidad where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id))`
 
 export const IN_PROGRESS = Prisma.sql`exists (select * from convocatorias_carreras where silabos.convocatoria_carrera_id = convocatorias_carreras.convocatoria_carrera_id
-  and estado_convocatoria_carrera = 'abierto'
+  and estado_convocatoria_carrera = 'en_curso'
   and exists (select * from convocatorias_universidad where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id
-    and estado_convocatoria_universidad in ('abierto', 'pausado'))
+    and estado_convocatoria_universidad in ('en_curso', 'pausado'))
   and exists (select * from convocatorias_universidad where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id))`
 
 export const TOUCHED_SYLLABUS = Prisma.sql`(silabos.estado_silabo != 'sin_iniciar' or silabos.iniciado_en is not null

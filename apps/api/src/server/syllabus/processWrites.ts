@@ -113,7 +113,7 @@ export async function deleteProcess(request: Request, id: string, deps: ProcessW
 }
 
 export async function deleteBoundProcess(original: Request, session: AppSession, process: ProcessRow, deps: ProcessWriteDeps): Promise<Response> {
-  if (!hasRole(session, ROLE_ADMINISTRATOR) || !["abierto", "pausado"].includes(process.state)) return forbidden()
+  if (!hasRole(session, ROLE_ADMINISTRATOR) || !["en_curso", "pausado"].includes(process.state)) return forbidden()
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
       const locked = await tx.lockProcess(process.id)
@@ -189,7 +189,7 @@ export async function resumeBoundProcess(original: Request, session: AppSession,
         if (plan.summary.affected && !requestBoolean(input.confirmar_rehacer)) return plan.summary
         if (plan.summary.affected) await tx.adaptToTemplate(locked.id, plan, change)
       }
-      await tx.updateState(locked.id, "abierto")
+      await tx.updateState(locked.id, "en_curso")
       await tx.generateMissing(locked.id)
       await notifyProcessResumed(tx, locked, deps)
       return null

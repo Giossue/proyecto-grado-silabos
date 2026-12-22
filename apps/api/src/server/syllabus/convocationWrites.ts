@@ -21,7 +21,7 @@ export async function openCareerConvocation(tx: ConvocationWriteTx, careerId: st
   if (await tx.careerHasConvocation(careerId, process.id)) return null
   const convocationId = await tx.createConvocation(careerId, process.id)
   const convocation = await tx.lockConvocation(convocationId)
-  if (convocation === null || process.state !== "abierto") return convocationId
+  if (convocation === null || process.state !== "en_curso") return convocationId
   await tx.generateConvocation(convocation.id, OPENING_GENERATION)
   const message = `Se abrió el proceso de sílabos de ${convocation.careerLabel}; la entrega vence el ${notificationDate(convocation.dueAt)}.`
   for (const [teacherId, count] of await tx.teacherSyllabusCounts([convocation.id])) {

@@ -13,7 +13,7 @@ export class TemplateLocksRepository implements TemplateLockStore {
       select p.codigo_periodo_academico as period, to_char(cu.fecha_entrega at time zone ${institutionTimezone()}, 'YYYY-MM-DD') as "deliveryOn"
       from convocatorias_universidad cu
       left join periodos_academicos p on p.periodo_academico_id = cu.periodo_academico_id
-      where cu.estado_convocatoria_universidad = 'abierto'
+      where cu.estado_convocatoria_universidad = 'en_curso'
       limit 1`
     return row === undefined ? null : { period: row.period, deliveryOn: String(row.deliveryOn) }
   }

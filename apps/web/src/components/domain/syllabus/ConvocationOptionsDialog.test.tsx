@@ -65,7 +65,7 @@ const option = (view: Mounted, label: string) => options(view).find((item) => op
 
 describe("ConvocationOptionsDialog", () => {
   it("lista cada opción con lo que hace; Finalizar y Eliminar van al final, separadas y en rojo; el pie solo tiene Cancelar", () => {
-    const view = mountDialog("abierto")
+    const view = mountDialog("en_curso")
 
     expect(labels(view)).toEqual(["Pausar", "Prorrogar plazo", "Finalizar", "Eliminar"])
     expect(option(view, "Pausar")!.textContent).toContain("Nadie edita, envía ni revisa hasta que lo reanude")
@@ -79,7 +79,7 @@ describe("ConvocationOptionsDialog", () => {
   })
 
   it("ofrece eliminar con el periodo académico abierto o pausado", () => {
-    expect(labels(mountDialog("abierto"))).toContain("Eliminar")
+    expect(labels(mountDialog("en_curso"))).toContain("Eliminar")
     expect(labels(mountDialog("pausado"))).toContain("Eliminar")
   })
 
@@ -88,7 +88,7 @@ describe("ConvocationOptionsDialog", () => {
   })
 
   it("la acción manual se llama Finalizar, abierta o pausada, y el botón del pie dice Cancelar", () => {
-    const view = mountDialog("abierto")
+    const view = mountDialog("en_curso")
     expect(footerButtons(view).at(-1)?.textContent).toBe("Cancelar")
     expect(labels(view)).toContain("Finalizar")
     expect(labels(view)).not.toContain("Cerrar")
@@ -96,7 +96,7 @@ describe("ConvocationOptionsDialog", () => {
   })
 
   it("ofrece prorrogar mientras queden prórrogas", () => {
-    expect(option(mountDialog("abierto"), "Prorrogar plazo")!.disabled).toBe(false)
+    expect(option(mountDialog("en_curso"), "Prorrogar plazo")!.disabled).toBe(false)
   })
 
   it("sin prórrogas disponibles desactiva prorrogar y muestra el motivo", () => {
@@ -113,7 +113,7 @@ describe("ConvocationOptionsDialog", () => {
         row={{
           id: "period-1", code: "Octubre-Enero 2026-2027", starts_on: "2026-10-01", ends_on: "2027-03-01",
           status: "proximo", status_label: "Próximo", institutional_process: null, lock_reason: null,
-          process: { ...process("abierto", null), deletable: false, delete_block_reason: "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo" },
+          process: { ...process("en_curso", null), deletable: false, delete_block_reason: "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo" },
         }}
       />,
     )

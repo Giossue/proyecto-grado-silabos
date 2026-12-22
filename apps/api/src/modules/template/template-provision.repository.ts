@@ -18,7 +18,7 @@ export class TemplateProvisionRepository {
 
   constructor(@Inject(PrismaService) prisma: PrismaService) {
     this.store = {
-      templateLocked: () => hasRows(prisma.convocatorias_universidad.findMany({ where: { estado_convocatoria_universidad: "abierto" }, select: { convocatoria_universidad_id: true }, take: 1 })),
+      templateLocked: () => hasRows(prisma.convocatorias_universidad.findMany({ where: { estado_convocatoria_universidad: "en_curso" }, select: { convocatoria_universidad_id: true }, take: 1 })),
       createTemplate: (templateId, definition) => prisma.$transaction((tx) => createTemplateOn(tx, templateId, definition), TRANSACTION_OPTIONS),
     }
   }

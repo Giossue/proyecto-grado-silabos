@@ -116,8 +116,8 @@ const draft = (overrides: Partial<DetailSyllabus> = {}): DetailSyllabus => ({
   state: "borrador",
   visibleStatus: "borrador",
   careerId: CAREER,
-  convocationState: "abierto",
-  processState: "abierto",
+  convocationState: "en_curso",
+  processState: "en_curso",
   dueOn: "2026-12-01",
   currentTeacher: true,
   writtenByUser: true,
@@ -160,7 +160,7 @@ beforeEach(() => {
   }
   notices = notificationWorld({ users: [recipient(COORDINATOR)], subjects: new Map([[SYLLABUS, "Biología"]]), emailEvents: ["silabo.enviado", "silabo.reenviado_coordinacion"] })
   syllabus = draft()
-  schedule = { convocationState: "abierto", processState: "abierto", startsOn: "2026-11-01", dueOn: "2026-12-01" }
+  schedule = { convocationState: "en_curso", processState: "en_curso", startsOn: "2026-11-01", dueOn: "2026-12-01" }
   keyed = null
   signedRoles = []
   snapshot = () => structuredClone(SNAPSHOT)

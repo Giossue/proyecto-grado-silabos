@@ -11,9 +11,9 @@ import type { DigestPending, DigestPerson } from "./dailyDigest"
 // An extension moves the delivery date, so the summary comes back with it.
 function openOn(today: string): Prisma.Sql {
   const running = Prisma.sql`exists (select 1 from convocatorias_universidad proceso_abierto
-    where proceso_abierto.convocatoria_universidad_id = convocatoria_filtro.convocatoria_universidad_id and proceso_abierto.estado_convocatoria_universidad = 'abierto'
+    where proceso_abierto.convocatoria_universidad_id = convocatoria_filtro.convocatoria_universidad_id and proceso_abierto.estado_convocatoria_universidad = 'en_curso'
       and ${institutionDateSql(Prisma.raw("proceso_abierto.fecha_entrega"))} >= ${today})`
-  return convocationWhere(Prisma.sql`convocatoria_filtro.estado_convocatoria_carrera = 'abierto' and ${running}`)
+  return convocationWhere(Prisma.sql`convocatoria_filtro.estado_convocatoria_carrera = 'en_curso' and ${running}`)
 }
 
 const PERSON = Prisma.sql`usuarios.usuario_id::text as id, usuarios.nombre_usuario as name, usuarios.correo_electronico as email,

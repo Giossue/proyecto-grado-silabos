@@ -54,7 +54,7 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
     async createConvocation(careerId, processId) {
       const id = uuid7()
       await executor.$executeRaw`insert into convocatorias_carreras (convocatoria_carrera_id, carrera_id, estado_convocatoria_carrera, convocatoria_universidad_id)
-        values (${id}::uuid, ${careerId}::uuid, ${"abierto"}, ${processId}::uuid)`
+        values (${id}::uuid, ${careerId}::uuid, ${"en_curso"}, ${processId}::uuid)`
       return id
     },
     async lockConvocation(id) {
@@ -74,7 +74,7 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
       const [row] = await rowsOf<InProgressProcess>(
         executor,
         Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id::text as id, convocatorias_universidad.estado_convocatoria_universidad as state
-          from convocatorias_universidad where convocatorias_universidad.estado_convocatoria_universidad in (${"abierto"}, ${"pausado"})
+          from convocatorias_universidad where convocatorias_universidad.estado_convocatoria_universidad in (${"en_curso"}, ${"pausado"})
           order by convocatorias_universidad.convocatoria_universidad_id asc limit 1 for share`,
       )
       return row ?? null
@@ -90,7 +90,7 @@ export type CareerOpening = {
 export function careerOpeningOn(executor: Db, afterCommit: AfterCommit, now: number, mail?: Mail): CareerOpening {
   const tx = () => convocationWriteTx(executor, afterCommit, now, mail)
   return {
-    openActiveCareers: (processId) => openActiveCareers(tx(), { id: processId, state: "abierto" }),
+    openActiveCareers: (processId) => openActiveCareers(tx(), { id: processId, state: "en_curso" }),
     openCareer: (careerId) => openCareerInProgressProcess(tx(), careerId),
   }
 }

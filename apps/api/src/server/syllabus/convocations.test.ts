@@ -70,10 +70,10 @@ beforeEach(() => {
   }
   listCalls = []
   rows = [
-    { processId: PROCESS, processState: "abierto", period: "2026-2", convocationId: CONVOCATION, convocationState: "abierto", syllabiCount: 7 },
+    { processId: PROCESS, processState: "en_curso", period: "2026-2", convocationId: CONVOCATION, convocationState: "en_curso", syllabiCount: 7 },
     { processId: "cd000000-0000-4000-8000-000000000002", processState: "cerrado", period: "2026-1", convocationId: null, convocationState: null, syllabiCount: 0 },
   ]
-  record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "abierto", processState: "abierto", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
+  record = { id: CONVOCATION, careerId: CAREER, career: "Software", state: "en_curso", processState: "en_curso", period: "2026-2", startsOn: "2026-11-10", dueOn: "2026-12-10" }
   syllabi = []
 })
 
@@ -85,7 +85,7 @@ describe("GET /api/v1/coordination/convocations", () => {
     const json = JSON.parse(text)
     expect(json.filters).toEqual({ q: "2026", state: null })
     expect(json.convocations.data).toEqual([
-      { id: CONVOCATION, process_id: PROCESS, name: "2026-2", state: "abierto", process_state: "abierto", period: "2026-2", template: "Plantilla institucional de sílabo", syllabi_count: 7 },
+      { id: CONVOCATION, process_id: PROCESS, name: "2026-2", state: "en_curso", process_state: "en_curso", period: "2026-2", template: "Plantilla institucional de sílabo", syllabi_count: 7 },
       { id: null, process_id: "cd000000-0000-4000-8000-000000000002", name: "2026-1", state: "sin_iniciar", process_state: "cerrado", period: "2026-1", template: "Plantilla institucional de sílabo", syllabi_count: 0 },
     ])
     expect(text).toBe(JSON.stringify(json))
@@ -117,8 +117,8 @@ describe("GET /api/v1/coordination/convocations/{convocation}", () => {
     expect(json.convocation).toMatchObject({
       id: CONVOCATION,
       name: "Software · 2026-2",
-      state: "abierto",
-      process: { name: "2026-2", state: "abierto" },
+      state: "en_curso",
+      process: { name: "2026-2", state: "en_curso" },
       period: "2026-2",
       template: "Plantilla institucional de sílabo",
       start_date: "2026-11-10",

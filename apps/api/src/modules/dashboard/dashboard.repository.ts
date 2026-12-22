@@ -5,7 +5,7 @@ import type { ConvocationRecord, DashboardRepository, ProcessRecord, TeacherSyll
 import { LIBRARY_COUNTS } from "./dashboard.tokens"
 
 const institutionTimezone = () => process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil"
-const IN_PROGRESS = Prisma.sql`cu.estado_convocatoria_universidad in ('abierto', 'pausado')`
+const IN_PROGRESS = Prisma.sql`cu.estado_convocatoria_universidad in ('en_curso', 'pausado')`
 
 function processColumns(): Prisma.Sql {
   const timezone = institutionTimezone()

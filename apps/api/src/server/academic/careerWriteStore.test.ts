@@ -69,6 +69,6 @@ describe("careerWriteTx subject columns", () => {
     expect(await careerWriteTx(db, () => undefined, 0).lockCurrentConvocation("01a1c5ba-10b4-7129-925f-c28a9489323c")).toBeNull()
     expect(statements[0].text).toContain("convocatorias_universidad.estado_convocatoria_universidad in ($2, $3)")
     expect(statements[0].text).toMatch(/for share of convocatorias_carreras$/)
-    expect(statements[0].values).toEqual(["01a1c5ba-10b4-7129-925f-c28a9489323c", "abierto", "pausado", 1])
+    expect(statements[0].values).toEqual(["01a1c5ba-10b4-7129-925f-c28a9489323c", "en_curso", "pausado", 1])
   })
 })

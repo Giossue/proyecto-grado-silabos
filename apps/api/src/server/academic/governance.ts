@@ -37,7 +37,7 @@ export type GovernanceDeps = { bridge: BridgeDeps; governance: GovernanceReposit
 const SECTIONS: Record<string, string> = { facultades: "faculties", carreras: "careers", "periodos-academicos": "academic-periods" }
 const CLOSED_CONVOCATION_LOCK_REASON = "Proceso de sílabos cerrado"
 const PROCESS_CLOSED = "cerrado"
-const IN_PROGRESS = ["abierto", "pausado"]
+const IN_PROGRESS = ["en_curso", "pausado"]
 const FACULTY_BLOCK = "Desactive primero las carreras activas de esta facultad."
 const CAREER_BLOCK = "La carrera participa en un proceso de sílabos en curso. Espere a que se cierre."
 

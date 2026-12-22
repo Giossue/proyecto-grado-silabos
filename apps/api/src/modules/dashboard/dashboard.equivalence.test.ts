@@ -24,7 +24,7 @@ const SUBJECTS = ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-80
 
 const process = (overrides: Partial<ProcessRecord> = {}): ProcessRecord => ({
   id: PROCESS,
-  state: "abierto",
+  state: "en_curso",
   period: "2026-2",
   startsOn: "2026-11-01",
   dueOn: "2026-11-30",
@@ -179,7 +179,7 @@ const both = [
 
 describe("the dashboard served by Nest answers exactly like the route handlers it replaces", () => {
   it.each([
-    ["a teacher with an open syllabus", (current: State) => void (current.teacherSyllabi = [{ convocation: { id: CONVOCATION, state: "abierto" }, process: process(), dueAt: 1_800_000_000 }])],
+    ["a teacher with an open syllabus", (current: State) => void (current.teacherSyllabi = [{ convocation: { id: CONVOCATION, state: "en_curso" }, process: process(), dueAt: 1_800_000_000 }])],
     ["a teacher after a finalized process", (current: State) => {
       current.inProgress = null
       current.latest = process({ state: "cerrado" })

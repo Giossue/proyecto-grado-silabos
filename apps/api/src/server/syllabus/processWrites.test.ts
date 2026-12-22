@@ -162,10 +162,10 @@ beforeEach(() => {
     users: [recipient(TEACHER), recipient(COORDINATOR), recipient(LIBRARIAN), recipient(golden.userId)],
     periods: new Map([[`convocatoria:${CONVOCATION}`, PERIOD], [`proceso_silabos:${PROCESS}`, PERIOD]]),
   })
-  row = { id: PROCESS, state: "abierto", period: "2026-2", periodId: PERIOD, periodEndsOn: "2027-03-12", startsOn: "2026-11-10", dueOn: "2026-12-10", convocationsCount: 1, extensions: 0, startedCount: 0 }
+  row = { id: PROCESS, state: "en_curso", period: "2026-2", periodId: PERIOD, periodEndsOn: "2027-03-12", startsOn: "2026-11-10", dueOn: "2026-12-10", convocationsCount: 1, extensions: 0, startedCount: 0 }
   locked = {
     id: PROCESS,
-    state: "abierto",
+    state: "en_curso",
     periodId: PERIOD,
     period: "2026-2",
     dueAt: Date.UTC(2026, 11, 11, 4, 59, 59) / 1000,
@@ -233,7 +233,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
   it("reopens the process and tells teachers, coordination and the library", async () => {
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:abierto`, `generate-missing:${PROCESS}`, "commit"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
     expect(notices.notifications).toEqual([])
   })
 
@@ -245,7 +245,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
   })
 
   it("is forbidden unless an administrator resumes a paused process", async () => {
-    row = { ...(row as ProcessRow), state: "abierto" }
+    row = { ...(row as ProcessRow), state: "en_curso" }
     expect((await resume()).text).toBe(FORBIDDEN)
     row = { ...(row as ProcessRow), state: "pausado" }
     world.assignments = [makeAssignment({ role: "docente", careerId: "c-1" })]
@@ -253,7 +253,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
   })
 
   it("rejects under the lock when the state changed or the template is not usable", async () => {
-    locked = { ...(locked as LockedSyllabusProcess), state: "abierto" }
+    locked = { ...(locked as LockedSyllabusProcess), state: "en_curso" }
     expect((await resume()).json?.errors).toEqual({ process: ["El proceso no está en un estado que admita esta acción."] })
     locked = { ...(locked as LockedSyllabusProcess), state: "pausado" }
     problem = "La sección «Datos» de la plantilla está vacía."
@@ -299,7 +299,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
       "template-change:pause",
       "template-impact:open",
       `adapt:${PROCESS}:${CHANGE.key}:6`,
-      `state:${PROCESS}:abierto`,
+      `state:${PROCESS}:en_curso`,
       `generate-missing:${PROCESS}`,
       "commit",
     ])
@@ -310,7 +310,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
     templatePlan = { summary: NO_IMPACT, changes: [] }
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", `state:${PROCESS}:abierto`, `generate-missing:${PROCESS}`, "commit"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
   })
 
   it("stops with a server error and touches nothing when the saved form is not valid", async () => {

@@ -67,8 +67,8 @@ beforeEach(() => {
     users: [makeUser()],
     assignments: [makeAssignment({ role: "administrador", careerId: null, careerLabel: null })],
   }
-  process = { id: PROCESS, state: "abierto", period: "2026-2", periodId: "p", periodEndsOn: "2027-03-01", startsOn: "2026-11-01", dueOn: "2026-12-01", convocationsCount: 2, extensions: 0, startedCount: 0 }
-  lockedState = "abierto"
+  process = { id: PROCESS, state: "en_curso", period: "2026-2", periodId: "p", periodEndsOn: "2027-03-01", startsOn: "2026-11-01", dueOn: "2026-12-01", convocationsCount: 2, extensions: 0, startedCount: 0 }
+  lockedState = "en_curso"
   syllabi = [
     { id: DRAFT, context: { career: { name: "Software" } } },
     { id: UNSTARTED, context: [] },

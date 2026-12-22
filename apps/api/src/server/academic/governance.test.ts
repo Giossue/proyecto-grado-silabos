@@ -99,7 +99,7 @@ beforeEach(() => {
   }
   asRole("administrador")
   today = "2026-11-23"
-  processes = [{ id: PROCESS, periodId: PERIOD, state: "abierto" }]
+  processes = [{ id: PROCESS, periodId: PERIOD, state: "en_curso" }]
   faculties = [
     { id: FACULTY, name: "Ciencias Administrativas", active: true, logo: { disk: "private", path: `logos/facultades/${FACULTY}/logo.png`, classification: "logo_facultad" } },
     { id: OTHER_FACULTY, name: "Ciencias Agropecuarias", active: true, logo: null },
@@ -179,7 +179,7 @@ describe("GET admin/academic/{section?}", () => {
       ends_on: "2027-03-12",
       status: "en_curso",
       status_label: "En curso",
-      institutional_process: { id: PROCESS, state: "abierto" },
+      institutional_process: { id: PROCESS, state: "en_curso" },
       lock_reason: "Proceso de sílabos activo",
     })
     expect(body.catalogs.periods[1]).toMatchObject({ status: "finalizado", status_label: "Finalizado", institutional_process: null, lock_reason: null })

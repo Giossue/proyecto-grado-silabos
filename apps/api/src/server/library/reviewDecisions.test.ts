@@ -159,8 +159,8 @@ beforeEach(() => {
     state: "en_revision",
     visibleStatus: "en_revision",
     careerId: CAREER,
-    convocationState: "abierto",
-    processState: "abierto",
+    convocationState: "en_curso",
+    processState: "en_curso",
     dueOn: "2026-12-01",
     currentTeacher: false,
     writtenByUser: false,
@@ -248,7 +248,7 @@ describe("POST library/reviews/{r}/verify", () => {
     expect((await verify({ signature: { cms: "x" } })).json).toEqual({ message: "La firma no es válida.", errors: { signature: ["La firma no es válida."] } })
     syllabus = { ...syllabus, convocationState: "cerrado" }
     expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 403, text: ABORTED })
-    syllabus = { ...syllabus, convocationState: "abierto", hasLibrarySubmission: false }
+    syllabus = { ...syllabus, convocationState: "en_curso", hasLibrarySubmission: false }
     expect((await verify({})).text).toBe(ABORTED)
     expect(log).toEqual([])
   })
@@ -351,7 +351,7 @@ describe("POST library/reviews/{r}/comments", () => {
   it("explains why a closed or paused convocation cannot be returned and who may not decide", async () => {
     syllabus = { ...syllabus, convocationState: "cerrado" }
     expect(await comment({ reasons: ["codigo_incorrecto"] })).toMatchObject({ status: 403, json: { message: CLOSED } })
-    syllabus = { ...syllabus, convocationState: "abierto", hasLibrarySubmission: false }
+    syllabus = { ...syllabus, convocationState: "en_curso", hasLibrarySubmission: false }
     expect((await comment({ reasons: ["codigo_incorrecto"] })).text).toBe(FORBIDDEN)
     syllabus = { ...syllabus, hasLibrarySubmission: true }
     lockedBlock = PAUSED

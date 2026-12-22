@@ -214,7 +214,7 @@ async function teacherRole(tx: CareerWriteTx, userId: string, careerId: string):
 }
 
 function openConvocation(convocation: CareerConvocation | null): string | null {
-  return convocation !== null && convocation.state === "abierto" && convocation.processState === "abierto" ? convocation.id : null
+  return convocation !== null && convocation.state === "en_curso" && convocation.processState === "en_curso" ? convocation.id : null
 }
 
 async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallelId: string, userId: string, confirmed: boolean, convocationId: string | null): Promise<void> {

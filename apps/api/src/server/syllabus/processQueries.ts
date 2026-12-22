@@ -48,7 +48,7 @@ function processTx(executor: Db, afterCommit: AfterCommit, now: number): Process
       const [row] = await rowsOf<{ id: string; periodId: string }>(
         executor,
         Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id::text as id, convocatorias_universidad.periodo_academico_id::text as "periodId"
-          from convocatorias_universidad where convocatorias_universidad.estado_convocatoria_universidad in (${"abierto"}, ${"pausado"}) limit 1 for update`,
+          from convocatorias_universidad where convocatorias_universidad.estado_convocatoria_universidad in (${"en_curso"}, ${"pausado"}) limit 1 for update`,
       )
       if (!row) return null
       const [period] = await rowsOf<{ code: string }>(
@@ -68,7 +68,7 @@ function processTx(executor: Db, afterCommit: AfterCommit, now: number): Process
     async createProcess(periodId, startsAt, dueAt) {
       const id = uuid7()
       await executor.$executeRaw`insert into convocatorias_universidad (convocatoria_universidad_id, fecha_inicio, fecha_entrega, estado_convocatoria_universidad, periodo_academico_id)
-        values (${id}::uuid, ${startsAt}::timestamptz, ${dueAt}::timestamptz, ${"abierto"}, ${periodId}::uuid)`
+        values (${id}::uuid, ${startsAt}::timestamptz, ${dueAt}::timestamptz, ${"en_curso"}, ${periodId}::uuid)`
       return id
     },
     async openCareers(processId) {

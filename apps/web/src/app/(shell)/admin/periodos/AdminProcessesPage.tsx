@@ -33,14 +33,14 @@ import { queryErrorMessage } from "@/lib/queryClient"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
 import { processOverviewQuery } from "@/queries/processes"
 
-const STATE_LABELS = { abierto: "En curso", pausado: "Pausado", cerrado: "Finalizado" } as const
-const STATE_TONES = { abierto: "success", pausado: "warning", cerrado: "info" } as const
+const STATE_LABELS = { en_curso: "En curso", pausado: "Pausado", cerrado: "Finalizado" } as const
+const STATE_TONES = { en_curso: "success", pausado: "warning", cerrado: "info" } as const
 
 const stateLabel = (row: ConvocationRow): string => (row.process ? STATE_LABELS[row.process.state] : "Sin iniciar")
 const stateTone = (row: ConvocationRow): StatusTone => (row.process ? STATE_TONES[row.process.state] : "neutral")
 const formatDate = (value: string): string => formatDateDisplay(value, { dateStyle: "medium" })
 
-const isInProgress = (row: ConvocationRow): row is ConvocationRow & { process: NonNullable<ConvocationRow["process"]> } => row.process?.state === "abierto" || row.process?.state === "pausado"
+const isInProgress = (row: ConvocationRow): row is ConvocationRow & { process: NonNullable<ConvocationRow["process"]> } => row.process?.state === "en_curso" || row.process?.state === "pausado"
 
 const searchable = (row: ConvocationRow): string[] => [row.code]
 
@@ -56,7 +56,7 @@ const SORT_COLUMNS = {
 
 const STATE_OPTIONS = [
   { value: "sin_iniciar", label: "Sin iniciar" },
-  { value: "abierto", label: "En curso" },
+  { value: "en_curso", label: "En curso" },
   { value: "pausado", label: "Pausados" },
   { value: "cerrado", label: "Finalizados" },
 ]
@@ -179,7 +179,7 @@ export default function AdminProcessesPage() {
                   <SelectContent>
                     <SelectGroup>
                       <SelectItem value="all">Todos los estados</SelectItem>
-                      {(featured ? STATE_OPTIONS.filter((option) => option.value !== "abierto" && option.value !== "pausado") : STATE_OPTIONS).map((option) => (
+                      {(featured ? STATE_OPTIONS.filter((option) => option.value !== "en_curso" && option.value !== "pausado") : STATE_OPTIONS).map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
                         </SelectItem>

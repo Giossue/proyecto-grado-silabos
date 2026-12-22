@@ -1,7 +1,7 @@
 import type { SyllabusVisibleStatus } from '@silabos/shared/lib/syllabusVisibleStatus';
 import { api } from '@/api/client';
 
-export type ConvocationState = 'sin_iniciar' | 'preparacion' | 'abierto' | 'cerrado';
+export type ConvocationState = 'sin_iniciar' | 'preparacion' | 'en_curso' | 'cerrado';
 
 export type ConvocationDetail = {
   convocation: {

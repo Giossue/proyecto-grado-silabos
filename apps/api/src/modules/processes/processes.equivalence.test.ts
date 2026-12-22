@@ -37,7 +37,7 @@ const WRITES_NOW = Date.UTC(2026, 10, 18, 12) / 1000
 
 const row = (overrides: Partial<ProcessRow> = {}): ProcessRow => ({
   id: OPEN,
-  state: "abierto",
+  state: "en_curso",
   period: "2026-2",
   periodId: "e0000000-0000-4000-8000-000000000001",
   periodEndsOn: "2027-03-20",

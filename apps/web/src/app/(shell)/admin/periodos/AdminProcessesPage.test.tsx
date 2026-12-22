@@ -68,10 +68,10 @@ vi.mock("@/components/ui/select", async (importOriginal) => {
   }
 })
 
-const period = (id: string, code: string, process: { id: string; state: "abierto" | "pausado" | "cerrado" } | null, lockReason: string | null = null) => ({
+const period = (id: string, code: string, process: { id: string; state: "en_curso" | "pausado" | "cerrado" } | null, lockReason: string | null = null) => ({
   id, code, starts_on: "2026-09-29", ends_on: "2027-03-01", status: "en_curso", status_label: "En curso", institutional_process: process, lock_reason: lockReason,
 })
-const processOf = (state: "abierto" | "cerrado") => ({ id: "pr1", name: "Convocatoria", state, template: "x", period_id: "p1", period_name: "Septiembre-Marzo 2026-2027", starts_at: "2026-10-01", due_at: "2026-10-20", convocations_count: 0, configurable: true, deletable: true, extensions_used: 0, delete_block_reason: null, extension_limit_on: "2027-03-31", extension_block_reason: null })
+const processOf = (state: "en_curso" | "cerrado") => ({ id: "pr1", name: "Convocatoria", state, template: "x", period_id: "p1", period_name: "Septiembre-Marzo 2026-2027", starts_at: "2026-10-01", due_at: "2026-10-20", convocations_count: 0, configurable: true, deletable: true, extensions_used: 0, delete_block_reason: null, extension_limit_on: "2027-03-31", extension_block_reason: null })
 const closedProcess = processOf("cerrado")
 
 const mountPage = () => renderWithProviders(<AdminProcessesPage />)
@@ -94,9 +94,9 @@ describe("AdminProcessesPage", () => {
   it("el proceso abierto va en su tarjeta y los demás periodos en la tabla", async () => {
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [
-      period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "abierto" }), period("p2", "Abril-Agosto 2027", null),
+      period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "en_curso" }), period("p2", "Abril-Agosto 2027", null),
     ] }, options: {} })
-    api.getProcesses.mockResolvedValue({ processes: [processOf("abierto")], template: null, periods: [], active_process: null })
+    api.getProcesses.mockResolvedValue({ processes: [processOf("en_curso")], template: null, periods: [], active_process: null })
     const { container, unmount } = mountPage()
     await flush()
 
@@ -114,8 +114,8 @@ describe("AdminProcessesPage", () => {
   it("la tarjeta del proceso en curso muestra plazo, avance y acciones, sin tabla si no hay otros periodos", async () => {
     vi.setSystemTime(new Date("2026-10-05T12:00:00"))
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
-    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "abierto" })] }, options: {} })
-    api.getProcesses.mockResolvedValue({ processes: [processOf("abierto")], template: null, periods: [], active_process: null })
+    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "en_curso" })] }, options: {} })
+    api.getProcesses.mockResolvedValue({ processes: [processOf("en_curso")], template: null, periods: [], active_process: null })
     api.getDashboard.mockResolvedValue({
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },

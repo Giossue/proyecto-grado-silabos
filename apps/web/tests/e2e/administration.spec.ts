@@ -238,7 +238,7 @@ test.describe.serial("administration: convocations, settings and template", () =
       await expect(row).toContainText(state)
     }
     const states = await query<{ state: string }>("select estado_convocatoria_universidad as state from convocatorias_universidad where finalizada_en is null")
-    expect(states.map((item) => item.state)).toContain("abierto")
+    expect(states.map((item) => item.state)).toContain("en_curso")
     issues.expectClean()
   })
 

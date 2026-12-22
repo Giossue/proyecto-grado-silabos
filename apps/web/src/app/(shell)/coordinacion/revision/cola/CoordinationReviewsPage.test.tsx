@@ -36,7 +36,7 @@ const summary = (convocationId: string | null): Dashboard => ({
   metrics: [],
   setup: { title: convocationId ? "Pendientes" : "Antes de empezar", intro: "", done: 3, total: 4, started: convocationId !== null, steps: ["curriculum", "scheduled_subjects", "parallels", "teachers"].map((key) => ({ key, label: key, hint: "", done: key !== "parallels", action: null })) },
   deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: convocationId, classes_ended: false },
-  coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, state: convocationId ? "abierto" : null, process_open: true },
+  coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, state: convocationId ? "en_curso" : null, process_open: true },
 })
 
 const mountPage = () => renderWithProviders(<CoordinationReviewsPage />)

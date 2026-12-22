@@ -66,7 +66,7 @@ export type AcademicStructureProps = {
       status_label: string;
       institutional_process: {
         id: string;
-        state: "abierto" | "pausado" | "cerrado";
+        state: "en_curso" | "pausado" | "cerrado";
       } | null;
       lock_reason?: string | null;
     }[];

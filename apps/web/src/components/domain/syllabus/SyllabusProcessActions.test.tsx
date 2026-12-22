@@ -60,7 +60,7 @@ const process = (): SyllabusProcess => ({
 })
 
 const pausedProcess = () => ({ ...process(), state: "pausado" as const, deletable: true })
-const openProcess = () => ({ ...process(), state: "abierto" as const, deletable: true })
+const openProcess = () => ({ ...process(), state: "en_curso" as const, deletable: true })
 
 const mountActions = (value = process()) => {
   const onCompleted = vi.fn()

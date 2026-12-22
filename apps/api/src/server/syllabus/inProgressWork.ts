@@ -44,9 +44,9 @@ export function inProgressFilter(scope: WorkScope = {}): Prisma.Sql {
   if (scope.subjectIds != null) conditions.push(forSubjects(scope.subjectIds))
   const convocation: Prisma.Sql[] = [
     Prisma.sql`convocatoria_curso.convocatoria_carrera_id = silabos.convocatoria_carrera_id`,
-    Prisma.sql`convocatoria_curso.estado_convocatoria_carrera = 'abierto'`,
+    Prisma.sql`convocatoria_curso.estado_convocatoria_carrera = 'en_curso'`,
     Prisma.sql`exists (select 1 from convocatorias_universidad proceso_curso where proceso_curso.convocatoria_universidad_id = convocatoria_curso.convocatoria_universidad_id
-      and proceso_curso.estado_convocatoria_universidad in ('abierto', 'pausado'))`,
+      and proceso_curso.estado_convocatoria_universidad in ('en_curso', 'pausado'))`,
   ]
   if (typeof scope.careerIds === "string") convocation.push(Prisma.sql`convocatoria_curso.carrera_id = ${scope.careerIds}::uuid`)
   if (Array.isArray(scope.careerIds)) convocation.push(idsIn(Prisma.sql`convocatoria_curso.carrera_id`, scope.careerIds))

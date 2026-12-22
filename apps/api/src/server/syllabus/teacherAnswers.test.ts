@@ -91,8 +91,8 @@ beforeEach(() => {
     id: SYLLABUS,
     state: "borrador",
     careerId: CAREER,
-    convocationState: "abierto",
-    processState: "abierto",
+    convocationState: "en_curso",
+    processState: "en_curso",
     dueOn: "2027-01-20",
     currentTeacher: true,
     writtenByUser: false,
@@ -211,7 +211,7 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
     for (const change of [{ currentTeacher: false }, { processState: "pausado" }, { dueOn: "2027-01-10" }, { state: "en_revision" }]) {
       facts = { ...facts, ...change }
       expect(await put("tema", { version_bloqueo: 3, valor: "Otra" })).toEqual({ status: 403, json: FORBIDDEN })
-      facts = { ...facts, currentTeacher: true, processState: "abierto", dueOn: "2027-01-20", state: "borrador" }
+      facts = { ...facts, currentTeacher: true, processState: "en_curso", dueOn: "2027-01-20", state: "borrador" }
     }
     expect(answers).toEqual({ tema: "Redes" })
   })

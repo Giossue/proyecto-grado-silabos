@@ -168,7 +168,7 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
             convocatorias_universidad.estado_convocatoria_universidad as "processState"
           from convocatorias_carreras
           inner join convocatorias_universidad on convocatorias_universidad.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id
-          where convocatorias_carreras.carrera_id = ${careerId}::uuid and convocatorias_universidad.estado_convocatoria_universidad in (${"abierto"}, ${"pausado"})
+          where convocatorias_carreras.carrera_id = ${careerId}::uuid and convocatorias_universidad.estado_convocatoria_universidad in (${"en_curso"}, ${"pausado"})
           order by convocatorias_carreras.convocatoria_carrera_id asc limit ${1} for share of convocatorias_carreras`,
       ),
     async generateParallelSyllabus(convocationId, parallelId) {

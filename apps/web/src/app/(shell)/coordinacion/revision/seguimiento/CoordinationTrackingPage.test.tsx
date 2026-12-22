@@ -27,7 +27,7 @@ const summary = (convocationId: string | null): Dashboard => ({
   metrics: [],
   setup: { title: convocationId ? "Pendientes" : "Antes de empezar", intro: "", done: 3, total: 4, started: convocationId !== null, steps: ["curriculum", "scheduled_subjects", "parallels", "teachers"].map((key) => ({ key, label: key, hint: "", done: key !== "parallels", action: null })) },
   deadline: { period: "2026-2027", starts_at: "2026-10-26", due_at: "2026-10-30", state: "active", days_until_start: 0, days_until_due: 3, convocation_id: convocationId, classes_ended: false },
-  coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, state: convocationId ? "abierto" : null, process_open: true },
+  coordination_convocation: { process_id: "p1", period: "2026-2027", convocation_id: convocationId, state: convocationId ? "en_curso" : null, process_open: true },
 })
 
 const mountPage = () => renderWithProviders(<CoordinationTrackingPage />)
@@ -39,7 +39,7 @@ describe("CoordinationTrackingPage", () => {
     vi.mocked(getDashboard).mockResolvedValue(summary("c1"))
     vi.mocked(getConvocation).mockReset().mockResolvedValue({
       convocation: {
-        id: "c1", name: "Software", state: "abierto", process: { name: "P", state: "abierto" }, period: "2026-2027", template: "Oficial", start_date: null, draft_deadline: null,
+        id: "c1", name: "Software", state: "en_curso", process: { name: "P", state: "en_curso" }, period: "2026-2027", template: "Oficial", start_date: null, draft_deadline: null,
         counts: { total: 2, not_started: 1, draft: 0, in_review: 1, approved: 0 },
         syllabi: [{ id: "s2", subject: "Programación Orientada a Objetos", code: "SW-B2-006", malla_id: "m1", state: "sin_iniciar", estado_visible: "sin_iniciar", iniciado_en: null, parallels: ["A"], teachers: ["Eduardo Narvaez"] }],
       },

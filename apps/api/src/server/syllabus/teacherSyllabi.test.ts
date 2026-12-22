@@ -28,7 +28,7 @@ const row = (overrides: Partial<TeacherSyllabusRow> = {}): TeacherSyllabusRow =>
   parallel: "O2",
   shift: "vespertina",
   savedAt: null,
-  process: { convocationState: "abierto", processState: "abierto", dueOn: "2999-01-01" },
+  process: { convocationState: "en_curso", processState: "en_curso", dueOn: "2999-01-01" },
   ...overrides,
 })
 

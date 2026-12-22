@@ -25,7 +25,7 @@ type CatalogActionsProps = {
   facultyId?: string | null
   startsOn?: string | null
   endsOn?: string | null
-  institutionalProcess?: { id: string; state: "abierto" | "pausado" | "cerrado" } | null
+  institutionalProcess?: { id: string; state: "en_curso" | "pausado" | "cerrado" } | null
   lockReason?: string | null
   deactivateBlockedReason?: string | null
   editOpen: boolean
