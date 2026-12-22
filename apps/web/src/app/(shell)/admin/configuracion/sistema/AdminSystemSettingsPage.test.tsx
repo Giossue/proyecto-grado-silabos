@@ -128,7 +128,7 @@ describe("Configuración › Sistema", () => {
     await flush()
     await openSection("Asistente del docente")
     const trigger = (): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>("#settings-assistant-provider")!
-    expect(document.body.querySelector('label[for="settings-assistant-provider"]')!.textContent).toBe("Inteligencia artificial")
+    expect(document.body.querySelector('label[for="settings-assistant-provider"]')!.textContent).toBe("Modelo de IA")
     expect(trigger().textContent).toBe("DeepSeek")
     expect(document.querySelector("#settings-teacher-assistant")!.compareDocumentPosition(trigger()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(document.body.textContent).toContain("Solo busca en estas páginas y sus subdominios")

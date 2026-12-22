@@ -215,7 +215,7 @@ export default function AdminSystemSettingsPage() {
                 </FieldContent>
               </Field>
               <Field data-invalid={Boolean(errors.provider)}>
-                <FieldLabel htmlFor="settings-assistant-provider">Inteligencia artificial</FieldLabel>
+                <FieldLabel htmlFor="settings-assistant-provider">Modelo de IA</FieldLabel>
                 <Select value={teacherAssistant.provider} onValueChange={(provider) => setTeacherAssistant((previous) => ({ ...previous, provider: assistantProviderFrom(provider) }))}>
                   <SelectTrigger id="settings-assistant-provider" className="w-full">
                     <SelectValue />

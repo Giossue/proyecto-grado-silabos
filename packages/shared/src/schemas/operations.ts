@@ -67,7 +67,7 @@ function trustedSitesFailures(value: unknown): string[] {
 export const teacherAssistantSettingsSchema = z.object({
   enabled: requiredField("asistente del docente", [is.boolean()]),
   trusted_sites: sometimesField("páginas confiables", [is.array(), is.refined((value) => trustedSitesFailures(value))]),
-  provider: sometimesField("inteligencia artificial", [is.oneOf([...ASSISTANT_PROVIDERS])]),
+  provider: sometimesField("modelo de IA", [is.oneOf([...ASSISTANT_PROVIDERS])]),
   instructions: sometimesField("instrucciones", [is.refined((value) => instructionFailures(value))]),
 })
 
