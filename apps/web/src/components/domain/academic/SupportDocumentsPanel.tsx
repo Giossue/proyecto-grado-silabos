@@ -80,7 +80,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
   const [readingIds, setReadingIds] = useState<ReadonlySet<string>>(() => new Set())
   const removingShown = useShownWhileClosing(removing)
   const filter = useClientFilter(documents, searchable, undefined, true)
-  const sort = useTableSort(filter.items, sortColumns, true)
+  const sort = useTableSort(filter.items, sortColumns)
   const pagination = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const initialLoading = loading
 

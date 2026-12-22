@@ -56,7 +56,7 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
   const faculties = useMemo(() => [...catalogs.faculties].sort((left, right) => byName(left.nombre, right.nombre)), [catalogs.faculties])
   const router = useRouter()
   const filter = useClientFilter(items, careerSearch, careerFilters, true)
-  const sort = useTableSort(filter.items, SORT_COLUMNS, true)
+  const sort = useTableSort(filter.items, SORT_COLUMNS)
   const page = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   useEffect(() => forgetCareerOrigin(), [])
 

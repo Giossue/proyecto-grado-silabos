@@ -34,7 +34,7 @@ export default function TeacherHistoryPage() {
   const status = failed && query.error instanceof ApiError ? query.error.status : null
   const error = status === 401 ? null : queryErrorMessage(query, "No se pudo cargar su historial")
   const loading = careers === null && error === null
-  const sort = useTableSort(careers ?? NO_CAREERS, SORT_COLUMNS, true)
+  const sort = useTableSort(careers ?? NO_CAREERS, SORT_COLUMNS)
   const { items: pagedCareers, meta, setPage } = useClientPagination(sort.items, 20, sort.criteria, true)
 
   useEffect(() => {

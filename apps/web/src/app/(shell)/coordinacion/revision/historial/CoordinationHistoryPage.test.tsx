@@ -139,7 +139,7 @@ describe("CoordinationHistoryPage", () => {
     expect(table.container.textContent).toContain("No hay sílabos aprobados con esta búsqueda")
   })
 
-  it("ordena la tabla del período en el servidor y lo guarda en la dirección", async () => {
+  it("ordena la tabla del período en el servidor sin ponerlo en la dirección", async () => {
     navigation.reset("/coordinacion/revision/historial?period=p1&page=2")
     await mountPage()
 
@@ -149,6 +149,6 @@ describe("CoordinationHistoryPage", () => {
     expect(getCoordinationHistory).toHaveBeenLastCalledWith({ q: "", period: "p1", sort: "approved", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Aprobado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Aprobado, ascendente, 3 filas")
-    expect(navigation.fullPath).toBe("/coordinacion/revision/historial?period=p1&sort=approved&dir=asc")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/historial?period=p1")
   })
 })

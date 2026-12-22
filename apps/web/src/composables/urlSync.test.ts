@@ -18,11 +18,11 @@ const start = (search = ""): void => window.history.replaceState(null, "", `/tab
 afterEach(() => start())
 
 describe("tablas que filtran y ordenan en el navegador", () => {
-  it("el buscador, el filtro, el orden y la página quedan en la dirección, igual que en las tablas del servidor", () => {
+  it("el buscador, el filtro y la página quedan en la dirección, y el orden no", () => {
     start("?otro=1")
     const { result } = renderHook(() => {
       const filter = useClientFilter(ROWS, searchable, FILTERS, true)
-      const sort = useTableSort(filter.items, COLUMNS, true)
+      const sort = useTableSort(filter.items, COLUMNS)
       const pagination = useClientPagination(sort.items, 10, `${filter.criteria}|${sort.criteria}`, true)
       return { filter, sort, pagination }
     })
@@ -33,25 +33,25 @@ describe("tablas que filtran y ordenan en el navegador", () => {
     act(() => result.current.pagination.setPage(2))
 
     const params = new URLSearchParams(window.location.search)
-    expect(Object.fromEntries(params)).toEqual({ otro: "1", estado: "a", sort: "name", dir: "desc", page: "2" })
+    expect(Object.fromEntries(params)).toEqual({ otro: "1", estado: "a", page: "2" })
 
     act(() => result.current.filter.clear())
     expect(new URLSearchParams(window.location.search).get("estado")).toBeNull()
     expect(new URLSearchParams(window.location.search).get("page")).toBeNull()
   })
 
-  it("al abrir una dirección con criterios, la tabla arranca como estaba", () => {
+  it("al abrir una dirección con criterios, la tabla arranca como estaba, con el orden predeterminado", () => {
     start("?q=fila 1&estado=b&sort=name&dir=desc&page=2")
     const { result } = renderHook(() => {
       const filter = useClientFilter(ROWS, searchable, FILTERS, true)
-      const sort = useTableSort(filter.items, COLUMNS, true)
+      const sort = useTableSort(filter.items, COLUMNS)
       const pagination = useClientPagination(sort.items, 2, `${filter.criteria}|${sort.criteria}`, true)
       return { filter, sort, pagination }
     })
 
     expect(result.current.filter.search).toBe("fila 1")
     expect(result.current.filter.values.estado).toBe("b")
-    expect(result.current.sort.selected).toBe("name:descending")
+    expect(result.current.sort.selected).toBe("default")
     expect(result.current.pagination.currentPage).toBe(2)
   })
 

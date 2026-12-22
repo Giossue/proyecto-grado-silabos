@@ -21,7 +21,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
+import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { managedUserStatus } from "@silabos/shared/lib/managedUserStatus"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
@@ -90,7 +90,7 @@ export default function AdminUsersPage() {
         status: queryText(query.status) || "all",
         role: queryText(query.role) || "all",
         career: queryText(query.career) || "all",
-        ...serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)),
+        ...NO_SORT,
       },
     }
   })

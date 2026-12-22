@@ -70,7 +70,7 @@ export default function TeacherHistoryCareerPage() {
   const status = failed && query.error instanceof ApiError ? query.error.status : null
   const error = status === 401 || status === 404 ? null : queryErrorMessage(query, "No se pudo cargar el historial de la carrera")
   const loading = syllabi === null && error === null
-  const sort = useTableSort(syllabi ?? NO_SYLLABI, SORT_COLUMNS, true)
+  const sort = useTableSort(syllabi ?? NO_SYLLABI, SORT_COLUMNS)
   const sortedSyllabi = useMemo(() => {
     if (sort.sortKey === null) return sort.items
     const periodRank = new Map<string, number>()

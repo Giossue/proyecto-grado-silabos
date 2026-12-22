@@ -19,7 +19,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
-import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
+import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
 import { LIBRARY_LIST_STATES } from "@silabos/shared/lib/libraryStates"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
@@ -54,7 +54,7 @@ export default function LibraryReviewsPage() {
         q: queryText(query.q),
         state: queryText(query.state) || "all",
         faculty: queryText(query.faculty) || savedLibraryFaculty() || "all",
-        ...serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)),
+        ...NO_SORT,
       },
       page: queryPage(query.page),
     }

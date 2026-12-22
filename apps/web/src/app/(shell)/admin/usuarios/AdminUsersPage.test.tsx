@@ -154,7 +154,7 @@ describe("AdminUsersPage", () => {
     expect(navigation.fullPath).toBe("/admin/usuarios")
   })
 
-  it("ordena todas las cuentas desde el encabezado: vuelve a la página 1, lo guarda en la dirección y lo anuncia", async () => {
+  it("ordena todas las cuentas desde el encabezado: vuelve a la página 1, no lo pone en la dirección y lo anuncia", async () => {
     navigation.reset("/admin/usuarios?page=3")
     vi.mocked(getManagedUsers).mockResolvedValue(response([user]))
     renderWithProviders(<AdminUsersPage />)
@@ -167,7 +167,7 @@ describe("AdminUsersPage", () => {
 
     expect(getManagedUsers).toHaveBeenLastCalledWith({ q: "", status: "all", role: "all", career: "all", sort: "name", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Usuario" }).getAttribute("aria-sort")).toBe("ascending")
-    expect(navigation.fullPath).toBe("/admin/usuarios?sort=name&dir=asc")
+    expect(navigation.fullPath).toBe("/admin/usuarios")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Usuario, ascendente, 1 fila")
 
     fireEvent.click(screen.getByRole("button", { name: "Usuario" }))
@@ -186,17 +186,16 @@ describe("AdminUsersPage", () => {
 
     expect(getManagedUsers).toHaveBeenLastCalledWith({ q: "", status: "all", role: "all", career: "all", sort: column, dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: label }).getAttribute("aria-sort")).toBe("ascending")
-    expect(navigation.fullPath).toBe(`/admin/usuarios?sort=${column}&dir=asc`)
+    expect(navigation.fullPath).toBe("/admin/usuarios")
   })
 
   it("el selector «Ordenar por» conserva los filtros y pide la lista una sola vez", async () => {
-    navigation.reset("/admin/usuarios?q=ana&sort=status&dir=desc&page=2")
+    navigation.reset("/admin/usuarios?q=ana&page=2")
     vi.mocked(getManagedUsers).mockResolvedValue(response([user]))
     renderWithProviders(<AdminUsersPage />)
     await flush()
 
-    expect(getManagedUsers).toHaveBeenCalledWith({ q: "ana", status: "all", role: "all", career: "all", sort: "status", dir: "desc", page: 2 })
-    expect(screen.getByRole("columnheader", { name: "Estado" }).getAttribute("aria-sort")).toBe("descending")
+    expect(getManagedUsers).toHaveBeenCalledWith({ q: "ana", status: "all", role: "all", career: "all", page: 2 })
     vi.mocked(getManagedUsers).mockClear()
 
     const actor = userEvent.setup()
@@ -206,6 +205,6 @@ describe("AdminUsersPage", () => {
 
     expect(getManagedUsers).toHaveBeenCalledTimes(1)
     expect(getManagedUsers).toHaveBeenCalledWith({ q: "ana", status: "all", role: "all", career: "all", sort: "name", dir: "desc", page: 1 })
-    expect(navigation.fullPath).toBe("/admin/usuarios?q=ana&sort=name&dir=desc")
+    expect(navigation.fullPath).toBe("/admin/usuarios?q=ana")
   })
 })

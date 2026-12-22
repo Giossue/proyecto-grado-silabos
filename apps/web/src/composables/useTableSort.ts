@@ -1,6 +1,4 @@
-import { useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { mergeUrlParams } from "@/lib/urlFilters"
+import { useCallback, useMemo, useState } from "react"
 
 export type SortDirection = "ascending" | "descending"
 
@@ -55,17 +53,9 @@ const comparable = (value: SortValue, type: SortColumn<unknown>["type"]): string
 const compare = (left: string | number, right: string | number): number =>
   typeof left === "number" && typeof right === "number" ? left - right : collator.compare(String(left), String(right))
 
-export function useTableSort<T, C extends SortColumns<T>>(items: T[], columns: C, syncUrl = false): TableSort<Extract<keyof C, string>> & { items: T[] } {
+export function useTableSort<T, C extends SortColumns<T>>(items: T[], columns: C): TableSort<Extract<keyof C, string>> & { items: T[] } {
   type K = Extract<keyof C, string>
-  const params = useSearchParams()
-  const [sort, setSort] = useState<{ key: K; direction: SortDirection } | null>(() => {
-    const key = syncUrl ? params?.get("sort") : null
-    return key && Object.hasOwn(columns, key) ? { key: key as K, direction: params?.get("dir") === "desc" ? "descending" : "ascending" } : null
-  })
-
-  useEffect(() => {
-    if (syncUrl) mergeUrlParams({ sort: sort?.key ?? "", dir: sort === null ? "" : sort.direction === "descending" ? "desc" : "asc" })
-  }, [syncUrl, sort])
+  const [sort, setSort] = useState<{ key: K; direction: SortDirection } | null>(null)
 
   const sorted = useMemo(() => {
     if (sort === null) return items

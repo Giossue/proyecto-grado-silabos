@@ -161,11 +161,11 @@ describe("LibraryReviewsPage", () => {
 
     expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "pendiente", faculty: "all", sort: "state", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Estado" }).getAttribute("aria-sort")).toBe("ascending")
-    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?state=pendiente&sort=state&dir=asc")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?state=pendiente")
 
     fireEvent.click([...document.body.querySelectorAll("button")].find((button) => button.textContent === "Quitar filtros")!)
     await flush()
     expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "all", faculty: "all", sort: "state", dir: "asc", page: 1 })
-    expect(navigation.fullPath).toBe("/biblioteca/revision/cola?sort=state&dir=asc")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/cola")
   })
 })

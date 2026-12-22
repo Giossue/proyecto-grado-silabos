@@ -75,7 +75,7 @@ describe("CoordinationReviewsPage", () => {
     unmount()
   })
 
-  it("ordena la cola desde el encabezado en el servidor, vuelve a la página 1 y lo guarda en la dirección", async () => {
+  it("ordena la cola desde el encabezado en el servidor, vuelve a la página 1 y no lo pone en la dirección", async () => {
     navigation.reset("/coordinacion/revision/cola?page=2")
     mountPage()
     await flush()
@@ -86,7 +86,7 @@ describe("CoordinationReviewsPage", () => {
     expect(getReviews).toHaveBeenLastCalledWith({ search: "", sort: "submitted", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Enviado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Asignatura" }).hasAttribute("aria-sort")).toBe(false)
-    expect(navigation.fullPath).toBe("/coordinacion/revision/cola?sort=submitted&dir=asc")
+    expect(navigation.fullPath).toBe("/coordinacion/revision/cola")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Enviado, ascendente, 1 fila")
 
     fireEvent.click(screen.getByRole("button", { name: "Enviado" }))

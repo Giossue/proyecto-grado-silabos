@@ -83,7 +83,7 @@ export default function AdminProcessesPage() {
       .map((period) => ({ ...period, process: byPeriod.get(period.id) ?? null }))
   }, [governance, processData])
   const filter = useClientFilter(rows, searchable, FILTERS, true)
-  const sort = useTableSort(filter.items, SORT_COLUMNS, true)
+  const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const inProgress = rows.some((row) => row.process?.state === "abierto" || row.process?.state === "pausado")
   const current = rows.find((row) => row.id === selectedId) ?? null

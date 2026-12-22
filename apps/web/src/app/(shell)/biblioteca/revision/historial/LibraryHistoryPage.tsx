@@ -18,7 +18,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
+import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { libraryHistoryQuery } from "@/queries/library"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
@@ -52,7 +52,7 @@ export default function LibraryHistoryPage() {
         faculty: queryText(query.faculty) || savedLibraryFaculty() || "all",
         period: queryText(query.period) || "all",
         who: query.mine === "1" ? "mine" : "all",
-        ...serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)),
+        ...NO_SORT,
       },
       page: queryPage(query.page),
     }
@@ -76,7 +76,7 @@ export default function LibraryHistoryPage() {
     if (query.isPlaceholderData || !query.data) return
     const current = applied.filters
     rememberLibraryFaculty(current.faculty)
-    syncFilters(router, { q: current.q, faculty: current.faculty, period: current.period, mine: current.who === "mine" ? "1" : "", sort: current.sort, dir: current.dir }, applied.page)
+    syncFilters(router, { q: current.q, faculty: current.faculty, period: current.period, mine: current.who === "mine" ? "1" : "" }, applied.page)
   }, [applied, query.data, query.isPlaceholderData, router])
 
   const load = (page = 1, current: Filters = filters): Promise<void> => {

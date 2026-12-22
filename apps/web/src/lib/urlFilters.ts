@@ -43,6 +43,8 @@ export const trackLeaving = (): void => {
 
 trackLeaving()
 
+const SORT_KEYS = new Set(["sort", "dir"])
+
 export const syncFilters = (router: ReplaceRouter, filters: Record<string, string>, page: number): void => {
   const { pathname, search } = window.location
   if (leaving !== null) {
@@ -51,7 +53,7 @@ export const syncFilters = (router: ReplaceRouter, filters: Record<string, strin
   }
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
-    if (value !== "" && value !== "all") query.set(key, value)
+    if (!SORT_KEYS.has(key) && value !== "" && value !== "all") query.set(key, value)
   }
   if (page > 1) query.set("page", String(page))
   const next = query.toString()

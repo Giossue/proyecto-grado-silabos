@@ -25,7 +25,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientFilter } from "@/composables/useClientFilter"
-import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
+import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
@@ -121,7 +121,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
   const [initial] = useState(() => {
     const query = queryOf(searchParams)
     return {
-      filters: { q: queryText(query.q), period: periodId, ...serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)) },
+      filters: { q: queryText(query.q), period: periodId, ...NO_SORT },
       page: queryPage(query.page),
     }
   })

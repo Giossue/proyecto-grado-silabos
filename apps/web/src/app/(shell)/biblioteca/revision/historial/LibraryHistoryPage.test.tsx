@@ -75,12 +75,13 @@ describe("LibraryHistoryPage", () => {
     expect(container.textContent).not.toContain("Quitar filtros")
   })
 
-  it("ordena el historial completo desde el encabezado y lo conserva al recargar", async () => {
-    navigation.reset("/biblioteca/revision/historial?mine=1&sort=signed&dir=desc")
+  it("ordena el historial completo desde el encabezado sin ponerlo en la dirección", async () => {
+    navigation.reset("/biblioteca/revision/historial?mine=1")
     await mountPage()
 
-    expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, sort: "signed", dir: "desc", page: 1 })
-    expect(screen.getByRole("columnheader", { name: "Firmado por" }).getAttribute("aria-sort")).toBe("descending")
+    expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, page: 1 })
+    fireEvent.click(screen.getByRole("button", { name: "Firmado por" }))
+    await flush()
 
     fireEvent.click(screen.getByRole("button", { name: "Período" }))
     await flush()
@@ -88,6 +89,6 @@ describe("LibraryHistoryPage", () => {
     expect(getLibraryHistory).toHaveBeenLastCalledWith({ q: "", faculty: "all", period: "all", mine: true, sort: "period", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Período" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Firmado por" }).hasAttribute("aria-sort")).toBe(false)
-    expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1&sort=period&dir=asc")
+    expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1")
   })
 })

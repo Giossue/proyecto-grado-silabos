@@ -15,7 +15,7 @@ import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableS
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
-import { serverSortOf, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
+import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths, reviewAreaPaths } from "@/lib/routes"
@@ -46,7 +46,7 @@ export default function CoordinationReviewsPage() {
       page: queryPage(query.page),
       search: queryText(query.q) || queryText(query.search),
       malla: queryText(query.malla) || "all",
-      sort: serverSortOf(SORT_COLUMNS, queryText(query.sort), queryText(query.dir)),
+      sort: NO_SORT,
     }
   })
   const [applied, setApplied] = useState({ page: initial.page, search: initial.search, malla: initial.malla, sort: initial.sort })
@@ -74,7 +74,7 @@ export default function CoordinationReviewsPage() {
       router.replace(paths.dashboard)
       return
     }
-    syncFilters(router, { q: applied.search, malla: applied.malla, ...applied.sort }, applied.page)
+    syncFilters(router, { q: applied.search, malla: applied.malla }, applied.page)
   }, [applied, reviews.data, reviews.isPlaceholderData, router])
 
   const load = (page = 1, withSummary = false, currentSearch = search, currentSort = sorting, currentMalla = malla): Promise<void> => {

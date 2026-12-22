@@ -66,7 +66,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   const namesMalla = malla === null && offeredMallas.length > 1
   const shiftOptions = data.options.shiftOptions
   const filter = useClientFilter(rows, searchable, filters, true)
-  const sort = useTableSort(filter.items, sortColumns, true)
+  const sort = useTableSort(filter.items, sortColumns)
   const pagination = useClientPagination(sort.items, 20, `${mallaCode}|${filter.criteria}|${sort.criteria}`, true)
   const [planningId, setPlanningId] = useState<string | null>(null)
   const [planningOpen, setPlanningOpen] = useState(false)
