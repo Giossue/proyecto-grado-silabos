@@ -19,9 +19,22 @@ COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @silabos/api build
 
-FROM build AS runtime
+FROM deps AS production
+RUN rm -rf node_modules apps/api/node_modules packages/shared/node_modules apps/api/src/generated \
+  && pnpm install --prod --offline --frozen-lockfile --filter @silabos/api... \
+  && rm -rf node_modules/.pnpm/next@* node_modules/.pnpm/@next+*
+
+FROM node:24-bookworm-slim AS runtime
 ENV NODE_ENV=production API_PORT=8000 PUBLIC_ASSETS_PATH=/app/assets STORAGE_PATH=/data/storage
+COPY --from=production /app /app
 COPY assets /app/assets
+COPY tsconfig.base.json /app/
+COPY packages/shared/src /app/packages/shared/src
+COPY apps/api/tsconfig.json /app/apps/api/
+COPY apps/api/certificados /app/apps/api/certificados
+COPY apps/api/scripts /app/apps/api/scripts
+COPY --from=build /app/apps/api/src /app/apps/api/src
+COPY --from=build /app/apps/api/dist /app/apps/api/dist
 RUN mkdir -p /data/storage && chown -R node:node /data
 WORKDIR /app/apps/api
 USER node

@@ -1,0 +1,121 @@
+name: Producción
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: produccion
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  REGISTRO: ghcr.io/giossue
+
+jobs:
+  huellas:
+    name: Qué cambió
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.calcular.outputs.api }}
+      web: ${{ steps.calcular.outputs.web }}
+      onlyoffice: ${{ steps.calcular.outputs.onlyoffice }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: calcular
+        run: |
+          huella() { git ls-files -s -- "$@" | sha256sum | cut -c1-16; }
+          comunes=(packages/shared package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json .dockerignore)
+          {
+            echo "api=$(huella "${comunes[@]}" apps/api assets)"
+            echo "web=$(huella "${comunes[@]}" apps/web packages/ui-core .github/workflows/produccion.yml)"
+            echo "onlyoffice=$(huella infra/onlyoffice)"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  imagen:
+    name: Imagen ${{ matrix.nombre }}
+    needs: huellas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - nombre: api
+            huella: ${{ needs.huellas.outputs.api }}
+            contexto: .
+            dockerfile: apps/api/Dockerfile
+          - nombre: web
+            huella: ${{ needs.huellas.outputs.web }}
+            contexto: .
+            dockerfile: apps/web/Dockerfile
+            argumentos: |
+              API_INTERNAL_URL=http://silabos-api:8000
+              ONLYOFFICE_INTERNAL_URL=http://silabos-onlyoffice
+          - nombre: onlyoffice
+            huella: ${{ needs.huellas.outputs.onlyoffice }}
+            contexto: infra/onlyoffice
+            dockerfile: infra/onlyoffice/Dockerfile
+    env:
+      IMAGEN: silabos-ueb-${{ matrix.nombre }}:${{ matrix.huella }}
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - id: publicada
+        run: |
+          if docker buildx imagetools inspect "$REGISTRO/$IMAGEN" > /dev/null 2>&1; then
+            echo "ya=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.publicada.outputs.ya != 'si'
+      - uses: docker/setup-buildx-action@v4
+        if: steps.publicada.outputs.ya != 'si'
+      - uses: docker/build-push-action@v7
+        if: steps.publicada.outputs.ya != 'si'
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
+          build-args: ${{ matrix.argumentos }}
+          tags: ${{ env.REGISTRO }}/${{ env.IMAGEN }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          push: true
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.nombre }}
+          cache-to: type=gha,scope=${{ matrix.nombre }},mode=max
+
+  publicar:
+    name: Pasar a producción
+    needs: [huellas, imagen]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Marcar las imágenes como últimas
+        run: |
+          for imagen in api:${{ needs.huellas.outputs.api }} web:${{ needs.huellas.outputs.web }} onlyoffice:${{ needs.huellas.outputs.onlyoffice }}; do
+            nombre="$REGISTRO/silabos-ueb-${imagen%%:*}"
+            docker buildx imagetools create --tag "$nombre:latest" "$nombre:${imagen##*:}"
+          done
+      - name: Avanzar la rama que sigue Dokploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rama="repos/$GITHUB_REPOSITORY/git/refs"
+          if gh api "$rama/heads/produccion" > /dev/null 2>&1; then
+            gh api --method PATCH "$rama/heads/produccion" -f sha="$GITHUB_SHA" -F force=false
+          else
+            gh api --method POST "$rama" -f ref=refs/heads/produccion -f sha="$GITHUB_SHA"
+          fi
