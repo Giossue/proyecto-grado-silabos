@@ -6,6 +6,9 @@ import { cn } from "cn"
 import { Slot } from "radix-ui"
 
 
+const OPENED =
+  "aria-expanded:border-(--input-focus) aria-expanded:[box-shadow:var(--input-focus-shadow)] aria-expanded:[outline:var(--input-focus-outline)] aria-expanded:outline-offset-2"
+
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-transparent bg-clip-padding text-base font-medium transition-interactive select-none outline-hidden active:not-aria-[haspopup]:translate-y-px focus-visible:border-ring focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 shrink-0 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
   {
@@ -15,10 +18,14 @@ const buttonVariants = cva(
           "bg-button-primary text-button-primary-foreground hover:bg-button-primary/80",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/80 focus-visible:border-destructive-text [--focus-ring:var(--destructive-text)]",
-        "destructive-outline":
+        "destructive-outline": [
           "border-border bg-control text-destructive-text hover:bg-destructive/10 hover:text-destructive-text aria-expanded:bg-destructive/10 dark:border-input",
-        outline:
+          OPENED,
+        ],
+        outline: [
           "border-border bg-control hover:bg-control-hover hover:text-foreground aria-expanded:bg-control-hover aria-expanded:text-foreground dark:border-input",
+          OPENED,
+        ],
         secondary: "bg-foreground/5 text-foreground hover:bg-foreground/10 aria-expanded:bg-foreground/10",
         ghost: "hover:bg-foreground/10 hover:text-foreground aria-expanded:bg-foreground/10 aria-expanded:text-foreground",
         link: "text-primary-readable underline-offset-4 hover:underline",

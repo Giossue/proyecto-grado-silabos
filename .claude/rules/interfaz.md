@@ -60,6 +60,7 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 
 - Dos tamaños: normal y `sm`.
 - «Filtros» y «Columnas» de las tablas son `outline` y van separados, no unidos en un grupo (pedido por el usuario, 2026-12-21).
+- Al pulsar un botón `outline` que abre algo (Filtros, Columnas, ⋮), mientras está abierto lleva el mismo borde de foco que los desplegables (pedido por el usuario, 2026-12-21).
 - Ningún botón lleva sombra; solo la conservan los redondos flotantes, que van encima del contenido (pedido por el usuario, 2026-12-21).
 - Fuera de la guía, con `ghost` o su forma actual: el ojo de la contraseña, la ✕ de las ventanas, los iconos de la barra superior, las barras de herramientas de los editores y de la malla, las filas pulsables de menús y listas, la «i» de ayuda y los enlaces «Volver» (`link`).
 

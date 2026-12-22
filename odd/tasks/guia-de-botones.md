@@ -23,3 +23,4 @@ Normalizar los botones de la web en pocos tipos fijos y dejar la guía escrita. 
 - L4 (2026-12-21) — el usuario: «ok, quita las sombras para los botones nomás». Se quitan de todos los botones, salvo los flotantes (supuesto).
 - L5 (2026-12-21) — el usuario, sobre «Filtros» y «Columnas» en gris: «toca ponerlos en un grupo, no me gusta como se ven». Quedan unidos y con borde.
 - L6 (2026-12-21) — el usuario: «estás unificando botones, era separar». «Filtros» y «Columnas» quedan separados, con borde.
+- L7 (2026-12-21) — el usuario: «debe salir el borde […] como los demás elementos», «cuando lo doy click». Los outline abiertos llevan el borde de foco de los campos.
