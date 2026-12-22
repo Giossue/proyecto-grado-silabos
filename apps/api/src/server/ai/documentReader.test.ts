@@ -1,9 +1,10 @@
 // @vitest-environment node
+import { assistantChoiceFrom } from "@silabos/shared/lib/assistantProviders"
 import { describe, expect, it, vi } from "vitest"
-import { aiConfig, withProvider } from "./config"
+import { aiConfig } from "./config"
 import { documentReaderFor, DocumentReaderUnavailable, UPLOAD_SECONDS, type ReadRequest } from "./documentReader"
 
-const ENV = { AI_DRIVER: "deepseek", AI_BASE_URL: "https://api.deepseek.com", AI_MODEL: "deepseek-v4-pro", AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }
+const ENV = { AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }
 const PDF = Buffer.from("%PDF-prueba")
 const request = (extra: Partial<ReadRequest> = {}): ReadRequest => ({ instructions: "Lee.", question: "¿Cuántas faltas?", documents: [{ number: 2, title: "Reglamento", fileId: "v-2", pdf: PDF }], seconds: 60, ...extra })
 
@@ -38,12 +39,12 @@ function http(...answers: (Response | Error)[]) {
 const uploaded = (id: string) => Response.json({ id })
 const deepseekAnswer = (content: string, finish_reason = "stop") => Response.json({ choices: [{ finish_reason, message: { content } }] })
 const geminiAnswer = (text: string, status = "completed") => Response.json({ status, steps: [{ type: "thought", signature: "x" }, { type: "model_output", content: [{ type: "text", text }] }] })
-const reader = (name: "deepseek" | "gemini", deps: ReturnType<typeof http>["deps"], files = cache().files, env: Record<string, string> = ENV) => documentReaderFor(withProvider(aiConfig(env), name), files, deps)!
+const reader = (name: "deepseek" | "gemini", deps: ReturnType<typeof http>["deps"], files = cache().files, model?: string) => documentReaderFor(aiConfig(ENV, assistantChoiceFrom({ provider: name, model })), files, deps)!
 
 describe("el lector de documentos", () => {
   it("es la IA elegida, y no hay lector si le falta la clave o con el simulador", () => {
-    expect(documentReaderFor(withProvider(aiConfig({ ...ENV, GEMINI_API_KEY: "" }), "gemini"), cache().files)).toBeNull()
-    expect(documentReaderFor(withProvider(aiConfig({ GEMINI_API_KEY: "clave-g" }), "deepseek"), cache().files)).toBeNull()
+    expect(documentReaderFor(aiConfig({ ...ENV, GEMINI_API_KEY: "" }, assistantChoiceFrom({ provider: "gemini" })), cache().files)).toBeNull()
+    expect(documentReaderFor(aiConfig({ GEMINI_API_KEY: "clave-g" }), cache().files)).toBeNull()
     expect(documentReaderFor(aiConfig({ ...ENV, AI_DRIVER: "baseline" }), cache().files)).toBeNull()
   })
 })
@@ -51,7 +52,7 @@ describe("el lector de documentos", () => {
 describe("leer con Gemini", () => {
   it("manda el PDF dentro del pedido, antes de la pregunta y sin que Google lo guarde", async () => {
     const { calls, deps } = http(geminiAnswer(" El 70 %. "))
-    expect(await reader("gemini", deps, undefined, { ...ENV, GEMINI_MODEL: "gemini-4-neon" }).read(request())).toBe("El 70 %.")
+    expect(await reader("gemini", deps, undefined, "gemini-4-neon").read(request())).toBe("El 70 %.")
     expect(calls).toHaveLength(1)
     expect(calls[0]).toMatchObject({
       url: "https://generativelanguage.googleapis.com/v1beta/interactions",

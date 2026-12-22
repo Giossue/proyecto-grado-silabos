@@ -71,7 +71,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/configuracion': [
     ...settingsTour.slice(0, 2),
     step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
-    step('[data-tour="settings-teacher-ai"]', 'Asistente del docente', 'El dibujo muestra cómo trabaja. Pulse un recuadro con lápiz para cambiarlo: «Asistente» lo enciende (empieza apagado), «Modelo de IA» elige la IA, «Instrucciones» dice cómo responde e «Internet» guarda las «Páginas confiables» donde puede buscar', 'bottom'),
+    step('[data-tour="settings-teacher-ai"]', 'Asistente del docente', 'El dibujo muestra cómo trabaja. Pulse un recuadro con lápiz para cambiarlo: «Asistente» lo enciende (empieza apagado), «Modelo de IA» elige con cuál responde y cuánto razona, «Instrucciones» dice cómo responde e «Internet» guarda las «Páginas confiables» donde puede buscar', 'bottom'),
   ],
   '/coordinacion/revision/cola': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),

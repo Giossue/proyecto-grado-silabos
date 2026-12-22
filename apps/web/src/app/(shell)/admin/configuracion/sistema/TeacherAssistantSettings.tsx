@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { DEFAULT_INSTRUCTIONS, INSTRUCTION_PARTS } from "@silabos/shared/lib/assistantInstructions"
-import { ASSISTANT_PROVIDER_NAMES, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+import { ASSISTANT_PROVIDER_NAMES, assistantModelFrom, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
 import { FormModal } from "@/components/domain/FormModal"
 import { AssistantFlow } from "@/components/domain/settings/AssistantFlow"
 import type { FlowNodeContent, FlowNodeId, SettingsNode } from "@/components/domain/settings/assistantFlowLayout"
@@ -18,7 +18,7 @@ const TITLES: Record<SettingsNode, string> = {
 
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 
-const contentOf = ({ enabled, provider, trusted_sites, instructions }: TeacherAssistantForm): Record<FlowNodeId, FlowNodeContent> => {
+const contentOf = ({ enabled, provider, model, trusted_sites, instructions }: TeacherAssistantForm): Record<FlowNodeId, FlowNodeContent> => {
   const changed = INSTRUCTION_PARTS.filter(({ clave }) => instructions[clave] !== DEFAULT_INSTRUCTIONS[clave]).length
   const offline = provider === "gemini" || trusted_sites.length === 0
 
@@ -26,7 +26,7 @@ const contentOf = ({ enabled, provider, trusted_sites, instructions }: TeacherAs
     pregunta: { title: "Pregunta", detail: "Del docente" },
     asistente: { title: "Asistente", detail: enabled ? "Activado" : "Apagado", muted: !enabled },
     respuesta: { title: "Respuesta", detail: "Al docente" },
-    modelo: { title: "Modelo de IA", detail: ASSISTANT_PROVIDER_NAMES[provider] },
+    modelo: { title: "Modelo de IA", detail: `${ASSISTANT_PROVIDER_NAMES[provider]} ${assistantModelFrom(provider, model).name}` },
     instrucciones: { title: "Instrucciones", detail: changed === 0 ? "Originales" : counted(changed, "parte cambiada", "partes cambiadas") },
     fuentes: { title: "Fuentes", detail: "Lo que consulta" },
     silabo: { title: "Sílabo", detail: "Lo ya escrito" },

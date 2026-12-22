@@ -1,11 +1,10 @@
 import { isRecord, type PhpRecord } from "../configuration/phpValues"
 import type { AiConfig } from "./config"
-import { AiContractException, AiProviderError, INVALID_KEY, postJson, UNAVAILABLE, type AiAgentGateway, type AiAgentRequest, type AiAgentStep, type AiMessage, type HttpDeps } from "./gateway"
+import { AiContractException, AiProviderError, INVALID_KEY, postJson, type AiAgentGateway, type AiAgentRequest, type AiAgentStep, type AiMessage, type HttpDeps } from "./gateway"
 
 export const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 const GEMINI_REVISION = "2026-05-20"
 const FINISHED = ["completed", "requires_action"]
-const THINKING_LEVEL = "low"
 
 export function geminiHeaders(config: AiConfig): Record<string, string> {
   const apiKey = config.geminiApiKey.trim()
@@ -45,12 +44,12 @@ export function geminiInput(messages: AiMessage[]): PhpRecord[] {
 
 export function geminiPayload(config: AiConfig, request: AiAgentRequest): PhpRecord {
   return {
-    model: config.geminiModel,
+    model: config.model,
     store: false,
     system_instruction: request.system,
     input: geminiInput(request.messages),
     tools: request.tools.map((tool) => ({ type: "function", name: tool.name, description: tool.description, parameters: tool.parameters })),
-    generation_config: { max_output_tokens: config.maxOutputTokens, thinking_level: THINKING_LEVEL, tool_choice: "any" },
+    generation_config: { max_output_tokens: config.maxOutputTokens, thinking_level: config.reasoning, tool_choice: "any" },
   }
 }
 
@@ -84,11 +83,10 @@ function stepOf(version: string, envelope: PhpRecord): AiAgentStep {
 }
 
 export function geminiGateway(config: AiConfig, deps: HttpDeps): AiAgentGateway {
-  const version = () => `gemini:${config.geminiModel}`
+  const version = () => `gemini:${config.model}`
   return {
     version,
     async step(request) {
-      if (config.geminiModel === "" || config.geminiModel.length > 64) throw new AiProviderError(UNAVAILABLE, "Falta configurar un modelo de Gemini válido.")
       return stepOf(version(), await postJson(config, deps, GEMINI_ENDPOINT, geminiHeaders(config), JSON.stringify(geminiPayload(config, request))))
     },
   }

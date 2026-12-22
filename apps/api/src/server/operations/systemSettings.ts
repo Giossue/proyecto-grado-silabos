@@ -1,5 +1,5 @@
 import { assistantInstructionsFrom, type AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
-import { assistantProviderFrom, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+import { assistantChoiceFrom, type AssistantChoice } from "@silabos/shared/lib/assistantProviders"
 import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import type { Db } from "../../prisma/db"
 import { aiConfig, providersReady } from "../ai/config"
@@ -18,6 +18,8 @@ export type SystemSettingsDeps = {
 export const TEACHER_ASSISTANT_SETTING = "teacher_assistant.enabled"
 export const TRUSTED_SITES_SETTING = "teacher_assistant.trusted_sites"
 export const PROVIDER_SETTING = "teacher_assistant.provider"
+export const MODEL_SETTING = "teacher_assistant.model"
+export const REASONING_SETTING = "teacher_assistant.reasoning"
 export const INSTRUCTIONS_SETTING = "teacher_assistant.instructions"
 const FIELDS: [field: string, section: "notifications" | "library" | "teacher_assistant"][] = [
   ["notifications.emails", "notifications"],
@@ -27,6 +29,8 @@ const FIELDS: [field: string, section: "notifications" | "library" | "teacher_as
   [TEACHER_ASSISTANT_SETTING, "teacher_assistant"],
   [TRUSTED_SITES_SETTING, "teacher_assistant"],
   [PROVIDER_SETTING, "teacher_assistant"],
+  [MODEL_SETTING, "teacher_assistant"],
+  [REASONING_SETTING, "teacher_assistant"],
   [INSTRUCTIONS_SETTING, "teacher_assistant"],
 ]
 const FORBIDDEN = "No tiene permiso para hacer esto."
@@ -65,7 +69,6 @@ export function environmentSettings(environment: SettingsEnvironment): Record<st
     "library.base_url": envValue(environment, "KOHA_BASE_URL"),
     [TEACHER_ASSISTANT_SETTING]: false,
     [TRUSTED_SITES_SETTING]: [],
-    [PROVIDER_SETTING]: assistantProviderFrom(null),
     [INSTRUCTIONS_SETTING]: {},
   }
 }
@@ -89,8 +92,12 @@ export async function trustedSitesOn(db: Db): Promise<string[]> {
   return trustedSitesFrom((await storedSettingsOn(db)()).get(TRUSTED_SITES_SETTING))
 }
 
-export async function assistantProviderOn(db: Db): Promise<AssistantProvider> {
-  return assistantProviderFrom((await storedSettingsOn(db)()).get(PROVIDER_SETTING))
+function choiceIn(settings: Map<string, unknown>): AssistantChoice {
+  return assistantChoiceFrom({ provider: settings.get(PROVIDER_SETTING), model: settings.get(MODEL_SETTING), reasoning: settings.get(REASONING_SETTING) })
+}
+
+export async function assistantChoiceOn(db: Db): Promise<AssistantChoice> {
+  return choiceIn(await storedSettingsOn(db)())
 }
 
 export async function assistantInstructionsOn(db: Db): Promise<AssistantInstructions> {
@@ -100,7 +107,15 @@ export async function assistantInstructionsOn(db: Db): Promise<AssistantInstruct
 export function effectiveSettings(stored: Map<string, unknown>, environment: SettingsEnvironment): Record<string, unknown> {
   const defaults = environmentSettings(environment)
   const settings = Object.fromEntries(FIELDS.map(([field]) => [field, stored.has(field) ? stored.get(field) : defaults[field]]))
-  return { ...settings, [TRUSTED_SITES_SETTING]: trustedSitesFrom(settings[TRUSTED_SITES_SETTING]), [PROVIDER_SETTING]: assistantProviderFrom(settings[PROVIDER_SETTING]), [INSTRUCTIONS_SETTING]: assistantInstructionsFrom(settings[INSTRUCTIONS_SETTING]) }
+  const { provider, model, reasoning } = choiceIn(stored)
+  return {
+    ...settings,
+    [TRUSTED_SITES_SETTING]: trustedSitesFrom(settings[TRUSTED_SITES_SETTING]),
+    [PROVIDER_SETTING]: provider,
+    [MODEL_SETTING]: model,
+    [REASONING_SETTING]: reasoning,
+    [INSTRUCTIONS_SETTING]: assistantInstructionsFrom(settings[INSTRUCTIONS_SETTING]),
+  }
 }
 
 export function describeSettings(stored: Map<string, unknown>, environment: SettingsEnvironment) {

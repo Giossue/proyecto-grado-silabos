@@ -1,5 +1,5 @@
 import type { PhpRecord } from "../configuration/phpValues"
-import { thinks, type AiConfig } from "./config"
+import type { AiConfig } from "./config"
 import { geminiGateway } from "./geminiGateway"
 import { isPhpFloat, phpJson, phpJsonDecode } from "./php"
 
@@ -51,13 +51,6 @@ export class AiProviderError extends AiGatewayUnavailable {
   }
 }
 
-export const disabledGateway: AiAgentGateway = {
-  version: () => "disabled-v1",
-  step: async () => {
-    throw new AiProviderError(UNAVAILABLE, "La asistencia de IA está deshabilitada en este entorno.")
-  },
-}
-
 export type HttpDeps = {
   fetch: (url: string, init: RequestInit) => Promise<Response>
   sleep: (milliseconds: number) => Promise<void>
@@ -68,21 +61,11 @@ export const defaultHttpDeps: HttpDeps = {
   sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
 }
 
+export const DEEPSEEK_API = "https://api.deepseek.com"
+
 const RETRYABLE_STATUSES = [429, 500, 502, 503, 504]
 
 class ConnectionFailure extends Error {}
-
-function strictDriver(config: AiConfig): boolean {
-  return config.driver.trim().toLowerCase() === "deepseek"
-}
-
-function modelOf(config: AiConfig): string {
-  const model = (config.templateModel || config.model).trim()
-  if (model === "" || [...model].length > 64 || /[\x00-\x1F\x7F]/.test(model)) {
-    throw new AiProviderError(UNAVAILABLE, "Falta configurar un modelo de IA válido.")
-  }
-  return model
-}
 
 function apiKeyOf(config: AiConfig): string {
   const apiKey = config.apiKey.trim()
@@ -92,25 +75,8 @@ function apiKeyOf(config: AiConfig): string {
   return apiKey
 }
 
-function phpRtrimSlashes(value: string): string {
-  return value.replace(/\/+$/, "")
-}
-
-export function endpointOf(config: AiConfig, strict: boolean): string {
-  const baseUrl = phpRtrimSlashes(config.baseUrl.trim())
-  const invalid = () => new AiProviderError(UNAVAILABLE, "La URL del proveedor de IA debe ser una URL HTTPS válida.")
-  const match = /^([a-zA-Z][a-zA-Z0-9+.-]*):\/\/([^/?#]*)([^#]*)(#.*)?$/.exec(baseUrl)
-  if (!match || match[1] !== "https" || match[4] !== undefined) throw invalid()
-  const authority = match[2]
-  if (authority.includes("@")) throw invalid()
-  const hostMatch = /^(\[[^\]]*\]|[^:]*)(?::(\d*))?$/.exec(authority)
-  if (!hostMatch || hostMatch[1] === "") throw invalid()
-  if (strict) return `https://${hostMatch[1]}${hostMatch[2] !== undefined && hostMatch[2] !== "" ? `:${Number(hostMatch[2])}` : ""}/beta/chat/completions`
-  return baseUrl.endsWith("/chat/completions") ? baseUrl : `${baseUrl}/chat/completions`
-}
-
-function toolPayload(tool: AiToolSpec, strict: boolean): PhpRecord {
-  return { type: "function", function: { name: tool.name, description: tool.description, parameters: tool.parameters, ...(strict ? { strict: true } : {}) } }
+function toolPayload(tool: AiToolSpec): PhpRecord {
+  return { type: "function", function: { name: tool.name, description: tool.description, parameters: tool.parameters, strict: true } }
 }
 
 function messagePayload(message: AiMessage): PhpRecord {
@@ -128,14 +94,14 @@ function messagePayload(message: AiMessage): PhpRecord {
   return { role: message.role, content: message.content ?? "", ...reasoning }
 }
 
-export function hostedPayload(config: AiConfig, request: AiAgentRequest, strict: boolean): PhpRecord {
+function hostedPayload(config: AiConfig, request: AiAgentRequest): PhpRecord {
   return {
-    model: modelOf(config),
+    model: config.model,
     messages: [{ role: "system", content: request.system }, ...request.messages.map(messagePayload)],
-    tools: request.tools.map((tool) => toolPayload(tool, strict)),
-    ...(thinks(config)
-      ? { tool_choice: "auto", thinking: { type: "enabled" }, reasoning_effort: config.reasoningEffort }
-      : { tool_choice: "required", thinking: { type: "disabled" }, ...(config.temperature === null ? {} : { temperature: config.temperature }) }),
+    tools: request.tools.map(toolPayload),
+    ...(config.reasoning === "none"
+      ? { tool_choice: "required", thinking: { type: "disabled" }, temperature: 0 }
+      : { tool_choice: "auto", thinking: { type: "enabled" }, reasoning_effort: config.reasoning }),
     max_tokens: config.maxOutputTokens,
     user_id: request.userTag,
   }
@@ -301,23 +267,17 @@ export async function postJson(config: AiConfig, deps: HttpDeps, endpoint: strin
   return envelope
 }
 
-export function hostedGateway(config: AiConfig, deps: HttpDeps = defaultHttpDeps): AiAgentGateway {
-  const version = () => `deepseek:${modelOf(config)}`
+function deepseekGateway(config: AiConfig, deps: HttpDeps): AiAgentGateway {
+  const version = () => `deepseek:${config.model}`
   return {
     version,
     async step(request) {
-      if (!strictDriver(config)) throw new AiProviderError(UNAVAILABLE, "El asistente solo funciona con DeepSeek.")
-      const strict = config.strictTools
-      const payload = hostedPayload(config, request, strict)
-      const endpoint = endpointOf(config, strict)
-      const envelope = await postJson(config, deps, endpoint, { Authorization: `Bearer ${apiKeyOf(config)}` }, phpJson(payload))
+      const envelope = await postJson(config, deps, `${DEEPSEEK_API}/beta/chat/completions`, { Authorization: `Bearer ${apiKeyOf(config)}` }, phpJson(hostedPayload(config, request)))
       return parseStep(version(), envelope)
     },
   }
 }
 
 export function gatewayFor(config: AiConfig, deps: HttpDeps = defaultHttpDeps): AiAgentGateway {
-  if (config.driver === "deepseek") return hostedGateway(config, deps)
-  if (config.driver === "gemini") return geminiGateway(config, deps)
-  return disabledGateway
+  return config.driver === "gemini" ? geminiGateway(config, deps) : deepseekGateway(config, deps)
 }

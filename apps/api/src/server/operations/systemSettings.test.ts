@@ -11,11 +11,7 @@ const KEY = "clave-prueba-0000000000004c2e"
 const ENVIRONMENT: SettingsEnvironment = {
   NOTIFICATION_EMAILS: "true",
   NOTIFICATION_DIGEST_TIME: "08:00",
-  AI_DRIVER: "deepseek",
-  AI_BASE_URL: "https://api.deepseek.com",
-  AI_MODEL: "deepseek-chat",
   AI_API_KEY: KEY,
-  AI_CONNECT_TIMEOUT: "2",
   AI_TIMEOUT: "50",
   CATALOG_DRIVER: "koha",
   KOHA_BASE_URL: "https://biblioteca.ueb.edu.ec",
@@ -52,7 +48,7 @@ describe("system settings", () => {
       '{"notifications":{"emails":{"value":true,"source":"entorno"},"digest_time":{"value":"08:00","source":"entorno"}},' +
         '"library":{"driver":{"value":"koha","source":"entorno"},"base_url":{"value":"https://biblioteca.ueb.edu.ec","source":"entorno"}},' +
         '"teacher_assistant":{"enabled":{"value":false,"source":"entorno"},"trusted_sites":{"value":[],"source":"entorno"},' +
-        '"provider":{"value":"deepseek","source":"entorno","available":["deepseek"]},' +
+        '"provider":{"value":"deepseek","source":"entorno","available":["deepseek"]},"model":{"value":"deepseek-v4-pro","source":"entorno"},"reasoning":{"value":"high","source":"entorno"},' +
         `"instructions":{"value":${JSON.stringify(DEFAULT_INSTRUCTIONS)},"source":"entorno"}}}`,
     )
     expect(response.text).not.toContain("4c2e")
@@ -79,7 +75,7 @@ describe("system settings", () => {
     expect(JSON.parse((await show()).text)).toEqual({
       notifications: { emails: { value: true, source: "entorno" }, digest_time: { value: "08:00", source: "entorno" } },
       library: { driver: { value: "disabled", source: "entorno" }, base_url: { value: null, source: "entorno" } },
-      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, provider: { value: "deepseek", source: "entorno", available: [] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } },
+      teacher_assistant: { enabled: { value: false, source: "entorno" }, trusted_sites: { value: [], source: "entorno" }, provider: { value: "deepseek", source: "entorno", available: [] }, model: { value: "deepseek-v4-pro", source: "entorno" }, reasoning: { value: "high", source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } },
     })
   })
 

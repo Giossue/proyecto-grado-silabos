@@ -133,7 +133,7 @@ Copie `.env.example` como `.env.local` en la raíz y complete sus valores. La AP
 | `STORAGE_DRIVER`, `STORAGE_PATH`, `S3_*` | Almacenamiento de archivos. |
 | `GOTENBERG_URL` | Conversión a PDF. |
 | `MAIL_*` | Correo. Con `MAIL_MAILER=log`, los mensajes se escriben en el registro. |
-| `AI_*` | Asistentes de IA. |
+| `AI_API_KEY`, `GEMINI_API_KEY`, `AI_TIMEOUT` | Claves de DeepSeek y de Gemini y tiempo de espera. La IA, su modelo y su razonamiento se eligen en Configuración. |
 | `CATALOG_DRIVER`, `KOHA_BASE_URL` | Catálogo de Biblioteca. |
 | `KEYCLOAK_*` | Ingreso con Keycloak. |
 

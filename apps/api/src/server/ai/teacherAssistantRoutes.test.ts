@@ -112,8 +112,7 @@ describe("availability and conversation", () => {
 
   it.each([
     ["the switch is off", () => void (enabled = false)],
-    ["the provider is not configured", () => void (config = aiConfig({ AI_DRIVER: "deepseek" }))],
-    ["the provider is disabled", () => void (config = aiConfig({}))],
+    ["the AI has no key", () => void (config = aiConfig({}))],
   ])("says only that it is not available when %s, even with a conversation", async (_case, change) => {
     await answered()
     change()
@@ -235,7 +234,7 @@ describe("authorization of every route", () => {
 
   it.each([
     ["the switch is off", () => void (enabled = false)],
-    ["the provider is not configured", () => void (config = aiConfig({ AI_DRIVER: "deepseek" }))],
+    ["the AI has no key", () => void (config = aiConfig({}))],
   ])("refuses to send or start a new chat when %s", async (_case, change) => {
     change()
     const before = structuredClone(world.messages)

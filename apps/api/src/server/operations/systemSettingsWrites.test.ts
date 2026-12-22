@@ -14,11 +14,7 @@ const PASSWORD = "Secreta-2026"
 const ENVIRONMENT: SettingsEnvironment = {
   NOTIFICATION_EMAILS: "true",
   NOTIFICATION_DIGEST_TIME: "08:00",
-  AI_DRIVER: "deepseek",
-  AI_BASE_URL: "https://api.deepseek.com",
-  AI_MODEL: "deepseek-chat",
   AI_API_KEY: "clave-entorno",
-  AI_CONNECT_TIMEOUT: "2",
   AI_TIMEOUT: "50",
   CATALOG_DRIVER: "koha",
   KOHA_BASE_URL: "https://biblioteca.ueb.edu.ec",
@@ -119,12 +115,12 @@ describe("PUT admin/system-settings/{section}", () => {
     stored.set("teacher_assistant.trusted_sites", ["scielo.org"])
     const on = await update("asistente-docente", { enabled: true })
     expect(on.status).toBe(200)
-    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(on.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, model: { value: "deepseek-v4-pro", source: "entorno" }, reasoning: { value: "high", source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW }])
 
     writes = []
     const off = await update("asistente-docente", { enabled: "0" })
-    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(off.json.teacher_assistant).toEqual({ enabled: { value: false, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, model: { value: "deepseek-v4-pro", source: "entorno" }, reasoning: { value: "high", source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     expect(writes).toEqual([{ field: "teacher_assistant.enabled", value: false, actorId: golden.userId, at: NOW }])
   })
 
@@ -135,7 +131,7 @@ describe("PUT admin/system-settings/{section}", () => {
       { field: "teacher_assistant.enabled", value: true, actorId: golden.userId, at: NOW },
       { field: "teacher_assistant.trusted_sites", value: ["scielo.org", "repositorio.ueb.edu.ec"], actorId: golden.userId, at: NOW },
     ])
-    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(saved.json.teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org", "repositorio.ueb.edu.ec"], source: "pantalla" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, model: { value: "deepseek-v4-pro", source: "entorno" }, reasoning: { value: "high", source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
 
     writes = []
     expect((await update("asistente-docente", { enabled: true, trusted_sites: [] })).status).toBe(200)
@@ -153,6 +149,30 @@ describe("PUT admin/system-settings/{section}", () => {
     expect(writes.map((write) => write.field)).toEqual(["teacher_assistant.enabled"])
     writes = []
     expect((await update("asistente-docente", { enabled: true, provider: "otro" })).status).toBe(422)
+    expect(writes).toEqual([])
+  })
+
+  it("saves the AI, its model and its reasoning together", async () => {
+    const saved = await update("asistente-docente", { enabled: true, provider: "gemini", model: "gemini-4-neon", reasoning: "xhigh" })
+    expect(saved.status).toBe(200)
+    expect(writes.map((write) => [write.field, write.value])).toEqual([
+      ["teacher_assistant.enabled", true],
+      ["teacher_assistant.provider", "gemini"],
+      ["teacher_assistant.model", "gemini-4-neon"],
+      ["teacher_assistant.reasoning", "xhigh"],
+    ])
+    expect(saved.json.teacher_assistant).toMatchObject({ provider: { value: "gemini" }, model: { value: "gemini-4-neon", source: "pantalla" }, reasoning: { value: "xhigh", source: "pantalla" } })
+  })
+
+  it.each([
+    ["a model of the other AI", { provider: "gemini", model: "deepseek-flash", reasoning: "low" }, "model"],
+    ["a model that is not in the list", { provider: "deepseek", model: "deepseek-chat", reasoning: "high" }, "model"],
+    ["a reasoning the model does not take", { provider: "gemini", model: "gemini-4-neon", reasoning: "minimal" }, "reasoning"],
+    ["a made-up reasoning", { reasoning: "infinito" }, "reasoning"],
+  ])("refuses %s and saves nothing", async (_case, choice, field) => {
+    const refused = await update("asistente-docente", { enabled: true, ...choice })
+    expect(refused.status).toBe(422)
+    expect(Object.keys(refused.json.errors as object)).toEqual([field])
     expect(writes).toEqual([])
   })
 

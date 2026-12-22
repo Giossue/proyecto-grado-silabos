@@ -1,9 +1,11 @@
 // @vitest-environment node
+import { assistantChoiceFrom, type AssistantChoice } from "@silabos/shared/lib/assistantProviders"
 import { describe, expect, it } from "vitest"
-import { aiConfig, withProvider } from "./config"
+import { aiConfig } from "./config"
 import { AiContractException, AiProviderError, BUSY, gatewayFor, INVALID_KEY, REJECTED, type AiAgentRequest, type AiMessage } from "./gateway"
 
-const config = withProvider(aiConfig({ AI_DRIVER: "deepseek", AI_BASE_URL: "https://api.deepseek.com", AI_MODEL: "deepseek-v4-pro", AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }), "gemini")
+const configFor = (choice: Partial<AssistantChoice> = {}) => aiConfig({ AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }, assistantChoiceFrom({ provider: "gemini", ...choice }))
+const config = configFor()
 const parameters = { type: "object", properties: { mensaje: { type: "string" } }, required: ["mensaje"], additionalProperties: false }
 const request = (messages: AiMessage[]): AiAgentRequest => ({ system: "Eres el asistente.", messages, tools: [{ name: "responder", description: "Termina.", parameters }], userTag: "doc-1" })
 const thought = { type: "thought", signature: "firma" }
@@ -48,6 +50,15 @@ describe("el asistente con Gemini", () => {
     expect(JSON.stringify(sent[0])).not.toContain("clave-ds")
     expect(JSON.stringify(sent[0])).not.toContain("doc-1")
     expect(step).toMatchObject({ gatewayVersion: "gemini:gemini-helium", content: null, toolCalls: [{ id: "c-1", name: "leer_malla", arguments: { ciclo: 0 } }], usage: { prompt: 100, completion: 25, cached: 40 } })
+  })
+
+  it("usa el modelo y el razonamiento que eligió Administración", async () => {
+    const sent: Record<string, unknown>[] = []
+    const neon = gatewayFor(configFor({ model: "gemini-4-neon", reasoning: "xhigh" }), { sleep: async () => undefined, fetch: async (_url, init) => (sent.push(JSON.parse(init.body as string)), envelope([asked])) })
+    const step = await neon.step(request([{ role: "user", content: "Hola" }]))
+
+    expect(sent[0]).toMatchObject({ model: "gemini-4-neon", generation_config: { thinking_level: "xhigh" } })
+    expect(step.gatewayVersion).toBe("gemini:gemini-4-neon")
   })
 
   it("devuelve tal cual los pasos de Gemini, con su firma, y el resultado de cada herramienta con su nombre", async () => {

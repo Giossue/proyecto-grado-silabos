@@ -686,8 +686,8 @@ describe("the simulated driver of the teacher assistant", () => {
 
   it("is chosen by the baseline driver", () => {
     expect(teacherGatewayFor(aiConfig({ AI_DRIVER: "baseline" }))).toBe(teacherBaselineGateway)
-    expect(teacherGatewayFor(aiConfig({ AI_DRIVER: "deepseek", AI_MODEL: "deepseek-flash" })).version()).toBe("deepseek:deepseek-flash")
-    expect(teacherGatewayFor(aiConfig({})).version()).toBe("disabled-v1")
+    expect(teacherGatewayFor(aiConfig({}, { provider: "deepseek", model: "deepseek-flash", reasoning: "none" })).version()).toBe("deepseek:deepseek-flash")
+    expect(teacherGatewayFor(aiConfig({}, { provider: "gemini", model: "gemini-helium", reasoning: "low" })).version()).toBe("gemini:gemini-helium")
   })
 })
 

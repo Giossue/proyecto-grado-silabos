@@ -5,7 +5,7 @@ import type { HttpDeps } from "./gateway"
 import { WebPageRefused, WebSearchUnavailable, webSearchOn } from "./webSearch"
 
 const KEY = "clave-secreta-0000000000009f1d"
-const CONFIG: AiConfig = aiConfig({ AI_DRIVER: "deepseek", AI_BASE_URL: "https://api.deepseek.com", AI_MODEL: "deepseek-chat", AI_API_KEY: KEY, AI_TIMEOUT: "20" })
+const CONFIG: AiConfig = aiConfig({ AI_API_KEY: KEY, AI_TIMEOUT: "20" })
 const SITES = ["scielo.org", "redalyc.org"]
 
 type Call = { url: string; init: RequestInit }
@@ -49,9 +49,6 @@ describe("webSearchOn", () => {
     expect(webSearchOn(CONFIG, [], deps)).toBeNull()
     expect(webSearchOn(CONFIG, ["localhost", "mala"], deps)).toBeNull()
     expect(webSearchOn({ ...CONFIG, driver: "baseline" }, SITES, deps)).toBeNull()
-    expect(webSearchOn({ ...CONFIG, driver: "disabled" }, SITES, deps)).toBeNull()
-    expect(webSearchOn({ ...CONFIG, baseUrl: "" }, SITES, deps)).toBeNull()
-    expect(webSearchOn({ ...CONFIG, baseUrl: "http://api.deepseek.com" }, SITES, deps)).toBeNull()
     expect(webSearchOn({ ...CONFIG, apiKey: "  " }, SITES, deps)).toBeNull()
   })
 
@@ -62,7 +59,7 @@ describe("webSearchOn", () => {
 
 describe("search", () => {
   it("asks the Search API of the provider once per listed page, because it finds nothing with «site:a OR site:b»", async () => {
-    const { search, calls } = client(() => json({ results: [] }), SITES, { ...CONFIG, baseUrl: "https://api.deepseek.com/v1/" })
+    const { search, calls } = client(() => json({ results: [] }))
 
     expect(await search.search("  temas de ética profesional ")).toEqual([])
     expect(calls).toHaveLength(2)

@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useState } from "react"
 import { assistantInstructionsFrom } from "@silabos/shared/lib/assistantInstructions"
-import { assistantProviderFrom } from "@silabos/shared/lib/assistantProviders"
+import { assistantChoiceFrom } from "@silabos/shared/lib/assistantProviders"
 import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -31,7 +31,7 @@ const notificationsFrom = ({ notifications }: SystemSettings): NotificationsForm
 const teacherAssistantFrom = ({ teacher_assistant: assistant }: SystemSettings): TeacherAssistantForm => ({
   enabled: assistant.enabled.value === true,
   trusted_sites: trustedSitesFrom(assistant.trusted_sites?.value),
-  provider: assistantProviderFrom(assistant.provider?.value),
+  ...assistantChoiceFrom({ provider: assistant.provider?.value, model: assistant.model?.value, reasoning: assistant.reasoning?.value }),
   instructions: assistantInstructionsFrom(assistant.instructions?.value),
 })
 

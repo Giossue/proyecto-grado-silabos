@@ -1,19 +1,20 @@
 // @vitest-environment node
+import type { AssistantChoice } from "@silabos/shared/lib/assistantProviders"
 import { beforeEach, describe, expect, it } from "vitest"
 import { aiConfig, type AiConfig } from "./config"
-import { AiContractException, AiProviderError, BUSY, gatewayFor, hostedGateway, INVALID_KEY, NO_BALANCE, REJECTED, UNAVAILABLE, type AiAgentRequest, type AiMessage, type HttpDeps } from "./gateway"
+import { AiContractException, AiProviderError, BUSY, gatewayFor, INVALID_KEY, NO_BALANCE, REJECTED, UNAVAILABLE, type AiAgentRequest, type AiMessage, type HttpDeps } from "./gateway"
 
 const BETA = "https://api.deepseek.com/beta/chat/completions"
 
 type Sent = { url: string; headers: Record<string, string>; body: string }
 
-let env: Record<string, string | undefined>
+let choice: AssistantChoice
 let sent: Sent[]
 let slept: number[]
 let responses: Map<string, (Response | (() => Response))[]>
 
 beforeEach(() => {
-  env = { AI_DRIVER: "deepseek", AI_BASE_URL: "https://api.deepseek.com", AI_MODEL: "deepseek-flash", AI_API_KEY: "secret-test-key" }
+  choice = { provider: "deepseek", model: "deepseek-flash", reasoning: "none" }
   sent = []
   slept = []
   responses = new Map()
@@ -41,7 +42,7 @@ const http: HttpDeps = {
 }
 
 function config(): AiConfig {
-  return aiConfig(env)
+  return aiConfig({ AI_API_KEY: "secret-test-key" }, choice)
 }
 
 function request(messages: AiMessage[] = [{ role: "user", content: "Pedido" }]): AiAgentRequest {
@@ -98,8 +99,8 @@ describe("hosted AI gateway", () => {
     expect((tool.function.parameters as Record<string, unknown>).additionalProperties).toBe(false)
   })
 
-  it("turns on thinking with the configured effort, lets the model choose the tool and returns its reasoning", async () => {
-    env.AI_REASONING_EFFORT = "High"
+  it("turns on thinking with the chosen effort, lets the model choose the tool and returns its reasoning", async () => {
+    choice.reasoning = "high"
     fake(
       BETA,
       json({
@@ -120,7 +121,7 @@ describe("hosted AI gateway", () => {
   })
 
   it("sends the reasoning of earlier steps back with their assistant messages", async () => {
-    env.AI_REASONING_EFFORT = "low"
+    choice.reasoning = "low"
     fake(BETA, toolAnswer("ver_campo", "{}"))
     const call = { id: "call-1", name: "ver_campo", arguments: {}, rawArguments: "{}" }
 
@@ -138,62 +139,12 @@ describe("hosted AI gateway", () => {
     expect(messages[4]).toEqual({ role: "assistant", content: "Respuesta anterior" })
   })
 
-  it("keeps thinking off, and the earlier limits, unless an effort is configured", () => {
-    for (const value of [undefined, "", "none", "medio"]) {
-      env.AI_REASONING_EFFORT = value
-      expect(config()).toMatchObject({ reasoningEffort: "none", maxOutputTokens: 8192, maxSeconds: 120 })
-    }
-    env.AI_REASONING_EFFORT = "max"
-    expect(config()).toMatchObject({ reasoningEffort: "max", maxOutputTokens: 32768, maxSeconds: 240 })
-  })
-
-  it("sends the configured temperature without reasoning", async () => {
-    env.AI_TEMPERATURE = "0.3"
-    fake(BETA, toolAnswer("ver_plantilla", "{}"))
-
-    await gatewayFor(config(), http).step(request())
-
-    expect(body().temperature).toBe(0.3)
-    expect(body().thinking).toEqual({ type: "disabled" })
-  })
-
-  it("uses a deterministic default temperature", async () => {
-    expect(config().temperature).toBe(0)
+  it("answers the same to the same request without reasoning", async () => {
     fake(BETA, toolAnswer("ver_plantilla", "{}"))
 
     await gatewayFor(config(), http).step(request())
 
     expect(sent[0].body).toContain('"temperature":0,')
-  })
-
-  it("leaves the provider default with a blank temperature", async () => {
-    env.AI_TEMPERATURE = ""
-    fake(BETA, toolAnswer("ver_plantilla", "{}"))
-
-    await gatewayFor(config(), http).step(request())
-
-    expect(Object.keys(body())).not.toContain("temperature")
-  })
-
-  it("lets the template model override the chat model", async () => {
-    env.AI_TEMPLATE_MODEL = "deepseek-v4-pro"
-    fake(BETA, toolAnswer("ver_plantilla", "{}"))
-
-    const step = await gatewayFor(config(), http).step(request())
-
-    expect(step.gatewayVersion).toBe("deepseek:deepseek-v4-pro")
-    expect(body().model).toBe("deepseek-v4-pro")
-  })
-
-  it("uses the configured endpoint without strict mode", async () => {
-    env.AI_TOOLS_STRICT = "false"
-    env.AI_BASE_URL = "https://api.deepseek.com/chat/completions"
-    fake("https://api.deepseek.com/chat/completions", toolAnswer("ver_plantilla", "{}"))
-
-    await gatewayFor(config(), http).step(request())
-
-    expect(sent[0].url).toBe("https://api.deepseek.com/chat/completions")
-    expect(Object.keys((body().tools as Record<string, Record<string, unknown>>[])[0].function)).not.toContain("strict")
   })
 
   it("carries tool calls and their results in the history", async () => {
@@ -280,13 +231,5 @@ describe("hosted AI gateway", () => {
 
     expect(step.toolCalls[0].arguments).toBeNull()
     expect(step.toolCalls[0].rawArguments).toBe('{"clave":')
-  })
-
-  it("only supports DeepSeek", async () => {
-    env.AI_DRIVER = "openai"
-
-    await providerError(UNAVAILABLE)
-    expect(sent).toEqual([])
-    await expect(hostedGateway({ ...config(), driver: "openai" }, http).step(request())).rejects.toThrow("El asistente solo funciona con DeepSeek.")
   })
 })

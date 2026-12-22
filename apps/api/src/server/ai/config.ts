@@ -1,20 +1,12 @@
-import { ASSISTANT_PROVIDERS, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+import { ASSISTANT_PROVIDERS, assistantChoiceFrom, type AssistantChoice, type AssistantProvider, type AssistantReasoning } from "@silabos/shared/lib/assistantProviders"
 
 export type AiConfig = {
-  driver: string
-  baseUrl: string
+  driver: AssistantProvider | "baseline"
   model: string
+  reasoning: AssistantReasoning
   apiKey: string
-  documentsModel: string
   geminiApiKey: string
-  geminiModel: string
-  connectTimeoutSeconds: number
   timeoutSeconds: number
-  templateModel: string
-  strictTools: boolean
-  temperature: number | null
-  /** DeepSeek thinking mode: "none" keeps it off; "low", "high" or "max" turn it on with that effort. */
-  reasoningEffort: ReasoningEffort
   maxOutputTokens: number
   maxSteps: number
   maxSeconds: number
@@ -24,11 +16,9 @@ export type AiConfig = {
   chatMessageCharacters: number
 }
 
-export type ReasoningEffort = "none" | "low" | "high" | "max"
-
-const EFFORTS: ReasoningEffort[] = ["none", "low", "high", "max"]
-
 type Env = Record<string, string | undefined>
+
+const DEFAULT_TIMEOUT_SECONDS = 90
 
 function envValue(env: Env, name: string): string | boolean | null | undefined {
   const raw = env[name]
@@ -48,53 +38,20 @@ function text(value: string | boolean | null | undefined): string {
   return value
 }
 
-function integer(value: string | boolean | null | undefined, fallback: number): number {
-  if (value === undefined) return fallback
-  if (typeof value === "boolean") return value ? 1 : 0
-  if (value === null) return 0
-  const match = /^[ \t\n\r\v\f]*([+-]?\d+)/.exec(value)
-  return match ? Number.parseInt(match[1], 10) : 0
+function seconds(value: string | boolean | null | undefined): number {
+  const given = typeof value === "string" ? Number.parseInt(value, 10) : Number.NaN
+  return given > 0 ? given : DEFAULT_TIMEOUT_SECONDS
 }
 
-function phpBool(value: string | boolean | null | undefined, fallback: boolean): boolean {
-  if (value === undefined) return fallback
-  if (typeof value === "boolean") return value
-  if (value === null) return false
-  return value !== "" && value !== "0"
-}
-
-const NUMERIC = /^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/
-
-function temperature(value: string | boolean | null | undefined): number | null {
-  if (value === undefined) return 0
-  if (typeof value !== "string" || !NUMERIC.test(value)) return null
-  return Number(value.trim())
-}
-
-function reasoningEffort(value: string | boolean | null | undefined): ReasoningEffort {
-  const given = typeof value === "string" ? value.trim().toLowerCase() : ""
-  return EFFORTS.find((effort) => effort === given) ?? "none"
-}
-
-export const thinks = (config: Pick<AiConfig, "reasoningEffort">): boolean => config.reasoningEffort !== "none"
-
-export function aiConfig(env: Env = process.env): AiConfig {
-  const effort = reasoningEffort(envValue(env, "AI_REASONING_EFFORT"))
-  const thinking = effort !== "none"
+export function aiConfig(env: Env = process.env, { provider, model, reasoning }: AssistantChoice = assistantChoiceFrom()): AiConfig {
+  const thinking = reasoning !== "none"
   return {
-    driver: text(envValue(env, "AI_DRIVER") ?? "disabled"),
-    baseUrl: text(envValue(env, "AI_BASE_URL")),
-    model: text(envValue(env, "AI_MODEL")),
+    driver: text(envValue(env, "AI_DRIVER")).trim().toLowerCase() === "baseline" ? "baseline" : provider,
+    model,
+    reasoning,
     apiKey: text(envValue(env, "AI_API_KEY")),
-    documentsModel: text(envValue(env, "AI_DOCUMENTS_MODEL")).trim() || "deepseek-flash",
     geminiApiKey: text(envValue(env, "GEMINI_API_KEY")),
-    geminiModel: text(envValue(env, "GEMINI_MODEL")).trim() || "gemini-helium",
-    connectTimeoutSeconds: integer(envValue(env, "AI_CONNECT_TIMEOUT"), 2),
-    timeoutSeconds: integer(envValue(env, "AI_TIMEOUT"), 20),
-    templateModel: text(envValue(env, "AI_TEMPLATE_MODEL")),
-    strictTools: phpBool(envValue(env, "AI_TOOLS_STRICT"), true),
-    temperature: temperature(envValue(env, "AI_TEMPERATURE")),
-    reasoningEffort: effort,
+    timeoutSeconds: seconds(envValue(env, "AI_TIMEOUT")),
     maxOutputTokens: thinking ? 32768 : 8192,
     maxSteps: 8,
     maxSeconds: thinking ? 240 : 120,
@@ -105,30 +62,16 @@ export function aiConfig(env: Env = process.env): AiConfig {
   }
 }
 
-function filled(value: string): boolean {
-  return value.trim() !== ""
-}
-
-const driverOf = (config: AiConfig): string => config.driver.trim().toLowerCase()
-
-const READY: Record<AssistantProvider, (config: AiConfig) => boolean> = {
-  deepseek: (config) => driverOf(config) === "deepseek" && filled(config.baseUrl) && filled(config.templateModel || config.model) && filled(config.apiKey),
-  gemini: (config) => driverOf(config) !== "baseline" && filled(config.geminiApiKey),
-}
+const hasKey = (config: AiConfig, provider: AssistantProvider): boolean => (provider === "gemini" ? config.geminiApiKey : config.apiKey).trim() !== ""
 
 export function providersReady(config: AiConfig): AssistantProvider[] {
-  return ASSISTANT_PROVIDERS.filter((provider) => READY[provider](config))
-}
-
-export function withProvider(config: AiConfig, provider: AssistantProvider): AiConfig {
-  return provider === "gemini" && driverOf(config) !== "baseline" ? { ...config, driver: "gemini" } : config
+  return config.driver === "baseline" ? [] : ASSISTANT_PROVIDERS.filter((provider) => hasKey(config, provider))
 }
 
 export function hostedProvider(config: AiConfig): AssistantProvider | null {
-  const driver = driverOf(config)
-  return ASSISTANT_PROVIDERS.find((provider) => provider === driver && READY[provider](config)) ?? null
+  return config.driver !== "baseline" && hasKey(config, config.driver) ? config.driver : null
 }
 
 export function assistantAvailable(config: AiConfig): boolean {
-  return driverOf(config) === "baseline" || hostedProvider(config) !== null
+  return config.driver === "baseline" || hostedProvider(config) !== null
 }

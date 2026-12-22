@@ -2,7 +2,7 @@ import { z } from "zod"
 import { is, nullableField, requiredField, sometimesField } from "./fields"
 import { phpLooseEquals } from "./php"
 import { instructionFailures } from "../lib/assistantInstructions"
-import { ASSISTANT_PROVIDERS } from "../lib/assistantProviders"
+import { ASSISTANT_PROVIDERS, assistantModelIds, assistantReasoningLevels } from "../lib/assistantProviders"
 
 export const SCREEN_PATTERN = /^\/[a-z0-9/:_-]*$/
 
@@ -64,12 +64,16 @@ function trustedSitesFailures(value: unknown): string[] {
   return failures
 }
 
-export const teacherAssistantSettingsSchema = z.object({
-  enabled: requiredField("asistente del docente", [is.boolean()]),
-  trusted_sites: sometimesField("páginas confiables", [is.array(), is.refined((value) => trustedSitesFailures(value))]),
-  provider: sometimesField("modelo de IA", [is.oneOf([...ASSISTANT_PROVIDERS])]),
-  instructions: sometimesField("instrucciones", [is.refined((value) => instructionFailures(value))]),
-})
+function teacherAssistantSettingsSchema({ provider, model }: { provider?: unknown; model?: unknown }) {
+  return z.object({
+    enabled: requiredField("asistente del docente", [is.boolean()]),
+    trusted_sites: sometimesField("páginas confiables", [is.array(), is.refined((value) => trustedSitesFailures(value))]),
+    provider: sometimesField("IA", [is.oneOf([...ASSISTANT_PROVIDERS])]),
+    model: sometimesField("modelo", [is.oneOf(assistantModelIds(provider))]),
+    reasoning: sometimesField("razonamiento", [is.oneOf(assistantReasoningLevels(model))]),
+    instructions: sometimesField("instrucciones", [is.refined((value) => instructionFailures(value))]),
+  })
+}
 
 export function librarySettingsSchema({ driver, passwordMatches }: { driver: unknown; passwordMatches: boolean }) {
   return z.object({
@@ -82,8 +86,8 @@ export function librarySettingsSchema({ driver, passwordMatches }: { driver: unk
   })
 }
 
-export function systemSettingsSchema(section: string, input: { driver?: unknown }, passwordMatches: boolean) {
+export function systemSettingsSchema(section: string, input: { driver?: unknown; provider?: unknown; model?: unknown }, passwordMatches: boolean) {
   if (section === "notificaciones") return notificationSettingsSchema
-  if (section === "asistente-docente") return teacherAssistantSettingsSchema
+  if (section === "asistente-docente") return teacherAssistantSettingsSchema(input)
   return librarySettingsSchema({ driver: input.driver, passwordMatches })
 }

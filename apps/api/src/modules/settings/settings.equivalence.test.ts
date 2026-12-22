@@ -21,11 +21,7 @@ const BASE = "/api/v1/admin/system-settings"
 const ENVIRONMENT: SettingsEnvironment = {
   NOTIFICATION_EMAILS: "true",
   NOTIFICATION_DIGEST_TIME: "08:00",
-  AI_DRIVER: "deepseek",
-  AI_BASE_URL: "https://api.deepseek.com",
-  AI_MODEL: "deepseek-chat",
   AI_API_KEY: "clave-entorno",
-  AI_CONNECT_TIMEOUT: "2",
   AI_TIMEOUT: "50",
   CATALOG_DRIVER: "koha",
   KOHA_BASE_URL: "https://biblioteca.ueb.edu.ec",
@@ -185,7 +181,7 @@ describe("system settings served by Nest answer exactly like the route handlers 
   it("saves and rejects the teacher assistant switch the same way", async () => {
     const answers = await expectSame({ method: "PUT", path: `${BASE}/asistente-docente`, body: { enabled: true } }, { method: "PUT", path: `${BASE}/asistente-docente`, body: {} }, { method: "GET", path: BASE })
     expect(statuses(answers)).toEqual([200, 422, 200])
-    expect(JSON.parse(answers[2].body).teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: [], source: "entorno" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
+    expect(JSON.parse(answers[2].body).teacher_assistant).toEqual({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: [], source: "entorno" }, provider: { value: "deepseek", source: "entorno", available: ["deepseek"] }, model: { value: "deepseek-v4-pro", source: "entorno" }, reasoning: { value: "high", source: "entorno" }, instructions: { value: DEFAULT_INSTRUCTIONS, source: "entorno" } })
     scenario = (current) => void (current.world = freshWorld("docente"))
     expect(statuses(await expectSame({ method: "PUT", path: `${BASE}/asistente-docente`, body: { enabled: true } }))).toEqual([403])
   })

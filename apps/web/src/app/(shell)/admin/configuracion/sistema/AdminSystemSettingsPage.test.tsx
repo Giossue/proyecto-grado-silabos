@@ -151,26 +151,73 @@ describe("Configuración › Sistema", () => {
     expect(updateSystemSettings).not.toHaveBeenCalled()
   })
 
-  it("«Modelo de IA» elige la IA de todo el asistente y el diagrama lo muestra al guardar", async () => {
-    vi.mocked(updateSystemSettings).mockResolvedValue(stored({ provider: { value: "gemini", source: "pantalla", available: ["deepseek", "gemini"] } }))
+  it("«Modelo de IA» elige la IA, su modelo y su razonamiento, y el diagrama lo muestra al guardar", async () => {
+    vi.mocked(updateSystemSettings).mockResolvedValue(stored({ provider: { value: "gemini", source: "pantalla", available: ["deepseek", "gemini"] }, model: { value: "gemini-4-neon", source: "pantalla" }, reasoning: { value: "high", source: "pantalla" } }))
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
-    expect(flowNode("Modelo de IA").textContent).toBe("Modelo de IADeepSeek")
+    expect(flowNode("Modelo de IA").textContent).toBe("Modelo de IADeepSeek V4 Pro")
 
     await openNode("Modelo de IA")
-    const trigger = (): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>("#settings-assistant-provider")!
+    const shown = (): (string | null)[] => ["provider", "model", "reasoning"].map((name) => document.body.querySelector(`#settings-assistant-${name}`)!.textContent)
     expect(dialogTitle()).toBe("Modelo de IA")
-    expect(trigger().getAttribute("aria-label")).toBe("Modelo de IA")
-    expect(trigger().textContent).toBe("DeepSeek")
+    expect(["provider", "model", "reasoning"].map((name) => document.body.querySelector(`label[for="settings-assistant-${name}"]`)!.textContent)).toEqual(["IA", "Modelo", "Razonamiento"])
+    expect(shown()).toEqual(["DeepSeek", "V4 Pro", "Alto"])
     expect(document.body.textContent).not.toContain("Falta la clave")
+    expect(dialog()!.textContent).not.toMatch(/URL|https?:/)
 
     await choose("settings-assistant-provider", "Gemini")
+    expect(shown()).toEqual(["Gemini", "Helium", "Bajo"])
+    await choose("settings-assistant-model", "Neon")
+    await choose("settings-assistant-reasoning", "Alto")
+    expect(shown()).toEqual(["Gemini", "Neon", "Alto"])
+
     await saveDialog()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: false, provider: "gemini" })
-    expect(flowNode("Modelo de IA").textContent).toBe("Modelo de IAGemini")
+    expect(updateSystemSettings).toHaveBeenCalledTimes(1)
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: false, provider: "gemini", model: "gemini-4-neon", reasoning: "high" })
+    expect(flowNode("Modelo de IA").textContent).toBe("Modelo de IAGemini Neon")
     expect(flowNode("Internet").textContent).toBe("InternetNo con Gemini")
     await openNode("Internet")
     expect(document.body.textContent).toContain("Con Gemini el asistente no busca en internet")
+  })
+
+  it("solo ofrece los niveles que acepta el modelo, y al cambiar de modelo conserva el elegido si también lo acepta", async () => {
+    vi.mocked(getSystemSettings).mockResolvedValue(stored({ provider: { value: "gemini", source: "pantalla", available: ["deepseek", "gemini"] }, model: { value: "gemini-helium", source: "pantalla" }, reasoning: { value: "minimal", source: "pantalla" } }))
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openNode("Modelo de IA")
+    const reasoning = (): HTMLElement => document.body.querySelector<HTMLElement>("#settings-assistant-reasoning")!
+    const levels = async (): Promise<(string | null)[]> => {
+      fireEvent.keyDown(reasoning(), { key: "Enter" })
+      await flush()
+      const names = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].map((item) => item.textContent)
+      fireEvent.keyDown(document.body.querySelector('[role="listbox"]')!, { key: "Escape" })
+      await flush()
+      return names
+    }
+
+    expect(reasoning().textContent).toBe("Mínimo")
+    expect(await levels()).toEqual(["Mínimo", "Bajo", "Medio", "Alto", "Muy alto"])
+    await choose("settings-assistant-model", "Neon")
+    expect(reasoning().textContent).toBe("Bajo")
+    expect(await levels()).toEqual(["Bajo", "Medio", "Alto", "Muy alto"])
+    await choose("settings-assistant-reasoning", "Muy alto")
+    await choose("settings-assistant-model", "Helium")
+    expect(reasoning().textContent).toBe("Muy alto")
+    await choose("settings-assistant-provider", "DeepSeek")
+    expect(reasoning().textContent).toBe("Alto")
+    expect(await levels()).toEqual(["Sin razonar", "Bajo", "Alto", "Máximo"])
+  })
+
+  it("muestra bajo cada desplegable el error que devuelve el servidor", async () => {
+    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { reasoning: ["El campo razonamiento seleccionado no es válido."] }))
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openNode("Modelo de IA")
+    await choose("settings-assistant-reasoning", "Máximo")
+    await saveDialog()
+
+    expect(document.body.querySelector("#settings-assistant-reasoning")!.closest('[data-slot="field"]')!.querySelector('[data-slot="field-error"]')!.textContent).toBe("El campo razonamiento seleccionado no es válido")
+    expect(dialog()!.querySelectorAll('[data-slot="field-error"]')).toHaveLength(1)
   })
 
   it("el diagrama muestra todo el recorrido y solo se pulsa lo que se configura", async () => {

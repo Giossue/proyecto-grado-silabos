@@ -1,6 +1,6 @@
 import { isRecord } from "../configuration/phpValues"
 import { hostedProvider, type AiConfig } from "./config"
-import { defaultHttpDeps, endpointOf, type HttpDeps } from "./gateway"
+import { DEEPSEEK_API, defaultHttpDeps, type HttpDeps } from "./gateway"
 import { GEMINI_ENDPOINT, geminiHeaders } from "./geminiGateway"
 
 export type WholeDocument = { number: number; title: string; fileId: string; pdf: Buffer }
@@ -13,6 +13,7 @@ export class DocumentReaderUnavailable extends Error {}
 export const READER_BYTES = 40 * 1024 * 1024
 export const UPLOAD_SECONDS = 7 * 86400
 
+const DEEPSEEK_READER = "deepseek-flash"
 const CACHE_MARGIN_SECONDS = 3600
 const RETRY_MS = 2000
 const OUTPUT_TOKENS = 32768
@@ -50,7 +51,7 @@ async function readWithGemini(config: AiConfig, request: ReadRequest, send: Send
   const response = await send(GEMINI_ENDPOINT, {
     headers: { ...JSON_HEADERS, ...geminiHeaders(config) },
     body: JSON.stringify({
-      model: config.geminiModel,
+      model: config.model,
       store: false,
       system_instruction: request.instructions,
       input: [
@@ -74,8 +75,6 @@ async function readWithGemini(config: AiConfig, request: ReadRequest, send: Send
 }
 
 async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, files: UploadedFiles): Promise<string> {
-  const chat = endpointOf(config, false)
-  const uploads = chat.replace(/\/chat\/completions$/, "/files")
   const authorization = { Authorization: `Bearer ${config.apiKey.trim()}` }
   const keyOf = (document: WholeDocument): string => `lector:deepseek:${document.fileId}`
 
@@ -85,17 +84,17 @@ async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Se
     form.append("expires_after[anchor]", "created_at")
     form.append("expires_after[seconds]", String(UPLOAD_SECONDS))
     form.append("file", new Blob([new Uint8Array(document.pdf)], { type: "application/pdf" }), "documento.pdf")
-    const id = textOf((await envelopeOf(await send(uploads, { headers: { Accept: "application/json", ...authorization }, body: form }))).id)
+    const id = textOf((await envelopeOf(await send(`${DEEPSEEK_API}/files`, { headers: { Accept: "application/json", ...authorization }, body: form }))).id)
     if (id === "") throw new DocumentReaderUnavailable(INVALID_ANSWER)
     await files.set(keyOf(document), id, UPLOAD_SECONDS - CACHE_MARGIN_SECONDS)
     return id
   }
 
   const ask = (ids: string[]): Promise<Response> =>
-    send(chat, {
+    send(`${DEEPSEEK_API}/chat/completions`, {
       headers: { ...JSON_HEADERS, ...authorization },
       body: JSON.stringify({
-        model: config.documentsModel,
+        model: DEEPSEEK_READER,
         messages: [
           { role: "system", content: request.instructions },
           {

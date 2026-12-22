@@ -4,7 +4,7 @@ import { Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 import { DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions, type InstructionPart } from "@silabos/shared/lib/assistantInstructions"
-import { ASSISTANT_PROVIDER_NAMES, ASSISTANT_PROVIDERS, assistantProviderFrom, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+import type { AssistantChoice, AssistantProvider } from "@silabos/shared/lib/assistantProviders"
 import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost } from "@silabos/shared/schemas/operations"
 import { updateSystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -19,15 +19,16 @@ import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
 import { configurationKeys } from "@/queries/configuration"
+import { AssistantModelFields } from "./AssistantModelFields"
 import { NO_FAILURE, settingsFailure } from "./settingsFailure"
 
-export type TeacherAssistantForm = { enabled: boolean; trusted_sites: string[]; provider: AssistantProvider; instructions: AssistantInstructions }
+export type TeacherAssistantForm = AssistantChoice & { enabled: boolean; trusted_sites: string[]; instructions: AssistantInstructions }
 
 const INVALID_SITE = "Escriba una dirección válida (ejemplo: scielo.org)"
 const REPEATED_SITE = "Esa página ya está en la lista"
 const TOO_MANY_SITES = withoutFinalPeriod(TRUSTED_SITES_TOO_MANY)
 
-const FIELD_OF_NODE = { asistente: "enabled", modelo: "provider", instrucciones: "instructions", internet: "trusted_sites" } as const satisfies Record<SettingsNode, keyof TeacherAssistantForm>
+const FIELDS_OF_NODE: Record<SettingsNode, (keyof TeacherAssistantForm)[]> = { asistente: ["enabled"], modelo: ["provider", "model", "reasoning"], instrucciones: ["instructions"], internet: ["trusted_sites"] }
 
 type AssistantNodeFormProps = {
   node: SettingsNode
@@ -46,11 +47,9 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
   const [siteError, setSiteError] = useState<string | null>(null)
   const siteInput = useRef<HTMLInputElement>(null)
 
-  const field = FIELD_OF_NODE[node]
-  const fieldError = failure.fields[field]
-  const generalError = failure.message ?? (fieldError ? null : (Object.values(failure.fields)[0] ?? null))
-  const siteMessage = siteError ?? (node === "internet" ? fieldError : undefined)
-  const providersWithoutKey = ASSISTANT_PROVIDERS.filter((provider) => !providersReady.includes(provider)).map((provider) => ASSISTANT_PROVIDER_NAMES[provider])
+  const fields = FIELDS_OF_NODE[node]
+  const generalError = failure.message ?? Object.entries(failure.fields).find(([key]) => !fields.some((field) => field === key))?.[1] ?? null
+  const siteMessage = siteError ?? failure.fields.trusted_sites
   const openPart = INSTRUCTION_PARTS.find(({ clave }) => clave === part)!
 
   const withTypedSite = (): string[] | null => {
@@ -84,15 +83,15 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
     if (saving) return
     const sites = node === "internet" && siteDraft.trim() !== "" ? withTypedSite() : draft.trusted_sites
     if (sites === null) return
-    const value = node === "internet" ? sites : draft[field]
-    if (JSON.stringify(value) === JSON.stringify(saved[field])) {
+    const next: TeacherAssistantForm = { ...draft, trusted_sites: sites }
+    if (fields.every((field) => JSON.stringify(next[field]) === JSON.stringify(saved[field]))) {
       close()
       return
     }
     setSaving(true)
     setFailure(NO_FAILURE)
     try {
-      queryClient.setQueryData(configurationKeys.systemSettings(), await updateSystemSettings("asistente-docente", { enabled: draft.enabled, [field]: value }))
+      queryClient.setQueryData(configurationKeys.systemSettings(), await updateSystemSettings("asistente-docente", { enabled: next.enabled, ...Object.fromEntries(fields.map((field) => [field, next[field]])) }))
       toast.success("Ajustes guardados")
       close()
     } catch (reason) {
@@ -114,26 +113,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
           </Field>
         ) : null}
 
-        {node === "modelo" ? (
-          <Field data-invalid={Boolean(fieldError)}>
-            <Select value={draft.provider} onValueChange={(provider) => setDraft((previous) => ({ ...previous, provider: assistantProviderFrom(provider) }))}>
-              <SelectTrigger id="settings-assistant-provider" aria-label="Modelo de IA" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {ASSISTANT_PROVIDERS.map((provider) => (
-                    <SelectItem key={provider} value={provider} disabled={!providersReady.includes(provider)}>
-                      {ASSISTANT_PROVIDER_NAMES[provider]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            {providersWithoutKey.length > 0 ? <FieldDescription>Falta la clave en el servidor: {providersWithoutKey.join(" y ")}</FieldDescription> : null}
-            {fieldError ? <FieldError errors={[fieldError]} /> : null}
-          </Field>
-        ) : null}
+        {node === "modelo" ? <AssistantModelFields value={draft} providersReady={providersReady} errors={failure.fields} onChange={(choice) => setDraft((previous) => ({ ...previous, ...choice }))} /> : null}
 
         {node === "instrucciones" ? (
           <>
@@ -155,7 +135,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
               </Select>
               <FieldDescription id="settings-instruction-help">{openPart.ayuda}</FieldDescription>
             </Field>
-            <Field data-invalid={Boolean(fieldError)}>
+            <Field data-invalid={Boolean(failure.fields.instructions)}>
               <Textarea
                 key={part}
                 id={`settings-instruction-${part}`}
@@ -167,7 +147,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
                 spellCheck={false}
                 className="field-sizing-fixed h-80 resize-none"
               />
-              {fieldError ? <FieldError errors={[fieldError]} /> : null}
+              {failure.fields.instructions ? <FieldError errors={[failure.fields.instructions]} /> : null}
             </Field>
           </>
         ) : null}

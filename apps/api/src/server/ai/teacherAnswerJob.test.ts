@@ -224,8 +224,7 @@ describe("the job that answers the teacher", () => {
 
   it.each([
     ["the switch is turned off", () => void (enabled = false)],
-    ["the provider is not configured", () => void (config = aiConfig({ AI_DRIVER: "deepseek" }))],
-    ["the provider is disabled", () => void (config = aiConfig({}))],
+    ["the AI has no key", () => void (config = aiConfig({}))],
     ["the teacher is reassigned", () => void world.teachers.set(SYLLABUS_ID, [OTHER_TEACHER])],
     ["the syllabus is sent to review", () => void (world.facts.state = "en_revision")],
     ["the period is paused", () => void (world.facts.processState = "pausado")],

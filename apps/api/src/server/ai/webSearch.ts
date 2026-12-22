@@ -1,6 +1,6 @@
 import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import type { AiConfig } from "./config"
-import { defaultHttpDeps, type HttpDeps } from "./gateway"
+import { DEEPSEEK_API, defaultHttpDeps, type HttpDeps } from "./gateway"
 
 export type WebHit = { titulo: string; url: string; resumen: string }
 export type WebPage = { titulo: string; url: string; contenido: string }
@@ -26,16 +26,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 const textOf = (value: unknown): string => (typeof value === "string" ? value.trim() : "")
 const cut = (value: string, limit: number): string => Array.from(value).slice(0, limit).join("")
 
-function originOf(baseUrl: string): string | null {
-  let url: URL
-  try {
-    url = new URL(baseUrl.trim())
-  } catch {
-    return null
-  }
-  return url.protocol === "https:" && url.username === "" && url.password === "" ? url.origin : null
-}
-
 async function cappedText(response: Response): Promise<string> {
   if (Number(response.headers.get("content-length")) > MAX_BYTES) throw new WebSearchUnavailable(INVALID_ANSWER)
   if (response.body === null) return ""
@@ -57,9 +47,8 @@ async function cappedText(response: Response): Promise<string> {
 
 export function webSearchOn(config: AiConfig, sites: readonly string[], deps: HttpDeps = defaultHttpDeps): WebSearch | null {
   const trusted = trustedSitesFrom(sites)
-  const origin = originOf(config.baseUrl)
   const apiKey = config.apiKey.trim()
-  if (trusted.length === 0 || config.driver.trim().toLowerCase() !== "deepseek" || origin === null || apiKey === "" || /[\r\n]/.test(apiKey)) return null
+  if (trusted.length === 0 || config.driver !== "deepseek" || apiKey === "" || /[\r\n]/.test(apiKey)) return null
 
   const allowed = (host: string): boolean => trusted.some((site) => host === site || host.endsWith(`.${site}`))
 
@@ -77,7 +66,7 @@ export function webSearchOn(config: AiConfig, sites: readonly string[], deps: Ht
   async function post(path: string, body: Record<string, unknown>): Promise<Record<string, unknown>> {
     let response: Response
     try {
-      response = await deps.fetch(`${origin}${path}`, {
+      response = await deps.fetch(`${DEEPSEEK_API}${path}`, {
         method: "POST",
         headers: { Accept: "application/json", "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
         body: JSON.stringify(body),
