@@ -46,7 +46,7 @@ describe('screenTours', () => {
   });
 
   it('en «Sistema» se señala el interruptor del asistente del docente', () => {
-    expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('Empieza apagado');
+    expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('empieza apagado');
     expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
