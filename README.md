@@ -1,237 +1,236 @@
 # Sílabos UEB
 
-Sistema web para **elaborar, revisar, aprobar y firmar** los sílabos de la Universidad Estatal de Bolívar. Admite varias facultades y carreras.
+Sílabos UEB es el sistema web de la Universidad Estatal de Bolívar para la elaboración, revisión, firma digital y aprobación de sílabos. Integra la malla curricular, el proyecto de cada carrera y la asignación docente para generar los sílabos de cada periodo académico.
 
-Reúne en un solo lugar la malla curricular, los docentes, el contenido que define cada carrera y el trabajo de cada docente. Cada sílabo se genera con los datos académicos ya cargados, pasa por revisión con firma digital y termina en un documento Word y PDF.
+[Gestión académica](#gestión-académica) · [Desarrollo local](#desarrollo-local) · [Pruebas](#pruebas) · [Despliegue](#despliegue) · [Arquitectura](#arquitectura)
 
-## Roles
+## Gestión académica
 
-| Rol | Qué hace |
-|---|---|
-| Administración | Gestiona facultades, carreras y cuentas, diseña la plantilla del sílabo y abre el proceso de sílabos de cada periodo académico. |
-| Coordinación | Arma las mallas, registra docentes, crea paralelos y completa el proyecto de carrera. Abre el proceso de su carrera y aprueba los sílabos. |
-| Docente | Elabora, firma y envía sus sílabos. |
-| Biblioteca | Verifica la bibliografía y firma. |
+Cada usuario puede tener varios roles y pertenecer a distintas carreras. Al iniciar su trabajo, selecciona el rol y la carrera correspondientes.
 
-Una persona puede tener varios roles y carreras, y elige con cuál trabaja.
+### Preparación del periodo académico
 
-## Cómo funciona
+1. **Plantilla institucional.** Administración gestiona las facultades, las carreras y las cuentas de usuario. Define una plantilla única para la universidad y establece qué campos contienen texto fijo y cuáles corresponden a Coordinación o al docente.
+2. **Apertura institucional.** Una vez disponible la plantilla, Administración establece las fechas del periodo y abre el proceso de sílabos. Solo Administración puede pausarlo.
+3. **Preparación de la carrera.** Coordinación configura la malla curricular, registra a los docentes y crea los paralelos. En el **proyecto de carrera**, completa los contenidos que le corresponden por asignatura. Puede editar un mismo campo en varias asignaturas e importar determinados datos desde Excel.
+4. **Apertura por carrera.** Para habilitar el proceso, Coordinación debe contar con la plantilla institucional, el logotipo de la facultad, una malla con asignaturas, el proyecto de carrera completo y al menos un paralelo con docente asignado.
 
-1. **Plantilla.** Administración define la plantilla institucional, única para toda la universidad. Cada campo indica quién lo llena: nadie (texto fijo), Coordinación o solo el docente.
-2. **Proceso.** Administración abre el proceso de sílabos de un periodo académico con sus fechas. Necesita una plantilla utilizable.
-3. **Preparación de la carrera.** Coordinación prepara la malla, los docentes, los paralelos y el **proyecto de carrera**: el contenido de cada materia que le corresponde. Puede llenar una materia o escribir un mismo campo en varias a la vez. Varios datos se pueden importar desde Excel.
-4. **Apertura.** Para abrir el proceso de la carrera se requiere la plantilla, el logo de la facultad, la malla con materias, el proyecto de carrera completo y al menos un paralelo con docente. El sistema crea **un sílabo por paralelo con docente**; los demás se crean al asignarlo.
-5. **Elaboración.** El docente completa su sílabo en línea, con guardado automático.
-6. **Revisión.** El docente firma y envía. **Biblioteca** verifica la bibliografía, con apoyo del catálogo Koha, y **Coordinación** aprueba. Si alguna pide una corrección, el sílabo vuelve al docente.
-7. **Documento final.** El sílabo aprobado queda en Word y PDF.
+El sistema genera **un sílabo por cada paralelo con docente asignado**. Para los demás paralelos, lo genera al asignar al docente.
 
-```
-Docente  ──firma y envía──▶  Biblioteca  ──firma──▶  Coordinación  ──aprueba──▶  Word y PDF
-   ▲                              │                        │
-   └──────────── corrección ──────┴────────────────────────┘
-```
+Coordinación puede modificar la malla o el proyecto de carrera durante el proceso. Si los cambios afectan a sílabos enviados o aprobados, el sistema solicita confirmación.
 
-**Estados de un sílabo:** Sin iniciar, Borrador, En revisión, Corrección solicitada y Aprobado.
+### Elaboración y aprobación
 
-Coordinación puede cambiar la malla o el proyecto de carrera con el proceso abierto; si el cambio afecta sílabos enviados o aprobados, el sistema pide confirmación. La pausa del proceso la decide Administración.
+El docente completa el sílabo en línea con guardado automático. Al enviarlo, el sistema conserva la versión firmada y registra su huella digital SHA-256.
 
-### Otras funciones
-
-- **Asistentes de IA:** uno ayuda a Administración a diseñar la plantilla. El del docente lee solo lo que tiene permitido y propone textos; el docente decide si los usa. Se puede desactivar.
-- **Documentos de apoyo:** archivos que Coordinación comparte con los docentes de su carrera.
-- **Avisos y correo:** avisos dentro del sistema y un resumen diario de pendientes.
-- **Ayuda y accesibilidad:** guías en cada pantalla, tamaño del texto, alto contraste, modo sin animaciones y modo para dislexia.
-
-## Arquitectura
-
-```
-                 Navegador
-                     │  HTTPS
-                     ▼
-        apps/web · Next.js (:3000)
-                     │  reenvía /api/*
-                     ▼
-        apps/api · NestJS (:8000) ───── Keycloak (opcional) · Koha
-          │          │        │
-          ▼          ▼        ▼
-     PostgreSQL    Redis    Archivos (MinIO o disco)
-                     │  colas
-                     ▼
-                  Worker ───── Gotenberg · Correo · Proveedor de IA
-
-        packages/shared: validaciones y reglas comunes a la web y la API
+```mermaid
+flowchart TD
+    D["Docente · Elabora o corrige el sílabo"] -->|Firma y envía| B["Biblioteca · Verifica la bibliografía con apoyo de Koha"]
+    B -->|Firma| C["Coordinación · Revisa el sílabo"]
+    B -->|Solicita correcciones| D
+    C -->|Solicita correcciones| D
+    C -->|Aprueba| F["Documento final en Word y PDF"]
 ```
 
-- **Web:** muestra la interfaz y reenvía a la API las rutas `/api/*`, `/logos/*`, `/images/silabo/*` y `/plantilla.schema.json`. No accede a la base de datos. El navegador solo se comunica con la dirección de la web.
-- **API:** concentra las reglas, los permisos y el acceso a los datos. La lógica de negocio está en `apps/api/src/server/` y los módulos de NestJS, en `apps/api/src/modules/`, la exponen bajo `/api/v1`.
-- **Worker:** hace en segundo plano las tareas lentas: documentos, correos y asistentes de IA. Usa las colas `critica`, `documentos`, `ia` y `general`.
-- **PostgreSQL:** es la fuente de verdad. Además de las tablas, usa restricciones, funciones y *triggers* para proteger la integridad.
+Los estados del sílabo son Sin iniciar, Borrador, En revisión, Corrección solicitada o Aprobado.
 
-### Documentos
+### Funciones complementarias
 
-Al enviar un sílabo, su contenido se congela con una huella **SHA-256**. Con esa versión, un generador propio arma el Word y Gotenberg lo convierte en PDF.
+- **Asistentes de IA.** El asistente de Administración facilita el diseño de la plantilla. El del docente solo consulta información autorizada y propone textos que el docente decide si incorpora. La asistencia se puede desactivar.
+- **Documentos de apoyo.** Coordinación comparte archivos con los docentes de su carrera.
+- **Notificaciones.** El sistema publica avisos internos y envía por correo un resumen diario de tareas pendientes.
+- **Ayuda y accesibilidad.** Cada pantalla incluye una guía. La interfaz permite ajustar el tamaño del texto, activar el alto contraste, desactivar las animaciones y habilitar el modo para dislexia.
 
-### Seguridad
+## Desarrollo local
 
-- Sesiones guardadas en la base de datos, con cookie `HttpOnly`; contraseñas con bcrypt.
-- La API solo acepta peticiones de las direcciones configuradas y limita los intentos de ingreso.
-- Los permisos se comprueban en el servidor, por rol y por carrera.
-- Todas las entradas se validan con Zod.
-- Las aprobaciones se firman con el certificado digital `.p12` de cada persona. El servidor verifica la firma, la vigencia y el titular.
+### Requisitos
 
-## Stack
-
-| Área | Tecnologías |
-|---|---|
-| Lenguaje y entorno | TypeScript, Node.js 24, monorepo con pnpm |
-| Interfaz | Next.js 16 (App Router), React 19, shadcn/ui sobre Radix UI, Tailwind CSS 4, íconos Lucide |
-| Formularios y datos | React Hook Form, Zod, TanStack Query |
-| Editores | Tiptap para la plantilla y los sílabos; React Flow para la malla |
-| API | NestJS 12 sobre Express, con Swagger (OpenAPI) |
-| Datos | PostgreSQL 18 y Prisma 7 |
-| Colas y límites | Redis 7 y BullMQ |
-| Autenticación | Better Auth y, de forma opcional, Keycloak |
-| Archivos | MinIO u otro almacenamiento S3, o disco local |
-| Documentos | ONLYOFFICE Docs para armar la plantilla en Word, Gotenberg 8 para PDF y ExcelJS para Excel |
-| Correo | Nodemailer y React Email |
-| IA | Vercel AI SDK con DeepSeek |
-| Pruebas | Vitest, Testing Library, Supertest y Playwright |
-| Despliegue | Docker, Docker Compose y Dokploy |
-
-## Estructura del repositorio
-
-```
-apps/web/          Interfaz (Next.js)
-apps/api/          API, worker y base de datos (prisma/)
-packages/shared/   Esquemas y reglas compartidas
-assets/            Imágenes de los documentos
-docs/              Documentación técnica
-odd/               Documentos de las tareas grandes
-compose.yaml           Despliegue completo con Docker Compose
-compose.dokploy.yaml   Despliegue en Dokploy
-```
-
-## Requisitos
-
-- Node.js 24.
-- pnpm 12. Con `corepack enable` se usa la versión fijada en `package.json`.
+- Node.js 24 y pnpm 12. Corepack utiliza la versión fijada en `package.json`.
 - PostgreSQL 18 y Redis 7.
-- Gotenberg 8 (opcional en desarrollo).
+- Gotenberg 8 para la conversión a PDF, opcional en desarrollo.
+- Un token de GitHub con permiso de lectura para el paquete `@ueb-development/ui-core` de UEB-DEVELOPMENT.
 
-## Configuración
+### Instalación
 
-Copie `.env.example` como `.env.local` en la raíz y complete sus valores. La API, el *worker*, Prisma y el script de datos iniciales leen ese archivo. **No lo suba al repositorio.**
+El archivo `.npmrc` del repositorio especifica el registro de GitHub Packages. Guarde las credenciales fuera del repositorio, en `~/.npmrc` o en el archivo indicado por `NPM_CONFIG_USERCONFIG`. Agregue la siguiente línea y sustituya `<token>` por su credencial.
 
-| Variables | Para qué sirven |
-|---|---|
-| `DATABASE_URL`, `REDIS_URL`, `REDIS_PREFIX` | Base de datos y Redis. |
-| `APP_KEY` | Clave de cifrado (`base64:` y 32 bytes). Con una base que ya tiene datos, conserve la misma. |
-| `BETTER_AUTH_SECRET` | Firma la sesión. Es obligatoria; si cambia, se cierran todas las sesiones. |
-| `FRONTEND_URL`, `BETTER_AUTH_URL` | Dirección pública del sistema. |
-| `STATEFUL_DOMAINS` | Servidores y puertos de la web de los que la API acepta peticiones. |
-| `API_PORT`, `API_INTERNAL_URL` | Puerto de la API (8000) y dirección que usa la web. La web la lee al compilar. |
-| `STORAGE_DRIVER`, `STORAGE_PATH`, `S3_*` | Almacenamiento de archivos. |
-| `GOTENBERG_URL` | Conversión a PDF. |
-| `MAIL_*` | Correo. Con `MAIL_MAILER=log`, los mensajes se escriben en el registro. |
-| `AI_API_KEY`, `GEMINI_API_KEY`, `AI_TIMEOUT` | Claves de DeepSeek y de Gemini y tiempo de espera. La IA, su modelo y su razonamiento se eligen en Configuración. |
-| `CATALOG_DRIVER`, `KOHA_BASE_URL` | Catálogo de Biblioteca. |
-| `KEYCLOAK_*` | Ingreso con Keycloak. |
-
-La lista completa está en `.env.example` y en la sección de despliegue de [`docs/sistema.md`](docs/sistema.md).
-
-## Desarrollo
-
-La interfaz usa la librería de la UEB `@ueb-development/ui-core`, publicada en el registro de paquetes de GitHub de UEB-DEVELOPMENT. El archivo `.npmrc` del proyecto solo indica ese registro; para instalar hace falta un token con permiso de lectura de paquetes, fuera del repositorio:
-
-```bash
-echo "//npm.pkg.github.com/:_authToken=<token>" >> ~/.npmrc   # o NPM_CONFIG_USERCONFIG en el servidor
+```ini
+//npm.pkg.github.com/:_authToken=<token>
 ```
+
+Desde la raíz del repositorio, instale las dependencias y prepare la configuración local. La instalación también genera el cliente de Prisma.
 
 ```bash
 corepack enable
-pnpm install --frozen-lockfile   # también genera el cliente de Prisma
-pnpm db:migrate                  # crea o actualiza las tablas
-pnpm db:seed                     # solo la primera vez: ver «Base de datos»
-pnpm dev                         # web en :3000 y API en :8000
-pnpm worker                      # en otra terminal
+pnpm install --frozen-lockfile
+cp .env.example .env.local
 ```
 
-- Sistema: <http://localhost:3000>
-- Documentación de la API: <http://localhost:8000/api/docs>
+### Variables de entorno
 
-El *worker* procesa las colas `critica`, `documentos`, `ia` y `general`. Necesita la API compilada, que `pnpm dev` y `pnpm build` mantienen actualizada.
+Complete `.env.local` antes de iniciar los servicios. La API, el *worker*, Prisma y el script de inicialización leen este archivo. **Exclúyalo del control de versiones.**
 
-## Base de datos
+| Variables | Uso |
+| --- | --- |
+| `DATABASE_URL`, `REDIS_URL`, `REDIS_PREFIX` | Conexiones a PostgreSQL y Redis, y prefijo de las claves de Redis. |
+| `APP_KEY` | Clave de cifrado de 32 bytes codificada en Base64 con el prefijo `base64:`. Conserve la clave original si la base ya contiene datos. |
+| `BETTER_AUTH_SECRET` | Secreto obligatorio para firmar las sesiones. Su modificación invalida todas las sesiones activas. |
+| `FRONTEND_URL`, `BETTER_AUTH_URL` | Direcciones públicas de la aplicación y del servicio de autenticación. |
+| `STATEFUL_DOMAINS` | Servidores y puertos de la interfaz autorizados por la API. |
+| `API_PORT`, `API_INTERNAL_URL` | Puerto de la API (8000 por defecto) y dirección interna que la interfaz lee durante la compilación. |
+| `STORAGE_DRIVER`, `STORAGE_PATH`, `S3_*` | Almacenamiento local o compatible con S3. |
+| `GOTENBERG_URL` | Servicio de conversión a PDF. |
+| `MAIL_*` | Envío de correo. Con `MAIL_MAILER=log`, los mensajes se escriben en el registro. |
+| `AI_*` | Asistentes de inteligencia artificial. |
+| `CATALOG_DRIVER`, `KOHA_BASE_URL` | Integración con el catálogo bibliográfico. |
+| `KEYCLOAK_*` | Autenticación opcional con Keycloak. |
 
-El modelo de datos y las migraciones están en `apps/api/prisma/`. Las funciones, restricciones, índices especiales y vistas que Prisma no expresa están en el SQL de las migraciones.
+Consulte la lista completa en [`.env.example`](.env.example) y la sección de despliegue de [`docs/sistema.md`](docs/sistema.md).
 
-| Comando | Qué hace |
-|---|---|
-| `pnpm db:migrate` | Aplica las migraciones pendientes. |
-| `pnpm db:status` | Muestra su estado. |
-| `pnpm db:seed` | Crea el administrador inicial y la plantilla oficial. Se puede repetir sin duplicarlos. |
-| `pnpm db:generate` | Genera el cliente de Prisma. |
+### Base de datos e inicio
 
-Para `pnpm db:seed` defina `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` (y, si quiere, `SEED_ADMIN_NAME`).
+> [!WARNING]
+> Antes de migrar una base de datos existente, cree una copia de seguridad. Para modificar el esquema, cree una migración nueva y conserve intactas las que ya se aplicaron.
 
-**Antes de migrar una base con datos, haga un respaldo.** No edite migraciones ya aplicadas: cree una nueva.
+Para inicializar una base nueva, defina `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD`. Puede indicar el nombre del administrador en `SEED_ADMIN_NAME`.
+
+```bash
+pnpm db:migrate  # Aplica las migraciones pendientes
+pnpm db:seed     # Crea el administrador inicial y la plantilla oficial
+pnpm dev         # Inicia la interfaz y la API
+```
+
+Puede repetir `pnpm db:seed` sin duplicar registros. Para consultar el estado de las migraciones, ejecute `pnpm db:status`. Para regenerar el cliente de Prisma, utilice `pnpm db:generate`.
+
+El *worker* requiere la API compilada. Una vez que `pnpm dev` complete la compilación inicial, ejecute en otra terminal el siguiente comando.
+
+```bash
+pnpm worker
+```
+
+- [Aplicación web](http://localhost:3000)
+- [Documentación de la API](http://localhost:8000/api/docs)
 
 ## Pruebas
 
 ```bash
-pnpm test:cambios   # solo las pruebas relacionadas con lo modificado
-pnpm test           # todas las pruebas de Vitest
-pnpm typecheck
-pnpm lint
-pnpm build && pnpm test:e2e   # navegador, con Playwright
+pnpm test:cambios  # Pruebas relacionadas con los cambios
+pnpm test          # Suite completa de Vitest
+pnpm typecheck     # Comprobación de tipos
+pnpm lint          # Análisis estático
 ```
 
-Las pruebas de navegador usan la API compilada, la web en el puerto 3200 y el *worker*. Necesitan `E2E_PASSWORD`, `E2E_P12_PASSWORD` y las firmas de prueba (`apps/web/tests/e2e/.firmas` o `E2E_SIGNATURES_DIR`).
+### Pruebas de extremo a extremo
 
-> **Cuidado:** las pruebas de navegador modifican datos; algunas pausan y finalizan el proceso de sílabos. Úselas solo con una base de pruebas, nunca en producción.
+> [!WARNING]
+> Utilice exclusivamente una base de datos de pruebas. Algunas pruebas modifican registros, pausan el proceso de sílabos o lo dan por finalizado.
 
-## Producción
+Playwright utiliza la API compilada, la interfaz en el puerto 3200 y el *worker*. Defina `E2E_PASSWORD` y `E2E_P12_PASSWORD`. Guarde las firmas de prueba en `apps/web/tests/e2e/.firmas` o especifique su ubicación en `E2E_SIGNATURES_DIR`.
 
-Sin contenedores:
+```bash
+pnpm build && pnpm test:e2e
+```
+
+## Despliegue
+
+### Sin contenedores
+
+Compile la aplicación e inicie la API y la interfaz.
 
 ```bash
 pnpm build
-pnpm start     # API y web
-pnpm worker    # en un proceso aparte
+pnpm start
 ```
+
+Ejecute `pnpm worker` en un proceso independiente.
 
 ### Docker Compose
 
-`compose.yaml` levanta la web, la API, el *worker*, PostgreSQL, Redis, MinIO y Gotenberg, y aplica las migraciones al arrancar.
+`compose.yaml` inicia la interfaz, la API, el *worker*, PostgreSQL, Redis, MinIO y Gotenberg. Las migraciones se aplican automáticamente al iniciar los servicios. Configure por separado el proxy HTTPS en el servidor.
 
 ```bash
-cp .env.example .env      # complete los secretos
+cp .env.example .env
+# Complete las variables y los secretos de .env antes de continuar
 docker compose up -d --build
 docker compose logs -f migrate api
 ```
 
-Para llenar una base nueva, con las variables `SEED_ADMIN_*` definidas en su terminal:
+Para inicializar una base nueva, exporte `SEED_ADMIN_EMAIL` y `SEED_ADMIN_PASSWORD` en la terminal y ejecute el siguiente comando.
 
 ```bash
 docker compose run --rm -e SEED_ADMIN_EMAIL -e SEED_ADMIN_PASSWORD api node_modules/.bin/tsx scripts/seed.ts
 ```
 
-El proxy con HTTPS no está incluido: configúrelo en el servidor.
-
 ### Dokploy
 
-Con cada *push* a `main`, GitHub Actions (`.github/workflows/produccion.yml`) compila las imágenes que cambiaron, las publica en `ghcr.io/giossue` y avanza la rama `produccion`. Dokploy debe seguir esa rama: solo descarga las imágenes y reinicia los servicios.
+Con cada envío a `main`, el [flujo de GitHub Actions](.github/workflows/produccion.yml) compila las imágenes de los componentes modificados, las publica en `ghcr.io/giossue` y actualiza la rama `produccion`. Configure Dokploy para seguir esa rama, descargar las imágenes y reiniciar los servicios.
 
-`compose.dokploy.yaml` despliega la web, la API, el *worker* y ONLYOFFICE. PostgreSQL, Redis, Gotenberg y MinIO deben existir ya en el servidor, y el *bucket* se crea una vez en MinIO.
+`compose.dokploy.yaml` despliega la interfaz, la API, el *worker* y ONLYOFFICE. PostgreSQL, Redis, Gotenberg y MinIO deben estar disponibles en el servidor. Cree el *bucket* de MinIO antes del primer despliegue.
 
-**Aquí las migraciones no se ejecutan solas.** Respalde la base y ejecute en la terminal del servicio `silabos-api`:
+> [!IMPORTANT]
+> En Dokploy, las migraciones son manuales. Respalde la base de datos y ejecute el siguiente comando en la terminal del servicio `silabos-api`.
 
 ```bash
 node_modules/.bin/prisma migrate deploy
 ```
 
-## Documentación
+## Arquitectura
 
-- [`docs/sistema.md`](docs/sistema.md): detalle técnico del sistema.
-- [`AGENTS.md`](AGENTS.md): reglas para trabajar en el código.
-- [`odd/`](odd/README.md): documentos de las tareas grandes.
+```mermaid
+flowchart TD
+    N[Navegador] -->|HTTPS| W["Next.js · 3000"]
+    W -->|Reenvío de solicitudes| A["NestJS · 8000"]
+    A --> P[PostgreSQL]
+    A --> R[Redis]
+    A --> S["S3 o disco local"]
+    A --> K["Koha y Keycloak opcional"]
+    R -->|Colas| T[Worker]
+    T --> G[Gotenberg]
+    T --> M[Correo]
+    T --> I[Proveedor de IA]
+```
+
+- **Interfaz web.** Es el único punto de acceso del navegador. Reenvía a la API las solicitudes a `/api/*`, `/logos/*`, `/images/silabo/*` y `/plantilla.schema.json`. Carece de acceso directo a la base de datos.
+- **API.** Centraliza los permisos y el acceso a los datos. Los módulos de `apps/api/src/modules/` exponen bajo `/api/v1` la lógica de negocio definida en `apps/api/src/server/`.
+- **Worker.** Procesa documentos, correos y solicitudes de IA mediante las colas `critica`, `documentos`, `ia` y `general`. Un generador propio produce el archivo Word a partir de la versión enviada y Gotenberg lo convierte a PDF.
+- **PostgreSQL.** Es la fuente principal de datos. El esquema y las migraciones se encuentran en `apps/api/prisma/`. El SQL de las migraciones define las funciones, restricciones, disparadores, índices especiales y vistas que Prisma no representa.
+
+### Seguridad
+
+- El servidor almacena las sesiones en la base de datos y utiliza una cookie `HttpOnly`. Las contraseñas se protegen con bcrypt.
+- La API restringe las solicitudes a los orígenes configurados y limita los intentos de inicio de sesión.
+- El servidor comprueba los permisos por rol y carrera. Zod valida los datos de entrada.
+- Cada firmante utiliza su certificado digital `.p12`. El servidor verifica la firma, la vigencia del certificado y la identidad del titular.
+
+### Tecnologías
+
+| Área | Tecnologías |
+| --- | --- |
+| Lenguaje y entorno | TypeScript, Node.js 24 y monorepositorio con pnpm 12 |
+| Interfaz | Next.js 16 (App Router), React 19, shadcn/ui sobre Radix UI, Tailwind CSS 4 y Lucide |
+| Formularios y datos | React Hook Form, Zod y TanStack Query |
+| Editores | Tiptap para plantillas y sílabos, React Flow para la malla curricular |
+| API | NestJS 12 sobre Express y Swagger (OpenAPI) |
+| Persistencia | PostgreSQL 18 y Prisma 7 |
+| Colas y límites de solicitudes | Redis 7 y BullMQ |
+| Autenticación | Better Auth y Keycloak opcional |
+| Archivos | MinIO, otros servicios compatibles con S3 o disco local |
+| Documentos | ONLYOFFICE Docs para plantillas de Word, Gotenberg 8 para PDF y ExcelJS para Excel |
+| Correo | Nodemailer y React Email |
+| Inteligencia artificial | Vercel AI SDK con DeepSeek |
+| Pruebas | Vitest, Testing Library, Supertest y Playwright |
+| Despliegue | Docker, Docker Compose y Dokploy |
+
+## Estructura del repositorio
+
+| Ruta | Contenido |
+| --- | --- |
+| [`apps/web/`](apps/web/) | Interfaz web |
+| [`apps/api/`](apps/api/) | API, *worker*, esquema de datos y migraciones |
+| [`packages/shared/`](packages/shared/) | Esquemas de validación y reglas comunes a la interfaz y la API |
+| [`assets/`](assets/) | Imágenes para los documentos |
+| [`docs/`](docs/) | Documentación técnica del [sistema](docs/sistema.md) |
+| [`odd/`](odd/README.md) | Documentación de tareas de mayor alcance |
+| [`compose.yaml`](compose.yaml) | Despliegue con Docker Compose |
+| [`compose.dokploy.yaml`](compose.dokploy.yaml) | Despliegue con Dokploy |
+| [`AGENTS.md`](AGENTS.md) | Directrices para trabajar en el código |
