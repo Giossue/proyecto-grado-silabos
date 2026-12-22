@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { ArrowLeft, ArrowRight, FileText, GraduationCap, LogIn, Search } from "lucide-react"
+import { ArrowLeft, ArrowRight, GraduationCap, LogIn, Search } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -205,7 +205,6 @@ function Parallel({ career, row }: { career: string; row: PublicSubject }) {
   return (
     <Button asChild size="sm">
       <Link href={syllabusAddress(career, row.syllabus)} aria-label={`${row.subject}, ${label}`}>
-        <FileText data-icon="inline-start" aria-hidden="true" />
         {label}
       </Link>
     </Button>
