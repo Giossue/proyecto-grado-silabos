@@ -115,7 +115,7 @@ describe("Proyecto de carrera elegido por Administración", () => {
     vi.mocked(getScheduledSubjects).mockResolvedValue(scheduled({ name: "Redes" }))
   })
 
-  it("muestra el banco de la carrera indicada, sin pestañas ni documentos de apoyo", async () => {
+  it("muestra el banco de la carrera indicada", async () => {
     renderWithProviders(<CoordinationCareerProjectPage adminCareer={{ id: "carrera-9", code: "RED" }} />)
     await flush()
 
@@ -123,7 +123,6 @@ describe("Proyecto de carrera elegido por Administración", () => {
     expect(getScheduledSubjects).toHaveBeenCalledWith("carrera-9")
     expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Proyecto de Redes")
     expect(bank.props).toMatchObject({ careerId: "carrera-9", lockReason: null })
-    expect(document.body.textContent).not.toContain("Documentos de apoyo")
 
     await press(pageButton("Nuevo grupo"))
     expect(bank.props?.addOpen).toBe(true)

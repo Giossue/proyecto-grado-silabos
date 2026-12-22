@@ -159,6 +159,7 @@ describe("authentication on the registered routes", () => {
     "/api/v1/coordination/academic/teacher-assignments",
     "/api/v1/coordination/support-documents",
     "/api/v1/teacher/support-documents",
+    `/api/v1/admin/careers/${UUID}/support-documents`,
   ])("answers GET %s with 401 without a session", async (path) => {
     expect(await nestShape("GET", path, { accept: "application/json" })).toMatchObject({ status: 401, body: '{"message":"Unauthenticated."}' })
   })

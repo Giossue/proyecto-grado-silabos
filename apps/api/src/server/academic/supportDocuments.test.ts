@@ -90,6 +90,17 @@ describe("GET /api/v1/coordination/support-documents", () => {
     expect(await read(await coordinationSupportDocuments(request(), deps()))).toEqual({ status: 403, text: FORBIDDEN })
   })
 
+  it("lists the career in the address to the administrator only", async () => {
+    const address = () => apiRequest(`/api/v1/admin/careers/${CAREER}/support-documents`, { cookie })
+    asRole("administrador", null)
+    expect(await read(await coordinationSupportDocuments(address(), deps(), CAREER))).toEqual({ status: 200, text: LIST })
+    expect((await coordinationSupportDocuments(request(), deps())).status).toBe(403)
+    for (const role of ["coordinador", "docente"]) {
+      asRole(role)
+      expect(await read(await coordinationSupportDocuments(address(), deps(), CAREER))).toEqual({ status: 403, text: FORBIDDEN })
+    }
+  })
+
   it("answers 401 without a session", async () => {
     expect(await read(await coordinationSupportDocuments(apiRequest("/api/v1/coordination/support-documents"), deps()))).toEqual({
       status: 401,

@@ -8,6 +8,8 @@ import { destroySupportDocument, downloadSupportDocument, setSupportDocumentAiRe
 import { handled, SessionInHandler } from "./academic-handler"
 import { AcademicDeps } from "./academic-deps"
 
+const CAREER = { name: "career", format: "uuid", description: "Carrera sobre la que trabaja el administrador." }
+const DOCUMENT = { name: "document", format: "uuid" }
 const UPLOAD = { schema: { type: "object", properties: { title: { type: "string", maxLength: 180 }, file: { type: "string", format: "binary" } } } }
 
 @ApiTags("Documentos de apoyo")
@@ -59,8 +61,56 @@ export class SupportDocumentsController {
     return handled(request, (web) => destroySupportDocument(web, document, this.deps.supportDocumentWrites()))
   }
 
+  @Get("admin/careers/:career/support-documents")
+  @ApiOperation({ summary: "Documentos de apoyo de la carrera indicada (administración)." })
+  @ApiParam(CAREER)
+  adminList(@Req() request: ApiRequest, @Param("career") career: string): Promise<WebReply> {
+    return handled(request, (web) => coordinationSupportDocuments(web, this.deps.supportDocuments(), career))
+  }
+
+  @Post("admin/careers/:career/support-documents")
+  @ApiOperation({ summary: "Sube un documento de apoyo a la carrera indicada (administración)." })
+  @ApiParam(CAREER)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody(UPLOAD)
+  @ApiUnprocessableEntityResponse({ description: "Errores por campo.", type: ValidationErrorDto })
+  @ApiTooManyRequestsResponse({ description: "Más de 20 subidas por minuto.", type: MessageDto })
+  adminUpload(@Req() request: ApiRequest, @Param("career") career: string): Promise<WebReply> {
+    return handled(request, (web) => storeSupportDocument(web, this.deps.supportDocumentWrites(), career))
+  }
+
+  @Post("admin/careers/:career/support-documents/:document")
+  @ApiOperation({ summary: "Actualiza un documento de apoyo de la carrera indicada (administración)." })
+  @ApiParam(CAREER)
+  @ApiParam(DOCUMENT)
+  @ApiConsumes("multipart/form-data")
+  @ApiBody(UPLOAD)
+  @ApiUnprocessableEntityResponse({ description: "Errores por campo.", type: ValidationErrorDto })
+  @ApiTooManyRequestsResponse({ description: "Más de 20 subidas por minuto.", type: MessageDto })
+  adminUpdate(@Req() request: ApiRequest, @Param("career") career: string, @Param("document") document: string): Promise<WebReply> {
+    return handled(request, (web) => updateSupportDocument(web, document, this.deps.supportDocumentWrites(), career))
+  }
+
+  @Patch("admin/careers/:career/support-documents/:document/ai-reading")
+  @ApiOperation({ summary: "Decide si el asistente del docente lee el documento (administración)." })
+  @ApiParam(CAREER)
+  @ApiParam(DOCUMENT)
+  @ApiBody({ schema: { type: "object", required: ["ai_readable"], properties: { ai_readable: { type: "boolean" } } } })
+  @ApiUnprocessableEntityResponse({ description: "Errores por campo.", type: ValidationErrorDto })
+  adminAiReading(@Req() request: ApiRequest, @Param("career") career: string, @Param("document") document: string): Promise<WebReply> {
+    return handled(request, (web) => setSupportDocumentAiReading(web, document, this.deps.supportDocumentWrites(), career))
+  }
+
+  @Delete("admin/careers/:career/support-documents/:document")
+  @ApiOperation({ summary: "Elimina un documento de apoyo de la carrera indicada (administración)." })
+  @ApiParam(CAREER)
+  @ApiParam(DOCUMENT)
+  adminRemove(@Req() request: ApiRequest, @Param("career") career: string, @Param("document") document: string): Promise<WebReply> {
+    return handled(request, (web) => destroySupportDocument(web, document, this.deps.supportDocumentWrites(), career))
+  }
+
   @Get("support-documents/:document/view")
-  @ApiOperation({ summary: "Muestra la vista PDF del documento a la coordinación o a los docentes de la carrera." })
+  @ApiOperation({ summary: "Muestra la vista PDF del documento a la coordinación, a los docentes de la carrera o a administración." })
   @ApiParam({ name: "document", format: "uuid" })
   @ApiOkResponse({ description: "PDF en línea." })
   view(@Req() request: ApiRequest, @Param("document") document: string): Promise<WebReply> {
@@ -68,7 +118,7 @@ export class SupportDocumentsController {
   }
 
   @Get("support-documents/:document/download")
-  @ApiOperation({ summary: "Descarga el archivo original del documento a la coordinación o a los docentes de la carrera." })
+  @ApiOperation({ summary: "Descarga el archivo original del documento a la coordinación, a los docentes de la carrera o a administración." })
   @ApiParam({ name: "document", format: "uuid" })
   @ApiOkResponse({ description: "Archivo original como adjunto." })
   download(@Req() request: ApiRequest, @Param("document") document: string): Promise<WebReply> {

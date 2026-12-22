@@ -13,6 +13,8 @@ import { uuid7 } from "../http/uuid7"
 import { Missing, settle } from "../syllabus/reviewDecisions"
 import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
 import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
+import { ROLE_ADMINISTRATOR } from "../identity/accountRules"
+import { activeCareerId, resolveCareerScope } from "./careerScope"
 
 export const SUPPORT_DISK = "private"
 export const MAX_KILOBYTES = 20480
@@ -235,15 +237,15 @@ function readBody(request: Request): Promise<{ input: PhpArray; files: Record<st
   return requestBody(request)
 }
 
-async function coordinationCareer(session: AppSession, deps: SupportDocumentWriteDeps): Promise<string | null> {
-  const role = session.activeRole
-  if (role === null || role.role !== "coordinador" || role.careerId === null || !(await deps.store.careerActive(role.careerId))) return null
-  return role.careerId
+function managedCareer(session: AppSession, deps: SupportDocumentWriteDeps, requestedCareerId: string | null): Promise<string | Response> {
+  return resolveCareerScope(session, requestedCareerId, activeCareerId((id) => deps.store.careerActive(id)), () => jsonError(403, ""))
 }
 
-async function readableCareer(session: AppSession, deps: SupportDocumentWriteDeps): Promise<string | null> {
+async function readableCareer(session: AppSession, deps: SupportDocumentWriteDeps, documentCareer: string): Promise<string | null> {
   const role = session.activeRole
-  if (role === null || !["coordinador", "docente"].includes(role.role) || role.careerId === null || !(await deps.store.careerActive(role.careerId))) return null
+  if (role === null) return null
+  if (role.role === ROLE_ADMINISTRATOR) return session.user.active && (await deps.store.careerActive(documentCareer)) ? documentCareer : null
+  if (!["coordinador", "docente"].includes(role.role) || role.careerId === null || !(await deps.store.careerActive(role.careerId))) return null
   return role.careerId
 }
 
@@ -303,7 +305,7 @@ async function freeOriginal(deps: SupportDocumentWriteDeps, folder: string, exte
   }
 }
 
-export async function storeSupportDocument(request: Request, deps: SupportDocumentWriteDeps): Promise<Response> {
+export async function storeSupportDocument(request: Request, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
   const tooLarge = postTooLarge(request, deps.maxPostSize)
   if (tooLarge !== null) return tooLarge
   const body = await readBody(request.clone())
@@ -317,12 +319,13 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   validateTitle(title, errors)
   const file = validateFile(body.files.file !== undefined ? body.files.file : body.input.file, errors)
   if (errors.file === undefined && file !== null) {
-    if ((await coordinationCareer(session, deps)) === null) return finish(jsonError(403, ""))
+    const allowed = await managedCareer(session, deps, requestedCareerId)
+    if (allowed instanceof Response) return finish(allowed)
   }
   if (Object.keys(errors).length > 0) return finish(validationError(errors))
   const upload = file as UploadedFile
-  const careerId = await coordinationCareer(session, deps)
-  if (careerId === null) return finish(jsonError(403, ""))
+  const careerId = await managedCareer(session, deps, requestedCareerId)
+  if (careerId instanceof Response) return finish(careerId)
 
   const content = upload.bytes
   const extension = clientExtension(upload.originalName).toLowerCase()
@@ -351,7 +354,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   )
 }
 
-export async function updateSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+export async function updateSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
   const tooLarge = postTooLarge(request, deps.maxPostSize)
   if (tooLarge !== null) return tooLarge
   if (!routeAllows(request)) return unmatchedRoute(request)
@@ -363,8 +366,8 @@ export async function updateSupportDocument(request: Request, documentId: string
   if (session instanceof Response) return finish(session)
   const documentCareer = await deps.store.documentCareer(documentId)
   if (documentCareer === null) return finish(modelNotFound(MODELS.supportDocument, documentId))
-  const careerId = await coordinationCareer(session, deps)
-  if (careerId === null) return finish(jsonError(403, ""))
+  const careerId = await managedCareer(session, deps, requestedCareerId)
+  if (careerId instanceof Response) return finish(careerId)
   if (careerId !== documentCareer) return finish(jsonError(404, ""))
 
   const title = normalizedTitle(body.input.title)
@@ -426,15 +429,15 @@ export async function updateSupportDocument(request: Request, documentId: string
   )
 }
 
-export async function destroySupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+export async function destroySupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
   const original = request.clone()
   if (!routeAllows(request)) return unmatchedRoute(request)
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
   const documentCareer = await deps.store.documentCareer(documentId)
   if (documentCareer === null) return modelNotFound(MODELS.supportDocument, documentId)
-  const careerId = await coordinationCareer(session, deps)
-  if (careerId === null) return jsonError(403, "")
+  const careerId = await managedCareer(session, deps, requestedCareerId)
+  if (careerId instanceof Response) return careerId
   if (careerId !== documentCareer) return jsonError(404, "")
   return settle(original, deps, async () => {
     await deps.store.transaction(async (tx, afterCommit) => {
@@ -457,15 +460,15 @@ export async function destroySupportDocument(request: Request, documentId: strin
 
 const AI_READING_REQUIRED = "Indique si la IA puede leer el documento."
 
-export async function setSupportDocumentAiReading(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+export async function setSupportDocumentAiReading(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
   const original = request.clone()
   if (!routeAllows(request)) return unmatchedRoute(request)
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
   const documentCareer = await deps.store.documentCareer(documentId)
   if (documentCareer === null) return modelNotFound(MODELS.supportDocument, documentId)
-  const careerId = await coordinationCareer(session, deps)
-  if (careerId === null) return jsonError(403, "")
+  const careerId = await managedCareer(session, deps, requestedCareerId)
+  if (careerId instanceof Response) return careerId
   if (careerId !== documentCareer) return jsonError(404, "")
   const readable = (await requestInput(request)).ai_readable
   if (typeof readable !== "boolean") return validationError({ ai_readable: [AI_READING_REQUIRED] })
@@ -496,7 +499,7 @@ async function readableDocument(request: Request, documentId: string, deps: Supp
   if (session instanceof Response) return session
   const document = await deps.store.readable(documentId)
   if (document === null) return modelNotFound(MODELS.supportDocument, documentId)
-  const careerId = await readableCareer(session, deps)
+  const careerId = await readableCareer(session, deps, document.careerId)
   if (careerId === null) return jsonError(403, "")
   if (careerId !== document.careerId) return jsonError(404, "")
   return document

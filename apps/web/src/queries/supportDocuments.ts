@@ -3,9 +3,9 @@ import { getCoordinationSupportDocuments, getTeacherSupportDocuments } from "@/a
 export const supportDocumentKeys = {
   all: ["support-documents"] as const,
   teacher: () => ["support-documents", "teacher"] as const,
-  coordination: () => ["support-documents", "coordination"] as const,
+  coordination: (careerId: string | null = null) => ["support-documents", "coordination", ...(careerId ? [careerId] : [])] as const,
 }
 
 export const teacherSupportDocumentsQuery = () => ({ queryKey: supportDocumentKeys.teacher(), queryFn: getTeacherSupportDocuments })
 
-export const coordinationSupportDocumentsQuery = () => ({ queryKey: supportDocumentKeys.coordination(), queryFn: getCoordinationSupportDocuments })
+export const coordinationSupportDocumentsQuery = (careerId: string | null = null) => ({ queryKey: supportDocumentKeys.coordination(careerId), queryFn: () => getCoordinationSupportDocuments(careerId) })

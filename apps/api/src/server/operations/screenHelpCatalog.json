@@ -35,6 +35,10 @@
         "title": "Proyecto de la carrera",
         "content": "Aquí arma el banco de opciones de esta carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Nuevo grupo»: se abre una ventana de tres pasos: nombre y opciones (Enter agrega cada una), dónde aparecen y para qué materias.\n• El lápiz de cada tarjeta los cambia o elimina el grupo.\n• El docente las ve en esos campos si son de su materia, las pega y las puede cambiar."
     },
+    "/admin/facultades-y-carreras/carreras/:career/documentos-apoyo": {
+        "title": "Documentos de la carrera",
+        "content": "Aquí están los archivos de esta carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• «Lo lee la IA» decide si el asistente del docente lo usa."
+    },
     "/admin/notificaciones": {
         "title": "Notificaciones",
         "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."

@@ -19,12 +19,13 @@ import { supportDocumentEditSchema, SUPPORT_DOCUMENT_TITLE_MAX } from "@silabos/
 
 type SupportDocumentEditDialogProps = {
   document: SupportDocument | null
+  careerId?: string | null
   maxBytes: number
   onClose: () => void
   onUpdated: () => void
 }
 
-export function SupportDocumentEditDialog({ document, maxBytes, onClose, onUpdated }: SupportDocumentEditDialogProps) {
+export function SupportDocumentEditDialog({ document, careerId = null, maxBytes, onClose, onUpdated }: SupportDocumentEditDialogProps) {
   const shown = useShownWhileClosing(document)
   const form = useSchemaForm(supportDocumentEditSchema, { defaultValues: { file: null, title: "" } })
   const [dropError, setDropError] = useState<string | null>(null)
@@ -43,7 +44,7 @@ export function SupportDocumentEditDialog({ document, maxBytes, onClose, onUpdat
   const save = form.handleSubmit(async ({ title: name, file: picked }) => {
     if (!document) return
     try {
-      await updateSupportDocument(document.id, name, picked)
+      await updateSupportDocument(document.id, name, picked, careerId)
       onUpdated()
       onClose()
       toast.success("Documento actualizado")

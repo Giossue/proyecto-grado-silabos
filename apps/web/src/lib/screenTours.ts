@@ -175,6 +175,8 @@ screenTours['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera'] = 
   step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con el lápiz cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
 ];
 
+screenTours['/admin/facultades-y-carreras/carreras/:career/documentos-apoyo'] = screenTours['/coordinacion/proyecto-carrera/documentos-apoyo']!;
+
 /** Pantallas que tienen todos los roles. */
 const sharedScreens: Record<string, TourStep[]> = {
   configuracion: settingsTour,

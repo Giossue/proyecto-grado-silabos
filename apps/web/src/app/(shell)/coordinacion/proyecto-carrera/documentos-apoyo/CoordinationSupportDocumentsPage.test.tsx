@@ -43,6 +43,16 @@ describe("Documentos de apoyo de Coordinación", () => {
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
+  it("Administración la abre para una carrera, con sus pestañas y sin salir al inicio", async () => {
+    vi.mocked(getSession).mockResolvedValue({ active_role: { code: "administrador" } } as never)
+    renderWithProviders(<CoordinationSupportDocumentsPage adminCareer={{ id: "carrera-9", code: "SW", name: "Software" }} />)
+    await flush()
+
+    expect(document.querySelector('[data-tour="page-header"] h1')?.textContent).toBe("Documentos de apoyo de Software")
+    expect(document.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Documentos de apoyo")
+    expect(navigation.replace).not.toHaveBeenCalled()
+  })
+
   it("sin carrera de Coordinación vuelve al inicio", async () => {
     vi.mocked(getSession).mockResolvedValue({ active_role: { code: "docente", career_id: null } } as never)
     await mountPage()

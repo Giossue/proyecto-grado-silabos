@@ -88,6 +88,7 @@ describe('contrato de rutas', () => {
     expect(paths.admin.careerSchedule('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/materias-asignaciones');
     expect(paths.admin.careerTeachers('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/docentes');
     expect(paths.admin.careerProject('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/proyecto-carrera');
+    expect(paths.admin.careerDocuments('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/documentos-apoyo');
     expect(paths.admin.careerData('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/datos');
     expect(paths.teacher.historyCareer('SW')).toBe('/docente/historial/sw');
     const adminCareer = routeRegistry.filter((route) => route.path.startsWith('/admin/facultades-y-carreras/carreras/'));
@@ -96,6 +97,7 @@ describe('contrato de rutas', () => {
       ['/admin/facultades-y-carreras/carreras/:career/materias-asignaciones', 'CoordinationAcademicStructurePage'],
       ['/admin/facultades-y-carreras/carreras/:career/docentes', 'CoordinationAcademicStructurePage'],
       ['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera', 'CoordinationCareerProjectPage'],
+      ['/admin/facultades-y-carreras/carreras/:career/documentos-apoyo', 'CoordinationSupportDocumentsPage'],
       ['/admin/facultades-y-carreras/carreras/:career/datos', 'CareerDataPage'],
     ]);
     expect(adminCareer.every((route) => route.roles?.join() === 'administrador')).toBe(true);
@@ -107,6 +109,7 @@ describe('contrato de rutas', () => {
       ['/admin/facultades-y-carreras/carreras/sw/materias-asignaciones', '(shell)/admin/facultades-y-carreras/carreras/[career]/materias-asignaciones', 'administrador'],
       ['/admin/facultades-y-carreras/carreras/sw/docentes', '(shell)/admin/facultades-y-carreras/carreras/[career]/docentes', 'administrador'],
       ['/admin/facultades-y-carreras/carreras/sw/proyecto-carrera', '(shell)/admin/facultades-y-carreras/carreras/[career]/proyecto-carrera', 'administrador'],
+      ['/admin/facultades-y-carreras/carreras/sw/documentos-apoyo', '(shell)/admin/facultades-y-carreras/carreras/[career]/documentos-apoyo', 'administrador'],
       ['/docente/historial/SW', '(shell)/docente/historial/[career]', 'docente'],
     ];
     for (const [path, folder, role] of screens) {

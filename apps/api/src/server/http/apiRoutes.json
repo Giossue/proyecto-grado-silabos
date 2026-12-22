@@ -1081,6 +1081,70 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/admin/careers/{career}/support-documents",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/careers/{career}/support-documents",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/careers/{career}/support-documents/{document}",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
+      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "PATCH"
+    ],
+    "uri": "api/v1/admin/careers/{career}/support-documents/{document}/ai-reading",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
+      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "DELETE"
+    ],
+    "uri": "api/v1/admin/careers/{career}/support-documents/{document}",
+    "wheres": {
+      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
+      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/admin/careers/{career}/academic/scheduled-subjects",
     "wheres": {
       "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"

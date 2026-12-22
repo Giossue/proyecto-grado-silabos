@@ -37,6 +37,7 @@ export const paths = {
     careerSchedule: (career: string): string => `/admin/facultades-y-carreras/carreras/${codeSegment(career)}/materias-asignaciones`,
     careerTeachers: (career: string): string => `/admin/facultades-y-carreras/carreras/${codeSegment(career)}/docentes`,
     careerProject: (career: string): string => `/admin/facultades-y-carreras/carreras/${codeSegment(career)}/proyecto-carrera`,
+    careerDocuments: (career: string): string => `/admin/facultades-y-carreras/carreras/${codeSegment(career)}/documentos-apoyo`,
     careerData: (career: string): string => `/admin/facultades-y-carreras/carreras/${codeSegment(career)}/datos`,
   },
   coordination: {
@@ -197,6 +198,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'admin-career-schedule', path: '/admin/facultades-y-carreras/carreras/:career/materias-asignaciones', component: 'CoordinationAcademicStructurePage', states: ['schedule'], breadcrumb: 'Paralelos de la carrera', ...admin },
   { name: 'admin-career-teachers', path: '/admin/facultades-y-carreras/carreras/:career/docentes', component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes de la carrera', ...admin },
   { name: 'admin-career-project', path: '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera', component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de la carrera', ...admin },
+  { name: 'admin-career-documents', path: '/admin/facultades-y-carreras/carreras/:career/documentos-apoyo', component: 'CoordinationSupportDocumentsPage', breadcrumb: 'Documentos de la carrera', ...admin },
   { name: 'admin-career-data', path: '/admin/facultades-y-carreras/carreras/:career/datos', component: 'CareerDataPage', breadcrumb: 'Datos de la carrera', ...admin },
 
   { name: 'coordination-notifications', path: paths.coordination.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...coordinator },

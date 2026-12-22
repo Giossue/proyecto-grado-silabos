@@ -38,6 +38,7 @@ import { supportDocumentFormSchema } from "@silabos/shared/schemas/academic"
 
 type SupportDocumentsPanelProps = {
   manages: boolean
+  careerId?: string | null
   uploadOpen?: boolean
   onUploadOpenChange?: (open: boolean) => void
   onLoadingChange?: (loading: boolean) => void
@@ -54,9 +55,9 @@ const sortColumns = {
   uploaded: { label: "Subido", value: (document: SupportDocument) => document.uploaded_at },
 } satisfies SortColumns<SupportDocument>
 
-export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange, onLoadingChange }: SupportDocumentsPanelProps) {
+export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, onUploadOpenChange, onLoadingChange }: SupportDocumentsPanelProps) {
   const queryClient = useQueryClient()
-  const listQuery: { queryKey: readonly string[]; queryFn: () => Promise<{ data: SupportDocument[] }> } = manages ? coordinationSupportDocumentsQuery() : teacherSupportDocumentsQuery()
+  const listQuery: { queryKey: readonly string[]; queryFn: () => Promise<{ data: SupportDocument[] }> } = manages ? coordinationSupportDocumentsQuery(careerId) : teacherSupportDocumentsQuery()
   const query = useQuery({
     ...listQuery,
     refetchInterval: (current) => ((current.state.data?.data ?? NO_DOCUMENTS).some((document) => document.view === "pendiente") ? POLL_MS : false),
@@ -123,7 +124,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
   const upload = uploadForm.handleSubmit(async ({ title: name, file: picked }) => {
     if (!picked) return
     try {
-      const { document } = await uploadSupportDocument(name, picked)
+      const { document } = await uploadSupportDocument(name, picked, careerId)
       setDocuments((current) => [document, ...current])
       setUploadOpen(false)
       toast.success("Documento subido")
@@ -142,7 +143,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
     if (!target) return
     setRemoveProcessing(true)
     try {
-      await deleteSupportDocument(target.id)
+      await deleteSupportDocument(target.id, careerId)
       setDocuments((current) => current.filter((document) => document.id !== target.id))
       setRemoving(null)
       toast.success("Documento eliminado")
@@ -166,7 +167,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
     await queryClient.cancelQueries({ queryKey: listQuery.queryKey })
     apply(readable)
     try {
-      await setSupportDocumentAiReading(target.id, readable)
+      await setSupportDocumentAiReading(target.id, readable, careerId)
       toast.success(readable ? "La IA leerá el documento" : "La IA ya no leerá el documento")
     } catch (reason) {
       apply(!readable)
@@ -274,7 +275,7 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
         </div>
       )}
 
-      {manages ? <SupportDocumentEditDialog document={editing} maxBytes={MAX_BYTES} onClose={() => setEditing(null)} onUpdated={reload} /> : null}
+      {manages ? <SupportDocumentEditDialog document={editing} careerId={careerId} maxBytes={MAX_BYTES} onClose={() => setEditing(null)} onUpdated={reload} /> : null}
 
       {manages ? (
         <Dialog open={isUploadOpen} onOpenChange={setUploadOpen}>

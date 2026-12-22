@@ -24,6 +24,11 @@ vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/banco-de-opciones/Coordinat
   default: ({ adminCareer }: { adminCareer: { id: string; code: string } }) => <p data-testid="work">{`project ${adminCareer.id} ${adminCareer.code}`}</p>,
 }))
 
+vi.mock("@/app/(shell)/coordinacion/proyecto-carrera/documentos-apoyo/CoordinationSupportDocumentsPage", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/app/(shell)/coordinacion/proyecto-carrera/documentos-apoyo/CoordinationSupportDocumentsPage")>()),
+  default: ({ adminCareer }: { adminCareer: { id: string; code: string } }) => <p data-testid="work">{`documents ${adminCareer.id} ${adminCareer.code}`}</p>,
+}))
+
 vi.mock("@/components/domain/academic/CareerDataPage", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/domain/academic/CareerDataPage")>()),
   CareerDataPage: ({ career, faculties }: { career: { id: string; code: string }; faculties: unknown[] }) => <p data-testid="work">{`data ${career.id} ${career.code} ${faculties.length}`}</p>,
@@ -42,7 +47,7 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
   })
   afterEach(() => vi.restoreAllMocks())
 
-  it.each(["curriculum", "schedule", "teachers", "project"] as const)("%s recibe el identificador de la carrera del código", async (work) => {
+  it.each(["curriculum", "schedule", "teachers", "project", "documents"] as const)("%s recibe el identificador de la carrera del código", async (work) => {
     mount(work)
     await flush()
     expect(screen.getByTestId("work").textContent).toBe(`${work} career-9 SW`)
@@ -84,6 +89,7 @@ describe("Trabajo de una carrera elegida por Administración (enlaces con códig
     ["schedule", '[data-skeleton="scheduled-subjects"]'],
     ["teachers", '[data-skeleton="teachers"]'],
     ["project", '[data-skeleton="option-bank"]'],
+    ["documents", '[data-skeleton="table-toolbar"]'],
   ] as const)("%s: mientras busca el código muestra su esqueleto, sin 404", async (work, selector) => {
     vi.mocked(getAcademicGovernance).mockImplementation(() => new Promise(() => undefined))
     const { container } = mount(work)

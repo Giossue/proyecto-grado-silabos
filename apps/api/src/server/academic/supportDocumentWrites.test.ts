@@ -341,6 +341,58 @@ describe("POST /api/v1/coordination/support-documents", () => {
   })
 })
 
+describe("/api/v1/admin/careers/{career}/support-documents", () => {
+  const base = (career: string) => `/api/v1/admin/careers/${career}/support-documents`
+  const form = (career: string) => {
+    const body = new FormData()
+    body.append("title", "Reglamento")
+    body.append("file", new File([PDF], "a.pdf"))
+    return request("POST", base(career), body)
+  }
+  const add = async () => {
+    asRole("administrador", null)
+    return JSON.parse((await read(await storeSupportDocument(form(OTHER_CAREER), deps(), OTHER_CAREER))).text).document.id as string
+  }
+
+  it("lets the administrator upload, rename, hide from the assistant and remove a document of the career in the address", async () => {
+    const id = await add()
+    expect(documents.get(id)?.careerId).toBe(OTHER_CAREER)
+
+    const body = new FormData()
+    body.append("title", "Reglamento nuevo")
+    expect((await updateSupportDocument(request("POST", `${base(OTHER_CAREER)}/${id}`, body), id, deps(), OTHER_CAREER)).status).toBe(200)
+    expect(documents.get(id)?.title).toBe("Reglamento nuevo")
+
+    const reading = request("PATCH", `${base(OTHER_CAREER)}/${id}/ai-reading`, JSON.stringify({ ai_readable: false }), { "content-type": "application/json" })
+    expect((await setSupportDocumentAiReading(reading, id, deps(), OTHER_CAREER)).status).toBe(200)
+    expect(readings.get(id)).toBe(false)
+
+    expect((await destroySupportDocument(request("DELETE", `${base(OTHER_CAREER)}/${id}`), id, deps(), OTHER_CAREER)).status).toBe(200)
+    expect(documents.has(id)).toBe(false)
+  })
+
+  it("does not touch a document through the address of another career", async () => {
+    const id = await add()
+    expect((await destroySupportDocument(request("DELETE", `${base(CAREER)}/${id}`), id, deps(), CAREER)).status).toBe(404)
+    expect(documents.has(id)).toBe(true)
+  })
+
+  it.each(["coordinador", "docente"])("answers 403 to a %s on the administration routes", async (role) => {
+    const id = await add()
+    asRole(role)
+    expect((await storeSupportDocument(form(CAREER), deps(), CAREER)).status).toBe(403)
+    expect((await storeSupportDocument(form(OTHER_CAREER), deps(), OTHER_CAREER)).status).toBe(403)
+    expect((await destroySupportDocument(request("DELETE", `${base(OTHER_CAREER)}/${id}`), id, deps(), OTHER_CAREER)).status).toBe(403)
+    expect(documents.size).toBe(1)
+  })
+
+  it("keeps the administrator out of the coordination routes", async () => {
+    asRole("administrador", null)
+    expect((await storeSupportDocument(upload("Sin carrera", { name: "a.pdf", content: PDF }), deps())).status).toBe(403)
+    expect(documents.size).toBe(0)
+  })
+})
+
 describe("DELETE /api/v1/coordination/support-documents/{document}", () => {
   it("removes the document, its files and its folder from the server", async () => {
     asRole("coordinador")
@@ -609,8 +661,13 @@ describe("GET /api/v1/support-documents/{document}/download", () => {
     expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":""}' })
     asRole("bibliotecario", null)
     expect(await read(await download(id))).toEqual({ status: 403, text: '{"message":""}' })
+  })
+
+  it("lets the administrator download a document of any career", async () => {
+    asRole("coordinador", OTHER_CAREER)
+    const id = await uploaded("Ajeno", "ajeno.docx")
     asRole("administrador", null)
-    expect(await read(await download(id))).toEqual({ status: 403, text: '{"message":""}' })
+    expect((await download(id)).status).toBe(200)
   })
 
   it("answers 404 in Spanish for an unknown document or a file missing from storage", async () => {

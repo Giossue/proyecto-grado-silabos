@@ -36,6 +36,7 @@ const WORK_TITLES: Record<Exclude<AdminCareerScreen, "data">, string> = {
   schedule: "Materias y asignaciones",
   teachers: "Docentes",
   project: "Proyecto",
+  documents: "Documentos de apoyo",
 }
 
 export type AdminCareerRecord = AcademicStructureProps["catalogs"]["careers"][number]

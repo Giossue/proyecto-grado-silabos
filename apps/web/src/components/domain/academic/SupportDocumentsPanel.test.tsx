@@ -165,7 +165,7 @@ describe("Documentos de apoyo", () => {
     fireEvent.submit(form)
     await flush()
 
-    expect(uploadSupportDocument).toHaveBeenCalledWith("Habilidades blandas", file)
+    expect(uploadSupportDocument).toHaveBeenCalledWith("Habilidades blandas", file, null)
     expect(document.body.textContent).toContain("Preparando vista")
   })
 
@@ -196,7 +196,7 @@ describe("Documentos de apoyo", () => {
     fireEvent.submit(form)
     await flush()
 
-    expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto actualizado", null)
+    expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto actualizado", null, null)
     expect(viewSupportDocument).not.toHaveBeenCalled()
     expect(document.body.querySelector("tbody")?.textContent).toContain("Proyecto actualizado")
     expect(document.body.querySelector('[role="dialog"]')).toBeNull()
@@ -221,7 +221,7 @@ describe("Documentos de apoyo", () => {
     await flush()
     fireEvent.submit(form)
     await flush()
-    expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto de carrera", file)
+    expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto de carrera", file, null)
   })
 
   it("Coordinación decide si la IA lee cada documento y, si no se guarda, el interruptor vuelve como estaba", async () => {
@@ -237,14 +237,14 @@ describe("Documentos de apoyo", () => {
 
     fireEvent.click(first)
     await flush()
-    expect(setSupportDocumentAiReading).toHaveBeenCalledWith("d1", false)
+    expect(setSupportDocumentAiReading).toHaveBeenCalledWith("d1", false, null)
     expect(screen.getByRole("switch", { name: "Lo lee la IA: Proyecto de carrera" }).getAttribute("aria-checked")).toBe("false")
     expect(viewSupportDocument).not.toHaveBeenCalled()
 
     vi.mocked(setSupportDocumentAiReading).mockRejectedValueOnce(new Error("caída"))
     fireEvent.click(second)
     await flush()
-    expect(setSupportDocumentAiReading).toHaveBeenLastCalledWith("d2", true)
+    expect(setSupportDocumentAiReading).toHaveBeenLastCalledWith("d2", true, null)
     expect(screen.getByRole("switch", { name: "Lo lee la IA: TIC TAC" }).getAttribute("aria-checked")).toBe("false")
   })
 
@@ -282,7 +282,7 @@ describe("Documentos de apoyo", () => {
     fireEvent.click(buttonWithText("Eliminar", screen.getByRole("dialog"))!)
     await flush()
 
-    expect(deleteSupportDocument).toHaveBeenCalledWith("d1")
+    expect(deleteSupportDocument).toHaveBeenCalledWith("d1", null)
     expect(document.body.querySelector("tbody")?.textContent).not.toContain("Proyecto de carrera")
   })
 
@@ -296,7 +296,7 @@ describe("Documentos de apoyo", () => {
     fireEvent.click(buttonWithText("Eliminar", dialogs().find((dialog) => dialog.getAttribute("data-state") === "open")!)!)
     await flush()
 
-    expect(deleteSupportDocument).toHaveBeenCalledWith("d1")
+    expect(deleteSupportDocument).toHaveBeenCalledWith("d1", null)
     const closing = dialogs().find((dialog) => dialog.getAttribute("data-state") === "closed")!
     expect(closing.textContent).toContain("Eliminar Proyecto de carrera")
   })
