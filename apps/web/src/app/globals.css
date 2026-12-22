@@ -1975,6 +1975,29 @@ html[data-motion='none'] [class*='animate-spin'] {
     outline-color: var(--sidebar-ring);
 }
 
+[data-toolbar-group]:has(> [data-columns-menu='empty']:only-child) {
+    display: none;
+}
+
+@media (width < 40rem) {
+    [data-toolbar-group]:not(:has([data-filter-trigger])) {
+        display: none;
+    }
+}
+
+@media (width >= 40rem) {
+    [data-toolbar-group]:has([data-filter-trigger='desktop']):has([data-columns-menu='shown']) [data-filter-trigger] {
+        border-top-right-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    [data-toolbar-group]:has([data-filter-trigger='desktop']):has([data-columns-menu='shown']) [data-columns-menu] > [data-slot='button'] {
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        border-left-width: 0;
+    }
+}
+
 /* The app header shares the sidebar color, so its controls use the sidebar palette. */
 [data-app-header] [data-slot='button']:is(:hover, [aria-expanded='true'], [data-variant='secondary']) {
     background-color: var(--navbar-hover);

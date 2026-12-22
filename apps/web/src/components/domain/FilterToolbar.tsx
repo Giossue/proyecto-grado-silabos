@@ -67,16 +67,18 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, a
   return (
     <FieldGroup ref={root} data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
       {search ? <div className="min-w-0 lg:min-w-64 lg:flex-1">{search}</div> : null}
-      <MobileFilterSheet>
-        {filters}
-        {active && applied.length === 0 ? (
-          <Button type="button" variant="secondary" onClick={clear}>
-            <FilterX aria-hidden="true" />
-            Quitar filtros
-          </Button>
-        ) : null}
-      </MobileFilterSheet>
-      <ColumnsMenu />
+      <div className="flex max-sm:flex-col" data-toolbar-group>
+        <MobileFilterSheet>
+          {filters}
+          {active && applied.length === 0 ? (
+            <Button type="button" variant="secondary" onClick={clear}>
+              <FilterX aria-hidden="true" />
+              Quitar filtros
+            </Button>
+          ) : null}
+        </MobileFilterSheet>
+        <ColumnsMenu />
+      </div>
       <AppliedFilters filters={applied} onClear={clear} />
       <Button type="submit" className="sr-only" tabIndex={-1}>
         Buscar

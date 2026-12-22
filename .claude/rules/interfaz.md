@@ -52,13 +52,14 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 | Tipo | Variante | Aspecto | Cuándo |
 |---|---|---|---|
 | Principal | `default` | azul, letra blanca | la acción más importante; una sola por pantalla o ventana (también importar) |
-| Secundario | `secondary` | gris suave, sin borde | herramientas sobre tablas y contenido (Filtros, Columnas, Anterior, Siguiente, Vista previa) y acciones pequeñas dentro del contenido (Agregar, Quitar, Quitar filtros) |
+| Secundario | `secondary` | gris suave, sin borde | herramientas sobre contenido (Anterior, Siguiente, Vista previa) y acciones pequeñas dentro del contenido (Agregar, Quitar, Quitar filtros) |
 | Outline | `outline` | fondo de tarjeta y borde | la otra acción junto al principal (Cancelar, Cerrar, Atrás, Editar) |
 | Destructivo | `destructive` | rojo sólido | solo al confirmar |
 | Destructivo outline | `destructive-outline` | como outline, letra roja | el botón que abre la confirmación o borra una fila |
 | Solo icono | `outline` con `size="icon"` o `"icon-sm"` | cuadrado, con tooltip | filas de tabla, tarjetas y el menú ⋮ de cabeceras y sílabo |
 
 - Dos tamaños: normal y `sm`.
+- «Filtros» y «Columnas» de las tablas van unidos en un grupo `outline` (`data-toolbar-group`; pedido por el usuario, 2026-12-21).
 - Ningún botón lleva sombra; solo la conservan los redondos flotantes, que van encima del contenido (pedido por el usuario, 2026-12-21).
 - Fuera de la guía, con `ghost` o su forma actual: el ojo de la contraseña, la ✕ de las ventanas, los iconos de la barra superior, las barras de herramientas de los editores y de la malla, las filas pulsables de menús y listas, la «i» de ayuda y los enlaces «Volver» (`link`).
 

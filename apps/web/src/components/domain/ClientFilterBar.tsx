@@ -39,19 +39,21 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
           <Input id={inputId} type="search" value={filter.search} placeholder={placeholder} onChange={(event) => filter.setSearch(event.target.value)} />
         </Field>
       </div>
-      {filters || sort ? (
-        <MobileFilterSheet desktop={Boolean(filters) || filter.active} count={filter.values === undefined ? undefined : Object.values(filter.values).filter((value) => value !== "all" && value !== "").length}>
-          {sort ? <SortSelect sort={sort} inputId={sortInputId ?? `${inputId}-sort`} /> : null}
-          {filters}
-          {filter.active && applied.length === 0 ? (
-            <Button type="button" variant="secondary" onClick={() => filter.clear()}>
-              <FilterX data-icon="inline-start" aria-hidden="true" />
-              Quitar filtros
-            </Button>
-          ) : null}
-        </MobileFilterSheet>
-      ) : null}
-      <ColumnsMenu />
+      <div className="flex max-sm:flex-col" data-toolbar-group>
+        {filters || sort ? (
+          <MobileFilterSheet desktop={Boolean(filters) || filter.active} count={filter.values === undefined ? undefined : Object.values(filter.values).filter((value) => value !== "all" && value !== "").length}>
+            {sort ? <SortSelect sort={sort} inputId={sortInputId ?? `${inputId}-sort`} /> : null}
+            {filters}
+            {filter.active && applied.length === 0 ? (
+              <Button type="button" variant="secondary" onClick={() => filter.clear()}>
+                <FilterX data-icon="inline-start" aria-hidden="true" />
+                Quitar filtros
+              </Button>
+            ) : null}
+          </MobileFilterSheet>
+        ) : null}
+        <ColumnsMenu />
+      </div>
       <AppliedFilters filters={applied} onClear={filter.clear} />
     </FieldGroup>
   )
