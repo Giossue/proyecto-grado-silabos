@@ -8,7 +8,7 @@ import { assistantFlowLayout, type FlowEdgeData, type FlowNodeContent, type Flow
 import { useAccessibility } from "@/composables/useAccessibility"
 import { cn } from "@/lib/utils"
 
-export const FLOW_ICONS: Record<FlowNodeId, LucideIcon> = {
+const FLOW_ICONS: Record<FlowNodeId, LucideIcon> = {
   pregunta: MessageCircleQuestionMark,
   asistente: Bot,
   respuesta: MessageSquareText,
@@ -22,17 +22,16 @@ export const FLOW_ICONS: Record<FlowNodeId, LucideIcon> = {
 }
 
 function StepNode({ data }: NodeProps<Node<FlowNodeData>>) {
-  const { id, title, detail, muted, upright, selected, handles, onOpen } = data
+  const { id, title, detail, muted, upright, handles, onOpen } = data
   const Icon = FLOW_ICONS[id]
   const className = cn(
     "relative flex size-full items-center gap-2.5 rounded-xl border p-3 text-card-foreground",
     upright ? "flex-col justify-center gap-1.5 text-center" : "text-left",
     onOpen ? "pointer-events-auto cursor-pointer bg-card outline-hidden hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" : "border-transparent bg-muted",
-    selected && "border-primary ring-2 ring-primary/30",
   )
   const content = (
     <>
-      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", selected ? "bg-primary text-primary-foreground" : onOpen ? "bg-primary/10 text-primary" : "bg-card text-muted-foreground", muted && !selected && "bg-muted text-muted-foreground")}>
+      <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", onOpen ? "bg-primary/10 text-primary" : "bg-card text-muted-foreground", muted && "bg-muted text-muted-foreground")}>
         <Icon className="size-5" aria-hidden="true" />
       </span>
       <span className={cn("flex min-w-0 flex-col", upright ? "w-full" : "flex-1")}>
@@ -46,7 +45,7 @@ function StepNode({ data }: NodeProps<Node<FlowNodeData>>) {
   return (
     <>
       {onOpen ? (
-        <button type="button" data-flow-node={id} aria-pressed={selected} onClick={onOpen} className={className}>
+        <button type="button" data-flow-node={id} aria-haspopup="dialog" onClick={onOpen} className={className}>
           {content}
         </button>
       ) : (
@@ -91,16 +90,15 @@ const edgeTypes: EdgeTypes = { tramo: StepEdge }
 
 type AssistantFlowProps = {
   enabled: boolean
-  selected: SettingsNode
   content: Record<FlowNodeId, FlowNodeContent>
   onOpen: (node: SettingsNode) => void
 }
 
-export function AssistantFlow({ enabled, selected, content, onOpen }: AssistantFlowProps) {
+export function AssistantFlow({ enabled, content, onOpen }: AssistantFlowProps) {
   const frame = useRef<HTMLDivElement>(null)
   const [available, setAvailable] = useState(0)
   const textScale = useAccessibility().settings.fontScale
-  const { nodes, edges, viewport, height } = assistantFlowLayout({ available, textScale, enabled, selected, content, onOpen })
+  const { nodes, edges, viewport, height } = assistantFlowLayout({ available, textScale, enabled, content, onOpen })
 
   useLayoutEffect(() => {
     const element = frame.current

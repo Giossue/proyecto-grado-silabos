@@ -27,7 +27,13 @@ const openNode = async (title: string): Promise<void> => {
   fireEvent.click(flowNode(title))
   await flush()
 }
-const panelTitle = (): string | null | undefined => document.body.querySelector("#settings-assistant-panel")?.textContent
+const dialog = (): HTMLElement | null => document.body.querySelector<HTMLElement>('[role="dialog"]')
+const dialogTitle = (): string | null | undefined => dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent?.trim()
+const saveDialog = async (): Promise<void> => {
+  fireEvent.click([...dialog()!.querySelectorAll<HTMLButtonElement>("button")].find((item) => item.textContent?.trim() === "Guardar")!)
+  await flush()
+}
+const stored = (assistant: Partial<SystemSettings["teacher_assistant"]>): SystemSettings => ({ ...settings(), teacher_assistant: { ...settings().teacher_assistant, ...assistant } })
 const choose = async (id: string, option: string): Promise<void> => {
   fireEvent.keyDown(document.body.querySelector(`#${id}`)!, { key: "Enter" })
   await flush()
@@ -103,56 +109,68 @@ describe("Configuración › Sistema", () => {
     expect(updateSystemSettings).not.toHaveBeenCalled()
   })
 
-  it("el asistente del docente empieza apagado y se guarda solo, sin contraseña", async () => {
-    const on = { ...settings(), teacher_assistant: { enabled: { value: true, source: "pantalla" as const }, trusted_sites: { value: [], source: "entorno" as const } } }
-    vi.mocked(updateSystemSettings).mockResolvedValue(on)
+  it("el asistente del docente empieza apagado y se activa en su ventana, sin contraseña", async () => {
+    vi.mocked(updateSystemSettings).mockResolvedValue(stored({ enabled: { value: true, source: "pantalla" } }))
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
+    expect(flowNode("Asistente").textContent).toBe("AsistenteApagado")
+    expect(saveIn("Asistente del docente")).toBeUndefined()
 
-    const toggle = (): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>("#settings-teacher-assistant")!
-    expect(toggle().getAttribute("role")).toBe("switch")
-    expect(toggle().getAttribute("aria-checked")).toBe("false")
+    await openNode("Asistente")
+    const toggle = document.body.querySelector<HTMLButtonElement>("#settings-teacher-assistant")!
+    expect(dialogTitle()).toBe("Asistente del docente")
+    expect(toggle.getAttribute("role")).toBe("switch")
+    expect(toggle.getAttribute("aria-checked")).toBe("false")
     expect(document.body.querySelector('label[for="settings-teacher-assistant"]')!.textContent).toBe("Activar el asistente del docente")
-    expect(document.body.textContent).not.toContain("asistente de la plantilla")
-    expect(saveIn("Asistente del docente").disabled).toBe(true)
-    expect(button("Probar conexión")).toHaveLength(0)
+    expect(dialog()!.querySelector('input[type="password"]')).toBeNull()
 
-    fireEvent.click(toggle())
+    fireEvent.click(toggle)
     await flush()
-    fireEvent.click(saveIn("Asistente del docente"))
-    await flush()
-
+    await saveDialog()
     expect(updateSystemSettings).toHaveBeenCalledTimes(1)
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: [], provider: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
-    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
-    expect(toggle().getAttribute("aria-checked")).toBe("true")
+    expect(dialog()).toBeNull()
     expect(flowNode("Asistente").textContent).toBe("AsistenteActivado")
-    expect(saveIn("Asistente del docente").disabled).toBe(true)
   })
 
-  it("el nodo «Modelo de IA» elige la IA de todo el asistente, y el diagrama lo muestra antes de guardar", async () => {
+  it("«Cancelar» cierra la ventana sin guardar, y «Guardar» sin cambios no llama al servidor", async () => {
+    renderWithProviders(<AdminSystemSettingsPage />)
+    await flush()
+    await openNode("Asistente")
+    fireEvent.click(document.body.querySelector("#settings-teacher-assistant")!)
+    await flush()
+    fireEvent.click(button("Cancelar")[0]!)
+    await flush()
+    expect(dialog()).toBeNull()
+
+    await openNode("Asistente")
+    expect(document.body.querySelector("#settings-teacher-assistant")!.getAttribute("aria-checked")).toBe("false")
+    await saveDialog()
+    expect(dialog()).toBeNull()
+    expect(updateSystemSettings).not.toHaveBeenCalled()
+  })
+
+  it("«Modelo de IA» elige la IA de todo el asistente y el diagrama lo muestra al guardar", async () => {
+    vi.mocked(updateSystemSettings).mockResolvedValue(stored({ provider: { value: "gemini", source: "pantalla", available: ["deepseek", "gemini"] } }))
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
     expect(flowNode("Modelo de IA").textContent).toBe("Modelo de IADeepSeek")
-    expect(document.body.querySelector("#settings-assistant-provider")).toBeNull()
 
     await openNode("Modelo de IA")
     const trigger = (): HTMLButtonElement => document.body.querySelector<HTMLButtonElement>("#settings-assistant-provider")!
-    expect(panelTitle()).toBe("Modelo de IA")
-    expect(trigger().getAttribute("aria-labelledby")).toContain("settings-assistant-panel")
+    expect(dialogTitle()).toBe("Modelo de IA")
+    expect(trigger().getAttribute("aria-label")).toBe("Modelo de IA")
     expect(trigger().textContent).toBe("DeepSeek")
     expect(document.body.textContent).not.toContain("Falta la clave")
 
     await choose("settings-assistant-provider", "Gemini")
-    expect(trigger().textContent).toBe("Gemini")
+    await saveDialog()
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: false, provider: "gemini" })
     expect(flowNode("Modelo de IA").textContent).toBe("Modelo de IAGemini")
     expect(flowNode("Internet").textContent).toBe("InternetNo con Gemini")
     await openNode("Internet")
     expect(document.body.textContent).toContain("Con Gemini el asistente no busca en internet")
-    fireEvent.click(saveIn("Asistente del docente"))
-    await flush()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", expect.objectContaining({ provider: "gemini" }))
   })
 
   it("el diagrama muestra todo el recorrido y solo se pulsa lo que se configura", async () => {
@@ -162,17 +180,13 @@ describe("Configuración › Sistema", () => {
     const nodes = [...document.body.querySelectorAll<HTMLElement>("[data-flow-node]")]
     expect(nodes.map((item) => item.dataset.flowNode).sort()).toEqual(["asistente", "documentos", "fuentes", "instrucciones", "internet", "malla", "modelo", "pregunta", "respuesta", "silabo"])
     expect(nodes.filter((item) => item.tagName === "BUTTON").map((item) => item.dataset.flowNode).sort()).toEqual(["asistente", "instrucciones", "internet", "modelo"])
-    expect(document.body.querySelector('[data-assistant-flow]')!.getAttribute("aria-label")).toBe("Cómo trabaja el asistente")
-    expect(panelTitle()).toBe("Asistente")
-    expect(flowNode("Asistente").getAttribute("aria-pressed")).toBe("true")
+    expect(document.body.querySelector("[data-assistant-flow]")!.getAttribute("aria-label")).toBe("Cómo trabaja el asistente")
+    expect(dialog()).toBeNull()
 
     expect(document.body.querySelectorAll(".react-flow__edge-path")).toHaveLength(9)
     await openNode("Internet")
+    expect(dialogTitle()).toBe("Páginas confiables")
     expect(document.body.querySelectorAll(".react-flow__edge-path")).toHaveLength(9)
-    expect(flowNode("Asistente").getAttribute("aria-pressed")).toBe("false")
-    expect(flowNode("Internet").getAttribute("aria-pressed")).toBe("true")
-    expect(panelTitle()).toBe("Páginas confiables")
-    expect(document.body.querySelector("#settings-teacher-assistant")).toBeNull()
   })
 
   it("una IA sin clave en el servidor sale apagada y lo dice", async () => {
@@ -187,15 +201,14 @@ describe("Configuración › Sistema", () => {
     expect(document.body.textContent).toContain("Falta la clave en el servidor: Gemini")
   })
 
-  it("las páginas confiables se agregan, se quitan y se guardan con el asistente", async () => {
-    vi.mocked(getSystemSettings).mockResolvedValue({ ...settings(), teacher_assistant: { enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } } })
+  it("las páginas confiables se agregan, se quitan y se guardan, también la que quedó escrita sin agregar", async () => {
+    vi.mocked(getSystemSettings).mockResolvedValue(stored({ enabled: { value: true, source: "pantalla" }, trusted_sites: { value: ["scielo.org"], source: "pantalla" } }))
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
+    expect(flowNode("Internet").textContent).toBe("Internet1 página")
     await openNode("Internet")
-
     expect(document.body.textContent).toContain("Solo busca en estas páginas y sus subdominios")
     expect(sites()).toEqual(["scielo.org"])
-    expect(saveIn("Asistente del docente").disabled).toBe(true)
 
     await setInput("settings-trusted-site", "https://www.Redalyc.org/revistas?id=1")
     fireEvent.click(button("Agregar página")[0]!)
@@ -209,12 +222,10 @@ describe("Configuración › Sistema", () => {
     fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Quitar scielo.org"]')!)
     await flush()
     expect(sites()).toEqual(["redalyc.org", "repositorio.ueb.edu.ec"])
-    expect(flowNode("Internet").textContent).toBe("Internet2 páginas")
-    expect(button("Quitar")).toHaveLength(2)
 
-    fireEvent.click(saveIn("Asistente del docente"))
-    await flush()
-    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec"], provider: "deepseek", instructions: DEFAULT_INSTRUCTIONS })
+    await setInput("settings-trusted-site", "dialnet.unirioja.es")
+    await saveDialog()
+    expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: true, trusted_sites: ["redalyc.org", "repositorio.ueb.edu.ec", "dialnet.unirioja.es"] })
     expect(toast.success).toHaveBeenCalledWith("Ajustes guardados")
   })
 
@@ -263,13 +274,12 @@ describe("Configuración › Sistema", () => {
 
     const part = (clave: string): HTMLTextAreaElement => document.body.querySelector<HTMLTextAreaElement>(`#settings-instruction-${clave}`)!
     const restore = (): HTMLButtonElement => button("Restaurar el original")[0]!
-    expect(panelTitle()).toBe("Instrucciones del asistente")
+    expect(dialogTitle()).toBe("Instrucciones del asistente")
     expect(document.body.querySelectorAll("textarea")).toHaveLength(1)
-    expect(document.body.querySelector('label[for="settings-instruction-rol"]')!.textContent).toBe("Rol y objetivo")
+    expect(part("rol").getAttribute("aria-label")).toBe("Rol y objetivo")
     expect(document.body.textContent).toContain("Quién es el asistente, a quién ayuda y qué no hace")
     expect(part("rol").value).toBe(DEFAULT_INSTRUCTIONS.rol)
     expect(restore().disabled).toBe(true)
-    expect(saveIn("Asistente del docente").disabled).toBe(true)
 
     fireEvent.keyDown(document.body.querySelector("#settings-instruction-part")!, { key: "Enter" })
     await flush()
@@ -290,37 +300,34 @@ describe("Configuración › Sistema", () => {
     await flush()
     expect(part("formato").value).toBe(DEFAULT_INSTRUCTIONS.formato)
     expect(restore().disabled).toBe(true)
-    expect(flowNode("Instrucciones").textContent).toBe("InstruccionesOriginales")
 
     await choose("settings-instruction-part", "1. Rol y objetivo")
     await setInput("settings-instruction-rol", "Eres un tutor de la UEB.")
     expect(restore().disabled).toBe(false)
     await choose("settings-instruction-part", "5. Límites y seguridad")
     await setInput("settings-instruction-limites", "")
-    expect(flowNode("Instrucciones").textContent).toBe("Instrucciones2 partes cambiadas")
 
-    fireEvent.click(saveIn("Asistente del docente"))
-    await flush()
+    await saveDialog()
     expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", {
       enabled: false,
-      trusted_sites: [],
-      provider: "deepseek",
       instructions: { ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor de la UEB.", limites: "" },
     })
   })
 
-  it("muestra bajo las instrucciones el error que devuelve el servidor", async () => {
+  it("si el servidor rechaza algo, la ventana sigue abierta y lo dice", async () => {
     vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { instructions: ["«Rol y objetivo» admite hasta 12000 caracteres."] }))
     renderWithProviders(<AdminSystemSettingsPage />)
     await flush()
     await openNode("Instrucciones")
     await setInput("settings-instruction-rol", "Eres un tutor.")
-    await openNode("Asistente")
-    fireEvent.click(saveIn("Asistente del docente"))
-    await flush()
-    expect(panelTitle()).toBe("Instrucciones del asistente")
+    await saveDialog()
 
-    expect(document.body.querySelector('[data-assistant-panel] [data-slot="field-error"]')!.textContent).toBe("«Rol y objetivo» admite hasta 12000 caracteres")
+    expect(dialog()!.querySelector('[data-slot="field-error"]')!.textContent).toBe("«Rol y objetivo» admite hasta 12000 caracteres")
+    expect(document.body.querySelector<HTMLTextAreaElement>("#settings-instruction-rol")!.value).toBe("Eres un tutor.")
+
+    vi.mocked(updateSystemSettings).mockRejectedValueOnce(new ApiError("Datos inválidos", 422, { enabled: ["Vuelva a intentarlo."] }))
+    await saveDialog()
+    expect(dialog()!.querySelector('[role="alert"]')!.textContent).toContain("Vuelva a intentarlo")
   })
 
   it("muestra bajo la lista el error que devuelve el servidor", async () => {
@@ -331,8 +338,7 @@ describe("Configuración › Sistema", () => {
     await setInput("settings-trusted-site", "scielo.org")
     fireEvent.click(button("Agregar página")[0]!)
     await flush()
-    fireEvent.click(saveIn("Asistente del docente"))
-    await flush()
+    await saveDialog()
 
     expect(document.body.querySelector('[data-slot="field-error"]')!.textContent).toBe("La página 2 no es una dirección válida (ejemplo: scielo.org)")
   })

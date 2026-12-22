@@ -3,7 +3,7 @@ import { assistantFlowLayout, type FlowNodeContent, type FlowNodeId } from "@/co
 
 const IDS: FlowNodeId[] = ["pregunta", "asistente", "respuesta", "modelo", "instrucciones", "fuentes", "silabo", "malla", "documentos", "internet"]
 const content = Object.fromEntries(IDS.map((id) => [id, { title: id, detail: "" }])) as Record<FlowNodeId, FlowNodeContent>
-const layout = (available: number, textScale = 1, enabled = true) => assistantFlowLayout({ available, textScale, enabled, selected: "asistente", content, onOpen: vi.fn() })
+const layout = (available: number, textScale = 1, enabled = true) => assistantFlowLayout({ available, textScale, enabled, content, onOpen: vi.fn() })
 const boxOf = (result: ReturnType<typeof layout>, id: FlowNodeId) => {
   const node = result.nodes.find((item) => item.id === id)!
   return { left: node.position.x, top: node.position.y, right: node.position.x + node.width!, bottom: node.position.y + node.height! }
@@ -19,7 +19,7 @@ describe("assistantFlowLayout", () => {
       boxes.slice(index + 1).forEach((other) => expect(one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top).toBe(true))
       if (available > 0) {
         expect(result.viewport.x + one.left * result.viewport.zoom).toBeGreaterThanOrEqual(0)
-        expect(result.viewport.x + one.right * result.viewport.zoom).toBeLessThanOrEqual(available)
+        expect(result.viewport.x + one.right * result.viewport.zoom).toBeLessThanOrEqual(available + 0.001)
       }
       expect(result.viewport.y + one.bottom * result.viewport.zoom).toBeLessThanOrEqual(result.height)
     })
@@ -34,8 +34,16 @@ describe("assistantFlowLayout", () => {
     for (const available of [340, 560, 629, 638, 675]) expect(layout(available).viewport.zoom).toBeGreaterThanOrEqual(0.88)
   })
 
+  it("con más ancho los nodos se separan y crecen, sin pasar del tope", () => {
+    const [narrow, broad, widest] = [layout(700), layout(1000), layout(1400)]
+    expect(boxOf(broad, "internet").right).toBeCloseTo(960)
+    expect(boxOf(broad, "asistente").left - boxOf(broad, "pregunta").right).toBeGreaterThan(boxOf(narrow, "asistente").left - boxOf(narrow, "pregunta").right)
+    expect(boxOf(widest, "internet").right).toBeCloseTo(960)
+    expect(widest.viewport.x).toBeCloseTo(220)
+  })
+
   it("con la letra agrandada los nodos crecen con ella y pasa antes a la forma angosta", () => {
-    expect(boxOf(layout(1100, 1.5), "pregunta").right).toBe(boxOf(layout(1100), "pregunta").right * 1.5)
+    expect(boxOf(layout(1030, 1.5), "pregunta").bottom).toBe(boxOf(layout(1030), "pregunta").bottom * 1.5)
     expect(boxOf(layout(675, 1.5), "documentos").top).toBeGreaterThan(boxOf(layout(675, 1.5), "silabo").bottom)
   })
 

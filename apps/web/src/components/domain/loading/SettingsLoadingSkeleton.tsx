@@ -71,23 +71,14 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
         <div data-skeleton="settings-accordion-item" className={CARD}>
           <TitleSkeleton width="w-44" />
           <ContentSkeleton data-skeleton="settings-accordion-content">
-            <div className="@container min-w-0">
-              <div className="grid min-w-0 items-start gap-4 @min-[61rem]:grid-cols-[minmax(40rem,1fr)_minmax(20rem,25rem)]">
-                <div data-skeleton="settings-assistant-flow" className="flex min-w-0 flex-col justify-between gap-12 rounded-xl border bg-background p-5">
-                  {[3, 3, 4].map((nodes, row) => (
-                    <div key={row} className="flex justify-between gap-4">
-                      {range(nodes).map((item) => (
-                        <Skeleton key={item} className={cn("flex-1 rounded-xl", row === 2 ? "h-30" : "h-17")} />
-                      ))}
-                    </div>
+            <div data-skeleton="settings-assistant-flow" className="flex min-w-0 flex-col justify-between gap-12 rounded-xl border bg-background p-5">
+              {[3, 3, 4].map((nodes, row) => (
+                <div key={row} className="flex justify-between gap-4">
+                  {range(nodes).map((item) => (
+                    <Skeleton key={item} className={cn("max-w-60 flex-1 rounded-xl", row === 2 ? "h-30" : "h-17")} />
                   ))}
                 </div>
-                <div data-skeleton="settings-assistant-panel" className="flex min-w-0 flex-col gap-5 rounded-xl border p-4">
-                  <TitleSkeleton width="w-28" />
-                  <SwitchSkeleton width="w-56" />
-                  <SaveSkeleton />
-                </div>
-              </div>
+              ))}
             </div>
           </ContentSkeleton>
         </div>

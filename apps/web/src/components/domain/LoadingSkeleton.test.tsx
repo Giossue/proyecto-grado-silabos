@@ -161,9 +161,8 @@ describe("LoadingSkeleton", () => {
     const items = all(container, '[data-skeleton="settings-accordion-item"]')
     expect(items).toHaveLength(2)
     expect(all(container, '[data-skeleton="settings-accordion-content"]')).toHaveLength(2)
-    expect(items[0]!.querySelector('[data-skeleton="settings-save"]')).toBeNull()
     expect(items[1]!.querySelector('[data-skeleton="settings-assistant-flow"]')).not.toBeNull()
-    expect(items[1]!.querySelector('[data-skeleton="settings-assistant-panel"] [data-skeleton="settings-save"]')).not.toBeNull()
+    expect(container.querySelector('[data-skeleton="settings-save"]')).toBeNull()
     expect(container.querySelector('[data-skeleton="settings-field"]')).toBeNull()
   })
 

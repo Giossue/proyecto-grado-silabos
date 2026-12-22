@@ -2,11 +2,10 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useState } from "react"
-import { assistantInstructionsFrom, DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
-import { DEFAULT_ASSISTANT_PROVIDER, assistantProviderFrom } from "@silabos/shared/lib/assistantProviders"
+import { assistantInstructionsFrom } from "@silabos/shared/lib/assistantInstructions"
+import { assistantProviderFrom } from "@silabos/shared/lib/assistantProviders"
 import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
-import { ApiError } from "@/api/client"
-import { updateSystemSettings, type SettingsSection, type SystemSettings } from "@/api/systemSettings"
+import { updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -17,31 +16,23 @@ import { Switch } from "@/components/ui/switch"
 import { toast } from "@/lib/toast"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
-import { TeacherAssistantSettings, type TeacherAssistantForm } from "./TeacherAssistantSettings"
+import type { TeacherAssistantForm } from "./AssistantNodeForm"
+import { NO_FAILURE, settingsFailure } from "./settingsFailure"
+import { TeacherAssistantSettings } from "./TeacherAssistantSettings"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
-// The Koha catalogue is configured on the server (CATALOG_DRIVER, KOHA_BASE_URL); this screen no longer shows it.
-type Forms = { notifications: NotificationsForm; teacherAssistant: TeacherAssistantForm }
-type Snapshot = { notifications: string; teacherAssistant: string }
 
-const EMPTY_SNAPSHOT: Snapshot = { notifications: "", teacherAssistant: "" }
-
-const formsFrom = (value: SystemSettings): Forms => ({
-  notifications: {
-    emails: value.notifications.emails.value ?? true,
-    digest_time: value.notifications.digest_time.value ?? "08:00",
-  },
-  teacherAssistant: {
-    enabled: value.teacher_assistant.enabled.value === true,
-    trusted_sites: trustedSitesFrom(value.teacher_assistant.trusted_sites?.value),
-    provider: assistantProviderFrom(value.teacher_assistant.provider?.value),
-    instructions: assistantInstructionsFrom(value.teacher_assistant.instructions?.value),
-  },
+const notificationsFrom = ({ notifications }: SystemSettings): NotificationsForm => ({
+  emails: notifications.emails.value ?? true,
+  digest_time: notifications.digest_time.value ?? "08:00",
 })
 
-const snapshot = ({ notifications, teacherAssistant }: Forms): Snapshot => ({
-  notifications: JSON.stringify(notifications),
-  teacherAssistant: JSON.stringify(teacherAssistant),
+// The Koha catalogue is configured on the server (CATALOG_DRIVER, KOHA_BASE_URL); this screen no longer shows it.
+const teacherAssistantFrom = ({ teacher_assistant: assistant }: SystemSettings): TeacherAssistantForm => ({
+  enabled: assistant.enabled.value === true,
+  trusted_sites: trustedSitesFrom(assistant.trusted_sites?.value),
+  provider: assistantProviderFrom(assistant.provider?.value),
+  instructions: assistantInstructionsFrom(assistant.instructions?.value),
 })
 
 const NOTIFICATIONS_DELAY_MS = 600
@@ -51,62 +42,35 @@ export default function AdminSystemSettingsPage() {
   const query = useQuery(systemSettingsQuery())
   const [settings, setSettings] = useState<SystemSettings | null>(null)
   const loadError = queryErrorMessage(query, "No se pudo cargar la configuración del sistema")
-  const [saving, setSaving] = useState<SettingsSection | null>(null)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [requestError, setRequestError] = useState<string | null>(null)
+  const [failure, setFailure] = useState(NO_FAILURE)
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
-  const [teacherAssistant, setTeacherAssistant] = useState<TeacherAssistantForm>({ enabled: false, trusted_sites: [], provider: DEFAULT_ASSISTANT_PROVIDER, instructions: DEFAULT_INSTRUCTIONS })
-  const [baseline, setBaseline] = useState<Snapshot>(EMPTY_SNAPSHOT)
 
   if (query.data && query.data !== settings) {
-    const forms = formsFrom(query.data)
     setSettings(query.data)
-    setNotifications(forms.notifications)
-    setTeacherAssistant(forms.teacherAssistant)
-    setBaseline(snapshot(forms))
+    setNotifications(notificationsFrom(query.data))
   }
 
   const load = (): void => {
     void query.refetch()
   }
 
-  const current = snapshot({ notifications, teacherAssistant })
-  const dirty = {
-    notificaciones: current.notifications !== baseline.notifications,
-    "asistente-docente": current.teacherAssistant !== baseline.teacherAssistant,
-  }
-
-  const save = async (section: SettingsSection): Promise<void> => {
-    setSaving(section)
-    setErrors({})
-    setRequestError(null)
-    const body: Record<string, unknown> = section === "notificaciones" ? { ...notifications } : { ...teacherAssistant }
+  const saveNotifications = useEffectEvent(async (): Promise<void> => {
+    setFailure(NO_FAILURE)
     try {
-      queryClient.setQueryData(configurationKeys.systemSettings(), await updateSystemSettings(section, body))
+      queryClient.setQueryData(configurationKeys.systemSettings(), await updateSystemSettings("notificaciones", { ...notifications }))
       toast.success("Ajustes guardados")
     } catch (reason) {
-      if (reason instanceof ApiError) {
-        const failed: Record<string, string> = Object.fromEntries(Object.entries(reason.errors).map(([key, values]) => [key, values[0] ?? reason.message]))
-        setErrors(failed)
-        if (Object.keys(failed).length === 0) setRequestError(reason.message)
-      } else {
-        setRequestError("No se pudieron guardar los ajustes")
-      }
-    } finally {
-      setSaving(null)
+      setFailure(settingsFailure(reason))
     }
-  }
-
-  const saveNotifications = useEffectEvent((): void => {
-    void save("notificaciones")
   })
-  const notificationsChanged = dirty.notificaciones
-  const notificationsTime = notifications.digest_time
+  const { emails, digest_time: digestTime } = notifications
+  const savedNotifications = settings ? notificationsFrom(settings) : notifications
+  const notificationsChanged = emails !== savedNotifications.emails || digestTime !== savedNotifications.digest_time
   useEffect(() => {
-    if (!notificationsChanged || !/^\d{2}:\d{2}$/.test(notificationsTime)) return
-    const timer = window.setTimeout(saveNotifications, NOTIFICATIONS_DELAY_MS)
+    if (!notificationsChanged || !/^\d{2}:\d{2}$/.test(digestTime)) return
+    const timer = window.setTimeout(() => void saveNotifications(), NOTIFICATIONS_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [notificationsChanged, notificationsTime, current.notifications])
+  }, [notificationsChanged, digestTime, emails])
 
   return (
     <>
@@ -116,7 +80,7 @@ export default function AdminSystemSettingsPage() {
         <LoadingSkeleton variant="settings" settingsSection="system" />
       ) : (
         <>
-          {requestError ? <FeedbackAlert message={requestError} /> : null}
+          {failure.message ? <FeedbackAlert message={failure.message} /> : null}
 
           <div className="flex flex-col gap-4">
             <SettingsAccordionSection
@@ -130,7 +94,7 @@ export default function AdminSystemSettingsPage() {
                   Enviar el resumen diario por correo
                 </FieldLabel>
               </Field>
-              <Field data-invalid={Boolean(errors.digest_time)}>
+              <Field data-invalid={Boolean(failure.fields.digest_time)}>
                 <FieldLabel htmlFor="settings-digest-time" required>
                   Hora del resumen
                 </FieldLabel>
@@ -142,7 +106,7 @@ export default function AdminSystemSettingsPage() {
                   className="w-32"
                   aria-required="true"
                 />
-                {errors.digest_time ? <FieldError errors={[errors.digest_time]} /> : null}
+                {failure.fields.digest_time ? <FieldError errors={[failure.fields.digest_time]} /> : null}
               </Field>
             </SettingsAccordionSection>
 
@@ -151,15 +115,7 @@ export default function AdminSystemSettingsPage() {
               data-tour="settings-teacher-ai"
               title="Asistente del docente"
             >
-              <TeacherAssistantSettings
-                value={teacherAssistant}
-                onChange={setTeacherAssistant}
-                providersReady={settings.teacher_assistant.provider?.available ?? []}
-                errors={errors}
-                saving={saving === "asistente-docente"}
-                saveDisabled={saving !== null || !dirty["asistente-docente"]}
-                onSave={() => void save("asistente-docente")}
-              />
+              <TeacherAssistantSettings value={teacherAssistantFrom(settings)} providersReady={settings.teacher_assistant.provider?.available ?? []} />
             </SettingsAccordionSection>
           </div>
         </>

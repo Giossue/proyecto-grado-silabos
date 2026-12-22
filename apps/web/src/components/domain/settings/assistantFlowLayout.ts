@@ -8,7 +8,6 @@ export type FlowNodeContent = { title: string; detail: string; muted?: boolean }
 export type FlowNodeData = FlowNodeContent & {
   id: FlowNodeId
   upright: boolean
-  selected: boolean
   handles: NodeHandle[]
   onOpen?: () => void
 }
@@ -35,28 +34,34 @@ const SUPPLIES: Link[] = [
   supply("fuentes", "internet"),
 ]
 
-const WIDE: Plan = {
-  width: 660,
-  height: 352,
-  padding: 20,
-  upright: SOURCES,
-  boxes: {
-    pregunta: box(0, 0, 176, 68),
-    asistente: box(230, 0, 200, 68),
-    respuesta: box(484, 0, 176, 68),
-    modelo: box(0, 116, 210, 68),
-    fuentes: box(225, 116, 210, 68),
-    instrucciones: box(450, 116, 210, 68),
-    silabo: box(0, 232, 153, 120),
-    malla: box(169, 232, 153, 120),
-    documentos: box(338, 232, 153, 120),
-    internet: box(507, 232, 153, 120),
-  },
-  links: [
-    { source: "pregunta", target: "asistente", from: Position.Right, to: Position.Left, main: true },
-    { source: "asistente", target: "respuesta", from: Position.Right, to: Position.Left, main: true },
-    ...SUPPLIES,
-  ],
+const NARROWEST_WIDE = 660
+const WIDEST = 960
+const WIDE_PADDING = 20
+
+const row = (y: number, height: number, width: number, sizes: number[]): Box[] => {
+  const grown = sizes.map((size) => size * (1 + (width / NARROWEST_WIDE - 1) / 2))
+  const gap = (width - grown.reduce((total, size) => total + size, 0)) / (sizes.length - 1)
+
+  return grown.map((size, index) => box(grown.slice(0, index).reduce((total, before) => total + before + gap, 0), y, size, height))
+}
+
+const widePlan = (width: number): Plan => {
+  const [pregunta, asistente, respuesta] = row(0, 68, width, [176, 200, 176]) as [Box, Box, Box]
+  const [modelo, fuentes, instrucciones] = row(116, 68, width, [210, 210, 210]) as [Box, Box, Box]
+  const [silabo, malla, documentos, internet] = row(232, 120, width, [153, 153, 153, 153]) as [Box, Box, Box, Box]
+
+  return {
+    width,
+    height: 352,
+    padding: WIDE_PADDING,
+    upright: SOURCES,
+    boxes: { pregunta, asistente, respuesta, modelo, fuentes, instrucciones, silabo, malla, documentos, internet },
+    links: [
+      { source: "pregunta", target: "asistente", from: Position.Right, to: Position.Left, main: true },
+      { source: "asistente", target: "respuesta", from: Position.Right, to: Position.Left, main: true },
+      ...SUPPLIES,
+    ],
+  }
 }
 
 const COMPACT: Plan = {
@@ -102,13 +107,14 @@ const scaled = (plan: Plan, scale: number): Plan => ({
 })
 
 const planFor = (available: number, scale: number): Plan =>
-  available === 0 || available >= (WIDE.width * scale + WIDE.padding * 2) * SMALLEST_WIDE_ZOOM ? WIDE : COMPACT
+  available === 0 || available >= (NARROWEST_WIDE * scale + WIDE_PADDING * 2) * SMALLEST_WIDE_ZOOM
+    ? widePlan(Math.min(WIDEST, Math.max(NARROWEST_WIDE, (available - WIDE_PADDING * 2) / scale)))
+    : COMPACT
 
 type FlowOptions = {
   available: number
   textScale: number
   enabled: boolean
-  selected: SettingsNode
   content: Record<FlowNodeId, FlowNodeContent>
   onOpen: (node: SettingsNode) => void
 }
@@ -122,7 +128,7 @@ export type AssistantFlowLayout = {
 
 const isSettingsNode = (id: FlowNodeId): id is SettingsNode => (SETTINGS_NODES as readonly FlowNodeId[]).includes(id)
 
-export function assistantFlowLayout({ available, textScale, enabled, selected, content, onOpen }: FlowOptions): AssistantFlowLayout {
+export function assistantFlowLayout({ available, textScale, enabled, content, onOpen }: FlowOptions): AssistantFlowLayout {
   const plan = scaled(planFor(available, textScale), textScale)
   const fullWidth = plan.width + plan.padding * 2
   const zoom = available === 0 ? 1 : Math.min(1, available / fullWidth)
@@ -149,7 +155,7 @@ export function assistantFlowLayout({ available, textScale, enabled, selected, c
       height,
       handles: own,
       domAttributes: { "aria-roledescription": undefined },
-      data: { ...content[id], id, handles: own, upright: plan.upright.includes(id), selected: id === selected, onOpen: isSettingsNode(id) ? () => onOpen(id) : undefined },
+      data: { ...content[id], id, handles: own, upright: plan.upright.includes(id), onOpen: isSettingsNode(id) ? () => onOpen(id) : undefined },
     }
   })
 
