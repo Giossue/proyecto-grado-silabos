@@ -12,7 +12,7 @@ import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { SETTINGS_THIRD_CARD, SETTINGS_WHOLE_ROW, SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
+import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
 import { Button } from "@/components/ui/button"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Field, FieldContent, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
@@ -161,24 +161,18 @@ export default function AdminSystemSettingsPage() {
   return (
     <>
       {loadError ? (
-        <div className={SETTINGS_WHOLE_ROW}>
-          <LoadErrorState message={loadError} onRetry={load} />
-        </div>
+        <LoadErrorState message={loadError} onRetry={load} />
       ) : !settings ? (
         <LoadingSkeleton variant="settings" settingsSection="system" />
       ) : (
         <>
-          {requestError ? (
-            <div className={SETTINGS_WHOLE_ROW}>
-              <FeedbackAlert message={requestError} />
-            </div>
-          ) : null}
+          {requestError ? <FeedbackAlert message={requestError} /> : null}
 
+          <div className="flex flex-col gap-4">
             <SettingsAccordionSection
               value="notificaciones"
               data-tour="settings-notices"
               title="Notificaciones"
-              className={SETTINGS_THIRD_CARD}
             >
               <Field orientation="horizontal" className="items-center">
                 <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
@@ -206,7 +200,7 @@ export default function AdminSystemSettingsPage() {
               value="asistente-docente"
               data-tour="settings-teacher-ai"
               title="Asistente del docente"
-              className={SETTINGS_WHOLE_ROW}
+             
             >
               <Field orientation="horizontal" className="items-center">
                 <Switch
@@ -221,108 +215,104 @@ export default function AdminSystemSettingsPage() {
                 </FieldContent>
               </Field>
               <Separator />
-              <div className="grid min-w-0 gap-6 @3xl:grid-cols-2 @3xl:gap-8">
-                <Field data-invalid={Boolean(errors.document_reader)}>
-                  <FieldTitle className="font-heading">Quién lee los documentos de apoyo</FieldTitle>
-                  <FieldDescription>La IA que lee completos los documentos de la carrera para responder al docente</FieldDescription>
-                  <ChoiceGroup
-                    label="Quién lee los documentos de apoyo"
-                    value={teacherAssistant.document_reader}
-                    options={DOCUMENT_READERS.map((reader) => ({ value: reader, label: DOCUMENT_READER_NAMES[reader], disabled: !readersReady.includes(reader) }))}
-                    onValueChange={(reader) => setTeacherAssistant((previous) => ({ ...previous, document_reader: documentReaderFrom(reader) }))}
+              <Field data-invalid={Boolean(errors.document_reader)}>
+                <FieldTitle className="font-heading">Quién lee los documentos de apoyo</FieldTitle>
+                <FieldDescription>La IA que lee completos los documentos de la carrera para responder al docente</FieldDescription>
+                <ChoiceGroup
+                  label="Quién lee los documentos de apoyo"
+                  value={teacherAssistant.document_reader}
+                  options={DOCUMENT_READERS.map((reader) => ({ value: reader, label: DOCUMENT_READER_NAMES[reader], disabled: !readersReady.includes(reader) }))}
+                  onValueChange={(reader) => setTeacherAssistant((previous) => ({ ...previous, document_reader: documentReaderFrom(reader) }))}
+                />
+                {readersWithoutKey.length > 0 ? <p className="text-muted-foreground">Falta la clave en el servidor: {readersWithoutKey.join(" y ")}</p> : null}
+                {errors.document_reader ? <FieldError errors={[errors.document_reader]} /> : null}
+              </Field>
+              <Separator />
+              <Field data-invalid={Boolean(siteMessage)}>
+                <FieldLabel htmlFor="settings-trusted-site" className="font-heading">
+                  Páginas confiables
+                </FieldLabel>
+                <FieldDescription id="settings-trusted-sites-help">Solo busca en estas páginas y sus subdominios</FieldDescription>
+                {teacherAssistant.trusted_sites.length === 0 ? (
+                  <p className="text-muted-foreground">Sin páginas, no busca en internet</p>
+                ) : (
+                  <ul className="flex flex-col gap-1" aria-label="Páginas confiables">
+                    {teacherAssistant.trusted_sites.map((site) => (
+                      <li key={site} data-slot="trusted-site" className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate">{site}</span>
+                        <Button type="button" variant="secondary" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
+                          <Trash2 data-icon="inline-start" aria-hidden="true" />
+                          Quitar
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Input
+                    ref={siteInput}
+                    id="settings-trusted-site"
+                    value={siteDraft}
+                    onChange={(event) => {
+                      setSiteDraft(event.target.value)
+                      setSiteError(null)
+                    }}
+                    onKeyDown={addSiteOnEnter}
+                    placeholder="Ej. scielo.org"
+                    autoComplete="off"
+                    className="w-72 max-w-full"
+                    aria-describedby="settings-trusted-sites-help"
                   />
-                  {readersWithoutKey.length > 0 ? <p className="text-muted-foreground">Falta la clave en el servidor: {readersWithoutKey.join(" y ")}</p> : null}
-                  {errors.document_reader ? <FieldError errors={[errors.document_reader]} /> : null}
-                </Field>
-                <Separator className="@3xl:hidden" />
-                <Field data-invalid={Boolean(siteMessage)}>
-                  <FieldLabel htmlFor="settings-trusted-site" className="font-heading">
-                    Páginas confiables
-                  </FieldLabel>
-                  <FieldDescription id="settings-trusted-sites-help">Solo busca en estas páginas y sus subdominios</FieldDescription>
-                  {teacherAssistant.trusted_sites.length === 0 ? (
-                    <p className="text-muted-foreground">Sin páginas, no busca en internet</p>
-                  ) : (
-                    <ul className="flex flex-col gap-1" aria-label="Páginas confiables">
-                      {teacherAssistant.trusted_sites.map((site) => (
-                        <li key={site} data-slot="trusted-site" className="flex items-center justify-between gap-2">
-                          <span className="min-w-0 truncate">{site}</span>
-                          <Button type="button" variant="secondary" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
-                            <Trash2 data-icon="inline-start" aria-hidden="true" />
-                            Quitar
-                          </Button>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <Input
-                      ref={siteInput}
-                      id="settings-trusted-site"
-                      value={siteDraft}
-                      onChange={(event) => {
-                        setSiteDraft(event.target.value)
-                        setSiteError(null)
-                      }}
-                      onKeyDown={addSiteOnEnter}
-                      placeholder="Ej. scielo.org"
-                      autoComplete="off"
-                      className="w-72 max-w-full"
-                      aria-describedby="settings-trusted-sites-help"
-                    />
-                    <Button type="button" variant="outline" onClick={addSite}>
-                      <Plus data-icon="inline-start" aria-hidden="true" />
-                      Agregar página
-                    </Button>
-                  </div>
-                  {siteMessage ? <FieldError errors={[siteMessage]} /> : null}
-                </Field>
-              </div>
+                  <Button type="button" variant="outline" onClick={addSite}>
+                    <Plus data-icon="inline-start" aria-hidden="true" />
+                    Agregar página
+                  </Button>
+                </div>
+                {siteMessage ? <FieldError errors={[siteMessage]} /> : null}
+              </Field>
               <Separator />
               <FieldSet className="gap-4">
                 <FieldLegend variant="label" className="mb-3 font-heading">
                   Instrucciones del asistente
                 </FieldLegend>
                 <FieldDescription>Lo que la IA sigue al responder, en este orden. Escriba solo el contenido de cada parte; una parte vacía no se envía</FieldDescription>
-                <div className="grid min-w-0 gap-6 @3xl:grid-cols-2 @3xl:gap-x-8">
-                  {INSTRUCTION_PARTS.map(({ clave, nombre, ayuda }, index) => (
-                    <Field key={clave} data-slot="instruction-part" className="@3xl:last:odd:col-span-full">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground" aria-hidden="true">
-                            {index + 1}
-                          </span>
-                          <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
-                          <IconTooltip label={ayuda}>
-                            <button type="button" aria-label={ayuda} data-instruction-hint className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
-                              <Info className="size-4" aria-hidden="true" />
-                            </button>
-                          </IconTooltip>
-                        </div>
-                        <IconTooltip label="Restaurar el original">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon-sm"
-                            aria-label={`Restaurar el original de «${nombre}»`}
-                            disabled={teacherAssistant.instructions[clave] === DEFAULT_INSTRUCTIONS[clave]}
-                            onClick={() => writeInstruction(clave, DEFAULT_INSTRUCTIONS[clave])}
-                          >
-                            <RotateCcw aria-hidden="true" />
-                          </Button>
+                {INSTRUCTION_PARTS.map(({ clave, nombre, ayuda }, index) => (
+                  <Field key={clave} data-slot="instruction-part">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground" aria-hidden="true">
+                          {index + 1}
+                        </span>
+                        <FieldLabel htmlFor={`settings-instruction-${clave}`}>{nombre}</FieldLabel>
+                        <IconTooltip label={ayuda}>
+                          <button type="button" aria-label={ayuda} data-instruction-hint className="inline-flex size-5 items-center justify-center rounded-full text-muted-foreground outline-hidden hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring">
+                            <Info className="size-4" aria-hidden="true" />
+                          </button>
                         </IconTooltip>
                       </div>
-                      <Textarea
-                        id={`settings-instruction-${clave}`}
-                        value={teacherAssistant.instructions[clave]}
-                        onChange={(event) => writeInstruction(clave, event.target.value)}
-                        maxLength={INSTRUCTION_MAX}
-                        spellCheck={false}
-                        className="max-h-80"
-                      />
-                    </Field>
-                  ))}
-                </div>
+                      <IconTooltip label="Restaurar el original">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label={`Restaurar el original de «${nombre}»`}
+                          disabled={teacherAssistant.instructions[clave] === DEFAULT_INSTRUCTIONS[clave]}
+                          onClick={() => writeInstruction(clave, DEFAULT_INSTRUCTIONS[clave])}
+                        >
+                          <RotateCcw aria-hidden="true" />
+                        </Button>
+                      </IconTooltip>
+                    </div>
+                    <Textarea
+                      id={`settings-instruction-${clave}`}
+                      value={teacherAssistant.instructions[clave]}
+                      onChange={(event) => writeInstruction(clave, event.target.value)}
+                      maxLength={INSTRUCTION_MAX}
+                      spellCheck={false}
+                      className="max-h-80"
+                    />
+                  </Field>
+                ))}
                 {errors.instructions ? <FieldError errors={[errors.instructions]} /> : null}
               </FieldSet>
               <div>
@@ -332,6 +322,7 @@ export default function AdminSystemSettingsPage() {
                 </Button>
               </div>
             </SettingsAccordionSection>
+          </div>
         </>
       )}
     </>

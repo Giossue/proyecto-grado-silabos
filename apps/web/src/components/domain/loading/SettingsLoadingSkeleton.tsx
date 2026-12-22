@@ -1,5 +1,4 @@
 import type { ReactNode } from "react"
-import { SETTINGS_THIRD_CARD, SETTINGS_WHOLE_ROW } from "@/components/domain/SettingsAccordionSection"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { range } from "./range"
@@ -40,65 +39,35 @@ function ContentSkeleton({ children, "data-skeleton": name }: { children: ReactN
   )
 }
 
-const TitleSkeleton = ({ width }: { width: string }) => (
-  <div className="flex h-6 items-center">
-    <Skeleton className={cn("h-4 max-w-full", width)} />
-  </div>
-)
-
-const SwitchSkeleton = ({ width }: { width: string }) => (
-  <div className="flex items-center gap-3">
-    <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
-    <Skeleton className={cn("h-4 max-w-full", width)} />
-  </div>
-)
-
-const FieldSkeleton = ({ label, control }: { label: string; control: string }) => (
-  <div className="flex min-w-0 flex-col gap-3">
-    <Skeleton className={cn("h-3.5 max-w-full", label)} />
-    <Skeleton className={cn("h-(--control-height) max-w-full", control)} />
-  </div>
-)
-
 const SaveSkeleton = () => <Skeleton className="h-(--control-height) w-25" data-skeleton="settings-save" />
 
 export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: SettingsLoadingSkeletonProps) {
   if (section === "system") {
     return (
-      <div className="contents" data-settings-section="system">
-        <div data-skeleton="settings-accordion-item" className={cn(CARD, SETTINGS_THIRD_CARD)}>
-          <TitleSkeleton width="w-32" />
-          <ContentSkeleton data-skeleton="settings-accordion-content">
-            <SwitchSkeleton width="w-56" />
-            <FieldSkeleton label="w-36" control="w-full" />
-          </ContentSkeleton>
-        </div>
-        <div data-skeleton="settings-accordion-item" className={cn(CARD, SETTINGS_WHOLE_ROW)}>
-          <TitleSkeleton width="w-48" />
-          <ContentSkeleton data-skeleton="settings-accordion-content">
-            <SwitchSkeleton width="w-64" />
-            <div className="grid min-w-0 gap-6 @3xl:grid-cols-2 @3xl:gap-8">
-              <FieldSkeleton label="w-64" control="w-44" />
-              <FieldSkeleton label="w-40" control="w-72" />
-            </div>
-            <div className="grid min-w-0 gap-6 @3xl:grid-cols-2 @3xl:gap-x-8">
-              {range(4).map((part) => (
-                <div key={part} className="flex min-w-0 flex-col gap-3">
-                  <Skeleton className="h-5 w-40" />
-                  <Skeleton className="h-60 w-full" />
-                </div>
-              ))}
-            </div>
-            <SaveSkeleton />
-          </ContentSkeleton>
-        </div>
+      <div className="flex min-w-0 flex-col gap-4" data-settings-section="system">
+        {range(2).map((item) => (
+          <div key={item} data-skeleton="settings-accordion-item" className={CARD}>
+            <HeadingSkeleton titleWidth={item === 2 ? "w-44" : "w-28"} descriptionWidth={item === 2 ? "w-72" : "w-96"} />
+            <ContentSkeleton data-skeleton="settings-accordion-content">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-5 w-9 rounded-full" />
+                <Skeleton className="h-4 w-40 max-w-full" />
+              </div>
+              <div className="flex min-w-0 flex-col gap-3">
+                <Skeleton className="h-3.5 w-32" />
+                <Skeleton className="h-(--control-height) w-32" />
+              </div>
+              <SaveSkeleton />
+            </ContentSkeleton>
+          </div>
+        ))}
       </div>
     )
   }
 
   if (section === "email") {
     return (
-      <div className={cn(CARD, SETTINGS_THIRD_CARD)} data-settings-section="email">
+      <div className={CARD} data-settings-section="email">
         <HeadingSkeleton titleWidth="w-36" descriptionWidth="w-80" />
         <ContentSkeleton>
           {range(rows).map((row) => (
