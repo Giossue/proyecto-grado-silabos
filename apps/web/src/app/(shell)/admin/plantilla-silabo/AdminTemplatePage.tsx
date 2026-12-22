@@ -40,6 +40,8 @@ const pageTitle = (teacherView: boolean, formatView: boolean): string => (teache
 
 const PREVIEW_WIDTH = "mx-auto w-full max-w-screen-2xl"
 
+const HOME_HEADER = "text-center [&>div>div]:justify-center"
+
 const PAGE_OF: Record<TemplateChoice, TemplatePage> = {
   formulario: "vista-docente",
   formato: "formato",
@@ -201,7 +203,7 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? (
             <div className="flex flex-col gap-3">
               <Skeleton className="h-(--control-height) w-60" data-skeleton="template-example-modes" />
@@ -218,7 +220,7 @@ export default function AdminTemplatePage() {
           title={editing ? "Plantilla de sílabo" : pageTitle(teacherView, formatView)}
           size={(teacherView || formatView) && !editing ? "full" : "wide"}
           description={teacherView && !editing ? teacherDescription : undefined}
-          headerClass={editing ? "hidden" : undefined}
+          headerClass={editing ? "hidden" : teacherView || formatView ? undefined : HOME_HEADER}
           className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
           actions={
             previewing || formatView ? (
