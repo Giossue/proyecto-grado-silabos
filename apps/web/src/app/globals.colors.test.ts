@@ -95,6 +95,10 @@ const TEXT_PAIRS: [string, string][] = [
 ]
 
 const DARK_NEUTRALS = [
+  "primary",
+  "primary-foreground",
+  "button-primary",
+  "button-primary-foreground",
   "sidebar-background",
   "background",
   "field",
@@ -126,7 +130,6 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(resolve(light, "navbar-border")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(light, "destructive")).toBe("oklch(0.533 0.165 25.1)")
     expect(resolve(light, "foreground")).toBe("oklch(0.33 0.004 17)")
-    expect(resolve(dark, "primary")).toBe("oklch(0.74 0.075 252.5)")
   })
 
   it("el tema claro no usa blanco puro y el fondo queda un poco más oscuro que las tarjetas", () => {
@@ -164,6 +167,14 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(contrast(menu, "muted-foreground", "muted")).toBeGreaterThanOrEqual(4.5)
   })
 
+  it("en el tema oscuro los botones y lo seleccionado van en gris claro con letra oscura, sin azul", () => {
+    expect(resolve(dark, "button-primary")).toBe(resolve(dark, "primary"))
+    expect(toHex(resolve(dark, "button-primary"))).toBe("#e5e5e5")
+    expect(contrast(dark, "button-primary-foreground", "button-primary")).toBeGreaterThanOrEqual(7)
+    expect(contrast(dark, "button-primary", "card")).toBeGreaterThanOrEqual(3)
+    expect(resolve(dark, "toggle-active-foreground")).toBe(resolve(dark, "foreground"))
+  })
+
   it("en el tema oscuro el texto normal, el secundario y los enlaces llegan a 7:1", () => {
     const pairs: [string, string][] = [
       ...["foreground", "muted-foreground"].flatMap((text) => ["background", "field", "card", "popover", "muted"].map((surface): [string, string] => [text, surface])),
@@ -183,6 +194,7 @@ describe("colores de la guía de diseño de la UEB", () => {
       ["border-divider", "border"],
       ["text-normal", "foreground"],
       ["text-secondary", "muted-foreground"],
+      ["background-primary-dialog-button", "button-primary"],
     ]
     expect(same.map(([name]) => [name, colors[name]])).toEqual(same.map(([name, token]) => [name, toHex(resolve(dark, token))]))
   })

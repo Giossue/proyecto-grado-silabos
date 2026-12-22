@@ -549,11 +549,11 @@
     --card-foreground: oklch(0.97 0 0);
     --popover: oklch(0.341 0 0);
     --popover-foreground: oklch(0.97 0 0);
-    --primary: oklch(0.74 0.075 252.5);
-    --primary-foreground: oklch(0.25 0.05 248);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
     --primary-readable: oklch(0.8 0.075 252.5);
-    --button-primary: oklch(0.53 0.09 250);
-    --button-primary-foreground: oklch(1 0 0);
+    --button-primary: oklch(0.922 0 0);
+    --button-primary-foreground: oklch(0.205 0 0);
     --selection-background: oklch(0.74 0.075 252.5);
     --selection-foreground: oklch(0.25 0.05 248);
     --secondary: oklch(0.379 0 0);
@@ -619,7 +619,7 @@
     --info-soft: oklch(0.4 0.06 252.5);
     --info-soft-foreground: oklch(0.88 0.03 252.5);
     --toggle-active: color-mix(in oklab, var(--primary) 14%, var(--card));
-    --toggle-active-foreground: var(--primary-readable);
+    --toggle-active-foreground: var(--foreground);
     --toggle-active-border: color-mix(in oklab, var(--primary) 64%, var(--card));
     --overlay-scrim: oklch(0 0 0 / 0.5);
     --curriculum-prerequisite: var(--destructive-text);
