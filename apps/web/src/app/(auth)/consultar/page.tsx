@@ -16,8 +16,8 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useClientFilter } from "@/composables/useClientFilter"
 import { goBack } from "@/lib/goBack"
@@ -242,15 +242,22 @@ function CareerSubjects({ career }: { career: string }) {
       </Hero>
       <div className={`${PAGE} flex flex-col gap-8 py-8`}>
         {curricula.length > 1 && curriculum ? (
-          <Tabs value={curriculum.id} onValueChange={choose}>
-            <TabsList className="h-auto flex-wrap justify-start" aria-label="Malla">
-              {curricula.map((item) => (
-                <TabsTrigger key={item.id} value={item.id} aria-controls={undefined} className="flex-none px-3">
-                  Malla {item.code} · {studyModalityLabel(item.modality)}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          <div className="w-full max-w-96">
+            <Select value={curriculum.id} onValueChange={choose}>
+              <SelectTrigger aria-label="Malla" className="w-full bg-card">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {curricula.map((item) => (
+                    <SelectItem key={item.id} value={item.id}>
+                      Malla {item.code} · {studyModalityLabel(item.modality)}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
         ) : null}
         {cycles.length === 0 ? <EmptyState title={query.data.subjects.length === 0 ? "Todavía no hay materias" : "Ninguna materia coincide con la búsqueda"} /> : cycles.map(({ cycle, subjects }) => (
           <section key={cycle} className="flex flex-col gap-3" aria-label={`Ciclo ${cycle}`}>

@@ -77,11 +77,11 @@ describe("Consulta pública de sílabos", () => {
     expect(screen.queryByRole("region", { name: "Ciclo 1" })).not.toBeInTheDocument()
   })
 
-  it("con una sola malla no salen pestañas, y con dos se ve una malla a la vez", async () => {
+  it("con una sola malla no sale el desplegable, y con dos se ve una malla a la vez", async () => {
     current.search = "carrera=c1"
     const first = renderWithProviders(<PublicSyllabiPage />)
     expect(await screen.findByRole("region", { name: "Ciclo 1" })).toBeInTheDocument()
-    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox", { name: "Malla" })).not.toBeInTheDocument()
     first.unmount()
 
     vi.mocked(getPublicCareerSubjects).mockResolvedValue({
@@ -97,10 +97,11 @@ describe("Consulta pública de sílabos", () => {
     })
     renderWithProviders(<PublicSyllabiPage />)
 
-    expect(await screen.findByRole("tab", { name: "Malla SW-2024 · Presencial" })).toHaveAttribute("aria-selected", "true")
+    expect(await screen.findByRole("combobox", { name: "Malla" })).toHaveTextContent("Malla SW-2024 · Presencial")
     expect(screen.getByText("Redes")).toBeInTheDocument()
     expect(screen.queryByText("Redes en la nube")).not.toBeInTheDocument()
-    fireEvent.mouseDown(screen.getByRole("tab", { name: "Malla SW-2026 · En línea" }), { button: 0 })
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Malla" }), { key: "ArrowDown" })
+    fireEvent.click(await screen.findByRole("option", { name: "Malla SW-2026 · En línea" }))
     expect(screen.getByText("Redes en la nube")).toBeInTheDocument()
     expect(screen.queryByText("Redes")).not.toBeInTheDocument()
   })
