@@ -21,7 +21,7 @@ export function AdminCareerDocumentsPending({ careerCode, error, onRetry }: { ca
   return (
     <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-36"]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="documents" />
-      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton variant="table" rows={4} columns={5} actions cellLines={[1, 1, 1, 1, 1]} />}
+      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton variant="table" rows={4} columns={4} actions cellLines={[1, 1, 1, 1]} />}
     </PageFrame>
   )
 }

@@ -48,14 +48,13 @@ describe("the support documents the assistant reads", () => {
       { title: "Reglamento de evaluación", pages: 34 },
     ])
     expect(queries[1].sql).toContain("fragmento.archivo_id = documento.archivo_id")
-    expect(queries[1].sql).toContain("documento.lectura_ia_activa")
   })
 
   it("is null when the career has no document with text", async () => {
     expect(await supportDocumentsOn(dbAnswering(career, []).db, "s-1")).toBeNull()
   })
 
-  it("brings the eight fragments closest in meaning to the query, with their section and only from the career's readable documents", async () => {
+  it("brings the eight fragments closest in meaning to the query, with their section and only from the career's documents", async () => {
     const hits = [fragment(RULES, 5), fragment(PROFILE, 1), fragment("d1000000-0000-4000-8000-000000000009", 4)]
     const { db, queries } = dbAnswering(career, listed, hits, [])
     const asked: string[] = []
@@ -66,7 +65,7 @@ describe("the support documents the assistant reads", () => {
     expect(MAX_HITS).toBe(8)
     expect(asked).toEqual(["¿cuántas faltas puede tener?"])
     expect(queries[2].sql).toContain("order by fragmento.vector_fragmento <=>")
-    expect(queries[2].sql).toContain("documento.carrera_id = ?::uuid and documento.lectura_ia_activa")
+    expect(queries[2].sql).toContain("documento.carrera_id = ?::uuid")
     expect(queries[2].sql).toContain("documento.archivo_id = fragmento.archivo_id")
     expect(queries[2].values).toEqual([career[0].id, "[0.5,-0.25]", MAX_HITS])
     expect(found).toEqual([

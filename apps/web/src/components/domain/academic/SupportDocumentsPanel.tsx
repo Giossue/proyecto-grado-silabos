@@ -4,7 +4,7 @@ import { Pencil, Trash2, Upload } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useState } from "react"
 import { ApiError } from "@/api/client"
-import { deleteSupportDocument, setSupportDocumentAiReading, uploadSupportDocument, type SupportDocument } from "@/api/support-documents"
+import { deleteSupportDocument, uploadSupportDocument, type SupportDocument } from "@/api/support-documents"
 import { SupportDocumentDownloadButton, saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
 import { SupportDocumentEditDialog } from "@/components/domain/academic/SupportDocumentEditDialog"
 import { openSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
@@ -21,7 +21,6 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
-import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientFilter } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
@@ -45,6 +44,7 @@ type SupportDocumentsPanelProps = {
 }
 
 const MAX_BYTES = 20 * 1024 * 1024
+const COLUMNS = 4
 const POLL_MS = 4000
 const EMPTY_UPLOAD = { file: null, title: "" }
 const NO_DOCUMENTS: SupportDocument[] = []
@@ -78,7 +78,6 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
   const [removing, setRemoving] = useState<SupportDocument | null>(null)
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [removeProcessing, setRemoveProcessing] = useState(false)
-  const [readingIds, setReadingIds] = useState<ReadonlySet<string>>(() => new Set())
   const removingShown = useShownWhileClosing(removing)
   const filter = useClientFilter(documents, searchable, undefined, true)
   const sort = useTableSort(filter.items, sortColumns)
@@ -154,31 +153,6 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
     }
   }
 
-  const setAiReading = async (target: SupportDocument, readable: boolean): Promise<void> => {
-    const apply = (value: boolean) => setDocuments((current) => current.map((document) => (document.id === target.id ? { ...document, ai_readable: value } : document)))
-    const busy = (on: boolean) =>
-      setReadingIds((current) => {
-        const next = new Set(current)
-        if (on) next.add(target.id)
-        else next.delete(target.id)
-        return next
-      })
-    busy(true)
-    await queryClient.cancelQueries({ queryKey: listQuery.queryKey })
-    apply(readable)
-    try {
-      await setSupportDocumentAiReading(target.id, readable, careerId)
-      toast.success(readable ? "La IA leerá el documento" : "La IA ya no leerá el documento")
-    } catch (reason) {
-      apply(!readable)
-      toast.error(reason instanceof ApiError ? reason.message : "No se pudo cambiar la lectura de la IA")
-    } finally {
-      busy(false)
-    }
-  }
-
-  const columns = manages ? 5 : 4
-
   const uploadedOn = (document: SupportDocument): string => formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })
 
   return (
@@ -186,7 +160,7 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={reload} />
       ) : loading ? (
-        <LoadingSkeleton variant="table" rows={4} columns={columns} actions cellLines={manages ? [1, 1, 1, 1, 1] : [1, 1, 1, 1]} />
+        <LoadingSkeleton variant="table" rows={4} columns={COLUMNS} actions cellLines={[1, 1, 1, 1]} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar documento" sort={sort} />
@@ -196,13 +170,12 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
                 <SortableHead sort={sort} column="title">Documento</SortableHead>
                 <SortableHead sort={sort} column="size" className="text-right">Tamaño</SortableHead>
                 <SortableHead sort={sort} column="uploaded">Subido</SortableHead>
-                {manages ? <TableHead className="text-center">Lo lee la IA</TableHead> : null}
                 <TableHead className="text-center">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {!filter.items.length ? (
-                <TableEmpty colSpan={columns}>
+                <TableEmpty colSpan={COLUMNS}>
                   {filter.active ? "Ningún documento coincide con la búsqueda" : manages ? "Todavía no hay documentos" : "Coordinación todavía no ha subido documentos"}
                 </TableEmpty>
               ) : (
@@ -229,16 +202,6 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{supportDocumentSize(document.size)}</TableCell>
                     <TableCell>{uploadedOn(document)}</TableCell>
-                    {manages ? (
-                      <TableCell className="cursor-default text-center" onClick={(event) => event.stopPropagation()}>
-                        <Switch
-                          checked={document.ai_readable}
-                          disabled={readingIds.has(document.id)}
-                          aria-label={`Lo lee la IA: ${document.title}`}
-                          onCheckedChange={(checked) => void setAiReading(document, checked)}
-                        />
-                      </TableCell>
-                    ) : null}
                     <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
                       <IconTooltip label="Descargar">
                         <SupportDocumentDownloadButton document={document} iconOnly />

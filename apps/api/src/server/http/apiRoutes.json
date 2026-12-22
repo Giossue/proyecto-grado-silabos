@@ -804,18 +804,6 @@
   },
   {
     "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/coordination/support-documents/{document}/ai-reading",
-    "wheres": {
-      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
-    }
-  },
-  {
-    "methods": [
       "DELETE"
     ],
     "uri": "api/v1/coordination/support-documents/{document}",
@@ -1106,19 +1094,6 @@
       "POST"
     ],
     "uri": "api/v1/admin/careers/{career}/support-documents/{document}",
-    "wheres": {
-      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
-      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
-    }
-  },
-  {
-    "methods": [
-      "PATCH"
-    ],
-    "uri": "api/v1/admin/careers/{career}/support-documents/{document}/ai-reading",
     "wheres": {
       "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
       "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"

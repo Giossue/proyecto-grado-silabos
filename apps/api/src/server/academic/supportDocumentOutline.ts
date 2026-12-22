@@ -19,7 +19,7 @@ export type OutlineSection = { titulo: string; desde: number; hasta: number; res
 
 export type OutlinePage = { page: number; text: string }
 
-export type OutlineSource = { originalId: string; title: string; aiReading: boolean; indexed: boolean }
+export type OutlineSource = { originalId: string; title: string; indexed: boolean }
 
 export type MissingOutline = { documentId: string; originalId: string }
 
@@ -130,7 +130,7 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
   const config = deps.config()
   if (!indexesWithAi(config)) return
   const source = await deps.store.source(documentId)
-  if (source === null || source.originalId !== originalId || source.indexed || !source.aiReading) return
+  if (source === null || source.originalId !== originalId || source.indexed) return
   const pages = await deps.store.pages(documentId)
   if (pages.reduce((sum, page) => sum + lengthOf(page.text), 0) < OUTLINE_MIN_CHARACTERS) return
   const gateway = deps.gateway({ ...config, reasoningEffort: "none", maxOutputTokens: OUTLINE_OUTPUT_TOKENS, timeoutSeconds: Math.max(config.timeoutSeconds, OUTLINE_TIMEOUT_SECONDS) })

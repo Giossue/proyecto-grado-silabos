@@ -76,7 +76,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
       documento.titulo_documento as title, max(fragmento.pagina_fragmento)::int as pages
     from documentos_apoyo documento
       inner join fragmentos_documento_apoyo fragmento on fragmento.documento_apoyo_id = documento.documento_apoyo_id and fragmento.archivo_id = documento.archivo_id
-    where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa
+    where documento.carrera_id = ${career.id}::uuid
     group by documento.documento_apoyo_id
     order by documento.titulo_documento asc, documento.documento_apoyo_id asc`
   if (documents.length === 0) return null
@@ -92,7 +92,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
         fragmento.pagina_fragmento::int as page, fragmento.seccion_fragmento as section, fragmento.texto_fragmento as text
       from fragmentos_documento_apoyo fragmento
         inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
-      where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa and fragmento.vector_fragmento is not null
+      where documento.carrera_id = ${career.id}::uuid and fragmento.vector_fragmento is not null
       order by fragmento.vector_fragmento <=> ${vectorLiteral(vector)}::vector asc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
       limit ${MAX_HITS}`
     return found.filter((hit) => numbers.has(hit.id)).map(numeric).map((hit) => hitOf(hit, hit.text))
@@ -105,7 +105,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
       from fragmentos_documento_apoyo fragmento
         inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id,
         to_tsquery('spanish', ${terms}) consulta
-      where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa and fragmento.busqueda_fragmento @@ consulta
+      where documento.carrera_id = ${career.id}::uuid and fragmento.busqueda_fragmento @@ consulta
         and (fragmento.vector_fragmento is null or not ${onlyWithoutVector}::boolean)
       order by (select count(*) from unnest(string_to_array(${terms}, ' | ')) palabra where fragmento.busqueda_fragmento @@ to_tsquery('spanish', palabra)) desc,
         ts_rank_cd(fragmento.busqueda_fragmento, consulta) desc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
@@ -118,7 +118,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
         inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
         inner join unnest(${hits.map((hit) => hit.id)}::uuid[], ${hits.map((hit) => Number(hit.position))}::int[]) encontrado (documento_id, posicion)
           on encontrado.documento_id = fragmento.documento_apoyo_id and fragmento.posicion_fragmento between encontrado.posicion - 1 and encontrado.posicion + 1
-      where documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa`
+      where documento.carrera_id = ${career.id}::uuid`
     return passagesOf(hits.map(numeric), around.map(numeric)).map(({ best, text }) => hitOf(best, text))
   }
   return {
@@ -134,7 +134,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
       if (id === null) return []
       const [row] = await db.$queryRaw<{ sections: string }[]>`select documento.indice_documento::text as sections
         from documentos_apoyo documento
-        where documento.documento_apoyo_id = ${id}::uuid and documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa
+        where documento.documento_apoyo_id = ${id}::uuid and documento.carrera_id = ${career.id}::uuid
           and documento.indice_archivo_id = documento.archivo_id`
       return row ? sectionsOf(row.sections) : []
     },
@@ -144,7 +144,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
       const rows = await db.$queryRaw<{ page: number; text: string }[]>`select fragmento.pagina_fragmento::int as page, fragmento.texto_fragmento as text
         from fragmentos_documento_apoyo fragmento
           inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
-        where fragmento.documento_apoyo_id = ${id}::uuid and documento.carrera_id = ${career.id}::uuid and documento.lectura_ia_activa
+        where fragmento.documento_apoyo_id = ${id}::uuid and documento.carrera_id = ${career.id}::uuid
           and fragmento.pagina_fragmento between ${from} and ${to}
         order by fragmento.pagina_fragmento asc, fragmento.posicion_fragmento asc`
       const pages = new Map<number, string[]>()

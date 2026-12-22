@@ -6,7 +6,6 @@ export type SupportDocument = {
   size: number;
   view: 'pendiente' | 'lista' | 'sin_vista';
   uploaded_at: string;
-  ai_readable: boolean;
 };
 
 const managedPath = (careerId: string | null): string =>
@@ -33,9 +32,6 @@ export const updateSupportDocument = (id: string, title: string, file: File | nu
 
   return api<{ message: string }>(`${managedPath(careerId)}/${id}`, { method: 'POST', body });
 };
-
-export const setSupportDocumentAiReading = (id: string, readable: boolean, careerId: string | null = null) =>
-  api<{ message: string }>(`${managedPath(careerId)}/${id}/ai-reading`, { method: 'PATCH', body: JSON.stringify({ ai_readable: readable }) });
 
 export const deleteSupportDocument = (id: string, careerId: string | null = null) =>
   api<{ message: string }>(`${managedPath(careerId)}/${id}`, { method: 'DELETE' });

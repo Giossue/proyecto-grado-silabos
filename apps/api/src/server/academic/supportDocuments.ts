@@ -4,7 +4,7 @@ import type { BridgeDeps } from "../auth/types"
 import { apiJson } from "../http/responses"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
 
-export type SupportDocumentRecord = { id: string; title: string; size: number; view: string; uploadedAt: string; aiReadable: boolean }
+export type SupportDocumentRecord = { id: string; title: string; size: number; view: string; uploadedAt: string }
 
 export interface SupportDocumentRepository {
   careerActive(careerId: string): Promise<boolean>
@@ -16,7 +16,7 @@ export type SupportDocumentDeps = { bridge: BridgeDeps; documents: SupportDocume
 async function listed(careerId: string, deps: SupportDocumentDeps): Promise<Response> {
   const documents = await deps.documents.forCareer(careerId)
   return apiJson({
-    data: documents.map((document) => ({ id: document.id, title: document.title, size: document.size, view: document.view, uploaded_at: document.uploadedAt, ai_readable: document.aiReadable })),
+    data: documents.map((document) => ({ id: document.id, title: document.title, size: document.size, view: document.view, uploaded_at: document.uploadedAt })),
   })
 }
 

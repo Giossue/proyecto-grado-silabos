@@ -1,10 +1,10 @@
-import { Controller, Delete, Get, Inject, Param, Patch, Post, Req } from "@nestjs/common"
+import { Controller, Delete, Get, Inject, Param, Post, Req } from "@nestjs/common"
 import { ApiBody, ApiConsumes, ApiOkResponse, ApiOperation, ApiParam, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import type { ApiRequest } from "../../common/http/web-request"
 import type { WebReply } from "../../common/http/web-reply"
 import { coordinationSupportDocuments } from "../../server/academic/supportDocuments"
-import { destroySupportDocument, downloadSupportDocument, setSupportDocumentAiReading, storeSupportDocument, updateSupportDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
+import { destroySupportDocument, downloadSupportDocument, storeSupportDocument, updateSupportDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
 import { handled, SessionInHandler } from "./academic-handler"
 import { AcademicDeps } from "./academic-deps"
 
@@ -45,15 +45,6 @@ export class SupportDocumentsController {
     return handled(request, (web) => updateSupportDocument(web, document, this.deps.supportDocumentWrites()))
   }
 
-  @Patch("coordination/support-documents/:document/ai-reading")
-  @ApiOperation({ summary: "Decide si el asistente del docente lee el documento.", description: "Cuerpo JSON { ai_readable: true | false }. Apagado, el asistente no ve su título ni busca en su texto." })
-  @ApiParam({ name: "document", format: "uuid" })
-  @ApiBody({ schema: { type: "object", required: ["ai_readable"], properties: { ai_readable: { type: "boolean" } } } })
-  @ApiUnprocessableEntityResponse({ description: "Errores por campo.", type: ValidationErrorDto })
-  aiReading(@Req() request: ApiRequest, @Param("document") document: string): Promise<WebReply> {
-    return handled(request, (web) => setSupportDocumentAiReading(web, document, this.deps.supportDocumentWrites()))
-  }
-
   @Delete("coordination/support-documents/:document")
   @ApiOperation({ summary: "Elimina el documento y sus archivos." })
   @ApiParam({ name: "document", format: "uuid" })
@@ -89,16 +80,6 @@ export class SupportDocumentsController {
   @ApiTooManyRequestsResponse({ description: "Más de 20 subidas por minuto.", type: MessageDto })
   adminUpdate(@Req() request: ApiRequest, @Param("career") career: string, @Param("document") document: string): Promise<WebReply> {
     return handled(request, (web) => updateSupportDocument(web, document, this.deps.supportDocumentWrites(), career))
-  }
-
-  @Patch("admin/careers/:career/support-documents/:document/ai-reading")
-  @ApiOperation({ summary: "Decide si el asistente del docente lee el documento (administración)." })
-  @ApiParam(CAREER)
-  @ApiParam(DOCUMENT)
-  @ApiBody({ schema: { type: "object", required: ["ai_readable"], properties: { ai_readable: { type: "boolean" } } } })
-  @ApiUnprocessableEntityResponse({ description: "Errores por campo.", type: ValidationErrorDto })
-  adminAiReading(@Req() request: ApiRequest, @Param("career") career: string, @Param("document") document: string): Promise<WebReply> {
-    return handled(request, (web) => setSupportDocumentAiReading(web, document, this.deps.supportDocumentWrites(), career))
   }
 
   @Delete("admin/careers/:career/support-documents/:document")

@@ -7,12 +7,12 @@ const PAGE_JOIN = "\n\n"
 export function createSupportDocumentOutlineStore(prisma: PrismaService): SupportDocumentOutlineStore {
   return {
     async source(documentId) {
-      const [row] = await prisma.$queryRaw<{ original: string; title: string; aiReading: boolean; indexed: boolean }[]>`select
-          documento.archivo_id::text as original, documento.titulo_documento as title, documento.lectura_ia_activa as "aiReading",
+      const [row] = await prisma.$queryRaw<{ original: string; title: string; indexed: boolean }[]>`select
+          documento.archivo_id::text as original, documento.titulo_documento as title,
           documento.indice_archivo_id is not distinct from documento.archivo_id as indexed
         from documentos_apoyo documento
         where documento.documento_apoyo_id = ${documentId}::uuid limit 1`
-      return row ? { originalId: row.original, title: row.title, aiReading: row.aiReading, indexed: row.indexed } : null
+      return row ? { originalId: row.original, title: row.title, indexed: row.indexed } : null
     },
     async pages(documentId) {
       const rows = await prisma.$queryRaw<{ page: number; text: string }[]>`select fragmento.pagina_fragmento::int as page,
@@ -40,8 +40,7 @@ export function createSupportDocumentOutlineStore(prisma: PrismaService): Suppor
         from documentos_apoyo documento
           inner join fragmentos_documento_apoyo fragmento
             on fragmento.documento_apoyo_id = documento.documento_apoyo_id and fragmento.archivo_id = documento.archivo_id
-        where documento.lectura_ia_activa
-          and documento.indice_archivo_id is distinct from documento.archivo_id
+        where documento.indice_archivo_id is distinct from documento.archivo_id
         group by documento.documento_apoyo_id
         having sum(char_length(fragmento.texto_fragmento)) + 2 * (count(*) - count(distinct fragmento.pagina_fragmento)) >= ${OUTLINE_MIN_CHARACTERS}::int
         order by documento.subido_en asc, documento.documento_apoyo_id asc`

@@ -102,7 +102,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/proyecto-carrera/documentos-apoyo': [
     step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
-    step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. «Lo lee la IA» decide si el asistente del docente lo usa', 'top'),
+    step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. El asistente del docente también los lee', 'top'),
   ],
   '/coordinacion/revision/seguimiento': [
     step(FILTERS, 'Buscar', 'Arriba elija una malla; aquí busque una materia o filtre por estado', 'bottom'),

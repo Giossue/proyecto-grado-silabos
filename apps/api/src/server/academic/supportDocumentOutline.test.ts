@@ -29,7 +29,7 @@ function world(options: { source?: Partial<OutlineSource> | null; pages?: Outlin
   const saved: { documentId: string; originalId: string; sections: OutlineSection[] }[] = []
   const configs: AiConfig[] = []
   const gateway = scriptedGateway(options.script ?? [])
-  const source: OutlineSource | null = options.source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", aiReading: true, indexed: false, ...options.source }
+  const source: OutlineSource | null = options.source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, ...options.source }
   const deps: SupportDocumentOutlineDeps = {
     store: {
       source: vi.fn(async () => source),
@@ -124,7 +124,7 @@ describe("building the index of a support document", () => {
   })
 
   it("skips a document whose AI reading is off, that already has an index for its file, whose file changed or that no longer exists", async () => {
-    for (const source of [{ aiReading: false }, { indexed: true }, { originalId: "o-2" }, null]) {
+    for (const source of [{ indexed: true }, { originalId: "o-2" }, null]) {
       const { deps, gateway, saved } = world({ source })
       await buildSupportDocumentOutline("d-1", "o-1", deps)
       expect(deps.store.pages).not.toHaveBeenCalled()

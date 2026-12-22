@@ -12,7 +12,6 @@ import { sharedRateLimiter, throttle, type RateLimiter, type Throttle } from "..
 import { uuid7 } from "../http/uuid7"
 import { Missing, settle } from "../syllabus/reviewDecisions"
 import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
-import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
 import { ROLE_ADMINISTRATOR } from "../identity/accountRules"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
 
@@ -66,7 +65,6 @@ export interface SupportDocumentTx {
   lockDocument(id: string): Promise<{ id: string; careerId: string; objectId: string; previewId: string | null } | null>
   objects(ids: string[]): Promise<StoredFile[]>
   updateDocument(id: string, changes: SupportDocumentChanges): Promise<void>
-  setAiReading(id: string, readable: boolean): Promise<void>
   deleteDocument(id: string): Promise<void>
   deleteObjects(ids: string[]): Promise<void>
 }
@@ -91,7 +89,6 @@ export type SupportDocumentWriteDeps = {
   newObjectId: () => string
   dispatchView: (documentId: string, originalId: string) => Promise<unknown>
   dispatchText: (documentId: string, originalId: string) => Promise<unknown>
-  dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
   maxPostSize: number
 }
 
@@ -104,19 +101,10 @@ export async function queueSupportDocumentText(dispatchText: SupportDocumentWrit
   }
 }
 
-export async function queueSupportDocumentOutline(dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"], documentId: string, originalId: string): Promise<void> {
-  try {
-    await dispatchOutline(documentId, originalId)
-  } catch (error) {
-    console.warn("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
-  }
-}
-
 export function defaultSupportDocumentWriteDeps(
   store: SupportDocumentWriteStore,
   dispatchView: SupportDocumentWriteDeps["dispatchView"],
   dispatchText: SupportDocumentWriteDeps["dispatchText"],
-  dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"] = dispatchSupportDocumentOutline,
 ): SupportDocumentWriteDeps {
   return {
     bridge: defaultBridgeDeps(),
@@ -128,7 +116,6 @@ export function defaultSupportDocumentWriteDeps(
     newObjectId: uuid7,
     dispatchView,
     dispatchText,
-    dispatchOutline,
     maxPostSize: postMaxSize(),
   }
 }
@@ -348,7 +335,7 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   if (isPdf) await queueSupportDocumentText(deps.dispatchText, id, objectId)
   return finish(
     apiJson(
-      { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now), ai_readable: true } },
+      { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now) } },
       201,
     ),
   )
@@ -455,31 +442,6 @@ export async function destroySupportDocument(request: Request, documentId: strin
       })
     })
     return apiJson({ message: "Documento eliminado." })
-  })
-}
-
-const AI_READING_REQUIRED = "Indique si la IA puede leer el documento."
-
-export async function setSupportDocumentAiReading(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
-  const original = request.clone()
-  if (!routeAllows(request)) return unmatchedRoute(request)
-  const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
-  if (session instanceof Response) return session
-  const documentCareer = await deps.store.documentCareer(documentId)
-  if (documentCareer === null) return modelNotFound(MODELS.supportDocument, documentId)
-  const careerId = await managedCareer(session, deps, requestedCareerId)
-  if (careerId instanceof Response) return careerId
-  if (careerId !== documentCareer) return jsonError(404, "")
-  const readable = (await requestInput(request)).ai_readable
-  if (typeof readable !== "boolean") return validationError({ ai_readable: [AI_READING_REQUIRED] })
-  return settle(original, deps, async () => {
-    await deps.store.transaction(async (tx, afterCommit) => {
-      const locked = await tx.lockDocument(documentId)
-      if (locked === null) throw new Missing(MODELS.supportDocument, documentId)
-      await tx.setAiReading(locked.id, readable)
-      if (readable) afterCommit(() => queueSupportDocumentOutline(deps.dispatchOutline, locked.id, locked.objectId))
-    })
-    return apiJson({ message: readable ? "La IA leerá el documento." : "La IA ya no leerá el documento." })
   })
 }
 
