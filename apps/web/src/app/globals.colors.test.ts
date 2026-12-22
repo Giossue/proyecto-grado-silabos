@@ -50,6 +50,12 @@ const linearRgb = (color: string): number[] => {
   ].map((part) => Math.min(1, Math.max(0, part)))
 }
 
+const toHex = (color: string): string =>
+  `#${linearRgb(color)
+    .map((part) => Math.round((part <= 0.0031308 ? 12.92 * part : 1.055 * part ** (1 / 2.4) - 0.055) * 255))
+    .map((part) => part.toString(16).padStart(2, "0"))
+    .join("")}`
+
 const luminance = (color: string): number => {
   const [red, green, blue] = linearRgb(color) as [number, number, number]
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue
@@ -88,6 +94,25 @@ const TEXT_PAIRS: [string, string][] = [
   ["info-soft-foreground", "info-soft"],
 ]
 
+const DARK_NEUTRALS = [
+  "sidebar-background",
+  "background",
+  "field",
+  "card",
+  "popover",
+  "muted",
+  "secondary",
+  "accent",
+  "border",
+  "input",
+  "foreground",
+  "muted-foreground",
+  "card-foreground",
+  "popover-foreground",
+  "secondary-foreground",
+  "accent-foreground",
+]
+
 describe("colores de la guía de diseño de la UEB", () => {
   it("usa el azul, el rojo y los fondos de la guía", () => {
     expect(resolve(light, "primary")).toBe("oklch(0.391 0.06 248)")
@@ -120,6 +145,46 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(level("popover") - level("card")).toBeGreaterThanOrEqual(0.025)
     expect(level("border") - level("card")).toBeGreaterThanOrEqual(0.11)
     expect(level("muted")).toBeGreaterThan(level("card"))
+    expect(contrast(dark, "background", "sidebar-background")).toBeGreaterThanOrEqual(1.1)
+    expect(contrast(dark, "card", "background")).toBeGreaterThanOrEqual(1.2)
+    expect(contrast(dark, "popover", "card")).toBeGreaterThanOrEqual(1.15)
+    expect(contrast(dark, "accent", "popover")).toBeGreaterThanOrEqual(1.2)
+  })
+
+  it("el tema oscuro usa grises neutros de Fluent 2, sin tinte azul, en superficies, bordes y texto", () => {
+    expect(DARK_NEUTRALS.filter((token) => !/^oklch\([\d.]+ 0 0\)$/.test(resolve(dark, token)))).toEqual([])
+    expect(["sidebar-background", "background", "card", "popover", "border"].map((token) => toHex(resolve(dark, token)))).toEqual(["#141414", "#1f1f1f", "#2e2e2e", "#383838", "#525252"])
+    expect(resolve(dark, "brand-surface")).toBe(resolve(dark, "sidebar-background"))
+  })
+
+  it("en el tema oscuro, lo suave se distingue también dentro de los menús, que son más claros que las tarjetas", () => {
+    const menu = { ...dark, ...declarations(/\.dark:not\(\[data-a11y-theme='high-contrast'\]\) \.bg-popover/) }
+    expect(contrast(menu, "muted", "popover")).toBeGreaterThanOrEqual(1.15)
+    expect(contrast(menu, "accent", "muted")).toBeGreaterThan(1)
+    expect(contrast(menu, "muted-foreground", "muted")).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it("en el tema oscuro el texto normal, el secundario y los enlaces llegan a 7:1", () => {
+    const pairs: [string, string][] = [
+      ...["foreground", "muted-foreground"].flatMap((text) => ["background", "field", "card", "popover", "muted"].map((surface): [string, string] => [text, surface])),
+      ...["sidebar-foreground", "sidebar-muted-foreground"].map((text): [string, string] => [text, "sidebar-background"]),
+      ...["background", "card"].map((surface): [string, string] => ["primary-readable", surface]),
+    ]
+    const weak = pairs.map(([text, surface]) => [`${text} sobre ${surface}`, Number(contrast(dark, text, surface).toFixed(2))] as const).filter(([, ratio]) => ratio < 7)
+    expect(weak).toEqual([])
+  })
+
+  it("el tema oscuro del editor de Word usa los mismos grises que el sistema", () => {
+    const { colors } = JSON.parse(readFileSync(path.join(__dirname, "../../../../infra/onlyoffice/tema-ueb-oscuro.json"), "utf8")) as { colors: Record<string, string> }
+    const same: [string, string][] = [
+      ["toolbar-header-document", "sidebar-background"],
+      ["canvas-background", "background"],
+      ["background-normal", "card"],
+      ["border-divider", "border"],
+      ["text-normal", "foreground"],
+      ["text-secondary", "muted-foreground"],
+    ]
+    expect(same.map(([name]) => [name, colors[name]])).toEqual(same.map(([name, token]) => [name, toHex(resolve(dark, token))]))
   })
 
   it("las flechas de prerrequisito de la malla se distinguen en el tema oscuro (3:1) y en claro siguen en el rojo de la guía", () => {

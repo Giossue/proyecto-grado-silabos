@@ -61,6 +61,18 @@ describe('tema visual', () => {
         expect(document.documentElement.classList.contains('dark')).toBe(false);
     });
 
+    it('la barra del navegador en el celular toma el color de la cabecera de cada tema', async () => {
+        mockSystemScheme(false);
+        const meta = document.head.appendChild(Object.assign(document.createElement('meta'), { name: 'theme-color', content: '#051729' }));
+        const { updateAppearance } = await load();
+
+        updateAppearance('dark');
+        expect(meta.content).toBe('#141414');
+        updateAppearance('light');
+        expect(meta.content).toBe('#051729');
+        meta.remove();
+    });
+
     it('conserva el oscuro que la persona eligió', async () => {
         mockSystemScheme(false);
         localStorage.setItem('appearance', 'dark');

@@ -14,12 +14,15 @@ export const DEFAULT_APPEARANCE: Appearance = 'light';
 const isAppearance = (value: unknown): value is Appearance =>
     value === 'light' || value === 'dark';
 
+const BROWSER_BAR: Record<Appearance, string> = { light: '#051729', dark: '#141414' };
+
 export function updateTheme(value: Appearance): void {
     if (typeof window === 'undefined') {
         return;
     }
 
     document.documentElement.classList.toggle('dark', value === 'dark');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BROWSER_BAR[value]);
 }
 
 const setCookie = (name: string, value: string, days = 365) => {
