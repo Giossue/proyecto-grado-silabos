@@ -34,8 +34,6 @@ const facultyAddress = (faculty: string): string => `${paths.publicSyllabi}?facu
 
 const careerAddress = (career: string): string => `${paths.publicSyllabi}?carrera=${encodeURIComponent(career)}`
 
-const published = (total: number): string => (total === 0 ? "Aún no hay sílabos" : total === 1 ? "1 sílabo" : `${total} sílabos`)
-
 function BackLink({ href, children }: { href: string; children: string }) {
   return (
     <Button asChild variant="link" size="sm" className="h-auto self-start px-0 text-brand-foreground">
@@ -103,15 +101,15 @@ function useFaculties() {
   return useQuery({ queryKey: ["public-faculties"], queryFn: getPublicFaculties, retry: false })
 }
 
-function CardLink({ href, children, note, muted = false }: { href: string; children: ReactNode; note: string; muted?: boolean }) {
+function CardLink({ href, children, note, muted = false }: { href: string; children: ReactNode; note?: string; muted?: boolean }) {
   return (
     <li>
       <Link href={href} className="group block h-full rounded-lg focus-ring">
         <Card className={`h-full gap-3 p-5 ${HOVER_CARD}`}>
           {children}
           <span className="mt-auto flex items-center justify-between gap-2 text-sm">
-            <span className={muted ? "text-muted-foreground" : "font-medium text-primary-readable"}>{note}</span>
-            <ArrowRight className="size-4 text-muted-foreground transition-transform duration-250 group-hover:translate-x-1" aria-hidden="true" />
+            {note ? <span className={muted ? "text-muted-foreground" : "font-medium text-primary-readable"}>{note}</span> : null}
+            <ArrowRight className="ml-auto size-4 text-muted-foreground transition-transform duration-250 group-hover:translate-x-1" aria-hidden="true" />
           </span>
         </Card>
       </Link>
@@ -162,7 +160,7 @@ function Careers({ faculty }: { faculty: string }) {
         {careers.length === 0 ? <EmptyState title="Todavía no hay carreras" /> : (
           <ul className={CARD_GRID} aria-label="Carreras">
             {careers.map((career) => (
-              <CardLink key={career.id} href={careerAddress(career.id)} note={published(career.syllabi)} muted={career.syllabi === 0}>
+              <CardLink key={career.id} href={careerAddress(career.id)}>
                 <span className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary-readable">
                   <GraduationCap className="size-6" aria-hidden="true" />
                 </span>

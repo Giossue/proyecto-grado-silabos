@@ -53,7 +53,7 @@ describe("Consulta pública de sílabos", () => {
 
     expect(await screen.findByRole("heading", { name: "Salud" })).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveAttribute("href", "/consultar?carrera=c2")
-    expect(screen.getByRole("link", { name: /Enfermería/ })).toHaveTextContent("Aún no hay sílabos")
+    expect(screen.getByRole("link", { name: /Enfermería/ })).not.toHaveTextContent("sílabos")
     expect(screen.queryByText("Software")).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Facultades" })).toHaveAttribute("href", "/consultar")
   })
