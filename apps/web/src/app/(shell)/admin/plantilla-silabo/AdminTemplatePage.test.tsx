@@ -113,12 +113,13 @@ const mountPage = async () => {
 const choice = (id: string): HTMLButtonElement => one<HTMLButtonElement>(`[data-template-choice="${id}"]`)
 const startEditing = async (): Promise<void> => {
   await click(choice("formulario"))
+  await click(buttonWithText("Editar formulario"))
 }
 
 const sheet = (): HTMLElement => one("[data-template-view] [data-pdf-double]")
 const expectHome = (): void => {
   expect(body().querySelector("[data-form-builder], [data-template-view], section.teacher-form")).toBeNull()
-  expect([...body().querySelectorAll("[data-template-choice]")].map((item) => item.getAttribute("data-template-choice"))).toEqual(["formulario", "documento", "docente", "formato"])
+  expect([...body().querySelectorAll("[data-template-choice]")].map((item) => item.getAttribute("data-template-choice"))).toEqual(["formulario", "formato"])
   expect(one('[data-tour="page-header"]').className).not.toContain("hidden")
   expect(navigation.fullPath).toBe("/admin/plantilla-silabo")
 }
@@ -139,15 +140,15 @@ describe("AdminTemplatePage", () => {
     vi.mocked(TemplateFormBuilder).mockClear()
   })
 
-  it("empieza con cuatro opciones: editar el formulario o el documento, ver como docente o ver el formato", async () => {
+  it("empieza con dos opciones: el formulario o el formato", async () => {
     await mountPage()
 
     expectHome()
-    for (const [id, title] of [["formulario", "Editar formulario"], ["documento", "Editar documento"], ["docente", "Ver como docente"], ["formato", "Ver formato"]]) expect(choice(id!).textContent).toContain(title)
+    for (const [id, title] of [["formulario", "Formulario"], ["formato", "Formato"]]) expect(choice(id!).textContent).toContain(title)
     expect(body().querySelector('[data-tour="page-actions"]')).toBeNull()
   })
 
-  it("«Ver formato» muestra el PDF del documento guardado, y nada del Formulario; al recargar sigue ahí y «Volver» regresa", async () => {
+  it("«Formato» muestra el PDF del documento guardado, y nada del Formulario; al recargar sigue ahí y «Volver» regresa", async () => {
     const first = await mountPage()
     await click(choice("formato"))
     expect(navigation.fullPath).toBe("/admin/plantilla-silabo/formato")
@@ -161,7 +162,7 @@ describe("AdminTemplatePage", () => {
     expectHome()
   })
 
-  it("«Ver formato» empieza «Sin datos»: el documento guardado, sin casos y sin pedirlos", async () => {
+  it("«Formato» empieza «Sin datos»: el documento guardado, sin casos y sin pedirlos", async () => {
     navigation.reset("/admin/plantilla-silabo/formato")
     await mountPage()
 
@@ -172,7 +173,7 @@ describe("AdminTemplatePage", () => {
     expect(getTemplateExampleCases).not.toHaveBeenCalled()
   })
 
-  it("«Ver formato» con ejemplo muestra los casos, el PDF se pide con el que se elige, y «Sin datos» vuelve al documento guardado", async () => {
+  it("«Formato» con ejemplo muestra los casos, el PDF se pide con el que se elige, y «Sin datos» vuelve al documento guardado", async () => {
     vi.mocked(getTemplateExampleCases).mockResolvedValue({
       casos: [
         { clave: "practicas", nombre: "Prácticas", opciones: [{ valor: "Sí", etiqueta: "Si hay horas de prácticas (APE)" }, { valor: "No", etiqueta: "Si no hay horas de prácticas (APE)" }], por_omision: "Sí" },
@@ -228,7 +229,8 @@ describe("AdminTemplatePage", () => {
   it("«Editar documento» abre la hoja, queda en la dirección y su «Volver» regresa a las opciones", async () => {
     await mountPage()
 
-    await click(choice("documento"))
+    await click(choice("formato"))
+    await click(buttonWithText("Editar documento"))
     expect(navigation.fullPath).toBe("/admin/plantilla-silabo/documento")
     expect(body().querySelector("[data-field-card]")).toBeNull()
     await click(one("[data-word-double] a"))
@@ -300,6 +302,7 @@ describe("AdminTemplatePage", () => {
     vi.mocked(previewTemplateForm).mockClear()
     await mountPage()
     await startEditing()
+    vi.mocked(previewTemplateForm).mockClear()
 
     await click(buttonWithText("Volver", topBar()))
 
@@ -470,7 +473,7 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
   })
 
-  it("«Ver formato» trae «Editar documento», que lleva al documento", async () => {
+  it("«Formato» trae «Editar documento», que lleva al documento", async () => {
     await mountPage()
     await click(choice("formato"))
 
@@ -483,7 +486,7 @@ describe("AdminTemplatePage", () => {
   it("la vista previa del docente trae «Editar formulario», que lleva al formulario", async () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
-    await click(choice("docente"))
+    await click(choice("formulario"))
 
     await click(buttonWithText("Editar formulario"))
 
@@ -494,7 +497,7 @@ describe("AdminTemplatePage", () => {
   it("«Ver como docente» deja a la vista el menú lateral, como las demás pantallas", async () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
-    await click(choice("docente"))
+    await click(choice("formulario"))
     expect(templateEditorState.open.value).toBe(false)
   })
 
@@ -536,7 +539,7 @@ describe("AdminTemplatePage", () => {
     } as never)
     await mountPage()
 
-    await click(choice("docente"))
+    await click(choice("formulario"))
     expect(navigation.fullPath).toBe("/admin/plantilla-silabo/vista-docente")
     expect(getTemplateForm).toHaveBeenCalledWith("template-1")
     expect(previewTemplateForm).toHaveBeenCalledWith("template-1", formulario)
@@ -615,7 +618,9 @@ describe("AdminTemplatePage", () => {
 
     expect(body().textContent).toContain("Edición bloqueada")
     expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
-    expect(["formulario", "documento", "docente", "formato"].map((id) => choice(id).disabled)).toEqual([true, true, false, false])
+    expect(["formulario", "formato"].map((id) => choice(id).disabled)).toEqual([false, false])
+    await click(choice("formato"))
+    expect((buttonWithText("Editar documento") as HTMLButtonElement).disabled).toBe(true)
 
     await click(buttonWithText("¿Por qué?"))
     expect(one('[role="dialog"]').textContent).toContain("Los docentes ya están llenando sus sílabos con la plantilla")
@@ -630,13 +635,6 @@ describe("AdminTemplatePage", () => {
     vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
     expect(buttonWithText("Lo que lee la IA")).toBeUndefined()
-    expect(choice("formulario").disabled).toBe(true)
-  })
-
-  it("«Ver como docente» lleva el icono de un ojo", async () => {
-    await mountPage()
-
-    expect(choice("docente").querySelector("svg.lucide-eye")).not.toBeNull()
   })
 
   it("crea sola la plantilla vacía si no existe y muestra las opciones", async () => {
@@ -657,11 +655,11 @@ describe("AdminTemplatePage", () => {
     expect(body().querySelector('button[aria-label="Editar JSON"]')).toBeNull()
   })
 
-  it("mientras carga muestra el título y las cuatro opciones, o la hoja si se está viendo el formato", async () => {
+  it("mientras carga muestra el título y las dos opciones, o la hoja si se está viendo el formato", async () => {
     vi.mocked(getTemplate).mockReset().mockReturnValue(new Promise(() => {}))
     const first = await mountPage()
     expect(body().querySelector('[data-skeleton="page-title"]')).not.toBeNull()
-    expect(one('[data-skeleton="template-home"]').children).toHaveLength(4)
+    expect(one('[data-skeleton="template-home"]').children).toHaveLength(2)
     first.unmount()
 
     navigation.reset("/admin/plantilla-silabo/formato")
@@ -683,7 +681,7 @@ describe("AdminTemplatePage", () => {
     await click(one("[data-section-toggle]"))
     const editing = steps.filter((step) => shown(step.selector)).map((step) => step.title)
 
-    expect(viewing).toEqual(["Editar formulario", "Editar documento", "Ver como docente", "Ver formato"])
+    expect(viewing).toEqual(["Formulario", "Formato"])
     expect(editing).toEqual(["Ver como docente", "Volver", "Tarjetas", "Contraer", "Mover", "Pregunta", "Agregar", "Guardar"])
     expect(steps.filter((step) => !viewing.includes(step.title) && !editing.includes(step.title))).toEqual([])
   })

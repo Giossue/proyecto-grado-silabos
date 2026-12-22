@@ -50,8 +50,8 @@ describe('screenTours', () => {
     expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
   });
 
-  it('en la plantilla se explican «Editar documento» y «Ver como docente»', () => {
-    expect(stepOf('/admin/plantilla-silabo', '[data-tour="template-document"]')?.description).toContain('«{{»');
+  it('en la plantilla se explican «Formato» y «Ver como docente»', () => {
+    expect(stepOf('/admin/plantilla-silabo', '[data-tour="template-format"]')?.description).toContain('«{{»');
     expect(stepOf('/admin/plantilla-silabo', '[data-tour="template-teacher-view"]')?.title).toBe('Ver como docente');
   });
 
@@ -124,9 +124,9 @@ describe('screenTours', () => {
     expect(steps.map((item) => item.selector)).not.toContain('[data-card-settings-open]');
   });
 
-  it('la guía de la plantilla empieza en sus cuatro opciones, y luego recorre las tarjetas y su barra', () => {
+  it('la guía de la plantilla empieza en sus dos opciones, y luego recorre las tarjetas y su barra', () => {
     expect((screenTours['/admin/plantilla-silabo'] ?? []).map((item) => item.title)).toEqual([
-      'Editar formulario', 'Editar documento', 'Ver como docente', 'Ver formato', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Pregunta', 'Agregar', 'Guardar',
+      'Formulario', 'Formato', 'Ver como docente', 'Volver', 'Tarjetas', 'Contraer', 'Mover', 'Pregunta', 'Agregar', 'Guardar',
     ]);
   });
 

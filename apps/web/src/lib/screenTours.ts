@@ -57,10 +57,9 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
   '/admin/plantilla-silabo': [
-    step('[data-tour="template-form"]', 'Editar formulario', 'Cambie lo que responde el docente. Si hay un proceso de sílabos abierto, primero páuselo', 'bottom'),
-    step('[data-tour="template-document"]', 'Editar documento', 'Abre la hoja como en Word. Escriba «{{» para poner lo que responde el docente', 'bottom'),
+    step('[data-tour="template-form"]', 'Formulario', 'Así lo verá el docente. Desde ahí, «Editar formulario» cambia las preguntas; con un proceso abierto, primero páuselo', 'bottom'),
+    step('[data-tour="template-format"]', 'Formato', 'Así sale impreso. Desde ahí, «Editar documento» abre la hoja como en Word: escriba «{{» para poner lo que responde el docente', 'bottom'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
-    step('[data-tour="template-format"]', 'Ver formato', 'Así sale impreso, vacío o con un ejemplo', 'bottom'),
     step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),
     step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una pregunta para abrirla; las demás quedan en una línea', 'top'),
     step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),

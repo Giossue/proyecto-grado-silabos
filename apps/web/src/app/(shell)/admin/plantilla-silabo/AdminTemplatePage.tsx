@@ -41,9 +41,7 @@ const pageTitle = (teacherView: boolean, formatView: boolean): string => (teache
 const PREVIEW_WIDTH = "mx-auto w-full max-w-screen-2xl"
 
 const PAGE_OF: Record<TemplateChoice, TemplatePage> = {
-  formulario: "formulario",
-  documento: "documento",
-  docente: "vista-docente",
+  formulario: "vista-docente",
   formato: "formato",
 }
 
@@ -121,7 +119,7 @@ export default function AdminTemplatePage() {
     if (editRequested && payload?.processLock && !unsaved) router.replace(paths.admin.template, { scroll: false })
   }, [editRequested, payload?.processLock, unsaved, router])
 
-  const open = (choice: TemplateChoice): void => router.replace(paths.admin.templateSection(PAGE_OF[choice]), { scroll: false })
+  const open = (page: TemplatePage): void => router.replace(paths.admin.templateSection(page), { scroll: false })
   const goHome = useCallback((to?: string): void => {
     router.replace(typeof to === "string" ? to : paths.admin.template, { scroll: false })
     setUnsaved(false)
@@ -167,7 +165,7 @@ export default function AdminTemplatePage() {
   }, [reloadFromMutation])
 
   const draftToggle = (
-    <Button type="button" variant="outline" data-tour="template-teacher-view" data-draft-teacher-view onClick={() => cards.current?.leave(paths.admin.templateSection(PAGE_OF.docente))}>
+    <Button type="button" variant="outline" data-tour="template-teacher-view" data-draft-teacher-view onClick={() => cards.current?.leave(paths.admin.templateSection(PAGE_OF.formulario))}>
       <Eye data-icon="inline-start" aria-hidden="true" />
       <span>Ver como docente</span>
     </Button>
@@ -276,7 +274,7 @@ export default function AdminTemplatePage() {
               </div>
             </div>
           ) : (
-            <TemplateHome locked={Boolean(payload?.processLock)} onChoose={open} />
+            <TemplateHome onChoose={(choice) => open(PAGE_OF[choice])} />
           )}
           <ReloadDialog open={reloadAsked} onCancel={keepEditing} onDiscard={reloadUnsaved} onSave={saveAndReload} />
           <UnsavedChangesDialog
