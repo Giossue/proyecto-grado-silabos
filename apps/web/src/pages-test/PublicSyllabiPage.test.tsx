@@ -8,7 +8,6 @@ const current = { search: "" }
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(current.search), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }))
 vi.mock("@/api/publicSyllabi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/publicSyllabi")>()), getPublicFaculties: vi.fn(), getPublicCareerSubjects: vi.fn() }))
-vi.mock("@/components/AppearanceToggle", () => ({ AppearanceToggle: () => null }))
 
 const period = { code: "ENERO-MAYO 2027", ends_on: "2027-05-28" }
 

@@ -7,7 +7,6 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useState, type ReactNode } from "react"
 import { getPublicCareerSubjects, getPublicFaculties, publicSyllabusPdfAddress, type PublicSubject } from "@/api/publicSyllabi"
-import { AppearanceToggle } from "@/components/AppearanceToggle"
 import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -297,15 +296,12 @@ export default function PublicSyllabiPage() {
     <div className="flex min-h-svh flex-col bg-background">
       <header className="flex items-center justify-between gap-3 border-b-2 border-navbar-border bg-sidebar px-4 py-3 text-sidebar-foreground">
         <InstitutionalLogo />
-        <div className="flex items-center gap-2">
-          <AppearanceToggle />
-          <Button asChild variant="secondary">
-            <Link href={paths.login}>
-              <LogIn data-icon="inline-start" aria-hidden="true" />
-              Iniciar sesión
-            </Link>
-          </Button>
-        </div>
+        <Button asChild variant="ghost" className="hover:bg-navbar-hover hover:text-sidebar-foreground">
+          <Link href={paths.login}>
+            <LogIn data-icon="inline-start" aria-hidden="true" />
+            Iniciar sesión
+          </Link>
+        </Button>
       </header>
       <main id="contenido" tabIndex={-1} className="flex flex-1 flex-col outline-hidden">
         <Suspense fallback={<Loading />}>
