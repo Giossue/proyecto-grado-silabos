@@ -60,6 +60,11 @@
     display: none !important;
 }
 
+/* En «Modo presentación» el visor se ve igual en todas las pantallas: sin los botones de comentar de la revisión. */
+.pdfPresentationMode .review-field-icons {
+    display: none;
+}
+
 .review-field-icons button::after,
 .review-field-icons button::before {
     position: absolute;
