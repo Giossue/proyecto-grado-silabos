@@ -23,7 +23,7 @@ Sistema web para elaborar, revisar, aprobar y firmar los sílabos de la Universi
 - Monorepo pnpm: `apps/web` (Next.js 16, React, shadcn/ui, Tailwind 4, TipTap), `apps/api` (NestJS, Prisma 7 con `@prisma/adapter-pg`, puerto 8000, prefijo `api/v1`, Swagger en `/api/docs`) y `packages/shared` (esquemas Zod y lógica compartida).
 - La lógica de negocio vive en `apps/api/src/server/**`; los módulos Nest (`apps/api/src/modules/**`) solo la conectan.
 - PostgreSQL 18 es la única fuente de verdad. Redis para bloqueos y límites, MinIO para archivos, Keycloak para el ingreso (solo autentica: el usuario debe existir en la base), Gotenberg convierte el Word del sílabo en PDF.
-- Despliegue en Dokploy (`compose.dokploy.yaml`).
+- Despliegue en Dokploy (`compose.dokploy.yaml`): con cada push a `main`, GitHub compila y publica las imágenes que cambiaron (`.github/workflows/produccion.yml`) y avanza la rama `produccion`, que es la que sigue Dokploy. A `produccion` no se empuja a mano.
 
 ## Lee antes de trabajar
 
