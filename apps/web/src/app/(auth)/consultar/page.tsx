@@ -32,7 +32,7 @@ const PAGE = "mx-auto w-full max-w-6xl px-4 md:px-8"
 
 const HOVER_CARD = "transition-[translate,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-primary-readable hover:ring-2 hover:ring-primary-readable/15 motion-reduce:hover:translate-y-0"
 
-const subjectText = (subject: PublicSubject) => [subject.subject, subject.code]
+const subjectText = (subject: PublicSubject) => [subject.subject]
 
 const facultyAddress = (faculty: string): string => `${paths.publicSyllabi}?facultad=${encodeURIComponent(faculty)}`
 
@@ -238,7 +238,7 @@ function CareerSubjects({ career }: { career: string }) {
   return (
     <>
       <Hero title={query.data.career} detail={query.data.period ? `${query.data.faculty} · Periodo ${query.data.period.code}` : query.data.faculty} back={<BackLink href={paths.publicSyllabi}>Carreras</BackLink>}>
-        <SearchBox label="Buscar por materia o código" value={filter.search} onChange={filter.setSearch} />
+        <SearchBox label="Buscar materia" value={filter.search} onChange={filter.setSearch} />
       </Hero>
       <div className={`${PAGE} flex flex-col gap-8 py-8`}>
         {curricula.length > 1 && curriculum ? (
@@ -266,10 +266,7 @@ function CareerSubjects({ career }: { career: string }) {
               {subjects.map((subject) => (
                 <li key={subject.code}>
                   <Card className={`h-full gap-3 p-4 ${subject.parallels.some((row) => row.syllabus !== null) ? HOVER_CARD : ""}`}>
-                    <span className="flex flex-col gap-0.5">
-                      <span className="font-semibold text-balance">{subject.name}</span>
-                      <span className="text-sm text-muted-foreground">{subject.code}</span>
-                    </span>
+                    <span className="font-semibold text-balance">{subject.name}</span>
                     <span className="mt-auto flex flex-wrap items-center gap-2">
                       {subject.parallels.length === 0 ? <span className="text-sm text-muted-foreground">No hay sílabo publicado</span> : (
                         <>
@@ -300,7 +297,7 @@ function SyllabusDocument({ career, syllabus }: { career: string; syllabus: stri
 
   return (
     <>
-      <Hero title={found?.subject ?? "Sílabo"} detail={found ? `${found.code} · Paralelo ${found.parallel}` : undefined} back={<BackLink href={careerAddress(career)}>Materias de la carrera</BackLink>}>
+      <Hero title={found?.subject ?? "Sílabo"} detail={found ? `Paralelo ${found.parallel}` : undefined} back={<BackLink href={careerAddress(career)}>Materias de la carrera</BackLink>}>
         {found && pdf.data ? <DownloadPdfButton queryKey={queryKey} load={load} fileName={fileName(found)} /> : null}
       </Hero>
       <div className={`${PAGE} py-8`}>

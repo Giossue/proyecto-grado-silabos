@@ -73,7 +73,8 @@ describe("Consulta pública de sílabos", () => {
     expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelos:AB")
     expect(screen.getByRole("button", { name: "Paralelo B: sílabo no publicado" })).toHaveAttribute("aria-disabled", "true")
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
-    fireEvent.change(screen.getByLabelText("Buscar por materia o código"), { target: { value: "redes" } })
+    expect(screen.queryByText("SW-B1-003")).not.toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText("Buscar materia"), { target: { value: "redes" } })
     expect(screen.queryByRole("region", { name: "Ciclo 1" })).not.toBeInTheDocument()
   })
 
