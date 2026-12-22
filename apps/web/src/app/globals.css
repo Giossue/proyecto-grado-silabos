@@ -1991,7 +1991,7 @@ html[data-motion='none'] [class*='animate-spin'] {
         border-bottom-right-radius: 0;
     }
 
-    [data-toolbar-group]:has([data-filter-trigger='desktop']):has([data-columns-menu='shown']) [data-columns-menu] > [data-slot='button'] {
+    [data-toolbar-group]:has([data-filter-trigger='desktop']):has([data-columns-menu='shown']) [data-columns-menu] > button {
         border-top-left-radius: 0;
         border-bottom-left-radius: 0;
         border-left-width: 0;
@@ -2057,7 +2057,7 @@ html[data-motion='none'] [class*='animate-spin'] {
 }
 
 @layer base {
-    [data-slot='button']:is([data-variant='outline'], [data-variant='destructive-outline']) {
+    :is([data-slot='button'], [data-slot$='-trigger']):is([data-variant='outline'], [data-variant='destructive-outline']) {
         --input: var(--surface-ring);
         --input-hover: var(--surface-ring);
     }

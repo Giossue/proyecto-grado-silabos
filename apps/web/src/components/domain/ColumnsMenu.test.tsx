@@ -1,5 +1,7 @@
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { readFileSync } from "node:fs"
+import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 
@@ -35,6 +37,16 @@ const heads = (): string[] => Array.from(document.querySelectorAll<HTMLElement>(
 const open = async (user: ReturnType<typeof userEvent.setup>) => user.click(document.querySelector<HTMLElement>("[data-columns-menu] button")!)
 
 describe("ColumnsMenu", () => {
+  it("el botón se deja unir al de «Filtros», y sigue pareciendo un botón outline aunque sea disparador de un menú", () => {
+    const css = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8")
+    mount()
+    const button = document.querySelector<HTMLElement>("[data-columns-menu] button")!
+
+    expect(css).toContain("[data-columns-menu] > button {")
+    expect(button.matches("[data-columns-menu] > button")).toBe(true)
+    expect(button.matches(":is([data-slot='button'], [data-slot$='-trigger'])[data-variant='outline']")).toBe(true)
+  })
+
   it("lista las columnas de la tabla y dice cuántas se ven", async () => {
     mount()
     const user = userEvent.setup()
