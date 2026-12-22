@@ -17,15 +17,27 @@ describe("the instructions of the teacher assistant", () => {
       expect(DEFAULT_INSTRUCTIONS[clave].startsWith(nombre), clave).toBe(false)
     }
     expect(DEFAULT_INSTRUCTIONS.rol).toMatch(/^Eres el asistente del docente/)
-    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<ejemplo>/g)).toHaveLength(3)
-    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(3)
+    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<ejemplo>/g)).toHaveLength(4)
+    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(4)
   })
 
   it("tell the assistant to choose the documents by title and summary, look at an index only when in doubt and read them with one question", () => {
     const documentStep = DEFAULT_INSTRUCTIONS.trabajo.split("\n").find((line) => line.startsWith("3. "))!
-    expect(documentStep.indexOf("leer_documentos")).toBeGreaterThan(documentStep.indexOf("resumen"))
+    expect(documentStep).toContain("Elige por su título y su resumen solo los que traten el tema")
+    expect(documentStep).toContain("leer_documentos")
     expect(documentStep).toContain("ver_indice_documento")
     for (const tool of ["buscar_en_documentos", "leer_paginas_documento"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toContain(tool)
+  })
+
+  it("tell the assistant to use the documents before suggesting what they regulate, not to repeat a useless reading and to give both sides of a contradiction", () => {
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("antes de sugerir textos para los campos de evaluación")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("no leas otra vez el mismo documento con otras palabras")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("da las dos con su página")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La malla de leer_malla es la que vale para el sílabo")
+  })
+
+  it("answer a short question with just what was asked", () => {
+    expect(DEFAULT_INSTRUCTIONS.formato).toContain("responde solo eso, con su documento y página")
   })
 
   it("tell the assistant to name a document by its title, never by the number it uses with the tools", () => {
