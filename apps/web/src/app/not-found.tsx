@@ -31,7 +31,7 @@ export default function NotFound() {
         </Link>
       </div>
       <p className="absolute bottom-6 left-1/2 -translate-x-1/2 text-center text-sm text-white/50">
-        Copyright &copy; {new Date().getFullYear()} Derechos Reservados Universidad Estatal de Bolívar - Carrera de Software
+        Copyright &copy; {new Date().getFullYear()} Derechos Reservados Universidad Estatal de Bolívar
       </p>
     </main>
   )

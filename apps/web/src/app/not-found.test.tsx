@@ -19,6 +19,6 @@ describe("página 404", () => {
     const back = screen.getByRole("link", { name: "Volver al inicio" })
     expect(back).toHaveAttribute("href", paths.dashboard)
     expect(back).toHaveClass("rounded-lg", "bg-destructive", "px-5", "py-3.5", "text-sm", "text-white")
-    expect(main.textContent).toContain(`Copyright © ${new Date().getFullYear()} Derechos Reservados Universidad Estatal de Bolívar - Carrera de Software`)
+    expect(main.textContent).toContain(`Copyright © ${new Date().getFullYear()} Derechos Reservados Universidad Estatal de Bolívar`)
   })
 })
