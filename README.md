@@ -220,7 +220,9 @@ El proxy con HTTPS no está incluido: configúrelo en el servidor.
 
 ### Dokploy
 
-`compose.dokploy.yaml` despliega solo la web, la API y el *worker*. PostgreSQL, Redis, Gotenberg y MinIO deben existir ya en el servidor, y el *bucket* se crea una vez en MinIO.
+Con cada *push* a `main`, GitHub Actions (`.github/workflows/produccion.yml`) compila las imágenes que cambiaron, las publica en `ghcr.io/giossue` y avanza la rama `produccion`. Dokploy debe seguir esa rama: solo descarga las imágenes y reinicia los servicios.
+
+`compose.dokploy.yaml` despliega la web, la API, el *worker* y ONLYOFFICE. PostgreSQL, Redis, Gotenberg y MinIO deben existir ya en el servidor, y el *bucket* se crea una vez en MinIO.
 
 **Aquí las migraciones no se ejecutan solas.** Respalde la base y ejecute en la terminal del servicio `silabos-api`:
 

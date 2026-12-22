@@ -1,4 +1,6 @@
 # Sílabos en Dokploy: la web, la API, el worker y ONLYOFFICE.
+# Aquí no se compila nada: las imágenes las publica GitHub (`.github/workflows/produccion.yml`) y Dokploy sigue la
+# rama `produccion`, que avanza sola cuando están listas.
 # PostgreSQL, Redis, Gotenberg y MinIO ya existen en el servidor y se alcanzan por `dokploy-network`.
 # El bucket de MinIO se crea una vez en su panel. Las migraciones NO se ejecutan solas: antes de aplicarlas
 # hay que respaldar la base. Después se ejecutan en la terminal de `silabos-api`:
@@ -7,10 +9,8 @@
 name: silabos-ueb
 
 x-api-image: &api-image
-  build:
-    context: .
-    dockerfile: apps/api/Dockerfile
-  image: silabos-ueb-api:latest
+  image: ghcr.io/giossue/silabos-ueb-api:latest
+  pull_policy: always
 
 x-api-environment: &api-environment
   APP_ENV: ${APP_ENV:-production}
@@ -96,13 +96,8 @@ services:
     restart: unless-stopped
 
   silabos-web:
-    build:
-      context: .
-      dockerfile: apps/web/Dockerfile
-      args:
-        API_INTERNAL_URL: http://silabos-api:8000
-        ONLYOFFICE_INTERNAL_URL: http://silabos-onlyoffice
-    image: silabos-ueb-web:latest
+    image: ghcr.io/giossue/silabos-ueb-web:latest
+    pull_policy: always
     environment:
       API_INTERNAL_URL: http://silabos-api:8000
     depends_on:
@@ -112,8 +107,8 @@ services:
     restart: unless-stopped
 
   silabos-onlyoffice:
-    build: ./infra/onlyoffice
-    image: silabos-ueb-onlyoffice:latest
+    image: ghcr.io/giossue/silabos-ueb-onlyoffice:latest
+    pull_policy: always
     environment:
       JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
       ALLOW_PRIVATE_IP_ADDRESS: "true"
