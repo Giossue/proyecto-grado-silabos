@@ -17,11 +17,11 @@ export function TemplateHome({ onChoose }: { onChoose: (choice: TemplateChoice) 
   return (
     <div className={GRID} data-template-home>
       {CHOICES.map(({ id, title, text, image, tour }) => (
-        <Button key={id} type="button" variant="outline" className={`${HEIGHT} flex-col gap-5 p-6 whitespace-normal group transition-[border-color,box-shadow] duration-250 hover:border-navbar-border hover:bg-card hover:ring-2 hover:ring-navbar-border/15`} data-template-choice={id} data-tour={tour} onClick={() => onChoose(id)}>
+        <Button key={id} type="button" variant="outline" className={`${HEIGHT} flex-col gap-5 p-6 whitespace-normal group transition-[border-color,box-shadow] duration-250 hover:border-primary-readable hover:bg-card hover:ring-2 hover:ring-primary-readable/15`} data-template-choice={id} data-tour={tour} onClick={() => onChoose(id)}>
           <Image src={image} width={240} height={160} unoptimized alt="" className="h-40 w-full object-contain transition-transform duration-250 group-hover:-translate-y-1 group-hover:scale-108" />
           <span className="flex flex-col gap-1">
-            <span className="text-lg font-semibold transition-colors duration-250 group-hover:text-navbar-border">{title}</span>
-            <span className="text-sm font-normal text-muted-foreground transition-colors duration-250 group-hover:text-primary-readable">{text}</span>
+            <span className="text-lg font-semibold transition-colors duration-250 group-hover:text-primary-readable">{title}</span>
+            <span className="text-sm font-normal text-muted-foreground">{text}</span>
           </span>
         </Button>
       ))}
