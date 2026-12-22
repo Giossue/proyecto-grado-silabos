@@ -2,7 +2,7 @@
 
 import "@xyflow/react/dist/style.css"
 import { Background, BaseEdge, getSmoothStepPath, Handle, Position, ReactFlow, type Edge, type EdgeProps, type EdgeTypes, type Node, type NodeProps, type NodeTypes } from "@xyflow/react"
-import { BookOpen, Bot, FileText, Globe, Library, ListChecks, MessageCircleQuestionMark, MessageSquareText, Network, Pencil, Sparkles, type LucideIcon } from "lucide-react"
+import { BookOpen, Bot, Brain, FileText, Globe, Library, ListChecks, MessageCircleQuestionMark, MessageSquareText, Network, Pencil, type LucideIcon } from "lucide-react"
 import { useLayoutEffect, useRef, useState } from "react"
 import { assistantFlowLayout, type FlowEdgeData, type FlowNodeContent, type FlowNodeData, type FlowNodeId, type SettingsNode } from "@/components/domain/settings/assistantFlowLayout"
 import { useAccessibility } from "@/composables/useAccessibility"
@@ -12,7 +12,7 @@ const FLOW_ICONS: Record<FlowNodeId, LucideIcon> = {
   pregunta: MessageCircleQuestionMark,
   asistente: Bot,
   respuesta: MessageSquareText,
-  modelo: Sparkles,
+  modelo: Brain,
   instrucciones: ListChecks,
   fuentes: Library,
   silabo: FileText,
