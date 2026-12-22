@@ -37,16 +37,14 @@ describe("Consulta pública de sílabos", () => {
     })
   })
 
-  it("primero salen solo las facultades, con cuántas carreras tienen, y se pueden buscar por una carrera", async () => {
+  it("primero salen solo las facultades, con cuántas carreras tienen y sin buscador", async () => {
     renderWithProviders(<PublicSyllabiPage />)
 
     expect(await screen.findByRole("link", { name: /Informática/ })).toHaveAttribute("href", "/consultar?facultad=f1")
     expect(screen.getByRole("link", { name: /Jurisprudencia/ })).toHaveTextContent("0 carreras")
     expect(screen.queryByText("Software")).not.toBeInTheDocument()
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", "/ingresar")
-    fireEvent.change(screen.getByLabelText("Buscar facultad o carrera"), { target: { value: "enfermeria" } })
-    expect(screen.queryByRole("link", { name: /Informática/ })).not.toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Salud/ })).toBeInTheDocument()
   })
 
   it("dentro de una facultad salen sus carreras, también las que no tienen sílabos", async () => {
