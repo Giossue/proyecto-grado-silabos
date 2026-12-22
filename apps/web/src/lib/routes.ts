@@ -177,7 +177,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'password-reset', path: paths.passwordReset, component: 'ResetPasswordPage' },
   { name: 'public-syllabi', path: paths.publicSyllabi, component: 'PublicSyllabiPage' },
   { name: 'signature-verification', path: '/verificar/firma/:code', component: 'SignatureVerificationPage' },
-  { name: 'pdf-viewer', path: '/visor-pdf', component: 'PdfViewerPage' },
+  { name: 'pdf-viewer', path: '/visor-pdf', component: 'PdfViewerPage', ...authenticated },
   { name: 'email-verification-required', path: paths.emailVerificationRequired, component: 'VerifyEmailPage', ...authenticated },
   { name: 'role-selection', path: paths.roleSelection, component: 'WorkspacePage', ...authenticated },
   { name: 'dashboard', path: paths.dashboard, component: 'WorkspacePage', shortcut: 'panel', ...authenticated },

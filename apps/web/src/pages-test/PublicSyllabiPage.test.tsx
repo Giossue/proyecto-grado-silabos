@@ -1,15 +1,13 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import PublicSyllabiPage from "@/app/(auth)/consultar/page"
-import { getPublicCareerSubjects, getPublicFaculties, getPublicSyllabusPdf } from "@/api/publicSyllabi"
-import { openPdfWindow, showInPdfWindow } from "@/lib/openPdf"
+import { getPublicCareerSubjects, getPublicFaculties } from "@/api/publicSyllabi"
 import { renderWithProviders } from "@/test/render"
 
 const current = { search: "" }
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(current.search), useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }) }))
-vi.mock("@/api/publicSyllabi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/publicSyllabi")>()), getPublicFaculties: vi.fn(), getPublicCareerSubjects: vi.fn(), getPublicSyllabusPdf: vi.fn() }))
-vi.mock("@/lib/openPdf", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/openPdf")>()), openPdfWindow: vi.fn(() => null), showInPdfWindow: vi.fn() }))
+vi.mock("@/api/publicSyllabi", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/publicSyllabi")>()), getPublicFaculties: vi.fn(), getPublicCareerSubjects: vi.fn() }))
 vi.mock("@/components/AppearanceToggle", () => ({ AppearanceToggle: () => null }))
 
 const period = { code: "ENERO-MAYO 2027", ends_on: "2027-05-28" }
@@ -70,12 +68,9 @@ describe("Consulta pública de sílabos", () => {
     current.search = "carrera=c1"
     renderWithProviders(<PublicSyllabiPage />)
 
-    vi.mocked(getPublicSyllabusPdf).mockResolvedValue(new Blob(["%PDF"]))
-    URL.createObjectURL = vi.fn(() => "blob:http://localhost:3000/silabo")
-    fireEvent.click(await screen.findByRole("button", { name: "Estructuras Discretas, Paralelo A" }))
-    expect(openPdfWindow).toHaveBeenCalledTimes(1)
-    await waitFor(() => expect(showInPdfWindow).toHaveBeenCalledExactlyOnceWith(null, "/visor-pdf?archivo=blob%3Ahttp%3A%2F%2Flocalhost%3A3000%2Fsilabo"))
-    expect(getPublicSyllabusPdf).toHaveBeenCalledWith("s1")
+    const parallel = await screen.findByRole("link", { name: "Estructuras Discretas, Paralelo A" })
+    expect(parallel).toHaveAttribute("href", "/api/v1/public/syllabi/s1/pdf")
+    expect(parallel).toHaveAttribute("target", "_blank")
     expect(screen.getByRole("region", { name: "Ciclo 1" })).toHaveTextContent("Paralelos:AB")
     expect(screen.getByRole("button", { name: "Paralelo B: sílabo no publicado" })).toHaveAttribute("aria-disabled", "true")
     expect(screen.getByRole("region", { name: "Ciclo 5" })).toHaveTextContent("No hay sílabo publicado")
