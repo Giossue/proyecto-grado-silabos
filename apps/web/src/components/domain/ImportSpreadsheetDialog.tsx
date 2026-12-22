@@ -141,7 +141,7 @@ export function ImportSpreadsheetDialog({ title, kind, templateName, columns, ex
                   Cancelar
                 </Button>
                 {result?.valid ? (
-                  <Button type="button" variant="success" disabled={processing} onClick={() => void run(true)}>
+                  <Button type="button" disabled={processing} onClick={() => void run(true)}>
                     {processing ? <Spinner data-icon="inline-start" /> : <Upload data-icon="inline-start" aria-hidden="true" />}
                     Importar
                   </Button>

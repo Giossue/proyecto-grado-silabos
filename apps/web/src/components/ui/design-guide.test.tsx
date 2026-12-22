@@ -27,7 +27,6 @@ describe("estados de la guía de diseño de la UEB", () => {
     expect(css).toMatch(/@media \(pointer: coarse\) \{\s*:root \{\s*--control-height: 2\.25rem;/)
     expect(classes(buttonVariants())).toContain("h-(--control-height)")
     expect(classes(buttonVariants({ size: "sm" }))).toContain("h-(--control-height-sm)")
-    expect(classes(buttonVariants({ size: "lg" }))).toContain("h-(--control-height-lg)")
     expect(classes(buttonVariants({ size: "icon" }))).toContain("size-(--control-height)")
   })
 

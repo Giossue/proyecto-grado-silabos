@@ -59,7 +59,7 @@ export function TemplateFormTextRule({ settings, disabled, onChange, onRemove }:
           onChange={(event) => onChange({ textRule: settings.textRule, textValue: settings.textValue, textMessage: event.target.value })}
         />
       ) : null}
-      <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar la validación" disabled={disabled} data-validation-remove onClick={onRemove}>
+      <Button type="button" variant="outline" size="icon-sm" aria-label="Quitar la validación" disabled={disabled} data-validation-remove onClick={onRemove}>
         <X aria-hidden="true" />
       </Button>
       {problem ? <p className="w-full text-sm text-destructive-text" role="status" data-validation-problem>{problem}</p> : null}

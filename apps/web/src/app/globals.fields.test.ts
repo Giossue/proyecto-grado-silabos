@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest"
 
 const css = readFileSync(path.join(__dirname, "globals.css"), "utf8")
 const teacherForm = readFileSync(path.join(__dirname, "../components/domain/syllabus/SyllabusTeacherForm.tsx"), "utf8")
-const BUTTONS = "[data-slot='button'][data-variant='outline']"
+const BUTTONS = "[data-slot='button']:is([data-variant='outline'], [data-variant='destructive-outline'])"
 const FIELDS = ":is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'], [data-slot='native-select'], [data-slot='input-group'])"
 
 const body = (selector: string): string => {

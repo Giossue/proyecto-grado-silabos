@@ -12,16 +12,14 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-button-primary text-button-primary-foreground hover:bg-button-primary/80",
+          "bg-button-primary text-button-primary-foreground shadow-surface hover:bg-button-primary/80",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/80 focus-visible:border-destructive-text [--focus-ring:var(--destructive-text)]",
-        success:
-          "bg-success text-success-foreground hover:bg-success/80",
+          "bg-destructive text-destructive-foreground shadow-surface hover:bg-destructive/80 focus-visible:border-destructive-text [--focus-ring:var(--destructive-text)]",
+        "destructive-outline":
+          "border-border bg-control text-destructive-text hover:bg-destructive/10 hover:text-destructive-text aria-expanded:bg-destructive/10 dark:border-input",
         outline:
           "border-border bg-control hover:bg-control-hover hover:text-foreground aria-expanded:bg-control-hover aria-expanded:text-foreground dark:border-input",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklab,var(--secondary),var(--foreground)_5%)]",
-        subtle: "bg-foreground/5 text-foreground hover:bg-foreground/10 aria-expanded:bg-foreground/10",
+        secondary: "bg-foreground/5 text-foreground hover:bg-foreground/10 aria-expanded:bg-foreground/10",
         ghost: "hover:bg-foreground/10 hover:text-foreground aria-expanded:bg-foreground/10 aria-expanded:text-foreground",
         link: "text-primary-readable underline-offset-4 hover:underline",
         document: "bg-transparent text-inherit hover:bg-accent/50",
@@ -31,7 +29,6 @@ const buttonVariants = cva(
       size: {
         default: "h-(--control-height) px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         sm: "h-(--control-height-sm) rounded-md gap-1 px-2.5 text-[0.8rem] has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-(--control-height-lg) px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         icon: "size-(--control-height)",
         "icon-sm": "size-(--control-height-sm) rounded-md",
         "icon-lg": "size-(--control-height-lg)",

@@ -244,7 +244,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
                 onKeyDown={(event) => keyDown(event, index)}
                 onPaste={(event) => paste(event, index)}
               />
-              <Button type="button" variant="ghost" size="sm" disabled={disabled || (rows.length === 1 && row.title === "")} onClick={() => remove(index)}>
+              <Button type="button" variant="secondary" size="sm" disabled={disabled || (rows.length === 1 && row.title === "")} onClick={() => remove(index)}>
                 <X data-icon="inline-start" aria-hidden="true" />
                 Quitar
               </Button>
@@ -256,16 +256,16 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
       </ul>
       {repeated ? <p className="text-sm text-destructive-text" role="status" data-option-repeated>{`La opción «${tidy(repeated.title)}» está repetida`}</p> : null}
       <div className="flex flex-wrap items-center gap-x-1 gap-y-1">
-        <Button type="button" variant="ghost" size="sm" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
+        <Button type="button" variant="secondary" size="sm" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           Agregar opción
         </Button>
         {OTHERS.filter((title) => !rows.some((row) => sameTitle(row.title, title))).map((title) => (
-          <Button key={title} type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={disabled || full} data-option-quick onClick={() => addNamed(title)}>
+          <Button key={title} type="button" variant="secondary" size="sm" className="text-muted-foreground" disabled={disabled || full} data-option-quick onClick={() => addNamed(title)}>
             {`Agregar «${title}»`}
           </Button>
         ))}
-        <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" disabled={disabled} data-option-bulk onClick={() => setBulk(true)}>
+        <Button type="button" variant="secondary" size="sm" className="text-muted-foreground" disabled={disabled} data-option-bulk onClick={() => setBulk(true)}>
           Edición masiva
         </Button>
       </div>
@@ -280,7 +280,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmRemove}>
+            <AlertDialogAction variant="destructive" onClick={confirmRemove}>
               <X data-icon="inline-start" aria-hidden="true" />
               Quitar opción
             </AlertDialogAction>

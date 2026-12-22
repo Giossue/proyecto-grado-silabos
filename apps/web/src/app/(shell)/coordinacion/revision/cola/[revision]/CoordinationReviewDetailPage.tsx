@@ -271,7 +271,7 @@ export default function CoordinationReviewDetailPage() {
               <MenuTooltip label="Más">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button type="button" variant="ghost" size="icon" aria-label="Más">
+                    <Button type="button" variant="outline" size="icon" aria-label="Más">
                       <MoreHorizontal aria-hidden="true" />
                     </Button>
                   </DropdownMenuTrigger>
@@ -358,7 +358,7 @@ export default function CoordinationReviewDetailPage() {
                     {comments.map((comment) => (
                       <li key={comment.id}>
                         <CommentCard comment={{ ...comment, part: null, quote: null }}>
-                          <Button type="button" variant="ghost" size="sm" onClick={() => removeComment(comment.id)}>
+                          <Button type="button" variant="secondary" size="sm" onClick={() => removeComment(comment.id)}>
                             <Trash2 data-icon="inline-start" aria-hidden="true" />
                             Quitar
                           </Button>

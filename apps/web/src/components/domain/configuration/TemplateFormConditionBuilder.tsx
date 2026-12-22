@@ -144,7 +144,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
                     onChange={(event) => change(index, { value: event.target.value })}
                   />
                 ) : null}
-                <Button type="button" variant="ghost" size="icon-sm" aria-label="Quitar la regla" disabled={disabled} data-condition-remove-rule onClick={() => remove(index)}>
+                <Button type="button" variant="outline" size="icon-sm" aria-label="Quitar la regla" disabled={disabled} data-condition-remove-rule onClick={() => remove(index)}>
                   <X aria-hidden="true" />
                 </Button>
               </div>
@@ -166,7 +166,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
           )
         })}
       </ul>
-      <Button type="button" variant="ghost" size="sm" className="self-start" disabled={disabled || rows.length >= CONDITION_RULES_MAX || !rows.every((row) => complete(row, sources))} data-condition-add onClick={() => setRows([...rows, EMPTY])}>
+      <Button type="button" variant="secondary" size="sm" className="self-start" disabled={disabled || rows.length >= CONDITION_RULES_MAX || !rows.every((row) => complete(row, sources))} data-condition-add onClick={() => setRows([...rows, EMPTY])}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar regla
       </Button>

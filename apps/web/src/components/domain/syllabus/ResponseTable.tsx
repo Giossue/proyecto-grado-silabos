@@ -134,7 +134,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
     return (
       <TableCell className="w-12 px-1 text-center align-middle">
         <IconTooltip label="Quitar fila">
-          <Button type="button" variant="ghost" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, withoutRow(rows, index))}>
+          <Button type="button" variant="outline" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, withoutRow(rows, index))}>
             <Trash2 aria-hidden="true" />
           </Button>
         </IconTooltip>
@@ -180,7 +180,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
             const full = disabled || rows.length >= MAX_ROWS
             return (
               <Fragment key={repeat.id}>
-                <Button type="button" variant="ghost" size="sm" className="w-fit" disabled={full} onClick={() => writeRows(repeat, [...rows, {}])}>
+                <Button type="button" variant="secondary" size="sm" className="w-fit" disabled={full} onClick={() => writeRows(repeat, [...rows, {}])}>
                   <Plus data-icon="inline-start" aria-hidden="true" />
                   Agregar fila
                 </Button>
@@ -237,7 +237,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
                   </AccordionTrigger>
                   {copies.length > 1 ? (
                     <IconTooltip label={`Quitar tabla ${copy.index + 1}`}>
-                      <Button type="button" variant="ghost" size="icon-sm" className="shrink-0" disabled={shared.disabled} aria-label={`Quitar tabla ${copy.index + 1}`} onClick={() => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index))}>
+                      <Button type="button" variant="outline" size="icon-sm" className="shrink-0" disabled={shared.disabled} aria-label={`Quitar tabla ${copy.index + 1}`} onClick={() => (tableAnswered(copy.answers) ? setRemoving(copy.index) : remove(copy.index))}>
                         <Trash2 aria-hidden="true" />
                       </Button>
                     </IconTooltip>
@@ -254,7 +254,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
         copies.map(copyTable)
       )}
       {repeat ? (
-        <Button type="button" variant="ghost" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
+        <Button type="button" variant="secondary" className="w-fit" disabled={shared.disabled || copies.length >= MAX_TABLES} onClick={add}>
           <Plus data-icon="inline-start" aria-hidden="true" />
           Agregar tabla
         </Button>
@@ -267,7 +267,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => remove(removing!)}>Quitar tabla</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => remove(removing!)}>Quitar tabla</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

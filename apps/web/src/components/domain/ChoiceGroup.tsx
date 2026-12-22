@@ -62,7 +62,7 @@ export function ChoiceGroup({ value, options, label, disabled, className, cleara
 
 export function ClearChoice({ label, disabled, onClear }: { label: string; disabled?: boolean; onClear: () => void }) {
   return (
-    <Button type="button" variant="ghost" size="sm" className="w-fit" aria-label={`Quitar elección de ${label}`} disabled={disabled} data-choice-clear onClick={onClear}>
+    <Button type="button" variant="secondary" size="sm" className="w-fit" aria-label={`Quitar elección de ${label}`} disabled={disabled} data-choice-clear onClick={onClear}>
       <X data-icon="inline-start" aria-hidden="true" />
       Quitar elección
     </Button>

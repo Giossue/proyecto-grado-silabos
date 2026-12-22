@@ -246,7 +246,7 @@ describe("AppSidebarLayout", () => {
     expect(accessibility[0]!.closest("header")).toBeNull()
     expect(floating.contains(accessibility[0]!)).toBe(true)
     expect(floating).toHaveClass("fixed", "right-4", "bottom-4", "z-50")
-    expect(accessibility[0]).toHaveClass("size-12", "rounded-full", "shadow-md")
+    expect(accessibility[0]).toHaveClass("size-12", "rounded-full", "shadow-menu")
     expect(screen.getByRole("button", { name: "Tutorial de pantalla" }).closest("header[data-app-header]")).not.toBeNull()
     wide.mockRestore()
   })

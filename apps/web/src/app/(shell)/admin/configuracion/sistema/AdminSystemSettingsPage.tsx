@@ -221,7 +221,7 @@ export default function AdminSystemSettingsPage() {
                     {teacherAssistant.trusted_sites.map((site) => (
                       <li key={site} data-slot="trusted-site" className="flex items-center justify-between gap-2">
                         <span className="min-w-0 truncate">{site}</span>
-                        <Button type="button" variant="ghost" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
+                        <Button type="button" variant="secondary" size="sm" aria-label={`Quitar ${site}`} onClick={() => removeSite(site)}>
                           <Trash2 data-icon="inline-start" aria-hidden="true" />
                           Quitar
                         </Button>
@@ -274,7 +274,7 @@ export default function AdminSystemSettingsPage() {
                       <IconTooltip label="Restaurar el original">
                         <Button
                           type="button"
-                          variant="ghost"
+                          variant="outline"
                           size="icon-sm"
                           aria-label={`Restaurar el original de «${nombre}»`}
                           disabled={teacherAssistant.instructions[clave] === DEFAULT_INSTRUCTIONS[clave]}

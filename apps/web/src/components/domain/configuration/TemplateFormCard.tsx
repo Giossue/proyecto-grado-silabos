@@ -126,7 +126,7 @@ function EarlierCard({ draft, field, onRemoved, ...frame }: TemplateFormCardProp
           <p className="font-medium break-words">{field.label.trim() || "Sin nombre"}</p>
           <p className="text-sm text-muted-foreground">Es del formato anterior. Elimínela y créela de nuevo</p>
         </div>
-        <Button type="button" variant="outline" size="sm" className="self-start sm:self-center" disabled={!draft.editable} data-card-remove onClick={() => setRemoving(true)}>
+        <Button type="button" variant="destructive-outline" size="sm" className="self-start sm:self-center" disabled={!draft.editable} data-card-remove onClick={() => setRemoving(true)}>
           <Trash2 data-icon="inline-start" aria-hidden="true" />
           Eliminar
         </Button>
@@ -389,12 +389,12 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       </div>
       <div data-card-footer className="flex flex-wrap items-center justify-end gap-1 border-t pt-3">
         <IconTooltip label="Duplicar">
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Duplicar" disabled={!editable} data-card-duplicate onClick={duplicate}>
+          <Button type="button" variant="outline" size="icon-sm" aria-label="Duplicar" disabled={!editable} data-card-duplicate onClick={duplicate}>
             <Copy aria-hidden="true" />
           </Button>
         </IconTooltip>
         <IconTooltip label="Eliminar">
-          <Button type="button" variant="ghost" size="icon-sm" aria-label="Eliminar" className="text-destructive-text hover:text-destructive-text" disabled={!editable} data-card-delete onClick={() => setRemoving(true)}>
+          <Button type="button" variant="destructive-outline" size="icon-sm" aria-label="Eliminar" disabled={!editable} data-card-delete onClick={() => setRemoving(true)}>
             <Trash2 aria-hidden="true" />
           </Button>
         </IconTooltip>
@@ -407,7 +407,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
         <DropdownMenu>
           <IconTooltip label="Ajustes">
             <DropdownMenuTrigger asChild>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Ajustes" className="shrink-0" disabled={!editable} data-card-more data-card-settings-open>
+              <Button type="button" variant="outline" size="icon-sm" aria-label="Ajustes" className="shrink-0" disabled={!editable} data-card-more data-card-settings-open>
                 <Ellipsis aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>

@@ -107,12 +107,12 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
                   actions={
                     <>
                       <IconTooltip label="Ver carreras">
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Ver las carreras de ${faculty.nombre}`} onClick={() => setViewingId(faculty.id)}>
+                        <Button type="button" variant="outline" size="icon-sm" aria-label={`Ver las carreras de ${faculty.nombre}`} onClick={() => setViewingId(faculty.id)}>
                           <Eye aria-hidden="true" />
                         </Button>
                       </IconTooltip>
                       <IconTooltip label="Editar">
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar la facultad ${faculty.nombre}`} onClick={() => setEditingId(faculty.id)}>
+                        <Button type="button" variant="outline" size="icon-sm" aria-label={`Editar la facultad ${faculty.nombre}`} onClick={() => setEditingId(faculty.id)}>
                           <Pencil aria-hidden="true" />
                         </Button>
                       </IconTooltip>

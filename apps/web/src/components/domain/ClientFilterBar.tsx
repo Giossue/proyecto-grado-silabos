@@ -44,7 +44,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
           {sort ? <SortSelect sort={sort} inputId={sortInputId ?? `${inputId}-sort`} /> : null}
           {filters}
           {filter.active && applied.length === 0 ? (
-            <Button type="button" variant="ghost" onClick={() => filter.clear()}>
+            <Button type="button" variant="secondary" onClick={() => filter.clear()}>
               <FilterX data-icon="inline-start" aria-hidden="true" />
               Quitar filtros
             </Button>

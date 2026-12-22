@@ -77,7 +77,7 @@ export function ResponseOptionsEditor({ value, onValueChange, label = "Opciones"
               }}
             />
             <IconTooltip label={`Quitar opción ${index + 1}`}>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Quitar opción ${index + 1}`} disabled={disabled} onClick={() => remove(index)}>
+              <Button type="button" variant="outline" size="icon-sm" aria-label={`Quitar opción ${index + 1}`} disabled={disabled} onClick={() => remove(index)}>
                 <X aria-hidden="true" />
               </Button>
             </IconTooltip>

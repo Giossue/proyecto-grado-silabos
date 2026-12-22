@@ -68,7 +68,7 @@ export function AccessibilityToolbar({ floating = false }: { floating?: boolean 
   })
 
   const trigger = floating ? (
-    <Button type="button" className="size-12 rounded-full shadow-md" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+    <Button type="button" className="size-12 rounded-full shadow-menu" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
       <PersonStanding aria-hidden="true" className="size-7" />
     </Button>
   ) : (

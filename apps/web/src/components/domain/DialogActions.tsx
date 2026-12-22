@@ -5,7 +5,7 @@ import { Fragment } from "react"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { cn, withoutFinalPeriod } from "@/lib/utils"
+import { withoutFinalPeriod } from "@/lib/utils"
 
 export type DialogAction = {
   key: string
@@ -25,8 +25,7 @@ export function DialogActions({ actions, onSelect }: { actions: DialogAction[]; 
       <span className="inline-flex" tabIndex={explained ? 0 : undefined}>
         <Button
           type="button"
-          variant="outline"
-          className={cn(action.destructive && "text-destructive-text hover:bg-destructive/10 hover:text-destructive-text")}
+          variant={action.destructive ? "destructive-outline" : "outline"}
           aria-label={action.label}
           aria-describedby={explained ? `dialog-action-reason-${action.key}` : undefined}
           disabled={action.disabled || action.loading}

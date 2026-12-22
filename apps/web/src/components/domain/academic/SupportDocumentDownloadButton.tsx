@@ -48,7 +48,7 @@ export function SupportDocumentDownloadButton({ document, iconOnly = false, ...p
   }
 
   return iconOnly ? (
-    <Button {...props} type="button" variant="ghost" size="icon-sm" aria-label={`Descargar ${document.title}`} disabled={busy} onClick={() => void download()}>
+    <Button {...props} type="button" variant="outline" size="icon-sm" aria-label={`Descargar ${document.title}`} disabled={busy} onClick={() => void download()}>
       {busy ? <Spinner /> : <Download aria-hidden="true" />}
     </Button>
   ) : (

@@ -735,7 +735,7 @@ export default function TeacherSyllabusDetailPage() {
             {syllabus && showEditor ? (
               <Button
                 type="button"
-                variant="subtle"
+                variant="secondary"
                 data-labeled-tool
                 className="max-lg:size-(--control-height) max-lg:has-[>svg]:px-0 aria-pressed:bg-foreground/15"
                 aria-label="Vista previa"

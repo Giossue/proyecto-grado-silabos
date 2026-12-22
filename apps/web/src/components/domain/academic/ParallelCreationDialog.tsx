@@ -298,7 +298,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                               <Button
                                 type="button"
                                 size="icon-sm"
-                                variant="ghost"
+                                variant="outline"
                                 disabled={rowBusy}
                                 aria-label={`Guardar paralelo ${parallel.code}`}
                                 onClick={() => void saveEdit()}
@@ -307,7 +307,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                               </Button>
                             </IconTooltip>
                             <IconTooltip label="Cancelar">
-                              <Button type="button" size="icon-sm" variant="ghost" disabled={rowBusy} aria-label="Cancelar edición" onClick={cancelEdit}>
+                              <Button type="button" size="icon-sm" variant="outline" disabled={rowBusy} aria-label="Cancelar edición" onClick={cancelEdit}>
                                 <X aria-hidden="true" />
                               </Button>
                             </IconTooltip>
@@ -322,7 +322,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                             <TableCell className="text-right">
                               {canEditRow(parallel) ? (
                                 <IconTooltip label="Editar paralelo">
-                                  <Button type="button" size="icon-sm" variant="ghost" disabled={rowBusy} aria-label={`Editar paralelo ${parallel.code}`} onClick={() => startEdit(parallel)}>
+                                  <Button type="button" size="icon-sm" variant="outline" disabled={rowBusy} aria-label={`Editar paralelo ${parallel.code}`} onClick={() => startEdit(parallel)}>
                                     <Pencil aria-hidden="true" />
                                   </Button>
                                 </IconTooltip>
@@ -332,7 +332,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                                   <Button
                                     type="button"
                                     size="icon-sm"
-                                    variant="ghost"
+                                    variant="destructive-outline"
                                     className={destructiveIcon}
                                     disabled={rowBusy}
                                     aria-label={`Eliminar paralelo ${parallel.code}`}
@@ -371,7 +371,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                           <Button
                             type="button"
                             size="icon-sm"
-                            variant="ghost"
+                            variant="outline"
                             disabled={saving}
                             aria-label="Guardar nuevo paralelo"
                             onClick={() => void submit()}
@@ -380,7 +380,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                           </Button>
                         </IconTooltip>
                         <IconTooltip label="Cancelar nuevo paralelo">
-                          <Button type="button" size="icon-sm" variant="ghost" disabled={saving} aria-label="Cancelar nuevo paralelo" onClick={cancelAdd}>
+                          <Button type="button" size="icon-sm" variant="outline" disabled={saving} aria-label="Cancelar nuevo paralelo" onClick={cancelAdd}>
                             <X aria-hidden="true" />
                           </Button>
                         </IconTooltip>

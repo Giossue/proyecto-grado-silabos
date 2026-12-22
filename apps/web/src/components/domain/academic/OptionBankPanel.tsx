@@ -174,7 +174,7 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
         {editable ? (
           <CardAction className="self-center">
             <IconTooltip label="Editar">
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
+              <Button type="button" variant="outline" size="icon-sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
                 <Pencil aria-hidden="true" />
               </Button>
             </IconTooltip>
@@ -534,7 +534,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
           <FormDialogFooter>
             {editing && onRemove ? (
               <div className="mr-auto flex flex-wrap gap-2">
-                <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" disabled={saving} onClick={() => onRemove(editing)}>
+                <Button type="button" variant="destructive-outline" disabled={saving} onClick={() => onRemove(editing)}>
                   <Trash2 data-icon="inline-start" aria-hidden="true" />
                   Eliminar grupo
                 </Button>

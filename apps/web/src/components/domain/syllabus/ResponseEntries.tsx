@@ -94,7 +94,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
               />
             </TextOptionsField>
             <IconTooltip label={`Quitar la respuesta ${index + 1}`}>
-              <Button type="button" variant="ghost" size="icon-sm" className="mt-[calc((var(--control-height)-var(--control-height-sm))/2)]" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
+              <Button type="button" variant="outline" size="icon-sm" className="mt-[calc((var(--control-height)-var(--control-height-sm))/2)]" aria-label={`Quitar la respuesta ${index + 1}`} disabled={disabled || (rows.length === 1 && row === "")} onClick={() => remove(index)}>
                 <Trash2 aria-hidden="true" />
               </Button>
             </IconTooltip>
@@ -102,7 +102,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
         ))}
       </ul>
       {crowded ? <p className="text-sm text-destructive-text" role="status" data-entries-notice>{max === 1 ? "No cupo todo: se admite 1 respuesta" : `No cupo todo: se admiten ${max} respuestas`}</p> : null}
-      <Button type="button" variant="ghost" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
+      <Button type="button" variant="secondary" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar
       </Button>

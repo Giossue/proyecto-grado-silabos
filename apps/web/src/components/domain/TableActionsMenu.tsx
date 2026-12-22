@@ -11,7 +11,7 @@ export function TableActionsMenu({ label, disabled = false, children }: { label:
     <MenuTooltip label={label}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" data-slot="table-actions" data-table-actions variant="ghost" size="icon-sm" aria-label={label} disabled={disabled}>
+          <Button type="button" data-slot="table-actions" data-table-actions variant="outline" size="icon-sm" aria-label={label} disabled={disabled}>
             <MoreHorizontal data-icon="inline-start" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>

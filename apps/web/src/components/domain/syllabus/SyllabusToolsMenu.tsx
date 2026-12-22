@@ -36,7 +36,7 @@ export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDo
       <MenuTooltip label="Más acciones">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button ref={trigger} type="button" variant="subtle" size="icon" aria-label="Más acciones">
+            <Button ref={trigger} type="button" variant="outline" size="icon" aria-label="Más acciones">
               <MoreVertical aria-hidden="true" />
             </Button>
           </DropdownMenuTrigger>

@@ -245,16 +245,16 @@ export function SupportDocumentsPanel({ manages, uploadOpen, onUploadOpenChange,
                       {manages ? (
                         <>
                           <IconTooltip label="Actualizar">
-                            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Actualizar ${document.title}`} onClick={() => setEditing(document)}>
+                            <Button type="button" variant="outline" size="icon-sm" aria-label={`Actualizar ${document.title}`} onClick={() => setEditing(document)}>
                               <Pencil aria-hidden="true" />
                             </Button>
                           </IconTooltip>
                           <IconTooltip label="Eliminar">
                             <Button
                               type="button"
-                              variant="ghost"
+                              variant="destructive-outline"
                               size="icon-sm"
-                              className="text-destructive-text hover:text-destructive-text"
+                             
                               aria-label={`Eliminar ${document.title}`}
                               onClick={() => askRemoval(document)}
                             >

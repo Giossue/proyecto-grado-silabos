@@ -164,7 +164,7 @@ export function NotificationsPopover() {
       >
         <div className="flex items-center border-b py-3 pr-2 pl-4">
           <h2 id={titleId} className="mr-auto text-base font-semibold">Notificaciones</h2>
-          <Button type="button" variant="ghost" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0} onClick={() => void readAll()}>
+          <Button type="button" variant="secondary" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0} onClick={() => void readAll()}>
             <CheckCheck data-icon="inline-start" aria-hidden="true" />
             Marcar todas como leídas
           </Button>

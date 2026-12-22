@@ -274,8 +274,8 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                         type="button"
                         data-slot="table-actions"
                         data-table-actions
-                        variant="ghost"
-                        size="icon"
+                        variant="outline"
+                        size="icon-sm"
                         aria-label={`Ver PDF de ${item.subject}`}
                         disabled={openingPdf === item.revision_id}
                         onClick={() => void openPdf(item)}

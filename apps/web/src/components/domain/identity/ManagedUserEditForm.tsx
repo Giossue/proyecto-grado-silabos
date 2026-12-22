@@ -172,7 +172,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
                     </span>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="secondary"
                       size="sm"
                       aria-label={`Quitar el rol ${role.name}${role.career_name ? ` de ${role.career_name}` : ""}`}
                       onClick={() => {

@@ -36,10 +36,10 @@ function OrderList({ sections, onCancel, onSave }: { sections: TemplateSectionPa
             <li key={id} className="flex items-center gap-2 px-3 py-2" data-order-item={id}>
               <span className="w-6 shrink-0 text-sm text-muted-foreground">{index + 1}</span>
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Subir «${name}»`} disabled={index === 0} data-order-up onClick={() => move(index, -1)}>
+              <Button type="button" variant="outline" size="icon-sm" aria-label={`Subir «${name}»`} disabled={index === 0} data-order-up onClick={() => move(index, -1)}>
                 <ArrowUp aria-hidden="true" />
               </Button>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label={`Bajar «${name}»`} disabled={index === order.length - 1} data-order-down onClick={() => move(index, 1)}>
+              <Button type="button" variant="outline" size="icon-sm" aria-label={`Bajar «${name}»`} disabled={index === order.length - 1} data-order-down onClick={() => move(index, 1)}>
                 <ArrowDown aria-hidden="true" />
               </Button>
             </li>

@@ -140,7 +140,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
           />
           {optional && written ? (
             <IconTooltip label={`Quitar hora de ${label}`}>
-              <Button type="button" variant="ghost" size="icon-sm" className="w-fit" aria-label={`Quitar hora de ${label}`} disabled={disabled} onClick={() => onValueChange("")}>
+              <Button type="button" variant="outline" size="icon-sm" className="w-fit" aria-label={`Quitar hora de ${label}`} disabled={disabled} onClick={() => onValueChange("")}>
                 <X aria-hidden="true" />
               </Button>
             </IconTooltip>

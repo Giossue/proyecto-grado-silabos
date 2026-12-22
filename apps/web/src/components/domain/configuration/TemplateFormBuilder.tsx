@@ -218,7 +218,7 @@ type SectionAddButtonProps = {
 
 const SectionAddButton = memo(function SectionAddButton({ sectionId, title, disabled, onAddField }: SectionAddButtonProps) {
   return (
-    <Button type="button" variant="ghost" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={() => onAddField(sectionId)}>
+    <Button type="button" variant="secondary" size="sm" className="self-start text-muted-foreground" aria-label={`Agregar una pregunta a «${title}»`} disabled={disabled} data-section-add onClick={() => onAddField(sectionId)}>
       <Plus data-icon="inline-start" aria-hidden="true" />
       Agregar
     </Button>
@@ -560,7 +560,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
             </div>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Acciones de la plantilla">
               {problems.length ? (
-                <Button type="button" variant="ghost" className="text-destructive-text hover:text-destructive-text" data-problems onClick={showFirstProblem}>
+                <Button type="button" variant="destructive-outline" data-problems onClick={showFirstProblem}>
                   <CircleAlert data-icon="inline-start" aria-hidden="true" />
                   {problemCount(problems.length)}
                 </Button>
