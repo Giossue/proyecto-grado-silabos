@@ -132,7 +132,7 @@ function Faculties() {
 
   return (
     <>
-      <Hero title="Sílabos de la universidad" detail={period ? `Periodo ${period.code}. Elija su facultad` : "Elija su facultad"} />
+      <Hero title="Sílabos de la universidad" detail={period ? `Periodo ${period.code}` : undefined} />
       <div className={`${PAGE} py-8`}>
         {faculties.length === 0 ? <EmptyState title="Todavía no hay facultades" /> : (
           <ul className={CARD_GRID} aria-label="Facultades">
