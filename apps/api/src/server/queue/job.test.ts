@@ -8,7 +8,7 @@ import { workerOptions } from "./workers"
 
 describe("queue configuration", () => {
   it("keeps Laravel's four queues in worker priority order", () => {
-    expect(QUEUE_NAMES).toEqual(["critica", "documentos", "ia", "vectores", "general"])
+    expect(QUEUE_NAMES).toEqual(["critica", "documentos", "ia", "general"])
   })
 
   it("reads retry_after like config/queue.php: QUEUE_RETRY_AFTER, then REDIS_QUEUE_RETRY_AFTER, then 960", () => {

@@ -7,7 +7,6 @@ import { defineJob } from "../queue/job"
 import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
 import { extractSupportDocumentText, type SupportDocumentTextDeps } from "./supportDocumentText"
 import { createSupportDocumentTextStore } from "./supportDocumentTextStore"
-import { dispatchSupportDocumentVectors } from "./supportDocumentVectorJob"
 
 export type SupportDocumentTextData = { documentId: string; originalId: string }
 
@@ -18,7 +17,6 @@ export function defaultSupportDocumentTextDeps(prisma: PrismaService): SupportDo
     readPdf: pdfPageTexts,
     newId: uuid7,
     dispatchOutline: dispatchSupportDocumentOutline,
-    dispatchVectors: dispatchSupportDocumentVectors,
     warn: (message, context) => console.warn(message, context),
   }
 }

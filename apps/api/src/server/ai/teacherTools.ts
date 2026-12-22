@@ -102,8 +102,8 @@ function listedDocument(value: unknown, session: TeacherToolSession): { number: 
 const searchDocuments: TeacherTool = {
   spec: {
     name: "buscar_en_documentos",
-    description: `Busca por significado en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos, los más cercanos primero, cada uno con el número y el título de su documento, su sección y su página. Siempre devuelve lo más cercano, aunque no responda: use solo lo que de verdad contesta y, si nada lo hace, busque con otras palabras o dígalo.`,
-    parameters: object({ consulta: { type: "string", description: "Lo que busca, en español y en pocas palabras, por ejemplo «porcentaje mínimo de asistencia y justificación de faltas»." } }),
+    description: `Busca por palabras en los documentos de apoyo que subió Coordinación para la carrera y devuelve hasta ${MAX_HITS} fragmentos, primero los que reúnen más de las palabras buscadas, cada uno con el número y el título de su documento, su sección y su página. Ponga las palabras que puede usar el documento, con sus sinónimos. Use solo lo que de verdad contesta y, si nada lo hace, busque con otras palabras o dígalo.`,
+    parameters: object({ consulta: { type: "string", description: "Palabras que busca, en español, por ejemplo «porcentaje mínimo asistencia inasistencia faltas justificación»." } }),
   },
   async run(args, session) {
     const documents = session.snapshot.documents

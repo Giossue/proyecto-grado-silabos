@@ -33,7 +33,6 @@ function dbAnswering(...answers: unknown[][]) {
   return { db: db as unknown as Db, queries }
 }
 
-const byWordsOnly = async () => null
 
 const fragment = (id: string, position: number) => ({ id, position, page: Math.ceil(position / 2), section: `S${position}`, text: `${id === RULES ? "R" : "P"}${position}` })
 
@@ -54,47 +53,15 @@ describe("the support documents the assistant reads", () => {
     expect(await supportDocumentsOn(dbAnswering(career, []).db, "s-1")).toBeNull()
   })
 
-  it("brings the eight fragments closest in meaning to the query, with their section and only from the career's documents", async () => {
-    const hits = [fragment(RULES, 5), fragment(PROFILE, 1), fragment("d1000000-0000-4000-8000-000000000009", 4)]
-    const { db, queries } = dbAnswering(career, listed, hits, [])
-    const asked: string[] = []
-    const documents = (await supportDocumentsOn(db, "s-1", async (query) => (asked.push(query), [0.5, -0.25])))!
-
-    const found = await documents.search("¿cuántas faltas puede tener?")
-
-    expect(MAX_HITS).toBe(8)
-    expect(asked).toEqual(["¿cuántas faltas puede tener?"])
-    expect(queries[2].sql).toContain("order by fragmento.vector_fragmento <=>")
-    expect(queries[2].sql).toContain("documento.carrera_id = ?::uuid")
-    expect(queries[2].sql).toContain("documento.archivo_id = fragmento.archivo_id")
-    expect(queries[2].values).toEqual([career[0].id, "[0.5,-0.25]", MAX_HITS])
-    expect(found).toEqual([
-      { number: 2, title: "Reglamento de evaluación", section: "S5", page: 3, text: "R5" },
-      { number: 1, title: "Perfil de egreso", section: "S1", page: 1, text: "P1" },
-    ])
-  })
-
-  it("mixes in by words the fragments that still have no vector, without leaving them for the end", async () => {
-    const { db, queries } = dbAnswering(career, listed, [fragment(RULES, 5), fragment(RULES, 9)], [fragment(PROFILE, 2)], [fragment(PROFILE, 1), fragment(PROFILE, 2)])
-    const documents = (await supportDocumentsOn(db, "s-1", async () => [1]))!
-
-    const found = await documents.search("perfil")
-
-    expect(queries[3].sql).toContain("fragmento.vector_fragmento is null or not")
-    expect(queries[3].values).toContain(true)
-    expect(found.map((hit) => hit.text)).toEqual(["R5", "P1\n\nP2", "R9"])
-  })
-
-  it("searches by words when there is no vector for the query, giving each fragment with the one before and after it and joining those that touch", async () => {
+  it("searches by words, giving each fragment with the one before and after it and joining those that touch", async () => {
     const hits = [fragment(RULES, 5), fragment(PROFILE, 1), fragment(RULES, 8), fragment(RULES, 12), fragment(RULES, 13), fragment("d1000000-0000-4000-8000-000000000009", 4)]
     const around = [4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 6].map((position) => fragment(RULES, position)).concat([fragment(PROFILE, 1), fragment(PROFILE, 2)])
     const { db, queries } = dbAnswering(career, listed, hits, around)
-    const documents = (await supportDocumentsOn(db, "s-1", byWordsOnly))!
+    const documents = (await supportDocumentsOn(db, "s-1"))!
 
     const found = await documents.search("evaluación parcial")
 
     expect(queries[2].values).toContain(MAX_HITS)
-    expect(queries[2].values).toContain(false)
     expect(queries[3].sql).toContain("documento.archivo_id = fragmento.archivo_id")
     expect(found).toEqual([
       { number: 2, title: "Reglamento de evaluación", section: "S5", page: 3, text: "R4\n\nR5\n\nR6\n\nR7\n\nR8\n\nR9" },
@@ -105,7 +72,7 @@ describe("the support documents the assistant reads", () => {
 
   it("does not search by words when the query has none", async () => {
     const { db, queries } = dbAnswering(career, listed)
-    const documents = (await supportDocumentsOn(db, "s-1", byWordsOnly))!
+    const documents = (await supportDocumentsOn(db, "s-1"))!
 
     expect(await documents.search("¿?")).toEqual([])
     expect(queries).toHaveLength(2)

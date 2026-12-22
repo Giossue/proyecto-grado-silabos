@@ -1,6 +1,5 @@
 import type { Db } from "../../prisma/db"
 import { record } from "../configuration/phpValues"
-import { queryEmbedder, vectorLiteral, type QueryEmbedder } from "./embeddings"
 
 export const MAX_HITS = 8
 const MAX_TERMS = 12
@@ -13,7 +12,7 @@ export type DocumentPage = { page: number; text: string }
 
 /** Support documents of the syllabus's career that have text and that Coordinación lets the AI read.
  * `list` numbers them from 1 for the whole answer, and the other methods take that number; only the fragments and the outline of each document's current file count.
- * `search` brings the chunks closest in meaning to the query. Chunks without a vector, or all of them when the embeddings service does not answer, are searched by words: those that contain more distinct words come first, each with the one before and after it. */
+ * `search` looks by words: the chunks that contain more distinct words of the query come first, each with the one before and after it. */
 export type SupportDocuments = {
   list: ListedDocument[]
   search(query: string): Promise<DocumentHit[]>
@@ -65,7 +64,7 @@ function sectionsOf(stored: string): DocumentSection[] {
   })
 }
 
-export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery: QueryEmbedder = queryEmbedder()): Promise<SupportDocuments | null> {
+export async function supportDocumentsOn(db: Db, syllabusId: string): Promise<SupportDocuments | null> {
   const [career] = await db.$queryRaw<{ id: string }[]>`select asignatura.carrera_id::text as id
     from silabos silabo
       inner join paralelos paralelo on paralelo.paralelo_id = silabo.paralelo_id
@@ -87,17 +86,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
     const number = numbers.get(fragment.id)!
     return { number, title: documents[number - 1].title, section: fragment.section, page: fragment.page, text }
   }
-  const byMeaning = async (vector: number[]): Promise<DocumentHit[]> => {
-    const found = await db.$queryRaw<Fragment[]>`select documento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
-        fragmento.pagina_fragmento::int as page, fragmento.seccion_fragmento as section, fragmento.texto_fragmento as text
-      from fragmentos_documento_apoyo fragmento
-        inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id
-      where documento.carrera_id = ${career.id}::uuid and fragmento.vector_fragmento is not null
-      order by fragmento.vector_fragmento <=> ${vectorLiteral(vector)}::vector asc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
-      limit ${MAX_HITS}`
-    return found.filter((hit) => numbers.has(hit.id)).map(numeric).map((hit) => hitOf(hit, hit.text))
-  }
-  const byWords = async (query: string, onlyWithoutVector: boolean): Promise<DocumentHit[]> => {
+  const byWords = async (query: string): Promise<DocumentHit[]> => {
     const terms = searchTerms(query)
     if (terms === "") return []
     const found = await db.$queryRaw<Fragment[]>`select documento.documento_apoyo_id::text as id, fragmento.posicion_fragmento::int as position,
@@ -106,7 +95,6 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
         inner join documentos_apoyo documento on documento.documento_apoyo_id = fragmento.documento_apoyo_id and documento.archivo_id = fragmento.archivo_id,
         to_tsquery('spanish', ${terms}) consulta
       where documento.carrera_id = ${career.id}::uuid and fragmento.busqueda_fragmento @@ consulta
-        and (fragmento.vector_fragmento is null or not ${onlyWithoutVector}::boolean)
       order by (select count(*) from unnest(string_to_array(${terms}, ' | ')) palabra where fragmento.busqueda_fragmento @@ to_tsquery('spanish', palabra)) desc,
         ts_rank_cd(fragmento.busqueda_fragmento, consulta) desc, documento.titulo_documento asc, fragmento.posicion_fragmento asc
       limit ${MAX_HITS}`
@@ -123,12 +111,7 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, embedQuery:
   }
   return {
     list: documents.map((document) => ({ title: document.title, pages: Number(document.pages) })),
-    async search(query) {
-      const vector = await embedQuery(query)
-      if (vector === null) return byWords(query, false)
-      const [near, unvectored] = [await byMeaning(vector), await byWords(query, true)]
-      return near.length >= unvectored.length ? near.flatMap((hit, index) => [hit, ...unvectored.slice(index, index + 1)]) : unvectored.flatMap((hit, index) => [...near.slice(index, index + 1), hit])
-    },
+    search: byWords,
     async outline(number) {
       const id = idOf(number)
       if (id === null) return []

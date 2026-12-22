@@ -22,7 +22,6 @@ describe("the jobs the worker processes", () => {
       "PrepareSupportDocumentViewJob",
       "ExtractSupportDocumentTextJob",
       "BuildSupportDocumentOutlineJob",
-      "EmbedSupportDocumentJob",
       "AnswerTeacherAssistantJob",
     ])
   })
@@ -33,13 +32,6 @@ describe("the jobs the worker processes", () => {
     expect(job).toMatchObject({ queue: "documentos", tries: 2, timeout: 1800, runsOnce: true })
     expect(job.uniqueId!({ documentId: "d-1", originalId: "o-1" } as never)).toBe("d-1:o-1")
     expect(job.failed).toBeTypeOf("function")
-  })
-
-  it("keeps the vectors of support documents on their own queue, so a long document never delays an export or an email", () => {
-    const vectors = jobs.filter((candidate) => candidate.queue === "vectores")
-
-    expect(vectors.map((job) => job.name)).toEqual(["EmbedSupportDocumentJob"])
-    expect(vectors[0]).toMatchObject({ tries: 4, timeout: 1800, backoff: [60, 600, 3600], runsOnce: true })
   })
 
   it("answers a teacher once, on the AI queue", () => {

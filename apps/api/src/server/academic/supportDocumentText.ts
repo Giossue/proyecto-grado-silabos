@@ -20,7 +20,6 @@ export type SupportDocumentTextDeps = {
   readPdf: (pdf: Buffer) => Promise<PdfPages>
   newId: () => string
   dispatchOutline: Dispatch
-  dispatchVectors: Dispatch
   warn: (message: string, context: Record<string, string>) => void
 }
 
@@ -42,6 +41,5 @@ export async function extractSupportDocumentText(documentId: string, deps: Suppo
       deps.warn(message, { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
     }
   }
-  await queue(deps.dispatchVectors, "No se pudieron encolar los vectores del documento de apoyo.")
   await queue(deps.dispatchOutline, "No se pudo encolar el índice del documento de apoyo.")
 }

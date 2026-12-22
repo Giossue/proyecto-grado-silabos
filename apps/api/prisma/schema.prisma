@@ -271,7 +271,6 @@ model fragmentos_documento_apoyo {
   busqueda_fragmento           Unsupported("tsvector")? @default(dbgenerated("to_tsvector('spanish'::regconfig, translate(lower(texto_fragmento), 'áéíóúüñ'::text, 'aeiouun'::text))"))
   creado_en                    DateTime                 @default(now()) @db.Timestamptz(6)
   seccion_fragmento            String                   @default("")
-  vector_fragmento             Unsupported("vector(1024)")?
   documentos_apoyo             documentos_apoyo         @relation(fields: [documento_apoyo_id], references: [documento_apoyo_id], onDelete: Cascade, onUpdate: NoAction, map: "fragmentos_documento_apoyo_documento_apoyo_id_fk")
   archivos                     archivos                 @relation(fields: [archivo_id], references: [archivo_id], onDelete: Cascade, onUpdate: NoAction, map: "fragmentos_documento_apoyo_archivo_id_fk")
 
