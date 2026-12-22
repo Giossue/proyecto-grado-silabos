@@ -159,7 +159,7 @@ function Careers({ faculty }: { faculty: string }) {
 
   return (
     <>
-      <Hero title={found?.name ?? "Facultad"} detail={query.data.period ? `Periodo ${query.data.period.code}. Elija su carrera` : "Elija su carrera"} back={<BackLink href={paths.publicSyllabi}>Facultades</BackLink>} />
+      <Hero title={found?.name ?? "Facultad"} detail={query.data.period ? `Periodo ${query.data.period.code}` : undefined} back={<BackLink href={paths.publicSyllabi}>Facultades</BackLink>} />
       <div className={`${PAGE} py-8`}>
         {careers.length === 0 ? <EmptyState title="Todavía no hay carreras" /> : (
           <ul className={CARD_GRID} aria-label="Carreras">
