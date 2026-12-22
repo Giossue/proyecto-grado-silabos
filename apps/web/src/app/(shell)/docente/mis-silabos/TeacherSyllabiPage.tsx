@@ -164,12 +164,17 @@ export default function TeacherSyllabiPage() {
           {result.syllabi.data.map((syllabus) => (
             <li key={syllabus.id}>
               <Card
-                className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50 outline-hidden focus-ring`}
+                className={`${clickableCardClass} relative h-full transition-interactive hover:bg-muted/50 outline-hidden focus-ring`}
                 tabIndex={0}
                 aria-label={`Abrir sílabo de ${syllabus.subject}`}
                 onClick={() => openSyllabus(syllabus.id, syllabus.state)}
                 onKeyDown={(event) => openWithKey(event, syllabus.id, syllabus.state)}
               >
+                {awaitsTeacher(syllabus) ? (
+                  <span data-pending className="absolute top-3 right-3 size-2 rounded-full bg-destructive">
+                    <span className="sr-only">Pendiente</span>
+                  </span>
+                ) : null}
                 <CardHeader>
                   <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
                     {syllabus.subject}
@@ -177,14 +182,8 @@ export default function TeacherSyllabiPage() {
                   <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
                   {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
                 </CardHeader>
-                <CardContent className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <CardContent className="flex flex-col gap-1 text-sm">
                   <SyllabusStateBadge status={syllabus.estado_visible} />
-                  {awaitsTeacher(syllabus) ? (
-                    <span data-pending className="flex items-center gap-1.5 font-medium text-destructive-text">
-                      <span aria-hidden="true" className="pending-dot size-2 rounded-full bg-destructive" />
-                      Pendiente
-                    </span>
-                  ) : null}
                 </CardContent>
               </Card>
             </li>
