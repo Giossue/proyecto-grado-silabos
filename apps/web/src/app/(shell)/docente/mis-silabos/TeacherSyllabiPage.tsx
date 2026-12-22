@@ -21,13 +21,17 @@ import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
-import { SYLLABUS_VISIBLE_STATUS_OPTIONS } from "@silabos/shared/lib/syllabusVisibleStatus"
+import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
+import type { SyllabusRow } from "@/api/syllabi"
 import { teacherSyllabiQuery } from "@/queries/teacher"
 
 type Filters = { q: string; state: string }
 
 const SENT_STATES = ["en_revision", "aprobado"]
+
+const awaitsTeacher = (syllabus: SyllabusRow): boolean =>
+  visibleStatusResponsible(syllabus.estado_visible) === "docente" && (syllabus.proceso_disponibilidad ?? "disponible") === "disponible"
 
 export default function TeacherSyllabiPage() {
   const router = useRouter()
@@ -173,8 +177,14 @@ export default function TeacherSyllabiPage() {
                   <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
                   {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
                 </CardHeader>
-                <CardContent className="flex flex-col gap-1 text-sm">
+                <CardContent className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <SyllabusStateBadge status={syllabus.estado_visible} />
+                  {awaitsTeacher(syllabus) ? (
+                    <span data-pending className="flex items-center gap-1.5 font-medium text-destructive-text">
+                      <span aria-hidden="true" className="pending-dot size-2 rounded-full bg-destructive" />
+                      Pendiente
+                    </span>
+                  ) : null}
                 </CardContent>
               </Card>
             </li>

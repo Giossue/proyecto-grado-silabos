@@ -84,6 +84,15 @@ describe("TeacherSyllabiPage", () => {
     expect(sessionStorage.getItem(SYLLABUS_PREVIEW_KEY)).toBeNull()
   })
 
+  it("marca «Pendiente» lo que le falta hacer al docente, y solo mientras se puede", async () => {
+    const item = syllabi.syllabi.data[0]!
+    const statuses = [["sin_iniciar", "disponible"], ["borrador", "disponible"], ["correccion_biblioteca", "disponible"], ["en_coordinacion", "disponible"], ["aprobado", "disponible"], ["borrador", "cerrado"]] as const
+    vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: { ...syllabi.syllabi, data: statuses.map(([estado_visible, proceso_disponibilidad], index) => ({ ...item, id: `s${index}`, estado_visible, proceso_disponibilidad })) } })
+    const { container } = await mountPage()
+
+    expect([...list(container).children].map((card) => card.querySelector("[data-pending]") !== null)).toEqual([true, true, true, false, false, false])
+  })
+
   it("la tarjeta no muestra el último guardado", async () => {
     const { container } = await mountPage()
 

@@ -28,6 +28,7 @@ const row = (overrides: Partial<TeacherSyllabusRow> = {}): TeacherSyllabusRow =>
   parallel: "O2",
   shift: "vespertina",
   savedAt: null,
+  process: { convocationState: "abierto", processState: "abierto", dueOn: "2999-01-01" },
   ...overrides,
 })
 
@@ -100,6 +101,7 @@ describe("GET /api/v1/teacher/syllabi", () => {
         period: "2026-2",
         state: "borrador",
         estado_visible: "borrador",
+        proceso_disponibilidad: "disponible",
         iniciado_en: "2026-11-20T14:00:00+00:00",
         parallels: ["O2"],
         shift: "Vespertina",

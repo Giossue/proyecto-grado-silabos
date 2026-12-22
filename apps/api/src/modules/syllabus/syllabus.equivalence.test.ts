@@ -298,7 +298,7 @@ function deps() {
     syllabi: {
       page: async (...args) => {
         note("teacher.page", ...args)
-        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", visibleStatus: "borrador", startedAt: null, parallel: "A", savedAt: null }] }
+        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", visibleStatus: "borrador", startedAt: null, parallel: "A", savedAt: null, process: { convocationState: "abierto", processState: "abierto", dueOn: "2999-01-01" } }] }
       },
       convocationOpen: async () => true,
       past: async (userId, careerId) => {

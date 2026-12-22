@@ -1,6 +1,6 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import { accentMatches, uuidList } from "../../prisma/sql"
+import { accentMatches, institutionDateSql, uuidList } from "../../prisma/sql"
 import type { PastSyllabusRow, TeacherPageFilters, TeacherSyllabusRepository, TeacherSyllabusRow } from "./teacherSyllabi"
 import {
   authoredBySql,
@@ -52,7 +52,19 @@ const TEACHER_ORDER = Prisma.raw(`COALESCE((silabos.datos_academicos_silabo->'su
     (SELECT a.nombre_asignatura FROM paralelos p JOIN asignaturas a ON a.asignatura_id = p.asignatura_id WHERE p.paralelo_id = silabos.paralelo_id)),
   silabos.silabo_id asc`)
 
-function teacherRow(row: SyllabusDetailRow): TeacherSyllabusRow {
+type ProcessFacts = TeacherSyllabusRow["process"]
+
+async function processFacts(executor: Db, ids: string[]): Promise<Map<string, ProcessFacts>> {
+  const rows = await rowsOf<ProcessFacts & { id: string }>(
+    executor,
+    Prisma.sql`select silabos.silabo_id::text as id, convocatoria.estado_convocatoria_carrera as "convocationState",
+        proceso.estado_convocatoria_universidad as "processState", ${institutionDateSql(Prisma.raw("proceso.fecha_entrega"))} as "dueOn"
+      from silabos ${SYLLABUS_JOINS} where silabos.silabo_id in (${uuidList(ids)})`,
+  )
+  return new Map(rows.map(({ id, ...facts }) => [id, facts]))
+}
+
+function teacherRow(row: SyllabusDetailRow, process: ProcessFacts): TeacherSyllabusRow {
   return {
     id: row.id,
     subject: row.subject,
@@ -65,6 +77,7 @@ function teacherRow(row: SyllabusDetailRow): TeacherSyllabusRow {
     parallel: row.parallel,
     shift: row.parallel_shift,
     savedAt: row.saved_at,
+    process,
   }
 }
 
@@ -95,7 +108,9 @@ export function createTeacherSyllabusRepository(executor: Db): TeacherSyllabusRe
         executor,
         Prisma.sql`select silabos.silabo_id::text as id from silabos where ${where} order by ${TEACHER_ORDER} limit ${perPage} offset ${(page - 1) * perPage}`,
       )
-      return { total, items: (await syllabusDetails(executor, ids.map((row) => row.id))).map(teacherRow) }
+      const found = ids.map((row) => row.id)
+      const facts = await processFacts(executor, found)
+      return { total, items: (await syllabusDetails(executor, found)).map((row) => teacherRow(row, facts.get(row.id)!)) }
     },
     async convocationOpen(careerId) {
       const [row] = await rowsOf<{ found: boolean }>(

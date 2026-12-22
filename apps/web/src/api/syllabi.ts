@@ -35,6 +35,8 @@ export type SyllabusRow = {
   /** Jornada del paralelo («Matutina», «Vespertina»…). */
   shift?: string | null;
   guardado_en: string | null;
+  /** Si el proceso admite trabajo; sin él se entiende que sí. */
+  proceso_disponibilidad?: ProcessAvailability;
 };
 
 export type SyllabusPage = {

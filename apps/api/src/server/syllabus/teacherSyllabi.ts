@@ -9,7 +9,8 @@ import { queryParams, requestUrl } from "../http/request"
 import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { listingFiltersSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
-import { hasRole, ROLE_TEACHER } from "./policy"
+import { hasRole, processAvailability, ROLE_TEACHER } from "./policy"
+import { institutionToday } from "../shared/clock"
 import { convocationName } from "../shared/convocationName"
 import { createTeacherSyllabusRepository } from "./teacherSyllabusQueries"
 import { unmatchedRoute, routeAllows } from "../http/router"
@@ -30,6 +31,7 @@ export type TeacherSyllabusRow = {
   parallel: string
   shift?: string | null
   savedAt: string | null
+  process: Parameters<typeof processAvailability>[0]
 }
 
 export type PastSyllabusRow = {
@@ -91,6 +93,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
   const filters = { userId: session.user.id, careerId, search: phpFalsy(search) ? null : search, state }
   const { total, items } = await deps.syllabi.page(filters, currentPage, PER_PAGE)
+  const today = institutionToday()
   const data = items.map((item) => ({
     id: item.id,
     subject: item.subject,
@@ -99,6 +102,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
     period: item.period,
     state: item.state,
     estado_visible: item.visibleStatus,
+    proceso_disponibilidad: processAvailability(item.process, today),
     iniciado_en: item.startedAt,
     parallels: [item.parallel],
     shift: shiftLabel(item.shift),
