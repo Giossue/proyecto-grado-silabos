@@ -460,7 +460,7 @@
     --chart-5: oklch(0.6 0.1 241.2);
     --ueb-font-legible: 'Atkinson Hyperlegible Next', Arial, Verdana, Tahoma, sans-serif;
     --ueb-font-heading: 'Argentum Sans', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-    --radius: 0.375rem;
+    --radius: 0.25rem;
     --shadow-color: color-mix(in oklab, oklch(0.391 0.06 248) 10%, transparent);
     --surface-ring: oklch(0.881 0.003 228.5);
     --shadow-control-value: 0 0 #0000;

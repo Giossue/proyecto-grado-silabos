@@ -40,8 +40,8 @@ describe("tipografía y formas de la guía de la UEB", () => {
     expect(css).toMatch(/:root\[data-a11y-theme='high-contrast'\] :focus-visible\s*\{\s*outline: 3px solid var\(--ring\);/)
   })
 
-  it("usa el radio, la escala de radios y las sombras de la guía", () => {
-    expect(css).toContain("--radius: 0.375rem;")
+  it("usa el radio elegido por el usuario y la escala de radios y las sombras de la guía", () => {
+    expect(css).toContain("--radius: 0.25rem;")
     expect(css).toContain("--radius-sm: calc(var(--radius) * 0.6);")
     expect(css).toContain("--radius-md: calc(var(--radius) * 0.8);")
     expect(css).toContain("--radius-xl: calc(var(--radius) * 1.4);")

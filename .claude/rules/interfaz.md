@@ -66,7 +66,7 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 
 ## Igual que la plantilla UEB
 
-- Cuando se pide copiar el diseño, la referencia visual es `PlantillaUEB` en ejecución (colores, letra, estados, animaciones, logo, iconos) y se copia tal cual. Antes de decir que algo coincide, compara de una vez todos los colores, tamaños y estilos, incluido su CSS propio, y no solo lo que se señaló. Si algo no puede copiarse (letra de un paquete privado en repositorio público, legibilidad), dilo en una frase.
+- Cuando se pide copiar el diseño, la referencia visual es `PlantillaUEB` en ejecución (colores, letra, estados, animaciones, logo, iconos) y se copia tal cual. Antes de decir que algo coincide, compara de una vez todos los colores, tamaños y estilos, incluido su CSS propio, y no solo lo que se señaló. Si algo no puede copiarse (letra de un paquete privado en repositorio público, legibilidad), dilo en una frase. Excepción: el redondeo es menor que el de la plantilla (`--radius: 0.25rem` en `globals.css`, no `0.375rem`; pedido por el usuario, 2026-12-22).
 - El formulario del docente muestra lo que muestra la plantilla y nada más: no inventes títulos, nombres ni columnas. Las tablas llevan las mismas columnas, encabezados y orden que la del documento (si la plantilla parte «Nivel de contribución» en ALTA (A) | MEDIA (M) | BAJA (B) con una X, el formulario usa esas tres columnas). El nombre de un campo se muestra solo cuando el documento lo muestra. Antes de entregar una pantalla del formulario, compárala con la vista previa del documento y explica los cambios como «igual que la plantilla», no como ocultar o agregar.
 
 ## Vocabulario y atajos
