@@ -23,8 +23,7 @@ import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { EmptyArt } from "@/components/ui/empty-art"
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 import { paths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
@@ -325,9 +324,6 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
           {mode === "curriculum" && withoutMallas ? (
             <Empty>
               <EmptyHeader>
-                <EmptyMedia>
-                  <EmptyArt />
-                </EmptyMedia>
                 <EmptyTitle>La carrera no tiene mallas</EmptyTitle>
                 <EmptyDescription>Cree la primera malla para registrar sus materias</EmptyDescription>
               </EmptyHeader>

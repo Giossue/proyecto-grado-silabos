@@ -2,11 +2,11 @@
 
 import * as React from "react"
 import { cn } from "cn"
+import { InboxIcon } from "lucide-react"
 
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { withoutFinalPeriodText } from "@/components/ui/plain-text"
 import { useHorizontalOverflow } from "@/components/ui/use-horizontal-overflow"
-import { EmptyArt } from "@/components/ui/empty-art"
 
 type TableSection = "header" | "body" | "footer"
 
@@ -257,8 +257,8 @@ function TableEmpty({
       >
         <Empty className="gap-3 rounded-none border-0 p-6 md:p-10">
           <EmptyHeader className="gap-3">
-            <EmptyMedia>
-              <EmptyArt />
+            <EmptyMedia className="text-muted-foreground [&_svg]:size-6">
+              <InboxIcon aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle className="text-base font-normal text-muted-foreground">
               {withoutFinalPeriodText(children)}

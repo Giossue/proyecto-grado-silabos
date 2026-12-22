@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronLeft, ChevronRight, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
+import { ChevronLeft, ChevronRight, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
@@ -18,7 +18,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { EmptyArt } from "@/components/ui/empty-art"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
@@ -649,8 +648,8 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
       ) : entries.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
-            <EmptyMedia>
-              <EmptyArt />
+            <EmptyMedia variant="icon">
+              <ListPlus aria-hidden="true" />
             </EmptyMedia>
             <EmptyTitle>{EMPTY_TITLE}</EmptyTitle>
             <EmptyDescription>{EMPTY_TEXT}</EmptyDescription>
