@@ -1,8 +1,0 @@
-# Para las pruebas del servicio: no necesitan Paddle (usan un motor falso).
-fastapi
-uvicorn
-python-multipart
-pillow
-numpy
-pytest
-httpx

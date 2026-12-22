@@ -64,7 +64,7 @@ firmas/
 /.atl/*
 .atl/
 
-# Python (apps/ocr)
+# Python
 __pycache__/
 *.pyc
 .pytest_cache/

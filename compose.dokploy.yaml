@@ -1,4 +1,4 @@
-# Sílabos en Dokploy: la web, la API, el worker, el servicio de OCR y ONLYOFFICE.
+# Sílabos en Dokploy: la web, la API, el worker y ONLYOFFICE.
 # PostgreSQL, Redis, Gotenberg y MinIO ya existen en el servidor y se alcanzan por `dokploy-network`.
 # El bucket de MinIO se crea una vez en su panel. Las migraciones NO se ejecutan solas: antes de aplicarlas
 # hay que respaldar la base. Después se ejecutan en la terminal de `silabos-api`:
@@ -32,7 +32,6 @@ x-api-environment: &api-environment
   REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   GOTENBERG_URL: ${GOTENBERG_URL:-http://gotenberg:3000}
-  OCR_SERVER_URL: ${OCR_SERVER_URL:-http://silabos-ocr:8829}
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://silabos-api:8000}
   STORAGE_DRIVER: s3
@@ -110,13 +109,6 @@ services:
       silabos-api:
         condition: service_healthy
     networks: [default, dokploy-network]
-    restart: unless-stopped
-
-  # OCR de las páginas escaneadas de los documentos de apoyo (PaddleOCR en CPU). Solo lo llama la API y el worker,
-  # por el nombre del servicio en la red del proyecto; no se publica. Los modelos se bajan al construir la imagen.
-  silabos-ocr:
-    build: ./apps/ocr
-    image: silabos-ueb-ocr:latest
     restart: unless-stopped
 
   silabos-onlyoffice:
