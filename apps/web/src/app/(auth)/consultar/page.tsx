@@ -206,7 +206,7 @@ function Parallel({ row }: { row: PublicSubject }) {
           <a href={publicSyllabusPdfAddress(row.syllabus)} target="_blank" rel="noopener" aria-label={`${row.subject}, Paralelo ${row.parallel}`} className={`${CHIP} bg-primary text-primary-foreground transition-[scale] duration-200 hover:scale-110`}>{row.parallel}</a>
         )}
       </TooltipTrigger>
-      <TooltipContent>{row.syllabus === null ? "Sílabo no publicado" : "Ver el sílabo"}</TooltipContent>
+      <TooltipContent>{row.syllabus === null ? "Sílabo no publicado" : "Ver sílabo"}</TooltipContent>
     </Tooltip>
   )
 }
