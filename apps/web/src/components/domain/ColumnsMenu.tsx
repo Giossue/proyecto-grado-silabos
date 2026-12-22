@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { cn } from "@/lib/utils"
 
 export const MAX_HIDEABLE_COLUMNS = 24
-const LEVELS = 6
+const LEVELS = 5
 
 const tableNear = (start: HTMLElement | null): HTMLTableElement | null => {
   let node = start?.parentElement ?? null
@@ -73,7 +73,7 @@ export function ColumnsMenu({ className }: { className?: string }) {
   const columns = labels.map((label, index) => ({ label, position: index + 1 })).filter(({ label, position }) => label !== "" && position <= MAX_HIDEABLE_COLUMNS)
   const visible = columns.filter(({ position }) => !hidden.has(position)).length
   return (
-    <span ref={anchor} className={cn("hidden sm:contents", columns.length === 0 && "sm:hidden")} data-columns-menu={columns.length === 0 ? "empty" : "shown"}>
+    <span ref={anchor} className={cn("hidden sm:contents", columns.length === 0 && "sm:hidden")} data-columns-menu>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button type="button" variant="outline" className={className}>

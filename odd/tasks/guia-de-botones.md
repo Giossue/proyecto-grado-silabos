@@ -22,3 +22,4 @@ Normalizar los botones de la web en pocos tipos fijos y dejar la guía escrita. 
 - L3 (2026-12-21) — el usuario: «hazlo». Aplicado: `subtle` y `secondary` quedan en `secondary`, se quitan `success` y `lg`, nueva `destructive-outline`, iconos de filas y tarjetas con borde, acciones de texto `ghost` pasan a secundario, y confirmar «Quitar tabla» y «Quitar opción» va en rojo. Pruebas de la web y `tsc` observados. Falta que el usuario lo mire.
 - L4 (2026-12-21) — el usuario: «ok, quita las sombras para los botones nomás». Se quitan de todos los botones, salvo los flotantes (supuesto).
 - L5 (2026-12-21) — el usuario, sobre «Filtros» y «Columnas» en gris: «toca ponerlos en un grupo, no me gusta como se ven». Quedan unidos y con borde.
+- L6 (2026-12-21) — el usuario: «estás unificando botones, era separar». «Filtros» y «Columnas» quedan separados, con borde.

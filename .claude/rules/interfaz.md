@@ -59,7 +59,7 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 | Solo icono | `outline` con `size="icon"` o `"icon-sm"` | cuadrado, con tooltip | filas de tabla, tarjetas y el menú ⋮ de cabeceras y sílabo |
 
 - Dos tamaños: normal y `sm`.
-- «Filtros» y «Columnas» de las tablas van unidos en un grupo `outline` (`data-toolbar-group`; pedido por el usuario, 2026-12-21).
+- «Filtros» y «Columnas» de las tablas son `outline` y van separados, no unidos en un grupo (pedido por el usuario, 2026-12-21).
 - Ningún botón lleva sombra; solo la conservan los redondos flotantes, que van encima del contenido (pedido por el usuario, 2026-12-21).
 - Fuera de la guía, con `ghost` o su forma actual: el ojo de la contraseña, la ✕ de las ventanas, los iconos de la barra superior, las barras de herramientas de los editores y de la malla, las filas pulsables de menús y listas, la «i» de ayuda y los enlaces «Volver» (`link`).
 

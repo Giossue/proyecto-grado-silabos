@@ -37,13 +37,12 @@ const heads = (): string[] => Array.from(document.querySelectorAll<HTMLElement>(
 const open = async (user: ReturnType<typeof userEvent.setup>) => user.click(document.querySelector<HTMLElement>("[data-columns-menu] button")!)
 
 describe("ColumnsMenu", () => {
-  it("el botón se deja unir al de «Filtros», y sigue pareciendo un botón outline aunque sea disparador de un menú", () => {
+  it("el botón sigue pareciendo un botón outline aunque sea disparador de un menú", () => {
     const css = readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8")
     mount()
     const button = document.querySelector<HTMLElement>("[data-columns-menu] button")!
 
-    expect(css).toContain("[data-columns-menu] > button {")
-    expect(button.matches("[data-columns-menu] > button")).toBe(true)
+    expect(css).toContain(":is([data-slot='button'], [data-slot$='-trigger']):is([data-variant='outline']")
     expect(button.matches(":is([data-slot='button'], [data-slot$='-trigger'])[data-variant='outline']")).toBe(true)
   })
 
