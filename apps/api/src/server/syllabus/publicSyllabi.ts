@@ -9,13 +9,20 @@ import { createPublicSyllabiStore } from "./publicSyllabiQueries"
 import { defaultSyllabusPdfDeps, type SyllabusPdfDeps } from "./syllabusPdf"
 
 export type PublicPeriod = { id: string; code: string; ends_on: string }
-export type PublicCareer = { id: string; name: string; faculty: string; syllabi: number }
-export type PublicSyllabus = { id: string; subject: string; code: string; cycle: number; parallel: string; shift: string | null }
+export type FacultyRow = { faculty_id: string; faculty: string; logo: boolean; career_id: string | null; career: string | null }
+export type CareerRow = { career: string; faculty: string; faculty_id: string; logo: boolean }
+export type SubjectRow = { subject_id: string; parallel_id: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null }
+export type ApprovedRow = { id: string; parallel_id: string; subject: string; code: string; cycle: number; parallel: string; shift: string | null }
+
+export type PublicSubject = { key: string; syllabus: string | null; subject: string; code: string; cycle: number; parallel: string | null; shift: string | null }
 
 export interface PublicSyllabiStore {
   period(today: string): Promise<PublicPeriod | null>
-  careers(periodId: string): Promise<PublicCareer[]>
-  syllabi(periodId: string, careerId: string): Promise<{ career: string; syllabi: PublicSyllabus[] } | null>
+  faculties(): Promise<FacultyRow[]>
+  published(periodId: string): Promise<{ career_id: string; total: number }[]>
+  career(careerId: string): Promise<CareerRow | null>
+  subjects(careerId: string): Promise<SubjectRow[]>
+  approved(periodId: string, careerId: string): Promise<ApprovedRow[]>
   revision(periodId: string, syllabusId: string): Promise<string | null>
 }
 
@@ -53,22 +60,51 @@ async function limited(request: Request, limit: typeof LISTS, deps: PublicSyllab
   return response
 }
 
-const shown = ({ code, ends_on }: PublicPeriod) => ({ code, ends_on })
+const shown = (period: PublicPeriod | null) => (period === null ? null : { code: period.code, ends_on: period.ends_on })
+
+const logoUrl = (facultyId: string, logo: boolean): string | null => (logo ? `/logos/facultad/${facultyId}` : null)
 
 export function publicCareers(request: Request, deps: PublicSyllabiDeps): Promise<Response> {
   return limited(request, LISTS, deps, async () => {
     const period = await deps.store.period(deps.today())
-    if (period === null) return apiJson({ period: null, careers: [] })
-    return apiJson({ period: shown(period), careers: await deps.store.careers(period.id) })
+    const published = new Map((period === null ? [] : await deps.store.published(period.id)).map((row) => [row.career_id, row.total]))
+    const faculties = new Map<string, { id: string; name: string; logo: string | null; careers: { id: string; name: string; syllabi: number }[] }>()
+    for (const row of await deps.store.faculties()) {
+      const faculty = faculties.get(row.faculty_id) ?? { id: row.faculty_id, name: row.faculty, logo: logoUrl(row.faculty_id, row.logo), careers: [] }
+      if (row.career_id !== null && row.career !== null) faculty.careers.push({ id: row.career_id, name: row.career, syllabi: published.get(row.career_id) ?? 0 })
+      faculties.set(row.faculty_id, faculty)
+    }
+    return apiJson({ period: shown(period), faculties: [...faculties.values()] })
   })
+}
+
+const bySubject = (left: PublicSubject, right: PublicSubject): number => left.cycle - right.cycle
+
+function subjectList(subjects: SubjectRow[], approved: ApprovedRow[]): PublicSubject[] {
+  const pending = new Map(approved.map((row) => [row.parallel_id, row]))
+  const listed = subjects.map((row) => {
+    const done = row.parallel_id === null ? undefined : pending.get(row.parallel_id)
+    if (done !== undefined) pending.delete(done.parallel_id)
+    const { subject, code, cycle, parallel, shift } = done ?? row
+    return { key: row.parallel_id ?? row.subject_id, syllabus: done?.id ?? null, subject, code, cycle, parallel, shift }
+  })
+  const retired = [...pending.values()].map(({ id, parallel_id, subject, code, cycle, parallel, shift }) => ({ key: parallel_id, syllabus: id, subject, code, cycle, parallel, shift }))
+  return [...listed, ...retired].toSorted(bySubject)
 }
 
 export function publicCareerSyllabi(request: Request, careerId: string, deps: PublicSyllabiDeps): Promise<Response> {
   return limited(request, LISTS, deps, async () => {
-    const period = isUuid(careerId) ? await deps.store.period(deps.today()) : null
-    const found = period === null ? null : await deps.store.syllabi(period.id, careerId)
-    if (period === null || found === null) return jsonError(404, "No hay sílabos disponibles de esta carrera.")
-    return apiJson({ period: shown(period), ...found })
+    const career = isUuid(careerId) ? await deps.store.career(careerId) : null
+    if (career === null) return jsonError(404, "Esta carrera no está disponible.")
+    const period = await deps.store.period(deps.today())
+    const approved = period === null ? [] : await deps.store.approved(period.id, careerId)
+    return apiJson({
+      period: shown(period),
+      career: career.career,
+      faculty: career.faculty,
+      logo: logoUrl(career.faculty_id, career.logo),
+      subjects: subjectList(await deps.store.subjects(careerId), approved),
+    })
   })
 }
 

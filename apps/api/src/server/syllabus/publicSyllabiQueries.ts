@@ -1,7 +1,7 @@
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import type { PublicCareer, PublicPeriod, PublicSyllabiStore, PublicSyllabus } from "./publicSyllabi"
-import { careerLabelSql, PARALLEL_CODE, PARALLEL_SHIFT, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_JOINS } from "./syllabusSql"
+import type { ApprovedRow, CareerRow, FacultyRow, PublicPeriod, PublicSyllabiStore, SubjectRow } from "./publicSyllabi"
+import { careerLabelSql, openCurriculum, PARALLEL_CODE, PARALLEL_SHIFT, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_JOINS } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const APPROVED = Prisma.sql`silabos.estado_silabo = 'aprobado'`
@@ -17,28 +17,50 @@ export function createPublicSyllabiStore(db: Db): PublicSyllabiStore {
       )
       return row ?? null
     },
-    careers(periodId) {
-      return rowsOf<PublicCareer>(
+    faculties() {
+      return rowsOf<FacultyRow>(
         db,
-        Prisma.sql`select carrera.carrera_id::text as id, ${careerLabelSql("carrera")} as name, facultad.nombre_facultad as faculty, count(*)::int as syllabi
-          from silabos ${SYLLABUS_JOINS} inner join facultades facultad on facultad.facultad_id = carrera.facultad_id
-          where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid
-          group by carrera.carrera_id, carrera.nombre_carrera, carrera.codigo_carrera, facultad.nombre_facultad
-          order by carrera.nombre_carrera, carrera.codigo_carrera`,
+        Prisma.sql`select facultad.facultad_id::text as faculty_id, facultad.nombre_facultad as faculty, facultad.logo_archivo_id is not null as logo,
+            carrera.carrera_id::text as career_id, case when carrera.carrera_id is null then null else ${careerLabelSql("carrera")} end as career
+          from facultades facultad left join carreras carrera on carrera.facultad_id = facultad.facultad_id and carrera.carrera_activa
+          where facultad.facultad_activa
+          order by facultad.nombre_facultad, carrera.nombre_carrera, carrera.codigo_carrera`,
       )
     },
-    async syllabi(periodId, careerId) {
-      const rows = await rowsOf<PublicSyllabus & { career: string }>(
+    published(periodId) {
+      return rowsOf<{ career_id: string; total: number }>(
         db,
-        Prisma.sql`select silabos.silabo_id::text as id, ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code, asignatura.ciclo_asignatura::int as cycle,
-            ${PARALLEL_CODE} as parallel, ${PARALLEL_SHIFT} as shift, ${careerLabelSql("carrera")} as career
-          from silabos ${SYLLABUS_JOINS}
-          where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid and carrera.carrera_id = ${careerId}::uuid
-          order by 4, 2, 5`,
+        Prisma.sql`select carrera.carrera_id::text as career_id, count(*)::int as total from silabos ${SYLLABUS_JOINS}
+          where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid group by carrera.carrera_id`,
       )
-      const [first] = rows
-      if (first === undefined) return null
-      return { career: first.career, syllabi: rows.map(({ id, subject, code, cycle, parallel, shift }) => ({ id, subject, code, cycle, parallel, shift })) }
+    },
+    async career(careerId) {
+      const [row] = await rowsOf<CareerRow>(
+        db,
+        Prisma.sql`select ${careerLabelSql("carrera")} as career, facultad.nombre_facultad as faculty, facultad.facultad_id::text as faculty_id, facultad.logo_archivo_id is not null as logo
+          from carreras carrera inner join facultades facultad on facultad.facultad_id = carrera.facultad_id
+          where carrera.carrera_id = ${careerId}::uuid and carrera.carrera_activa and facultad.facultad_activa`,
+      )
+      return row ?? null
+    },
+    subjects(careerId) {
+      return rowsOf<SubjectRow>(
+        db,
+        Prisma.sql`select asignatura.asignatura_id::text as subject_id, paralelo.paralelo_id::text as parallel_id, asignatura.nombre_asignatura as subject,
+            asignatura.codigo_asignatura as code, asignatura.ciclo_asignatura::int as cycle, paralelo.codigo_paralelo as parallel, paralelo.jornada_paralelo as shift
+          from asignaturas asignatura left join paralelos paralelo on paralelo.asignatura_id = asignatura.asignatura_id
+          where asignatura.carrera_id = ${careerId}::uuid and asignatura.asignatura_activa and asignatura.genera_silabo_asignatura and ${openCurriculum("asignatura")}
+          order by asignatura.ciclo_asignatura, asignatura.orden_asignatura_en_ciclo, asignatura.nombre_asignatura, paralelo.codigo_paralelo`,
+      )
+    },
+    approved(periodId, careerId) {
+      return rowsOf<ApprovedRow>(
+        db,
+        Prisma.sql`select silabos.silabo_id::text as id, silabos.paralelo_id::text as parallel_id, ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code,
+            asignatura.ciclo_asignatura::int as cycle, ${PARALLEL_CODE} as parallel, ${PARALLEL_SHIFT} as shift
+          from silabos ${SYLLABUS_JOINS}
+          where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid and carrera.carrera_id = ${careerId}::uuid`,
+      )
     },
     async revision(periodId, syllabusId) {
       const [row] = await rowsOf<{ id: string }>(

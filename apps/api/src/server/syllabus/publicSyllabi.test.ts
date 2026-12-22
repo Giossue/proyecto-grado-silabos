@@ -9,12 +9,24 @@ const period = { id: "01a28670-0000-7000-8000-000000000001", code: "ENERO-MAYO 2
 
 const request = (ip = "203.0.113.7") => new Request("http://localhost/api/v1/public/syllabi/careers", { headers: { "x-forwarded-for": ip } })
 
+const subjects = [
+  { subject_id: "sub-1", parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" },
+  { subject_id: "sub-1", parallel_id: "par-b", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "B", shift: "nocturna" },
+  { subject_id: "sub-2", parallel_id: null, subject: "Redes", code: "SW-B5-001", cycle: 5, parallel: null, shift: null },
+]
+
 function deps(changes: Partial<PublicSyllabiDeps["store"]> = {}, approvedPdf: PublicSyllabiDeps["approvedPdf"] = async () => ({ state: "ready", pdf: Buffer.from("%PDF-firmado") })): PublicSyllabiDeps {
   return {
     store: {
       period: vi.fn(async () => period),
-      careers: vi.fn(async () => [{ id: CAREER, name: "Software", faculty: "Informática", syllabi: 2 }]),
-      syllabi: vi.fn(async () => ({ career: "Software", syllabi: [{ id: SYLLABUS, subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" }] })),
+      faculties: vi.fn(async () => [
+        { faculty_id: "f1", faculty: "Informática", logo: true, career_id: CAREER, career: "Software" },
+        { faculty_id: "f2", faculty: "Salud", logo: false, career_id: null, career: null },
+      ]),
+      published: vi.fn(async () => [{ career_id: CAREER, total: 2 }]),
+      career: vi.fn(async () => ({ career: "Software", faculty: "Informática", faculty_id: "f1", logo: true })),
+      subjects: vi.fn(async () => subjects),
+      approved: vi.fn(async () => [{ id: SYLLABUS, parallel_id: "par-a", subject: "Estructuras Discretas", code: "SW-B1-003", cycle: 1, parallel: "A", shift: "matutina" }]),
       revision: vi.fn(async () => "revision-2"),
       ...changes,
     },
@@ -26,18 +38,31 @@ function deps(changes: Partial<PublicSyllabiDeps["store"]> = {}, approvedPdf: Pu
 }
 
 describe("consulta pública de sílabos", () => {
-  it("lista las carreras del período sin sesión, y sin el identificador interno del período", async () => {
+  it("lista todas las facultades con sus carreras, tengan o no sílabos publicados, sin el identificador del período", async () => {
     const response = await publicCareers(request(), deps())
 
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ period: { code: "ENERO-MAYO 2027", ends_on: "2027-05-30" }, careers: [{ id: CAREER, name: "Software", faculty: "Informática", syllabi: 2 }] })
+    expect(await response.json()).toEqual({
+      period: { code: "ENERO-MAYO 2027", ends_on: "2027-05-30" },
+      faculties: [
+        { id: "f1", name: "Informática", logo: "/logos/facultad/f1", careers: [{ id: CAREER, name: "Software", syllabi: 2 }] },
+        { id: "f2", name: "Salud", logo: null, careers: [] },
+      ],
+    })
   })
 
-  it("sin un período vigente con sílabos aprobados no muestra carreras, sílabos ni archivos", async () => {
+  it("en una carrera salen todas las materias y paralelos, y solo los aprobados llevan su sílabo", async () => {
+    const body = (await (await publicCareerSyllabi(request(), CAREER, deps())).json()) as { subjects: { key: string; syllabus: string | null; parallel: string | null }[] }
+
+    expect(body.subjects.map((row) => [row.key, row.parallel, row.syllabus])).toEqual([["par-a", "A", SYLLABUS], ["par-b", "B", null], ["sub-2", null, null]])
+  })
+
+  it("sin un período vigente con sílabos aprobados igual muestra las materias, pero ningún archivo", async () => {
     const none = deps({ period: vi.fn(async () => null) })
 
-    expect(await (await publicCareers(request(), none)).json()).toEqual({ period: null, careers: [] })
-    expect((await publicCareerSyllabi(request(), CAREER, none)).status).toBe(404)
+    const body = (await (await publicCareerSyllabi(request(), CAREER, none)).json()) as { period: unknown; subjects: { syllabus: string | null }[] }
+    expect(body.period).toBeNull()
+    expect(body.subjects.every((row) => row.syllabus === null)).toBe(true)
     expect((await publicSyllabusFile(request(), SYLLABUS, none)).status).toBe(404)
     expect(none.store.revision).not.toHaveBeenCalled()
   })
@@ -70,6 +95,7 @@ describe("consulta pública de sílabos", () => {
     expect((await publicSyllabusFile(request(), "1 or 1=1", none)).status).toBe(404)
     expect((await publicCareerSyllabi(request(), "../usuarios", none)).status).toBe(404)
     expect(none.store.period).not.toHaveBeenCalled()
+    expect(none.store.career).not.toHaveBeenCalled()
   })
 
   it("limita las peticiones de archivos por dirección, sin afectar a otra", async () => {
