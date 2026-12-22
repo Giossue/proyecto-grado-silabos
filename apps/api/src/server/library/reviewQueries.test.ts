@@ -5,9 +5,9 @@ import type { ReviewFilters } from "./reviews"
 import { createLibraryReviewRepository, LIBRARY_PENDING_SQL, libraryOrder, libraryReviewCounts, OUTCOME_SQL, STATE_SQL } from "./reviewQueries"
 
 describe("library list order", () => {
-  it("keeps today's ORDER BY when no column is chosen", () => {
+  it("puts what is pending first and then the latest sent when no column is chosen", () => {
     const order = libraryOrder(null)
-    expect(order.text).toBe("revision.enviado_en desc")
+    expect(order.text).toMatch(/^case when \(CASE WHEN [\s\S]+ END\) = 'pendiente' then 0 else 1 end, revision\.enviado_en desc$/)
     expect(order.values).toEqual([])
   })
 

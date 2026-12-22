@@ -21,6 +21,22 @@ function recordingDb() {
 const text = (query: Prisma.Sql) => query.text.replace(/\s+/g, " ").replace(/\$\d+/g, "$").trim()
 
 describe("teacher syllabus queries", () => {
+  it("lists first what waits for the teacher and leaves the approved at the end, before paging", async () => {
+    const queries: Prisma.Sql[] = []
+    const db = {
+      $queryRaw: async (query: Prisma.Sql) => {
+        queries.push(query)
+        return queries.length === 1 ? [{ total: 1n }] : []
+      },
+    }
+    await createTeacherSyllabusRepository(db as unknown as Db).page({ userId: TEACHER, careerId: CAREER, search: null, state: null }, 1, 20)
+
+    const list = queries[1]
+    expect(text(list)).toMatch(/order by case .+ when \$ then 0 .*when 'aprobado' then 2 else 1 end, COALESCE\(.+ limit \$ offset \$$/)
+    expect(list.values).toEqual(expect.arrayContaining(["sin_iniciar", "borrador", "pendiente_firma_docente", "correccion_coordinacion", "correccion_biblioteca", "correccion_solicitada"]))
+    expect(list.values).not.toContain("en_coordinacion")
+  })
+
   it("lists in the history only the past syllabi the teacher wrote or sent, with the same authorship rule as copying", async () => {
     const { db, queries } = recordingDb()
     await createTeacherSyllabusRepository(db).past(TEACHER, CAREER)

@@ -101,10 +101,10 @@ describe("TeacherSyllabiPage", () => {
     expect(card).not.toContain("Sin guardados")
   })
 
-  it("acomoda hasta tres tarjetas por fila", async () => {
+  it("acomoda hasta cuatro tarjetas por fila", async () => {
     const { container } = await mountPage()
 
-    expect(list(container)).toHaveClass("lg:grid-cols-3")
+    expect(list(container)).toHaveClass("lg:grid-cols-3", "xl:grid-cols-4")
   })
 
   it("muestra la paginación cuando hay más de una página", async () => {

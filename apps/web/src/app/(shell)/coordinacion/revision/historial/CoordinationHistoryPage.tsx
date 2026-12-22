@@ -81,7 +81,7 @@ function PeriodCards() {
       ) : !periods ? (
         <div className="flex flex-col gap-4">
           <Skeleton className="h-(--control-height) w-full" />
-          <LoadingSkeleton variant="cards" rows={3} />
+          <LoadingSkeleton variant="cards" rows={4} />
         </div>
       ) : (
         <div className="flex flex-col gap-4">
@@ -89,7 +89,7 @@ function PeriodCards() {
           {filter.items.length === 0 ? (
             <EmptyState title={filter.active ? "Ningún período coincide con la búsqueda" : "No hay sílabos aprobados de períodos anteriores"} />
           ) : (
-            <ul data-tour="history-periods" aria-label="Períodos anteriores" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul data-tour="history-periods" aria-label="Períodos anteriores" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filter.items.map((period) => (
                 <li key={period.id}>
                   <Card

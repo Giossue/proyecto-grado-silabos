@@ -93,7 +93,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
       {filter.items.length === 0 ? (
         <p className="py-10 text-center text-muted-foreground">Ninguna facultad coincide con la búsqueda</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Facultades">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Facultades">
           {filter.items.map((faculty) => (
             <li key={faculty.id} className="flex">
               <Card className={logoCardClass}>

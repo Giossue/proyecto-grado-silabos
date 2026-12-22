@@ -83,7 +83,7 @@ const SORT_KEYS: Record<LibrarySort, Prisma.Sql> = {
 }
 
 export function libraryOrder(sort: ListSort<LibrarySort>): Prisma.Sql {
-  if (sort === null) return Prisma.sql`revision.enviado_en desc`
+  if (sort === null) return Prisma.sql`case when (${STATE_SQL}) = 'pendiente' then 0 else 1 end, revision.enviado_en desc`
   return Prisma.sql`${SORT_KEYS[sort.column]} ${Prisma.raw(sort.direction)} nulls last, revision.enviado_en desc, envios_biblioteca.envio_biblioteca_id asc`
 }
 

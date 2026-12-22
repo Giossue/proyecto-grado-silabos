@@ -124,7 +124,7 @@ function LoadingBody({
           <Skeleton className="h-(--control-height) w-full sm:hidden" />
           <Skeleton className="hidden h-(--control-height) sm:block lg:w-48" />
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {range(Math.max(1, rows)).map((card) => (
             <Card key={card} className="min-w-0" data-skeleton="syllabus-card">
               <CardHeader className="gap-2">
@@ -206,7 +206,7 @@ function LoadingBody({
           <Skeleton className="h-8 w-72 max-w-full" />
           <Skeleton className="h-5 w-112 max-w-full" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {range(Math.max(1, workspaceCount)).map((card) => (
             <Card key={card} className="h-full min-w-0">
               <CardHeader className="gap-3">
@@ -263,7 +263,7 @@ function LoadingBody({
 
   if (variant === "cards") {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {range(rows).map((card) => (
           <Card key={card} className="min-w-0">
             <CardHeader className="gap-3">

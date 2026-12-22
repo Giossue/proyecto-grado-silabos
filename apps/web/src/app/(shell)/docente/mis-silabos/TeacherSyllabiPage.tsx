@@ -156,11 +156,11 @@ export default function TeacherSyllabiPage() {
         </form>
       ) : null}
       {firstLoad ? (
-        <LoadingSkeleton variant="syllabus-cards" rows={3} />
+        <LoadingSkeleton variant="syllabus-cards" rows={4} />
       ) : result && result.syllabi.data.length === 0 ? (
         <EmptyState {...emptyCopy()} />
       ) : result ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label="Mis sílabos">
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Mis sílabos">
           {result.syllabi.data.map((syllabus) => (
             <li key={syllabus.id}>
               <Card

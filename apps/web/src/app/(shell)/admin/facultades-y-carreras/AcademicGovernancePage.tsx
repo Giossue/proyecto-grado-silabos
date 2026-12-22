@@ -80,8 +80,8 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
             {careers ? (
               <LoadingSkeleton variant="table-body" columns={3} rows={3} search={false} actions={false} pagination={false} badges={[3]} />
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {[0, 1, 2].map((index) => (
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {[0, 1, 2, 3].map((index) => (
                   <div key={index} className="overflow-hidden rounded-xl border bg-card">
                     <div className="flex h-32 items-center justify-center border-b p-4">
                       <Skeleton className="h-16 w-32" />

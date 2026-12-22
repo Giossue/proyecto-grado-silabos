@@ -1,3 +1,4 @@
+import { SYLLABUS_VISIBLE_STATUSES, visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { accentMatches, institutionDateSql, uuidList } from "../../prisma/sql"
@@ -14,7 +15,7 @@ import {
   SYLLABUS_JOINS,
   type SyllabusDetailRow,
 } from "./syllabusSql"
-import { stateFilterSql } from "./visibleStatus"
+import { stateFilterSql, visibleStatusScalar } from "./visibleStatus"
 
 export type Executor = Db
 
@@ -46,7 +47,13 @@ function currentConditions(filters: TeacherPageFilters): Prisma.Sql {
   return Prisma.join(conditions, " and ")
 }
 
-const TEACHER_ORDER = Prisma.raw(`COALESCE((silabos.datos_academicos_silabo->'subject'->>'cycle')::int,
+const TEACHER_STATUSES = [...SYLLABUS_VISIBLE_STATUSES, "correccion_solicitada"].filter((status) => visibleStatusResponsible(status) === "docente")
+
+const PENDING_FIRST = Prisma.sql`case ${visibleStatusScalar("silabos")}
+  ${Prisma.join(TEACHER_STATUSES.map((status) => Prisma.sql`when ${status} then 0`), " ")}
+  when 'aprobado' then 2 else 1 end`
+
+const SUBJECT_ORDER = Prisma.raw(`COALESCE((silabos.datos_academicos_silabo->'subject'->>'cycle')::int,
     (SELECT a.ciclo_asignatura FROM paralelos p JOIN asignaturas a ON a.asignatura_id = p.asignatura_id WHERE p.paralelo_id = silabos.paralelo_id)) NULLS LAST,
   COALESCE(silabos.datos_academicos_silabo->'subject'->>'name',
     (SELECT a.nombre_asignatura FROM paralelos p JOIN asignaturas a ON a.asignatura_id = p.asignatura_id WHERE p.paralelo_id = silabos.paralelo_id)),
@@ -106,7 +113,7 @@ export function createTeacherSyllabusRepository(executor: Db): TeacherSyllabusRe
       if (total === 0) return { total, items: [] }
       const ids = await rowsOf<{ id: string }>(
         executor,
-        Prisma.sql`select silabos.silabo_id::text as id from silabos where ${where} order by ${TEACHER_ORDER} limit ${perPage} offset ${(page - 1) * perPage}`,
+        Prisma.sql`select silabos.silabo_id::text as id from silabos where ${where} order by ${PENDING_FIRST}, ${SUBJECT_ORDER} limit ${perPage} offset ${(page - 1) * perPage}`,
       )
       const found = ids.map((row) => row.id)
       const facts = await processFacts(executor, found)
