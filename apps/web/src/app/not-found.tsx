@@ -6,7 +6,7 @@ const grid = "/grid-shape.svg"
 
 export default function NotFound() {
   return (
-    <main id="contenido" tabIndex={-1} className="relative z-1 flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-sidebar p-6 outline-hidden">
+    <main id="contenido" tabIndex={-1} className="relative z-1 flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-(--brand-blue) p-6 outline-hidden">
       <div aria-hidden="true" data-slot="grid-shape" className="absolute top-0 right-0 -z-1 w-full max-w-[250px] xl:max-w-[450px]">
         <Image src={grid} width={540} height={254} alt="" unoptimized />
       </div>

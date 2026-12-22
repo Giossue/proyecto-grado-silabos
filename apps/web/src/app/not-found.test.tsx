@@ -9,7 +9,8 @@ describe("página 404", () => {
     const main = screen.getByRole("main")
 
     expect(main).toHaveAttribute("id", "contenido")
-    expect(main).toHaveClass("bg-sidebar", "min-h-dvh")
+    expect(main).toHaveClass("bg-(--brand-blue)", "min-h-dvh")
+    expect(main).not.toHaveClass("bg-sidebar")
     expect([...main.querySelectorAll('[data-slot="grid-shape"] img')].map((image) => image.getAttribute("src"))).toEqual(["/grid-shape.svg", "/grid-shape.svg"])
     const logo = screen.getByRole("img", { name: "Universidad Estatal de Bolívar" })
     expect(logo.getAttribute("src")).toContain("logo-ueb-blanco.png")
