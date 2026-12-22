@@ -104,6 +104,7 @@ export default function LoginPage() {
           </a>
         </Button>
       ) : null}
+      <TextLink href={paths.publicSyllabi} className="self-center text-sm">Consultar sílabos sin iniciar sesión</TextLink>
     </AuthSplitLayout>
   )
 }

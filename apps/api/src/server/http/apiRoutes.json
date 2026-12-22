@@ -184,6 +184,33 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/public/syllabi/careers",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/public/syllabi/careers/{career}",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/public/syllabi/{syllabus}/pdf",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/admin/users",
     "wheres": {},
     "bindings": {}
