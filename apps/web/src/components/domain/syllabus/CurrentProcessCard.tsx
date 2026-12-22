@@ -1,0 +1,166 @@
+"use client"
+
+import { Trash2 } from "lucide-react"
+import { useRef, type ReactNode } from "react"
+import type { DashboardMetric } from "@/api/dashboard"
+import type { SyllabusProcess } from "@/api/processes"
+import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
+import { actionsFor } from "@/components/domain/syllabus/ConvocationOptionsDialog"
+import type { ConvocationRow } from "@/components/domain/syllabus/convocationRows"
+import { SyllabusProcessActions, type ProcessActionKey, type SyllabusProcessActionsHandle } from "@/components/domain/syllabus/SyllabusProcessActions"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Progress } from "@/components/ui/progress"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useInstitutionToday } from "@/composables/useInstitutionDate"
+import { formatDateDisplay } from "@/lib/dateDisplay"
+import { withoutFinalPeriod } from "@/lib/utils"
+
+const FIGURES = ["progress", "in_progress", "not_started"]
+
+const formatDate = (value: string): string => formatDateDisplay(value, { dateStyle: "medium" })
+
+const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to.slice(0, 10)}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / 86_400_000)
+
+const DateRange = ({ from, to }: { from: string; to: string }) => (
+  <>
+    <time dateTime={from}>{formatDate(from)}</time> → <time dateTime={to}>{formatDate(to)}</time>
+  </>
+)
+
+type CurrentProcessCardProps = {
+  row: ConvocationRow & { process: SyllabusProcess }
+  status: ReactNode
+  metrics: DashboardMetric[]
+  onChanged: (message: string) => void
+}
+
+export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentProcessCardProps) {
+  const today = useInstitutionToday()
+  const processActions = useRef<SyllabusProcessActionsHandle>(null)
+  const { process } = row
+  const total = daysBetween(process.starts_at, process.due_at) + 1
+  const day = daysBetween(process.starts_at, today) + 1
+  const left = daysBetween(today, process.due_at)
+  const leftText = left < 0 ? "El plazo venció" : left === 0 ? "Vence hoy" : left === 1 ? "Queda 1 día" : `Quedan ${left} días`
+  const actions = actionsFor(row)
+  const remove = actions.find((action) => action.key === "eliminar")
+  const figures = FIGURES.flatMap((key) => metrics.filter((metric) => metric.key === key))
+  const run = (key: string): void => processActions.current?.run(key as ProcessActionKey)
+
+  return (
+    <Card data-tour="metrics" role="region" aria-label="Proceso de sílabos en curso" className="gap-0 py-0">
+      <div className="flex flex-col gap-5 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold">
+                <DateRange from={row.starts_on} to={row.ends_on} />
+              </h2>
+              {status}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Elaboración de sílabos: <DateRange from={process.starts_at} to={process.due_at} />
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {actions
+              .filter((action) => action.key !== "eliminar")
+              .map((action) => {
+                const Icon = action.icon
+                const button = (
+                  <Button type="button" variant={action.destructive ? "destructive-outline" : "outline"} disabled={action.disabled} onClick={() => run(action.key)}>
+                    <Icon data-icon="inline-start" aria-hidden="true" />
+                    {action.label}
+                  </Button>
+                )
+
+                return action.disabled && action.disabledReason ? (
+                  <Tooltip key={action.key}>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex" tabIndex={0}>
+                        {button}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{withoutFinalPeriod(action.disabledReason)}</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <span key={action.key} className="inline-flex">
+                    {button}
+                  </span>
+                )
+              })}
+            {remove ? (
+              <TableActionsMenu label="Más acciones del proceso">
+                <DropdownMenuItem variant="destructive" disabled={remove.disabled} onSelect={() => run(remove.key)}>
+                  <Trash2 aria-hidden="true" />
+                  <span className="flex flex-col">
+                    {remove.label}
+                    {remove.disabledReason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(remove.disabledReason)}</span> : null}
+                  </span>
+                </DropdownMenuItem>
+              </TableActionsMenu>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div className="flex justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">{day < 1 ? "El plazo aún no empieza" : `Plazo: día ${Math.min(day, total)} de ${total}`}</span>
+            <span className="font-semibold">{leftText}</span>
+          </div>
+          <Progress aria-label="Plazo transcurrido" className="h-2.5 bg-secondary" value={day} max={total} tone={left < 0 ? "destructive" : "default"} />
+        </div>
+      </div>
+      {figures.length ? (
+        <dl className="grid border-t sm:grid-cols-3 max-sm:divide-y sm:divide-x">
+          {figures.map((metric) => (
+            <div key={metric.key} className="flex flex-col gap-0.5 px-4 py-4 sm:px-5">
+              <dt className="text-sm text-muted-foreground">{metric.label}</dt>
+              <dd className="text-2xl leading-none font-semibold">
+                {metric.value}
+                {metric.suffix ? <span className="ml-1 text-base font-medium text-muted-foreground">{metric.suffix}</span> : null}
+              </dd>
+              <dd className="text-xs text-muted-foreground">{withoutFinalPeriod(metric.hint)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      <SyllabusProcessActions ref={processActions} menu={false} process={process} onCompleted={onChanged} />
+    </Card>
+  )
+}
+
+export function CurrentProcessCardSkeleton() {
+  return (
+    <Card data-skeleton="current-process" aria-hidden="true" className="gap-0 py-0">
+      <div className="flex flex-col gap-5 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-1">
+            <Skeleton className="h-7 w-72 max-w-full" />
+            <Skeleton className="h-5 w-80 max-w-full" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Skeleton className="h-(--control-height) w-36" />
+            <Skeleton className="h-(--control-height) w-24" />
+            <Skeleton className="h-(--control-height) w-24" />
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-2.5 w-full" />
+        </div>
+      </div>
+      <div className="grid border-t sm:grid-cols-3 max-sm:divide-y sm:divide-x">
+        {FIGURES.map((key) => (
+          <div key={key} className="flex flex-col gap-1 px-4 py-4 sm:px-5">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-6 w-16" />
+            <Skeleton className="h-3 w-4/5" />
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}

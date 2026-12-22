@@ -41,7 +41,7 @@ vi.mock("@/components/domain/syllabus/ConvocationRowActions", () => ({
 vi.mock("@/components/domain/syllabus/ConvocationOptionsDialog", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/domain/syllabus/ConvocationOptionsDialog")>()
 
-  return { ConvocationOptionsDialog: (props: Parameters<typeof actual.ConvocationOptionsDialog>[0]) => (stubs.stubOptions ? null : <actual.ConvocationOptionsDialog {...props} />) }
+  return { ...actual, ConvocationOptionsDialog: (props: Parameters<typeof actual.ConvocationOptionsDialog>[0]) => (stubs.stubOptions ? null : <actual.ConvocationOptionsDialog {...props} />) }
 })
 vi.mock("@/components/ui/select", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/components/ui/select")>()
@@ -84,13 +84,14 @@ beforeEach(() => {
 afterEach(() => {
   document.body.innerHTML = ""
   vi.clearAllMocks()
+  vi.useRealTimers()
   stubs.inlineSelect = false
   stubs.stubOptions = false
   stubs.rowChanged = null
 })
 
 describe("AdminProcessesPage", () => {
-  it("muestra una fila por periodo, abierto o no", async () => {
+  it("el proceso abierto va en su tarjeta y los demás periodos en la tabla", async () => {
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [
       period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "abierto" }), period("p2", "Abril-Agosto 2027", null),
@@ -100,13 +101,42 @@ describe("AdminProcessesPage", () => {
     await flush()
 
     const rows = [...container.querySelectorAll("tbody tr")]
-    expect(rows).toHaveLength(2)
-    expect(rows[0]!.textContent).toContain("Abierto")
-    expect(rows[1]!.textContent).toContain("Sin iniciar")
-    expect(rows[1]!.textContent).not.toContain("Sin fechas")
-    expect([...rows[1]!.querySelectorAll("td")].map((cell) => cell.textContent)).toContain("—")
+    expect(rows).toHaveLength(1)
+    expect(container.querySelector('[aria-label="Proceso de sílabos en curso"]')!.textContent).toContain("Abierto")
+    expect(rows[0]!.textContent).toContain("Sin iniciar")
+    expect(rows[0]!.textContent).not.toContain("Sin fechas")
+    expect([...rows[0]!.querySelectorAll("td")].map((cell) => cell.textContent)).toContain("—")
     expect(container.textContent).not.toContain("Periodo académico en curso")
     expect(periodDialog(container).getAttribute("data-disabled")).toBe("true")
+    unmount()
+  })
+
+  it("la tarjeta del proceso en curso muestra plazo, avance y acciones, sin tabla si no hay otros periodos", async () => {
+    vi.setSystemTime(new Date("2026-10-05T12:00:00"))
+    api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
+    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "abierto" })] }, options: {} })
+    api.getProcesses.mockResolvedValue({ processes: [processOf("abierto")], template: null, periods: [], active_process: null })
+    api.getDashboard.mockResolvedValue({
+      metrics: [
+        { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },
+        { key: "days_left", label: "Días para la entrega", value: 15, suffix: "días", hint: "Entrega hasta el 20 de octubre" },
+        { key: "not_started", label: "Sílabos sin iniciar", value: 8, suffix: null, hint: "Docentes que todavía no empiezan" },
+        { key: "in_progress", label: "Sílabos en curso", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
+      ],
+      setup: null, deadline: null, coordination_convocation: null,
+    })
+    const { container, getByRole, unmount } = mountPage()
+    await flush()
+    const card = getByRole("region", { name: "Proceso de sílabos en curso" })
+
+    expect(card.textContent).toContain("Plazo: día 5 de 20")
+    expect(card.textContent).toContain("Quedan 15 días")
+    expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Sílabos en curso", "Sílabos sin iniciar"])
+    expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Finalizar", "Más acciones del proceso"])
+    expect(container.querySelector("table")).toBeNull()
+    fireEvent.click(getByRole("button", { name: "Finalizar" }))
+    await flush()
+    expect(document.body.textContent).toContain("¿Finalizar el proceso de sílabos?")
     unmount()
   })
 

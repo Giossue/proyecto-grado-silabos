@@ -21,7 +21,7 @@ const EFFECTS: Record<string, string> = {
   eliminar: "Borra todos los sílabos de este periodo",
 }
 
-const actionsFor = (row: ConvocationRow): DialogAction[] => {
+export const actionsFor = (row: ConvocationRow): DialogAction[] => {
   const process = row.process
   if (!process) {
     const reason = row.lock_reason ?? undefined

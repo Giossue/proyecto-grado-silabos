@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { MetricTiles } from "@/components/domain/MetricTiles"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -17,6 +16,7 @@ import { ConvocationOptionsDialog } from "@/components/domain/syllabus/Convocati
 import { ConvocationPeriodDialog } from "@/components/domain/syllabus/ConvocationPeriodDialog"
 import { ConvocationRowActions, type ConvocationRowActionsHandle } from "@/components/domain/syllabus/ConvocationRowActions"
 import type { ConvocationRow } from "@/components/domain/syllabus/convocationRows"
+import { CurrentProcessCard, CurrentProcessCardSkeleton } from "@/components/domain/syllabus/CurrentProcessCard"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
@@ -39,6 +39,8 @@ const STATE_TONES = { abierto: "success", pausado: "warning", cerrado: "info" } 
 const stateLabel = (row: ConvocationRow): string => (row.process ? STATE_LABELS[row.process.state] : "Sin iniciar")
 const stateTone = (row: ConvocationRow): StatusTone => (row.process ? STATE_TONES[row.process.state] : "neutral")
 const formatDate = (value: string): string => formatDateDisplay(value, { dateStyle: "medium" })
+
+const isInProgress = (row: ConvocationRow): row is ConvocationRow & { process: NonNullable<ConvocationRow["process"]> } => row.process?.state === "abierto" || row.process?.state === "pausado"
 
 const searchable = (row: ConvocationRow): string[] => [row.code]
 
@@ -82,10 +84,12 @@ export default function AdminProcessesPage() {
       .toSorted((a, b) => b.starts_on.localeCompare(a.starts_on))
       .map((period) => ({ ...period, process: byPeriod.get(period.id) ?? null }))
   }, [governance, processData])
-  const filter = useClientFilter(rows, searchable, FILTERS, true)
+  // The open or paused process has its own card; the table lists every other period.
+  const featured = useMemo(() => rows.find(isInProgress) ?? null, [rows])
+  const listed = useMemo(() => rows.filter((row) => row !== featured), [rows, featured])
+  const filter = useClientFilter(listed, searchable, FILTERS, true)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
-  const inProgress = rows.some((row) => row.process?.state === "abierto" || row.process?.state === "pausado")
   const current = rows.find((row) => row.id === selectedId) ?? null
 
   useEffect(() => {
@@ -119,7 +123,7 @@ export default function AdminProcessesPage() {
       loading={!loaded && !error}
       actionsSkeleton={loading && !loaded ? ["w-44"] : []}
       actions={
-        loaded && setupReady && inProgress ? (
+        loaded && setupReady && featured ? (
           <Tooltip>
             <TooltipTrigger asChild>
               <span className="inline-flex" tabIndex={0}>
@@ -141,11 +145,21 @@ export default function AdminProcessesPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !loaded ? (
-        <LoadingSkeleton variant="table" metrics columns={3} filters={1} filterWidth="lg:w-44" actions={false} badges={[3]} />
+        <CurrentProcessCardSkeleton />
       ) : null}
-      {loaded && summary?.metrics.length ? <MetricTiles metrics={summary.metrics} /> : null}
-      {loaded ? (
+      {loaded && featured ? (
+        <CurrentProcessCard
+          key={featured.process.id}
+          row={featured}
+          status={<StatusBadge label={stateLabel(featured)} tone={stateTone(featured)} />}
+          metrics={summary?.metrics ?? []}
+          onChanged={(message) => void changed(message)}
+        />
+      ) : null}
+      {loaded && !featured && summary?.metrics.length ? <MetricTiles metrics={summary.metrics} /> : null}
+      {loaded && (!featured || listed.length > 0) ? (
         <div className="flex flex-col gap-4">
+          {featured ? <h2 className="text-lg font-semibold">Otros periodos</h2> : null}
           <ClientFilterBar
             filter={filter}
             inputId="processes-search"
@@ -165,7 +179,7 @@ export default function AdminProcessesPage() {
                   <SelectContent>
                     <SelectGroup>
                       <SelectItem value="all">Todos los estados</SelectItem>
-                      {STATE_OPTIONS.map((option) => (
+                      {(featured ? STATE_OPTIONS.filter((option) => option.value !== "abierto" && option.value !== "pausado") : STATE_OPTIONS).map((option) => (
                         <SelectItem key={option.value} value={option.value}>
                           {option.label}
                         </SelectItem>

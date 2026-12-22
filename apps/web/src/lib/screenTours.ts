@@ -34,10 +34,10 @@ const settingsTour: TourStep[] = [
 
 export const screenTours: Record<string, TourStep[]> = {
   '/admin/periodos': [
-    step(METRICS, 'Resumen', 'Cómo va el proceso de sílabos: avance, días que faltan y sílabos sin iniciar', 'bottom'),
+    step(METRICS, 'Resumen', 'Cómo va el proceso de sílabos: avance y plazo. Con uno abierto o pausado, aquí mismo se prorroga, pausa o finaliza', 'bottom'),
     step(ACTIONS, 'Nuevo periodo académico', 'Ponga las fechas de clases y de entrega. Se abre en todas las carreras. Si faltan pasos, abre «Antes de empezar»', 'left'),
     step(FILTERS, 'Buscar', 'Busque un período o filtre por estado', 'bottom'),
-    step(TABLE, 'Períodos', 'Pulse un período para ver qué puede hacer: abrir, pausar, dar más plazo, finalizar o eliminar', 'top'),
+    step(TABLE, 'Períodos', 'Pulse un período para ver qué puede hacer: abrir, reabrir o eliminar', 'top'),
     checklist,
     ...basics,
   ],
