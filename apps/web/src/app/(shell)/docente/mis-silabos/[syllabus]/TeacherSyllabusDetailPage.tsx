@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
-import { stateAndSentLines } from "@/lib/reviewSubtitle"
+import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
@@ -705,13 +705,12 @@ export default function TeacherSyllabusDetailPage() {
       </Alert>
     ) : null
 
-  const lastSent = syllabus?.revisions?.at(-1)?.submitted_at ?? null
 
   return (
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? stateAndSentLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, sentAt: lastSent }) : []}
+        description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, events: syllabus.timeline }) : []}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"

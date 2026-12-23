@@ -7,7 +7,8 @@ import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { goldenTemplate } from "../configuration/testing"
 import type { LibraryReviewRepository } from "../library/reviews"
-import { coordinationReviewDetail, coordinationReviewPdf, libraryReviewDetail, type HistoryEntry, type ReviewDetailStore, type ReviewRevision } from "./reviewDetails"
+import { coordinationReviewDetail, coordinationReviewPdf, libraryReviewDetail, type ReviewDetailStore, type ReviewRevision } from "./reviewDetails"
+import type { HistoryEntry } from "./reviewTimeline"
 import type { DetailRevision, DetailSyllabus, ReviewComment } from "./syllabusDetail"
 import type { SignatureRecord } from "./snapshotDocuments"
 import type { ApprovedPdf, SyllabusPdfDeps } from "./syllabusPdf"
@@ -466,7 +467,7 @@ describe("GET library/reviews/{revision}", () => {
     expect(status).toBe(200)
     const review = json!.review
     expect(Object.keys(review)).toEqual([
-      "syllabus_id", "subject", "code", "faculty", "career", "period", "period_dates", "parallels", "teachers", "revision_number", "revision_id", "sent_at", "sent_by",
+      "syllabus_id", "subject", "code", "faculty", "career", "period", "period_dates", "parallels", "teachers", "revision_number", "revision_id", "sent_at", "sent_by", "timeline",
       "state", "outcome", "syllabus_state", "estado_visible", "responsable", "pendiente_de_mi", "proceso_disponibilidad", "review_stage", "newer_submission", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "signing_statement", "signatures",
       "verified_at", "verified_by", "approved_at", "approved_document", "presentation", "template_variables", "sections", "comments", "comment_reasons",
     ])
@@ -507,6 +508,21 @@ describe("GET library/reviews/{revision}", () => {
     })
     expect(review.sections).toHaveLength(1)
     expect(review.sections[0]).toMatchObject({ key: "bibliografia" })
+  })
+
+  it("gives the librarian every step of the syllabus, without names or comments", async () => {
+    history = [
+      entry({
+        coordination: { at: "2026-11-19T10:00:00+00:00", reviewerId: "coord", reviewer: "Coordinadora" },
+        approval: { at: "2026-11-19T10:00:00+00:00", approverId: "coord", approver: "Coordinadora" },
+        library: { verifiedAt: "2026-11-20T12:00:00+00:00", verifier: "Bibliotecaria", inherited: false },
+      }),
+    ]
+    expect((await library()).json!.review.timeline).toEqual([
+      { kind: "biblioteca_verifico", at: "2026-11-20T12:00:00+00:00", revision_number: 1 },
+      { kind: "aprobado", at: "2026-11-19T10:00:00+00:00", revision_number: 1 },
+      { kind: "enviado", at: "2026-11-18T11:06:40+00:00", revision_number: 1 },
+    ])
   })
 
   it("warns when another librarian handles it and closes it once verified", async () => {

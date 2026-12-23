@@ -25,7 +25,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { stateAndSentLines } from "@/lib/reviewSubtitle"
+import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
 import { goBack } from "@/lib/goBack"
@@ -202,7 +202,7 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={stateAndSentLines({ status: stateLabel, availability: review.proceso_disponibilidad, sentAt: review.sent_at })}
+        description={stateAndHistoryLines({ status: stateLabel, availability: review.proceso_disponibilidad, events: review.timeline })}
         size="wide"
         eyebrow={backLink}
         actions={

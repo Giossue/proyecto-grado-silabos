@@ -25,6 +25,7 @@ import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleSta
 import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
 import { createSyllabusDetailStore } from "./syllabusDetailQueries"
+import { syllabusEvents, type HistoryEntry } from "./reviewTimeline"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
@@ -69,6 +70,7 @@ export interface SyllabusDetailStore {
   teachers(id: string): Promise<string[]>
   values(id: string): Promise<Map<string, unknown>>
   revisions(id: string): Promise<DetailRevision[]>
+  history(id: string): Promise<HistoryEntry[]>
   revisionSnapshot(revisionId: string): Promise<unknown>
   signedFacts(syllabusId: string, revision: DetailRevision): Promise<Pick<SignedFacts, "coordination" | "verification" | "delivery">>
   reviewComments(id: string, stage: string | null): Promise<ReviewComment[]>
@@ -217,6 +219,7 @@ export async function syllabusPayload(
       submitted_by: item.submittedBy,
       approved_at: item.approval === null ? null : isoFromSeconds(item.approval.at),
     })),
+    timeline: syllabusEvents(await deps.store.history(syllabus.id)),
     review_stage: syllabus.state === "en_revision" && latest !== null ? reviewStageOf(latest) : null,
     review_comments: await deps.store.reviewComments(syllabus.id, null),
     signatures: signatureSummary(signatures),

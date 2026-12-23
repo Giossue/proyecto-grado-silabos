@@ -8,6 +8,7 @@ import { api, apiBlob } from "@/api/client";
 import type { TemplateAppearance } from "@/api/template";
 import type { DocumentField } from "@/types/configuration";
 import type { SignaturePayload, SignatureSummary } from "@/api/signatures";
+import type { SyllabusEvent } from "@/api/reviews";
 
 export type DocumentPresentation = {
   document?: DocumentStyle;
@@ -78,6 +79,8 @@ export type SyllabusDetail = {
   approved_revision_id?: string | null;
   /** Envíos del docente, del más antiguo al más reciente. */
   revisions?: Array<{ id: string; number: number; submitted_at: string; submitted_by: string; approved_at: string | null }>;
+  /** Lo que ha pasado con el sílabo desde el primer envío, de lo más reciente a lo más antiguo. */
+  timeline?: SyllabusEvent[];
   iniciado_en: string | null;
   parallels: string[];
   shift?: string | null;

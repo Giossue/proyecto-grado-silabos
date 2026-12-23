@@ -25,6 +25,7 @@ import { periodDatesOf } from "./signingDate"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { signatureSummary, type DetailSyllabus, type ReviewComment } from "./syllabusDetail"
 import { createReviewDetailStore } from "./reviewDetailQueries"
+import { reviewTimeline, type HistoryEntry } from "./reviewTimeline"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
@@ -33,18 +34,6 @@ import { signatureQrImages } from "../documents/syllabusExport"
 import { snapshotPdfResponse, type SyllabusPdfDeps } from "./syllabusPdf"
 
 export type ReviewRevision = { id: string; syllabusId: string; number: number; submittedAt: number; submittedBy: string; fingerprint: string; finalTeacherSignature?: boolean }
-
-export type HistoryEntry = {
-  id: string
-  number: number
-  submittedAt: string
-  submittedBy: string
-  coordination: { at: string; reviewerId: string; reviewer: string } | null
-  approval: { at: string; approverId: string; approver: string } | null
-  library: { verifiedAt: string | null; verifier: string | null; inherited: boolean } | null
-  correction: { stage: string; at: string; by: string | null; justification: string | null } | null
-  teacherSignature?: { at: string; by: string | null } | null
-}
 
 export type LibrarySubmissionRow = { sentAt: number; sentBy: string; verifiedAt: string | null; verifiedBy: string | null; state: string; outcome: string | null; responsibleId: string | null }
 
@@ -113,7 +102,6 @@ async function previousComments(deps: ReviewDetailDeps, syllabusId: string, prev
 
 const LIBRARY = "biblioteca"
 const COORDINATION = "coordinacion"
-const WEIGHTS: Record<string, number> = { enviado: 0, coordinacion_aprobo: 1, correccion: 2, aprobado: 2, biblioteca_verifico: 3, devuelto_biblioteca: 3, docente_firmo: 4 }
 
 function revisionStage(entry: HistoryEntry | undefined, finalTeacherSignature: boolean | undefined): string | null {
   if (entry === undefined) return null
@@ -127,41 +115,6 @@ function stageForRole(session: AppSession): string | null {
 
 function byNumber(history: HistoryEntry[]): HistoryEntry[] {
   return history.toSorted((left, right) => left.number - right.number)
-}
-
-function compareStrings(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0
-}
-
-type TimelineEvent = { kind: string; at: string | null; revision_id: string; revision_number: number; by: string | null; comment: string | null; previous_id: string | null }
-
-export function reviewTimeline(history: HistoryEntry[]): TimelineEvent[] {
-  const events: TimelineEvent[] = []
-  const event = (item: HistoryEntry, kind: string, at: string | null, by: string | null, comment: string | null = null, previous: string | null = null): TimelineEvent => ({
-    kind,
-    at,
-    revision_id: item.id,
-    revision_number: item.number,
-    by,
-    comment,
-    previous_id: previous,
-  })
-  history.forEach((item, index) => {
-    events.push(event(item, "enviado", item.submittedAt, item.submittedBy, null, history[index - 1]?.id ?? null))
-    if (item.library !== null && item.library.verifiedAt !== null && !item.library.inherited) events.push(event(item, "biblioteca_verifico", item.library.verifiedAt, item.library.verifier))
-    const approvedHere = item.approval !== null && item.coordination !== null && item.approval.approverId === item.coordination.reviewerId
-    if (item.coordination !== null && !approvedHere) events.push(event(item, "coordinacion_aprobo", item.coordination.at, item.coordination.reviewer))
-    if (item.correction !== null) {
-      const fromLibrary = item.correction.stage === LIBRARY
-      events.push(event(item, fromLibrary ? "devuelto_biblioteca" : "correccion", item.correction.at, fromLibrary ? null : item.correction.by, fromLibrary ? null : item.correction.justification))
-    }
-    if (item.approval !== null) events.push(event(item, "aprobado", item.approval.at, approvedHere ? item.coordination!.reviewer : null))
-    if (item.teacherSignature) events.push(event(item, "docente_firmo", item.teacherSignature.at, item.teacherSignature.by))
-  })
-  return events.sort(
-    (left, right) =>
-      compareStrings(right.at ?? "", left.at ?? "") || right.revision_number - left.revision_number || WEIGHTS[right.kind] - WEIGHTS[left.kind],
-  )
 }
 
 async function bindRevision(revisionId: string, deps: Pick<ReviewDetailDeps, "store">, userId: string) {

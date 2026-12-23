@@ -14,6 +14,7 @@ import { presentDefinition, resolveVariables, syllabusSectionPayload } from "../
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { identificationOf } from "./identificationCard"
 import { teacherSyllabusDetail, type CopySource, type DetailRevision, type DetailSyllabus, type ReviewComment, type SyllabusDetailStore } from "./syllabusDetail"
+import type { HistoryEntry } from "./reviewTimeline"
 import type { SignatureRecord } from "./snapshotDocuments"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
@@ -31,6 +32,7 @@ let world: FakeWorld
 let templateWorld: FakeTemplateWorld
 let syllabus: DetailSyllabus | null
 let revisions: DetailRevision[]
+let history: HistoryEntry[]
 let snapshots: Map<string, unknown>
 let comments: ReviewComment[]
 let signatures: SignatureRecord[]
@@ -54,6 +56,7 @@ const store = (): SyllabusDetailStore => ({
   teachers: async () => ["Ana Pérez", "Ana Pérez"],
   values: async () => values,
   revisions: async () => revisions,
+  history: async () => history,
   revisionSnapshot: async (id) => snapshots.get(id) ?? null,
   signedFacts: async () => ({ coordination: null, verification: null }),
   reviewComments: async (_id, stage) => comments.filter((comment) => stage === null || comment.stage === stage),
@@ -136,6 +139,7 @@ beforeEach(() => {
   templateWorld = { template: goldenTemplate() }
   syllabus = draft()
   revisions = []
+  history = []
   snapshots = new Map()
   comments = []
   signatures = []
@@ -170,7 +174,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
     expect(Object.keys(payload)).toEqual([
       "id", "subject", "code", "convocation", "period", "period_dates", "malla_name", "state", "estado_visible", "responsable", "pendiente_de_mi", "proceso_disponibilidad", "iniciado_en", "version_bloqueo", "guardado_en", "editable", "edit_block_reason",
       "edit_blocked_by_convocation", "parallels", "shift", "copy_sources", "teachers", "approved_revision_id", "presentation", "template_variables", "definition",
-      "sections", "revisions", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction", "option_bank",
+      "sections", "revisions", "timeline", "review_stage", "review_comments", "signatures", "teacher_signature_required", "unchanged_since_correction", "option_bank",
     ])
     expect(payload).toMatchObject({
       id: SYLLABUS,
@@ -190,6 +194,7 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       teachers: ["Ana Pérez"],
       approved_revision_id: null,
       revisions: [],
+      timeline: [],
       review_stage: null,
       review_comments: [],
       signatures: [],
@@ -210,6 +215,22 @@ describe("GET teacher/syllabi/{syllabus}", () => {
       syllabusSectionPayload(section, (field) => values.get(field.id) ?? null, { identification }, definition, setups),
     )
     expect(payload.sections).toEqual(JSON.parse(JSON.stringify(phpShape(expected))))
+  })
+
+  it("gives the teacher every step since the first submission, without names or comments", async () => {
+    const entry = { submittedBy: "Ana Pérez", coordination: null, approval: null, library: null }
+    history = [
+      { ...entry, id: "r1", number: 1, submittedAt: "2026-11-18T10:00:00+00:00", correction: { stage: "coordinacion", at: "2026-11-19T10:00:00+00:00", by: "Coordinadora", justification: "Revise la unidad 2" } },
+      { ...entry, id: "r2", number: 2, submittedAt: "2026-11-20T10:00:00+00:00", correction: null, approval: { at: "2026-11-21T10:00:00+00:00", approverId: "c", approver: "Coordinadora" }, coordination: { at: "2026-11-21T10:00:00+00:00", reviewerId: "c", reviewer: "Coordinadora" } },
+    ]
+    const { json } = await show()
+
+    expect(json!.syllabus.timeline).toEqual([
+      { kind: "aprobado", at: "2026-11-21T10:00:00+00:00", revision_number: 2 },
+      { kind: "enviado", at: "2026-11-20T10:00:00+00:00", revision_number: 2 },
+      { kind: "correccion", at: "2026-11-19T10:00:00+00:00", revision_number: 1 },
+      { kind: "enviado", at: "2026-11-18T10:00:00+00:00", revision_number: 1 },
+    ])
   })
 
   it("carries the template's help of a field to the teacher's form and nothing on the fields without help", async () => {

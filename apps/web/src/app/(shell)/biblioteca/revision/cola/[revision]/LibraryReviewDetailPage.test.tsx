@@ -112,12 +112,12 @@ describe("LibraryReviewDetailPage", () => {
     document.body.innerHTML = ""
   })
 
-  it("bajo el título van el estado y, debajo, cuándo se envió (fecha y hora), no la carrera", async () => {
-    vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
+  it("bajo el título van el estado y, debajo, el historial, no la carrera", async () => {
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: { ...detail(), timeline: [{ kind: "aprobado", at: "2026-09-17T10:00:00Z", revision_number: 1 }, { kind: "enviado", at: "2026-09-16T10:00:00Z", revision_number: 1 }] } })
     await mountPage()
 
     const lines = [...document.querySelectorAll("header p")].map((item) => item.textContent)
-    expect(lines).toEqual([expect.stringMatching(/^Estado:/), expect.stringMatching(/^Enviado el .*:/)])
+    expect(lines).toEqual([expect.stringMatching(/^Estado:/), "Historial:2 movimientos"])
     expect(lines).not.toContain("Software")
   })
 

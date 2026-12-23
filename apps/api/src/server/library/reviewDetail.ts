@@ -15,7 +15,8 @@ import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleSta
 import { periodDatesOf } from "../syllabus/signingDate"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord } from "../syllabus/snapshotDocuments"
 import { signatureSummary, type SyllabusDetailStore } from "../syllabus/syllabusDetail"
-import type { HistoryEntry, ReviewDetailStore, ReviewRevision } from "../syllabus/reviewDetails"
+import type { ReviewDetailStore, ReviewRevision } from "../syllabus/reviewDetails"
+import { syllabusEvents, type HistoryEntry } from "../syllabus/reviewTimeline"
 import type { LibraryReviewRepository } from "./reviews"
 
 export type LibraryReviewDetailDeps = {
@@ -92,6 +93,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         revision_id: bound.id,
         sent_at: isoFromSeconds(submission.sentAt),
         sent_by: submission.sentBy,
+        timeline: syllabusEvents(history),
         state: submission.state,
         outcome: submission.state !== "pendiente" && typeof submission.outcome === "string" ? submission.outcome : null,
         syllabus_state: syllabus.state,

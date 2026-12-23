@@ -1,7 +1,7 @@
 import type { ProcessAvailability, SyllabusResponsible, SyllabusVisibleStatus } from '@silabos/shared/lib/syllabusVisibleStatus';
 import type { PeriodDates } from "@/lib/signingDate";
 import { api, apiBlob } from '@/api/client';
-import type { ReviewDetail, SnapshotSection } from '@/api/reviews';
+import type { ReviewDetail, SnapshotSection, SyllabusEvent } from '@/api/reviews';
 import type { SignaturePayload, SignatureSummary } from '@/api/signatures';
 import type { PaginationMeta } from '@/types/pagination';
 import type { LibraryReviewOutcome, LibraryReviewState } from '@silabos/shared/lib/libraryStates';
@@ -42,6 +42,7 @@ export type LibraryComment = {
 };
 
 export type LibraryReviewDetail = LibraryReviewItem & {
+  timeline?: SyllabusEvent[];
   assigned_to_other?: boolean;
   /** Hay un envío más reciente del docente: esta revisión queda solo para consulta. */
   newer_submission?: boolean;

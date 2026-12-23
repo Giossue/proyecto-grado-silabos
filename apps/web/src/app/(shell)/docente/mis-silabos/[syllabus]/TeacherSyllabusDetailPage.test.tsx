@@ -216,12 +216,12 @@ describe("TeacherSyllabusDetailPage", () => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
   })
 
-  it("bajo el título van el estado y, debajo, cuándo se envió (fecha y hora)", async () => {
-    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("en_revision"), revisions: [{ id: "r1", number: 1, submitted_at: "2026-09-16T15:05:00Z", submitted_by: "Docente", approved_at: null }] } })
+  it("bajo el título van el estado y, debajo, el historial", async () => {
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("en_revision"), timeline: [{ kind: "enviado", at: "2026-09-16T15:05:00Z", revision_number: 1 }] } })
     const page = mountPage()
     await flush()
 
-    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...page.container.querySelectorAll("header p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", "Historial:1 movimiento"])
   })
 
   it("sin envíos solo va el estado bajo el título, sin el paralelo que ya sale en el sílabo", async () => {

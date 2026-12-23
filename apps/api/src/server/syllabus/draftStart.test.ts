@@ -100,6 +100,7 @@ const detailStore = (): SyllabusDetailStore => ({
   teachers: async () => ["Ana Pérez"],
   values: async (id) => answerDocuments(storedForm(FORM), rows.get(id)?.answers ?? {}),
   revisions: async () => [],
+  history: async () => [],
   revisionSnapshot: async () => null,
   signedFacts: async () => ({ coordination: null, verification: null }),
   reviewComments: async () => [],

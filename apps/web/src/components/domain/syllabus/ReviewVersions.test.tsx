@@ -78,7 +78,7 @@ describe("ReviewVersions", () => {
 
     const items = [...view.container.querySelectorAll("ul li")].map((item) => item.textContent ?? "")
     const approved = items.findIndex((text) => text.includes("Coordinación aprobó el sílabo"))
-    const signed = items.findIndex((text) => text.includes("Docente firmó y finalizó"))
+    const signed = items.findIndex((text) => text.includes("El docente firmó y finalizó"))
     expect(approved).toBeGreaterThanOrEqual(0)
     expect(signed).toBeGreaterThan(approved)
     expect(items[signed]).toMatch(/\d{2}:\d{2}/)

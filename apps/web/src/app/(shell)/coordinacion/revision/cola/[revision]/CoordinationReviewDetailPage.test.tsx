@@ -237,18 +237,18 @@ describe("CoordinationReviewDetailPage", () => {
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", "Historial:1 movimiento"])
     expect(header.textContent).not.toContain("Docente Demo")
     expect(header.textContent).not.toContain("2026-2027")
   })
 
-  it("bajo el título van el estado y, debajo, cuándo se envió (fecha y hora), no el paralelo ni la jornada que ya salen en el sílabo", async () => {
+  it("bajo el título van el estado y, debajo, el historial, no el paralelo ni la jornada que ya salen en el sílabo", async () => {
     const review = detail()
     vi.mocked(getReview).mockResolvedValue({ ...review, syllabus: { ...review.syllabus, parallels: ["A"], shift: "Matutina" } })
     const { container } = await mountPage()
 
     const header = container.querySelector("header")!
-    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", expect.stringMatching(/^Enviado el .*2026.*:/)])
+    expect([...header.querySelectorAll("p")].map((item) => item.textContent)).toEqual(["Estado:En coordinación", "Historial:1 movimiento"])
     expect(header.textContent).not.toContain("Matutina")
   })
 

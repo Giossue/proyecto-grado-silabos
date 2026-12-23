@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { libraryCommentLines } from "@/lib/reviewComment"
+import { eventText } from "@/lib/syllabusTimeline"
 import { cn } from "@/lib/utils"
 
 export type Version = { id: string; number: number; at: string; by: string | null; current: boolean; events: ReviewTimelineEvent[] }
@@ -36,17 +37,6 @@ export const selectedOf = (versions: Version[], data: ReviewDetail | null): Vers
 const time = (value: string): string => formatDateDisplay(value, { hour: "2-digit", minute: "2-digit", hour12: false })
 
 const capitalized = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1)
-
-const eventText = (event: ReviewTimelineEvent): string =>
-  ({
-    enviado: "El docente envió el sílabo",
-    biblioteca_verifico: "Biblioteca firmó la bibliografía",
-    coordinacion_aprobo: "Coordinación aprobó y envió a Biblioteca",
-    correccion: "Coordinación solicitó correcciones",
-    devuelto_biblioteca: "Biblioteca solicitó correcciones",
-    aprobado: event.by ? "Coordinación aprobó el sílabo" : "Sílabo aprobado",
-    docente_firmo: "Docente firmó y finalizó",
-  })[event.kind]
 
 const versionLabel = (version: Version): string => {
   if (version.events.some((event) => event.kind === "aprobado") && !version.events.some((event) => event.kind === "devuelto_biblioteca")) return "Aprobada"

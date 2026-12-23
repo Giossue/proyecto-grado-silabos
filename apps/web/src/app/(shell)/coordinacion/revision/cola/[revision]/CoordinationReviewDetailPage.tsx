@@ -30,7 +30,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
-import { stateAndSentLines } from "@/lib/reviewSubtitle"
+import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
@@ -258,11 +258,11 @@ export default function CoordinationReviewDetailPage() {
         <PageFrame
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
-          description={stateAndSentLines({
+          description={stateAndHistoryLines({
             status: viewed || !data.revision.is_current ? null : data.syllabus.estado_visible,
             availability: data.syllabus.proceso_disponibilidad,
             notes: statusNotes,
-            sentAt: data.revision.submitted_at,
+            events: data.timeline,
           })}
           eyebrow={backLink}
           tools={

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
+import type { SyllabusEvent } from "@/api/reviews"
+import { SyllabusHistoryBadge } from "@/components/domain/SyllabusHistoryBadge"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
-import { formatDateDisplay } from "@/lib/dateDisplay"
 import { availabilityLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 
 type StatusLines = {
@@ -10,14 +11,15 @@ type StatusLines = {
   availability?: string | null
   /** Avisos sueltos de la pantalla. */
   notes?: string[]
-  sentAt?: string | null
+  /** Los pasos del sílabo, de lo más reciente a lo más antiguo; sin ninguno no hay línea. */
+  events?: SyllabusEvent[]
 }
 
 /**
  * Las líneas bajo el título del sílabo: el chip del estado en la primera, con lo que limita el
- * proceso al lado, y cuándo se envió debajo. Es lo mismo para todos los roles.
+ * proceso al lado, y debajo el historial con la fecha de cada paso. Es lo mismo para todos los roles.
  */
-export const stateAndSentLines = ({ status, availability, notes = [], sentAt }: StatusLines): ReactNode[] => {
+export const stateAndHistoryLines = ({ status, availability, notes = [], events = [] }: StatusLines): ReactNode[] => {
   const extras = [availabilityLabel(availability ?? "") || null, ...notes].filter(Boolean)
   const state =
     status === null && extras.length === 0 ? null : (
@@ -31,5 +33,12 @@ export const stateAndSentLines = ({ status, availability, notes = [], sentAt }: 
         {extras.length === 0 ? null : <span>{`${status === null ? "" : "· "}${extras.join(" · ")}`}</span>}
       </>
     )
-  return [state, sentAt ? `Enviado el ${formatDateDisplay(sentAt)}` : null].filter((line) => line !== null)
+  const history =
+    events.length === 0 ? null : (
+      <>
+        <span>Historial:</span>
+        <SyllabusHistoryBadge events={events} />
+      </>
+    )
+  return [state, history].filter((line) => line !== null)
 }

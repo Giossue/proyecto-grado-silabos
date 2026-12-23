@@ -109,6 +109,8 @@ export type ReviewTimelineEvent = {
   comment: string | null;
   previous_id: string | null;
 };
+/** Un paso del historial, sin nombres ni comentarios: lo que ve cualquier rol. */
+export type SyllabusEvent = Pick<ReviewTimelineEvent, "kind" | "at" | "revision_number">;
 export const getReviews = (
   filters: { search?: string; malla?: string; sort?: string; dir?: string; page?: number } = {},
 ) => {
