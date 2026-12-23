@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, BookOpenCheck, Building2, FileText, FolderOpen, Info, UsersRound } from "lucide-react"
+import { ArrowLeft, BookOpenCheck, Building2, FileText, Info, ListChecks, UsersRound } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useSyncExternalStore } from "react"
@@ -19,7 +19,7 @@ const screens: Array<{ value: AdminCareerScreen; label: string; icon: typeof Boo
   { value: "curriculum", label: "Malla", icon: BookOpenCheck, href: paths.admin.careerCurriculum },
   { value: "schedule", label: "Materias y paralelos", icon: Building2, href: paths.admin.careerSchedule },
   { value: "teachers", label: "Docentes", icon: UsersRound, href: paths.admin.careerTeachers },
-  { value: "project", label: "Proyecto de carrera", icon: FolderOpen, href: paths.admin.careerProject },
+  { value: "project", label: "Banco de opciones", icon: ListChecks, href: paths.admin.careerProject },
   { value: "documents", label: "Documentos de apoyo", icon: FileText, href: paths.admin.careerDocuments },
 ]
 

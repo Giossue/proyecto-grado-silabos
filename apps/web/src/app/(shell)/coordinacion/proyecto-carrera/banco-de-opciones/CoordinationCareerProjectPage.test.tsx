@@ -91,7 +91,7 @@ describe("Proyecto de carrera", () => {
   it("si no se puede leer el proyecto ofrece reintentar y después muestra el banco", async () => {
     vi.mocked(getScheduledSubjects).mockRejectedValueOnce(new Error("sin conexión"))
     await mountPage()
-    expect(document.body.textContent).toContain("No se pudo cargar el proyecto de carrera")
+    expect(document.body.textContent).toContain("No se pudo cargar el banco de opciones")
     expect(document.querySelector('[data-testid="option-bank"]')).toBeNull()
 
     await press(pageButton("Reintentar"))
@@ -121,7 +121,7 @@ describe("Proyecto de carrera elegido por Administración", () => {
 
     expect(getSession).not.toHaveBeenCalled()
     expect(getScheduledSubjects).toHaveBeenCalledWith("carrera-9")
-    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Proyecto de Redes")
+    expect(document.querySelector('[data-tour="page-header"]')!.textContent).toContain("Banco de opciones de Redes")
     expect(bank.props).toMatchObject({ careerId: "carrera-9", lockReason: null })
 
     await press(pageButton("Nuevo grupo"))

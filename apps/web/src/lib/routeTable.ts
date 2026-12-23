@@ -57,7 +57,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/facultades-y-carreras/carreras/:career/malla', meta: { ...admin, title: 'Malla de la carrera' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/materias-asignaciones', meta: { ...admin, title: 'Paralelos de la carrera' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/docentes', meta: { ...admin, title: 'Docentes de la carrera' } },
-  { path: '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera', meta: { ...admin, title: 'Proyecto de la carrera' } },
+  { path: '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera', meta: { ...admin, title: 'Banco de opciones de la carrera' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/documentos-apoyo', meta: { ...admin, title: 'Documentos de la carrera' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/datos', meta: { ...admin, title: 'Datos de la carrera' } },
 

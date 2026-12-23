@@ -197,7 +197,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'admin-career-curriculum', path: '/admin/facultades-y-carreras/carreras/:career/malla', component: 'CoordinationAcademicStructurePage', states: ['curriculum'], breadcrumb: 'Malla de la carrera', ...admin },
   { name: 'admin-career-schedule', path: '/admin/facultades-y-carreras/carreras/:career/materias-asignaciones', component: 'CoordinationAcademicStructurePage', states: ['schedule'], breadcrumb: 'Paralelos de la carrera', ...admin },
   { name: 'admin-career-teachers', path: '/admin/facultades-y-carreras/carreras/:career/docentes', component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes de la carrera', ...admin },
-  { name: 'admin-career-project', path: '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera', component: 'CoordinationCareerProjectPage', breadcrumb: 'Proyecto de la carrera', ...admin },
+  { name: 'admin-career-project', path: '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera', component: 'CoordinationCareerProjectPage', breadcrumb: 'Banco de opciones de la carrera', ...admin },
   { name: 'admin-career-documents', path: '/admin/facultades-y-carreras/carreras/:career/documentos-apoyo', component: 'CoordinationSupportDocumentsPage', breadcrumb: 'Documentos de la carrera', ...admin },
   { name: 'admin-career-data', path: '/admin/facultades-y-carreras/carreras/:career/datos', component: 'CareerDataPage', breadcrumb: 'Datos de la carrera', ...admin },
 

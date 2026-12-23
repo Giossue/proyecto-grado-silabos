@@ -15,8 +15,7 @@ import { paths } from "@/lib/routes"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { coordinatorCareerQuery, scheduledSubjectsQuery } from "@/queries/careerAcademics"
 
-const PAGE_TITLE = "Proyecto de carrera"
-const LOAD_ERROR = "No se pudo cargar el proyecto de carrera"
+const LOAD_ERROR = "No se pudo cargar el banco de opciones"
 const BANK_TITLE = "Banco de opciones"
 
 const bankSkeleton = <OptionBankSkeleton />
@@ -24,7 +23,7 @@ const bankSkeleton = <OptionBankSkeleton />
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerProjectPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-36"]} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title={BANK_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-36"]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="project" />
       {error ? <LoadErrorState message={error} onRetry={onRetry} /> : bankSkeleton}
     </PageFrame>
@@ -49,7 +48,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
 
   const profileLock = data?.career.profile_lock_reason ?? null
   const loading = !data && !loadError
-  const title = careerId && data ? `Proyecto de ${data.career.name}` : careerId ? PAGE_TITLE : BANK_TITLE
+  const title = careerId && data ? `${BANK_TITLE} de ${data.career.name}` : BANK_TITLE
   const bank = loadError ? (
     <LoadErrorState message={loadError} onRetry={() => void load()} />
   ) : data ? (
