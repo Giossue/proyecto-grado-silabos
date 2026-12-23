@@ -274,7 +274,7 @@ describe("AdminTemplatePage", () => {
     fireEvent.pointerDown(card("field-1"))
     fireEvent.keyDown(card("field-1").querySelector("[data-card-settings-open]")!, { key: "Enter" })
     await settle()
-    expect([...body().querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Descripción", "Lógica", "Texto inicial"])
+    expect([...body().querySelectorAll('[role^="menuitem"]')].map((item) => item.textContent?.trim())).toEqual(["Descripción", "Mostrar solo si…", "Texto inicial"])
     expect(body().textContent).not.toContain("Contenido predefinido")
   })
 

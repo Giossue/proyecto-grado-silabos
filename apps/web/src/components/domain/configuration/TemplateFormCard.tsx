@@ -67,6 +67,8 @@ type TemplateFormCardProps = {
   onSelect: () => void
   onCreated: (id: string) => void
   onRemoved: () => void
+  ruleAsked?: boolean
+  onRuleUnfinished?: (fieldId: string, unfinished: boolean) => void
 }
 
 const MARKERS: Record<string, OptionMarker> = { casillas: "check", desplegable: "number" }
@@ -145,7 +147,7 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
   return card.kind === "pregunta" ? <QuestionCard {...props} question={card.question} /> : <EarlierCard {...props} />
 }
 
-function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, variables, question, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
+function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, variables, question, ruleAsked, onRuleUnfinished, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(autoFocus)
   const [textOpen, setTextOpen] = useState(false)
@@ -323,7 +325,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       ) : null}
 
       <div className="flex min-w-0 flex-col gap-4 not-has-[>:not(:empty)]:hidden" data-card-body>
-        {conditionShown ? <TemplateFormConditionBuilder draft={draft} sectionId={section.id} fieldId={field.id} disabled={!editable} /> : null}
+        {conditionShown ? <TemplateFormConditionBuilder draft={draft} sectionId={section.id} fieldId={field.id} disabled={!editable} asked={ruleAsked} onUnfinished={onRuleUnfinished} /> : null}
 
         {validationShown ? <TemplateFormTextRule settings={question.attrs ?? {}} disabled={!editable} onChange={(change) => writeQuestion({ settings: change })} onRemove={clearValidation} /> : null}
 
@@ -423,7 +425,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <DropdownMenuContent align="end" className="w-64">
             <DropdownMenuGroup>
               {fixedTable ? null : <DropdownMenuCheckboxItem checked={helpShown} onCheckedChange={toggleHelp}>Descripción</DropdownMenuCheckboxItem>}
-              <DropdownMenuCheckboxItem checked={conditionShown} data-card-condition-toggle onCheckedChange={toggleCondition}>Lógica</DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem checked={conditionShown} data-card-condition-toggle onCheckedChange={toggleCondition}>Mostrar solo si…</DropdownMenuCheckboxItem>
               {takesValidation ? <DropdownMenuCheckboxItem checked={validationShown} onCheckedChange={toggleValidation}>Validación de la respuesta</DropdownMenuCheckboxItem> : null}
               {takesText ? <DropdownMenuCheckboxItem checked={textShown} onCheckedChange={toggleText}>Texto inicial</DropdownMenuCheckboxItem> : null}
               {gridTable ? (

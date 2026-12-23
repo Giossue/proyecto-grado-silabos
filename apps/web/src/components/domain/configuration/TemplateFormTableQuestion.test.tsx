@@ -105,11 +105,11 @@ describe("«Tabla» en el constructor", () => {
       return shown
     }
     await chooseType("Tabla")
-    expect(await items()).toEqual(["Lógica", "El docente puede agregar más tablas como esta"])
+    expect(await items()).toEqual(["Mostrar solo si…", "El docente puede agregar más tablas como esta"])
     expect(card(ID).querySelector("[data-card-required]")).toBeNull()
 
     await fillFirstCell()
-    expect(await items()).toEqual(["Descripción", "Lógica", "El docente puede agregar más tablas como esta"])
+    expect(await items()).toEqual(["Descripción", "Mostrar solo si…", "El docente puede agregar más tablas como esta"])
     expect(card(ID).querySelector("[data-card-required]")).not.toBeNull()
   })
 

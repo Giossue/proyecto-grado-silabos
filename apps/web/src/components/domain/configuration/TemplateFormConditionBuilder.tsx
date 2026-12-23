@@ -1,21 +1,33 @@
 "use client"
 
 import { Plus, X } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
+import { TemplateConditionSourceSelect } from "@/components/domain/configuration/TemplateConditionSourceSelect"
 import { conditionSourceOf, conditionSourcesBefore, isDatumSource, testsOfSource } from "@/components/domain/configuration/templateConditionSources"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { conditionSourceKey, conditionOf, type ConditionSource } from "@/lib/responseConditions"
 import { CONDITION_RULES_MAX, CONDITION_TEST_LABELS, runtimeRulesOf, takesOptions, takesValue, type ConditionTest } from "@silabos/shared/lib/conditions"
 
 type Row = { source: string; test: ConditionTest | ""; options: string[]; value: string }
 
-type TemplateFormConditionBuilderProps = { draft: TemplateDraft; sectionId: string; fieldId: string; disabled: boolean }
+type TemplateFormConditionBuilderProps = {
+  draft: TemplateDraft
+  sectionId: string
+  fieldId: string
+  disabled: boolean
+  /** Someone tried to save with a rule half written: only then what is missing is marked. */
+  asked?: boolean
+  onUnfinished?: (fieldId: string, unfinished: boolean) => void
+}
 
 const EMPTY: Row = { source: "", test: "", options: [], value: "" }
+const OWN_CHANGE = "pending"
+
+const isBlank = (row: Row): boolean => row.source === "" && row.test === ""
 
 const rowsOf = (draft: TemplateDraft, fieldId: string, sources: ConditionSource[]): Row[] => {
   const field = draft.sections.flatMap((section) => section.fields).find((item) => item.id === fieldId)
@@ -36,7 +48,7 @@ const complete = (row: Row, sources: ConditionSource[]): boolean => {
   return value !== "" && (source.kind !== "numero" || !Number.isNaN(Number(value.replace(",", "."))))
 }
 
-export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabled }: TemplateFormConditionBuilderProps) {
+export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabled, asked = false, onUnfinished }: TemplateFormConditionBuilderProps) {
   const sources = conditionSourcesBefore(draft.sections, fieldId)
   const saved = draft.sections.flatMap((section) => section.fields).find((item) => item.id === fieldId)?.show_if
   const [rows, setRows] = useState<Row[]>(() => rowsOf(draft, fieldId, sources))
@@ -45,26 +57,34 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
   const now = JSON.stringify(saved ?? null)
   if (seen !== now) {
     setSeen(now)
-    if (saved) {
+    if (saved && seen !== OWN_CHANGE) {
       setRows(rowsOf(draft, fieldId, sources))
       setUnion(conditionOf(saved)?.union ?? "o")
     }
   }
 
+  const unfinished = rows.some((row) => row.source !== "" && !complete(row, sources))
+  const report = useEffectEvent((value: boolean): void => onUnfinished?.(fieldId, value))
+  useEffect(() => {
+    report(unfinished)
+    return () => report(false)
+  }, [unfinished])
+
   const commit = (next: Row[], nextUnion: "y" | "o"): void => {
     setRows(next)
     setUnion(nextUnion)
-    if (!next.every((row) => complete(row, sources))) return
-    const rules = next.map((row) => ({ source: sources.find((item) => conditionSourceKey(item) === row.source)!, test: row.test as ConditionTest, ...(takesOptions(row.test as ConditionTest) ? { options: row.options } : {}), ...(takesValue(row.test as ConditionTest) ? { value: row.value.trim() } : {}) }))
-    setSeen("pending")
+    const written = next.filter((row) => !isBlank(row))
+    if (written.length === 0 || !written.every((row) => complete(row, sources))) return
+    const rules = written.map((row) => ({ source: sources.find((item) => conditionSourceKey(item) === row.source)!, test: row.test as ConditionTest, ...(takesOptions(row.test as ConditionTest) ? { options: row.options } : {}), ...(takesValue(row.test as ConditionTest) ? { value: row.value.trim() } : {}) }))
+    setSeen(OWN_CHANGE)
     draft.setFieldRules(fieldId, nextUnion, rules)
   }
   const change = (index: number, patch: Partial<Row>): void => commit(rows.map((row, position) => (position === index ? { ...row, ...patch } : row)), union)
   const remove = (index: number): void => {
     const next = rows.filter((_, position) => position !== index)
-    if (next.length === 0) {
+    if (next.every(isBlank)) {
       setRows([EMPTY])
-      setSeen("pending")
+      setSeen(OWN_CHANGE)
       draft.setFieldRules(fieldId, "o", [])
       return
     }
@@ -106,26 +126,10 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
           return (
             <li key={index} className="flex min-w-0 flex-col gap-2" data-condition-rule={index}>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <Select value={row.source === "" ? undefined : row.source} disabled={disabled} onValueChange={(key) => change(index, { source: key, test: "", options: [], value: "" })}>
-                  <SelectTrigger className="w-auto min-w-48 max-w-full" aria-label="Pregunta o dato" aria-invalid={row.source === "" || undefined} data-condition-source>
-                    <SelectValue placeholder="Elija una pregunta o un dato" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {groups.map(({ title, items }) => (
-                      <SelectGroup key={title}>
-                        <SelectLabel>{title}</SelectLabel>
-                        {items.map((item) => (
-                          <SelectItem key={conditionSourceKey(item)} value={conditionSourceKey(item)}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <TemplateConditionSourceSelect groups={groups} value={row.source} disabled={disabled} invalid={row.source === "" && !isBlank(row)} onValueChange={(key) => change(index, { source: key, test: "", options: [], value: "" })} />
                 {source ? (
-                  <Select value={row.test === "" ? undefined : row.test} disabled={disabled} onValueChange={(test) => change(index, { test: test as ConditionTest, options: [], value: "" })}>
-                    <SelectTrigger className="w-auto" aria-label="Comparación" aria-invalid={row.test === "" || undefined} data-condition-test>
+                  <Select value={row.test} disabled={disabled} onValueChange={(test) => change(index, { test: test as ConditionTest, options: [], value: "" })}>
+                    <SelectTrigger className="w-auto" aria-label="Comparación" aria-invalid={(asked && row.test === "") || undefined} data-condition-test>
                       <SelectValue placeholder="Elija cómo comparar" />
                     </SelectTrigger>
                     <SelectContent>
@@ -144,7 +148,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
                     value={row.value}
                     disabled={disabled}
                     aria-label="Valor"
-                    aria-invalid={incomplete || undefined}
+                    aria-invalid={(incomplete && (asked || row.value.trim() !== "")) || undefined}
                     inputMode={source?.kind === "numero" ? "decimal" : undefined}
                     autoComplete="off"
                     className="w-40"
@@ -174,6 +178,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
           )
         })}
       </ul>
+      {asked && unfinished ? <p className="text-sm text-destructive-text" role="status" data-condition-unfinished>Complete la regla o quítela</p> : null}
       <Button type="button" variant="outline" size="sm" className="self-start" disabled={disabled || rows.length >= CONDITION_RULES_MAX || !rows.every((row) => complete(row, sources))} data-condition-add onClick={() => setRows([...rows, EMPTY])}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar regla

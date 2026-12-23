@@ -112,7 +112,7 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla señala el botón de agregar de la sección elegida y la flecha para plegar', () => {
     const steps = screenTours['/admin/plantilla-silabo'] ?? [];
-    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-aside]', description: 'Con una sección elegida, agrega otra debajo. Con una pregunta elegida, los botones salen a su derecha' });
+    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-aside]', description: 'Cada sección abierta termina con «Agregar», para una pregunta más. A la derecha de lo que elija salen los botones para agregar una pregunta o una sección debajo' });
     expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });

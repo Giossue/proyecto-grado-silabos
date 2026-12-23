@@ -20,7 +20,7 @@ export type UseClientFilterReturn<T> = {
   clear: () => void
 }
 
-const normalize = (value: string): string =>
+export const normalizeSearch = (value: string): string =>
   value
     .toLocaleLowerCase("es")
     .normalize("NFD")
@@ -46,13 +46,13 @@ export function useClientFilter<T>(
   }, [syncUrl, search, values, filters])
 
   const items = useMemo(() => {
-    const term = normalize(search.trim())
+    const term = normalizeSearch(search.trim())
 
     return source.filter((item) => {
       if (term !== "") {
         const haystack = searchable(item)
           .filter((value): value is string => Boolean(value))
-          .map(normalize)
+          .map(normalizeSearch)
           .join(" ")
         if (!haystack.includes(term)) return false
       }

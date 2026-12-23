@@ -51,7 +51,7 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     expect(body().querySelector("[data-form-toolbar]")).toBeNull()
   })
 
-  it("solo una sección sin preguntas muestra «Agregar»; con preguntas se agrega desde la barra de la pregunta elegida", async () => {
+  it("toda sección abierta termina con «Agregar», tenga o no preguntas", async () => {
     await mountForm({ template: withEmptyFirst() })
 
     expect(isOpen("s-vacia")).toBe(false)
@@ -61,10 +61,21 @@ describe("TemplateFormBuilder: «Agregar» al final de cada sección abierta", (
     expect(sectionAdd("s-vacia")!.textContent?.trim()).toBe("Agregar")
     expect(sectionAdd("s-vacia")!.getAttribute("aria-label")).toBe("Agregar una pregunta a «Vacía»")
     expect(sectionAdd("s-vacia")!.disabled).toBe(false)
-    expect(sectionAdd("s-descripcion")).toBeNull()
+    expect(sectionAdd("s-descripcion")!.closest("[hidden]")).not.toBeNull()
 
     await pick(toggleOf("s-vacia"))
     expect(sectionAdd("s-vacia")!.closest("[hidden]")).not.toBeNull()
+  })
+
+  it("«Agregar» deja una pregunta al final de una sección que ya tiene, sin tener que elegir una antes", async () => {
+    const { payload } = await mountForm({ template: officialTemplate() })
+    await pick(toggleOf("s-metodologia"))
+    const before = payload().sections.find((section) => section.key === "metodologia")!.fields.map((field) => field.key)
+    await pick(sectionAdd("s-metodologia")!)
+
+    const after = payload().sections.find((section) => section.key === "metodologia")!.fields.map((field) => field.key)
+    expect(after.slice(0, -1)).toEqual(before)
+    expect(after).toHaveLength(before.length + 1)
   })
 
   it("la barra de la última pregunta deja una pregunta al final de esa sección y se deshace de una vez", async () => {

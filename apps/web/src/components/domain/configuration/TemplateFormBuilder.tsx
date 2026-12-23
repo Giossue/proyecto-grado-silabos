@@ -333,6 +333,8 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const wordEditor = useRef<WordEditorHandle>(null)
   const [chosen, setChosen] = useState<Selection | null>(null)
   const [focusId, setFocusId] = useState<string | null>(null)
+  const [askedRule, setAskedRule] = useState<string | null>(null)
+  const unfinishedRules = useRef(new Set<string>())
   const [leaveOpen, setLeaveOpen] = useState(false)
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set())
   const contentPrefix = `form-section-${useId().replace(/[^\w-]/g, "")}`
@@ -451,7 +453,11 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     if (leaveTo.current === undefined) draft.cancel()
     onLeave?.(leaveTo.current)
   }
-  /** Names of sections and questions, and a help text once added, are required: saving stops at the first empty one. */
+  const ruleUnfinished = useStableCallback((fieldId: string, unfinished: boolean): void => {
+    if (unfinished) unfinishedRules.current.add(fieldId)
+    else if (unfinishedRules.current.delete(fieldId)) setAskedRule((current) => (current === fieldId ? null : current))
+  })
+  /** Names of sections and questions, a help text once added and a rule once started are required: saving stops at the first one missing. */
   const saveChecked = (): void => {
     for (const section of draft.shownSections) {
       if (section.title.trim() === "") {
@@ -466,6 +472,18 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         toast.error(empty.label.trim() === "" ? "Escriba el nombre de la pregunta" : "Escriba la descripción")
         select({ kind: "field", id: empty.id })
         setTimeout(() => document.querySelector<HTMLElement>(`[data-field-card="${empty.id}"] ${empty.label.trim() === "" ? "[data-card-name]" : "[data-card-help]"}`)?.focus(), 0)
+        return
+      }
+      const halfRule = section.fields.find((field) => unfinishedRules.current.has(field.id))
+      if (halfRule) {
+        toast.error("Complete la regla de «Mostrar solo si…» o quítela")
+        setAskedRule(halfRule.id)
+        select({ kind: "field", id: halfRule.id })
+        reveal(section.id)
+        setTimeout(() => {
+          const rules = document.querySelector<HTMLElement>(`[data-field-card="${halfRule.id}"] [data-condition-builder]`)
+          ;(rules?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? rules?.querySelector<HTMLElement>("[data-condition-options] button"))?.focus()
+        }, 0)
         return
       }
     }
@@ -636,6 +654,8 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                           selected={active}
                           autoFocus={focusId === field.id}
                           variables={variables}
+                          ruleAsked={askedRule === field.id}
+                          onRuleUnfinished={ruleUnfinished}
                           onSelect={select}
                           onCreated={focusOn}
                           onRemoved={removedCard}
@@ -646,7 +666,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                     </Fragment>
                   )
                 })}
-                {section.fields.every((field) => field.quien_llena === "institucional") ? <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} /> : null}
+                <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} />
               </Fold>
             </div>
           )

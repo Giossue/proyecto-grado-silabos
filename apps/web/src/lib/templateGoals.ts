@@ -18,5 +18,5 @@ export const setConditionData = (next: ConditionDatum[] | null | undefined): voi
   data.value = next ?? []
 }
 
-/** The system data «Lógica» can look at; they are loaded with the template, before its builder opens. */
+/** The system data «Mostrar solo si…» can look at; they are loaded with the template, before its builder opens. */
 export const conditionData = (): ConditionDatum[] => data.value
