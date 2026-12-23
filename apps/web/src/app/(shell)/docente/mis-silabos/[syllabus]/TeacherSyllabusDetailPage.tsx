@@ -716,7 +716,7 @@ export default function TeacherSyllabusDetailPage() {
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"
         eyebrow={
-          <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
+          <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
             <ArrowLeft aria-hidden="true" />
             Volver a mis sílabos
           </Button>

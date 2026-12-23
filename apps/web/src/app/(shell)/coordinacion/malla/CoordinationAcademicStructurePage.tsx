@@ -251,7 +251,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
       actionsSkeleton={!ready && !loadError ? actionSkeletons[mode] : []}
       eyebrow={
         mode === "curriculum" && editingCurriculum ? (
-          <Button variant="link" size="sm" className="h-auto px-0" data-tour="curriculum-back" disabled={draft.saving} onClick={() => void leaveEditor()}>
+          <Button variant="link" className="h-auto px-0" data-tour="curriculum-back" disabled={draft.saving} onClick={() => void leaveEditor()}>
             <ArrowLeft aria-hidden="true" />
             Volver a la malla
           </Button>

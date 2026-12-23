@@ -197,7 +197,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
       size="wide"
       loading={!data && !error}
       eyebrow={
-        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.coordination.periodHistory)}>
+        <Button type="button" variant="link" className="h-auto px-0" onClick={() => goBack(router, paths.coordination.periodHistory)}>
           <ArrowLeft aria-hidden="true" />
           Volver a los períodos
         </Button>

@@ -20,7 +20,7 @@ export function SettingsLayout({ children }: { children?: ReactNode }) {
       title="Configuración"
       description="Administre su cuenta, su seguridad y sus avisos"
       size="wide"
-      eyebrow={<Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
+      eyebrow={<Button type="button" variant="link" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
     >
       <div className="flex min-w-0 flex-col gap-4" data-settings-sections="">{children}</div>
     </PageFrame>

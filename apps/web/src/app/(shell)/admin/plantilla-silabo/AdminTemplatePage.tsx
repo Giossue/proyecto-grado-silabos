@@ -232,7 +232,7 @@ export default function AdminTemplatePage() {
           }
           eyebrow={
             !editing && (teacherView || formatView) ? (
-              <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goHome()}>
+              <Button type="button" variant="link" className="h-auto px-0" onClick={() => goHome()}>
                 <ArrowLeft aria-hidden="true" />
                 Volver
               </Button>

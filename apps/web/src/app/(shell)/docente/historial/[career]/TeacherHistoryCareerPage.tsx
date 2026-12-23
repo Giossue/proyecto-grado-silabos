@@ -108,7 +108,7 @@ export default function TeacherHistoryCareerPage() {
       size="wide"
       loading={loading}
       eyebrow={
-        <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, paths.teacher.history)}>
+        <Button type="button" variant="link" className="h-auto px-0" onClick={() => goBack(router, paths.teacher.history)}>
           <ArrowLeft aria-hidden="true" />
           Volver al historial
         </Button>

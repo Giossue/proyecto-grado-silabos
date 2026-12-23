@@ -115,7 +115,7 @@ export default function DocumentsPage() {
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-22", "w-36"] : []}
       eyebrow={
-        <Button asChild variant="link" size="sm" className="h-auto px-0">
+        <Button asChild variant="link" className="h-auto px-0">
           <Link href={backHref}>
             <ArrowLeft aria-hidden="true" />
             {session?.active_role?.code === "coordinador" ? "Volver a la revisión" : "Volver al sílabo"}

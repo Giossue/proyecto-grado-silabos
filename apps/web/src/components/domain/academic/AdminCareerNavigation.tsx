@@ -29,7 +29,7 @@ export function AdminCareerBackLink() {
   const fromFaculty = useSyncExternalStore(neverChanges, cameFromFaculty, () => false)
 
   return (
-    <Button asChild variant="link" size="sm" className="h-auto px-0">
+    <Button asChild variant="link" className="h-auto px-0">
       <Link href={fromFaculty ? paths.admin.faculties : paths.admin.careers} onClick={fromFaculty ? reopenOnReturn : undefined}>
         <ArrowLeft aria-hidden="true" />
         {fromFaculty ? "Volver a facultades" : "Volver a carreras"}

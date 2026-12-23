@@ -62,6 +62,7 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 | Solo icono | `outline` con `size="icon"` o `"icon-sm"` | cuadrado, con tooltip | filas de tabla, tarjetas y el menú ⋮ de cabeceras y sílabo |
 
 - Dos tamaños: normal y `sm`.
+- Los enlaces «Volver» van en tamaño normal, como el resto del texto, no en `sm` (pedido por el usuario, 2026-12-22).
 - En la paginación, «Anterior», «Siguiente» y los números van en `ghost`; solo la página actual lleva borde (pedido por el usuario, 2026-12-22).
 - No hay botones grises sin borde: la variante `secondary` se quitó (pedido por el usuario, 2026-12-22: «ya no los quiero […] poner los blanco de siempre»).
 - «Filtros» y «Columnas» de las tablas son `outline` y van separados, no unidos en un grupo (pedido por el usuario, 2026-12-21).

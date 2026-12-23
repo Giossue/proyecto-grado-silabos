@@ -192,7 +192,7 @@ export default function LibraryReviewDetailPage() {
   }
 
   const backLink = (
-    <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, fromHistory ? paths.library.history : paths.library.reviews)}>
+    <Button type="button" variant="link" className="h-auto px-0" onClick={() => goBack(router, fromHistory ? paths.library.history : paths.library.reviews)}>
       <ArrowLeft aria-hidden="true" />
       {fromHistory ? "Volver al historial" : "Volver a revisiones"}
     </Button>

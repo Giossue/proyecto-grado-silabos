@@ -238,7 +238,7 @@ export default function CoordinationReviewDetailPage() {
   }
 
   const backLink = (
-    <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={() => goBack(router, back.path)}>
+    <Button type="button" variant="link" className="h-auto px-0" onClick={() => goBack(router, back.path)}>
       <ArrowLeft aria-hidden="true" />
       {back.label}
     </Button>
