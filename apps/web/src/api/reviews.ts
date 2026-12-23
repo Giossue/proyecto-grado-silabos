@@ -1,7 +1,7 @@
 import type { ProcessAvailability, SyllabusResponsible, SyllabusVisibleStatus } from '@silabos/shared/lib/syllabusVisibleStatus';
 import type { PeriodDates } from "@/lib/signingDate";
 import { api, apiBlob } from "@/api/client";
-import type { DocumentPresentation } from "@/api/syllabi";
+import type { ApprovedSyllabi, DocumentPresentation } from "@/api/syllabi";
 import type { SignaturePayload, SignatureSummary } from "@/api/signatures";
 import type { DocumentField, StoredResponsible } from "@/types/configuration";
 import type { PaginationMeta } from "@/types/pagination";
@@ -155,6 +155,7 @@ export type CoordinationHistoryItem = {
   approved_at: string | null;
 };
 export type CoordinationHistoryPage = {
+  approved?: ApprovedSyllabi;
   filters: { q: string | null; period: string | null };
   periods: Array<{ id: string; code: string; syllabi_count: number }>;
   syllabi: PaginationMeta & { data: CoordinationHistoryItem[] };

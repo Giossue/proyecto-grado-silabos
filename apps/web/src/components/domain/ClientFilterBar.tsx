@@ -27,9 +27,10 @@ type ClientFilterBarProps = {
   applied?: AppliedFilter[]
   sort?: Pick<TableSort, "options" | "selected" | "choose">
   sortInputId?: string
+  actions?: ReactNode
 }
 
-export function ClientFilterBar({ inputId, placeholder, label, filter, filters, applied = [], sort, sortInputId }: ClientFilterBarProps) {
+export function ClientFilterBar({ inputId, placeholder, label, filter, filters, applied = [], sort, sortInputId, actions }: ClientFilterBarProps) {
   return (
     <FieldGroup data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
       <div className={searchWidthClass}>
@@ -52,6 +53,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
           ) : null}
         </MobileFilterSheet>
       ) : null}
+      {actions}
       <ColumnsMenu className="lg:ml-auto" />
       <AppliedFilters filters={applied} onClear={filter.clear} />
     </FieldGroup>

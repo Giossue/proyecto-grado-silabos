@@ -8,6 +8,7 @@ import { ParallelBulkActions } from "@/components/domain/academic/ParallelBulkAc
 import { ParallelCreationDialog } from "@/components/domain/academic/ParallelCreationDialog"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { RowSecondary } from "@/components/domain/RowSecondary"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -17,6 +18,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
+import type { CheckState } from "@/composables/useSelection"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { shiftLabel } from "@/lib/parallelShifts"
 import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
@@ -25,7 +27,6 @@ import type { Malla } from "@/types/academic"
 
 // `malla_name` comes with each subject since careers can have several mallas (S8).
 type ScheduledRow = ScheduledSubjects["scheduledSubjects"][number] & { malla_name?: string | null }
-type CheckState = boolean | "indeterminate"
 
 type ScheduledSubjectsTabProps = {
   data: ScheduledSubjects
@@ -70,6 +71,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   const pagination = useClientPagination(sort.items, 20, `${mallaCode}|${filter.criteria}|${sort.criteria}`, true)
   const [planningId, setPlanningId] = useState<string | null>(null)
   const [planningOpen, setPlanningOpen] = useState(false)
+  const [selecting, setSelecting] = useState(false)
   const [selectedParallels, setSelectedParallels] = useState<string[]>([])
   const [selectedBare, setSelectedBare] = useState<string[]>([])
   const [selectionRows, setSelectionRows] = useState(rows)
@@ -104,8 +106,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   }
   const selectableItems = filter.items.filter(canPlan)
   const selectedRows = rows.filter((item) => subjectState(item) !== false)
-  // A subject's parallel checkboxes appear only once that subject is selected, to fine-tune which parallels apply.
-  const showsParallelChecks = (item: ScheduledRow): boolean => canPlan(item) && subjectState(item) !== false
+  const showsParallelChecks = (item: ScheduledRow): boolean => selecting && canPlan(item) && subjectState(item) !== false
   const states = selectableItems.map(subjectState)
   const fullCount = states.filter((state) => state === true).length
   const someCount = states.filter((state) => state !== false).length
@@ -120,7 +121,8 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   const toggleParallel = (id: string, checked: CheckState): void => {
     setSelectedParallels((current) => (checked === true ? [...new Set([...current, id])] : current.filter((item) => item !== id)))
   }
-  const clearSelection = (): void => {
+  const changeSelecting = (next: boolean): void => {
+    setSelecting(next)
     setSelectedParallels([])
     setSelectedBare([])
   }
@@ -188,6 +190,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
             {filterSelect("jornada", "scheduled-subject-shift", "Jornada", "Todas las jornadas", "Todas las jornadas", shiftChoices)}
           </>
         }
+        actions={selecting || rows.some(canPlan) ? <SelectionToggle active={selecting} disabled={bulkBusy} onChange={changeSelecting} /> : null}
       />
       {selectedRows.length ? (
         <ParallelBulkActions
@@ -198,16 +201,18 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
           assignments={assignments}
           onChanged={onChanged}
           onFailed={onFailed}
-          onClear={clearSelection}
+          onClear={() => changeSelecting(false)}
           onBusyChange={setBulkBusy}
         />
       ) : null}
       <Table label="Materias programadas">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-10">
-              {selectableItems.length ? <Checkbox checked={allSelected} aria-label="Seleccionar las materias visibles" onCheckedChange={(checked) => setSubjects(selectableItems, checked === true)} /> : null}
-            </TableHead>
+            {selecting ? (
+              <TableHead className="w-10" data-selection-column="">
+                {selectableItems.length ? <Checkbox checked={allSelected} aria-label="Seleccionar las materias visibles" onCheckedChange={(checked) => setSubjects(selectableItems, checked === true)} /> : null}
+              </TableHead>
+            ) : null}
             <SortableHead sort={sort} column="subject">Materia</SortableHead>
             <SortableHead sort={sort} column="cycle">Ciclo</SortableHead>
             <TableHead>Paralelos</TableHead>
@@ -217,24 +222,26 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
         </TableHeader>
         <TableBody>
           {!pagination.items.length ? (
-            <TableEmpty colSpan={6}>{filter.active ? "No hay materias que coincidan con los filtros" : offeredMallas.length > 0 ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
+            <TableEmpty colSpan={selecting ? 6 : 5}>{filter.active ? "No hay materias que coincidan con los filtros" : offeredMallas.length > 0 ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
           ) : (
             pagination.items.map((item) => (
               <TableRow
                 key={item.subject_id}
-                className={canPlan(item) ? clickableRowClass : ""}
+                className={!canPlan(item) ? "" : selecting ? "cursor-pointer" : clickableRowClass}
                 onClick={(event) => {
-                  if (canPlan(item)) activateRow(event.nativeEvent, () => openPlanning(item))
+                  if (canPlan(item)) activateRow(event.nativeEvent, () => (selecting ? setSubjects([item], subjectState(item) !== true) : openPlanning(item)))
                 }}
               >
-                <TableCell className="cursor-default" onClick={(event) => event.stopPropagation()}>
-                  {canPlan(item) ? (
-                    <Checkbox checked={subjectState(item)} aria-label={`Seleccionar ${item.label}`} onCheckedChange={(checked) => setSubjects([item], checked === true)} />
-                  ) : null}
-                </TableCell>
+                {selecting ? (
+                  <TableCell>
+                    {canPlan(item) ? (
+                      <Checkbox checked={subjectState(item)} aria-label={`Seleccionar ${item.label}`} onCheckedChange={(checked) => setSubjects([item], checked === true)} />
+                    ) : null}
+                  </TableCell>
+                ) : null}
                 <TableCell>
                   <span className="flex flex-wrap items-center gap-2">
-                    {canPlan(item) ? (
+                    {canPlan(item) && !selecting ? (
                       <button type="button" className={rowButtonClass} aria-haspopup="dialog" onClick={() => openPlanning(item)}>{item.subject_name}</button>
                     ) : (
                       item.subject_name

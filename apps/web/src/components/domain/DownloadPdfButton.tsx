@@ -6,6 +6,7 @@ import { useState } from "react"
 import { ApiError } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
+import { saveFile } from "@/lib/saveFile"
 import { toast } from "@/lib/toast"
 
 type DownloadPdfButtonProps = {
@@ -28,12 +29,7 @@ export function DownloadPdfButton({ queryKey, load, fileName }: DownloadPdfButto
     setDownloading(true)
     try {
       const pdf = await queryClient.fetchQuery({ queryKey, queryFn: load, staleTime: Infinity })
-      const url = URL.createObjectURL(pdf)
-      const anchor = document.createElement("a")
-      anchor.href = url
-      anchor.download = `${fileName}.pdf`
-      anchor.click()
-      URL.revokeObjectURL(url)
+      saveFile(pdf, `${fileName}.pdf`)
     } catch (reason) {
       toast.error(reason instanceof ApiError && reason.status === 409 ? "El documento se está preparando; inténtelo en unos segundos" : "No se pudo descargar el PDF")
     } finally {

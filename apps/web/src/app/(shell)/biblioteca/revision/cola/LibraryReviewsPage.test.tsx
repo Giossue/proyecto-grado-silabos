@@ -168,4 +168,21 @@ describe("LibraryReviewsPage", () => {
     expect(getLibraryReviews).toHaveBeenLastCalledWith({ q: "", state: "all", faculty: "all", sort: "state", dir: "asc", page: 1 })
     expect(navigation.fullPath).toBe("/biblioteca/revision/cola")
   })
+
+  it("al seleccionar solo se marcan los aprobados, y pulsar uno que no lo está no lo abre", async () => {
+    const waiting = page().reviews.data[0]!
+    vi.mocked(getLibraryReviews).mockResolvedValue({
+      ...page(),
+      approved: { total: 1, ids: ["syllabus-2"] },
+      reviews: { ...page().reviews, data: [waiting, { ...waiting, revision_id: "revision-9", syllabus_id: "syllabus-2", subject: "Redes", syllabus_state: "aprobado", estado_visible: "aprobado" }] },
+    })
+    await mountPage()
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
+
+    expect(screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual(["Seleccionar los sílabos aprobados de esta página", "Seleccionar Redes, paralelo A, B"])
+    fireEvent.click(screen.getByText("Arquitectura de Software"))
+    expect(navigation.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText("Redes"))
+    expect(screen.getByRole("button", { name: "Descargar (1)" })).toBeTruthy()
+  })
 })

@@ -659,7 +659,7 @@ describe("CoordinationAcademicStructurePage, materias y asignaciones por malla",
     parallels: [],
     editable: true,
   })
-  const rows = (): string[] => [...document.querySelectorAll('[data-slot="table-body"] tr')].map((item) => item.querySelectorAll("td")[1]!.textContent!)
+  const rows = (): string[] => [...document.querySelectorAll('[data-slot="table-body"] tr')].map((item) => item.querySelectorAll("td")[0]!.textContent!)
 
   beforeEach(() => {
     vi.clearAllMocks()

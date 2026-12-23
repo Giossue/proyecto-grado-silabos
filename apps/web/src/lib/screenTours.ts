@@ -88,7 +88,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/coordinacion/materias-asignaciones': [
     step(MALLA, 'Malla', 'Salen las materias de todas las mallas. Elija aquí una sola', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por ciclo, paralelo o jornada', 'bottom'),
-    step(TABLE, 'Materias', 'Marque materias para agregar paralelos o poner docente a varias a la vez. Pulse una para cambiar sus paralelos', 'top'),
+    step(TABLE, 'Materias', 'Pulse una materia para cambiar sus paralelos. Para agregar paralelos o poner docente a varias a la vez, pulse «Seleccionar» y márquelas', 'top'),
     step('[aria-label="Acciones masivas de materias"]', 'Para lo marcado', 'Agregue un paralelo o asigne jornada y docente a todo lo que marcó', 'bottom'),
   ],
   '/coordinacion/docentes': [
@@ -106,12 +106,12 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revision/seguimiento': [
     step(FILTERS, 'Buscar', 'Arriba elija una malla; aquí busque una materia o filtre por estado', 'bottom'),
-    step(TABLE, 'Seguimiento', 'Cómo va cada sílabo de su carrera. Solo se abren los que el docente ya envió', 'top'),
+    step(TABLE, 'Seguimiento', 'Cómo va cada sílabo de su carrera. Solo se abren los que el docente ya envió. Con «Seleccionar» puede descargar juntos los aprobados', 'top'),
   ],
   '/coordinacion/revision/historial': [
     step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta es un período que ya terminó. Pulse una para ver sus sílabos aprobados', 'bottom'),
     step(FILTERS, 'Buscar', 'En las tarjetas busca un período; dentro de uno, por materia o código', 'bottom'),
-    step(TABLE, 'Sílabos aprobados', 'Pulse uno para verlo o use «Ver PDF» para abrir el documento firmado', 'top'),
+    step(TABLE, 'Sílabos aprobados', 'Pulse uno para verlo o use «Ver PDF» para abrir el documento firmado. Con «Seleccionar» descarga varios, o todos, en un ZIP', 'top'),
   ],
   '/coordinacion/malla': [
     step(ACTIONS, 'Editar malla', 'Cambie ciclos, materias y requisitos. Con los tres puntos, «Importación masiva», también puede subir la malla con un Excel', 'left'),
@@ -126,7 +126,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/biblioteca/revision/cola': [
     shell.menu,
     step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
-    step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Aprobado»: ya lo firmó', 'top'),
+    step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Aprobado»: ya lo firmó. Con «Seleccionar» puede descargar juntos los aprobados', 'top'),
     shell.notifications,
     shell.user,
   ],
@@ -136,12 +136,12 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/biblioteca/revision/historial': [
     step(FILTERS, 'Buscar', 'Busque o filtre por período o facultad. «Solo los míos» muestra los que usted atendió', 'bottom'),
-    step(TABLE, 'Sílabos', 'Pulse uno para verlo. En los aprobados puede abrir el PDF', 'top'),
+    step(TABLE, 'Sílabos', 'Pulse uno para verlo. En los aprobados puede abrir el PDF; con «Seleccionar» descarga varios, o todos, en un ZIP', 'top'),
   ],
   '/docente/mis-silabos': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar. Después solo puede ver sus sílabos', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
-    step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Uno por materia. Pulse uno para empezar o seguir', 'top'),
+    step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Uno por materia. Pulse uno para empezar o seguir. Cuando tenga aprobados, con «Seleccionar» los descarga juntos', 'top'),
     ...basics,
   ],
   '/docente/mis-silabos/:syllabus': [
@@ -159,7 +159,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),
   ],
   '/docente/historial/:career': [
-    step(TABLE, 'Sílabos anteriores', 'Uno por período. Pulse uno para verlo', 'top'),
+    step(TABLE, 'Sílabos anteriores', 'Uno por período. Pulse uno para verlo. Con «Seleccionar» descarga juntos los aprobados', 'top'),
   ],
 };
 

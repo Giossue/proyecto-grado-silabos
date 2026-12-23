@@ -72,7 +72,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload as T;
 }
 
-export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+export async function apiFile(path: string, init: RequestInit = {}): Promise<Response> {
   const response = await fetch(`${baseUrl}/api/v1${path}`, {
     credentials: 'include',
     headers: { Accept: 'application/octet-stream' },
@@ -86,5 +86,7 @@ export async function apiBlob(path: string, init: RequestInit = {}): Promise<Blo
     throw new ApiError(payload.message ?? 'No se pudo descargar el archivo', response.status, payload.errors ?? {});
   }
 
-  return response.blob();
+  return response;
 }
+
+export const apiBlob = async (path: string, init: RequestInit = {}): Promise<Blob> => (await apiFile(path, init)).blob();

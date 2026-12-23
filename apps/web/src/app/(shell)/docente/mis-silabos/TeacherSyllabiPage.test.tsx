@@ -1,4 +1,4 @@
-import { fireEvent, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { cardTitleClass, highlightCardClass } from "@/lib/rowActivation"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { DashboardDeadline } from "@/api/dashboard"
@@ -153,5 +153,34 @@ describe("TeacherSyllabiPage", () => {
     expect(title.closest("[data-slot=card]")!.querySelector("[data-card-arrow]")).not.toBeNull()
     expect(title.closest('[aria-label="Abrir sílabo de Álgebra Lineal"]')!.classList.contains("group/card")).toBe(true)
     expect(container.querySelector("h1")).not.toBeNull()
+  })
+
+  it("al seleccionar, solo las tarjetas aprobadas llevan casilla y pulsar la tarjeta la marca", async () => {
+    const first = syllabi.syllabi.data[0]!
+    vi.mocked(getTeacherSyllabi).mockResolvedValue({
+      ...syllabi,
+      approved: { total: 1, ids: ["s2"] },
+      syllabi: { ...syllabi.syllabi, data: [first, { ...first, id: "s2", subject: "Redes", state: "aprobado", estado_visible: "aprobado" }] },
+    })
+    const { container } = await mountPage()
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
+    expect(screen.getAllByRole("checkbox")).toHaveLength(1)
+    fireEvent.click(within(list(container)).getByText("Redes"))
+    expect(screen.getByRole("checkbox")).toBeChecked()
+    fireEvent.click(screen.getByRole("checkbox"))
+    expect(screen.getByRole("checkbox")).not.toBeChecked()
+    fireEvent.click(within(list(container)).getByText("Álgebra Lineal"))
+    expect(navigation.push).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }))
+    fireEvent.click(within(list(container)).getByText("Redes"))
+    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos/s2")
+  })
+
+  it("sin aprobados no ofrece seleccionar", async () => {
+    await mountPage()
+    expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
   })
 })

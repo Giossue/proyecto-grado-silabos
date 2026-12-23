@@ -10,6 +10,9 @@ import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { MallaToolbar } from "@/components/domain/academic/curriculum/MallaToolbar"
+import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -18,10 +21,12 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
+import { useSelection } from "@/composables/useSelection"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { reviewAreaPaths } from "@/lib/routes"
 import { RowSecondary } from "@/components/domain/RowSecondary"
-import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { rowLinkClass } from "@/lib/rowActivation"
+import { selectableRow } from "@/lib/selectableRow"
 import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { mallasQuery } from "@/queries/careerAcademics"
@@ -31,6 +36,8 @@ type TrackedSyllabus = ConvocationDetail["convocation"]["syllabi"][number]
 
 const HIDDEN_STATES = new Set(["borrador", "sin_iniciar"])
 const openable = (item: TrackedSyllabus): string | null => (item.revision_id && !HIDDEN_STATES.has(item.state) ? item.revision_id : null)
+
+const approvedId = (item: TrackedSyllabus): string | null => (item.state === "aprobado" ? item.id : null)
 
 const searchable = (item: TrackedSyllabus): string[] => [item.subject, item.code, visibleStatusLabel(item.estado_visible)]
 
@@ -62,6 +69,10 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
 
+  const selection = useSelection()
+  const approvedIds = filter.items.flatMap((item) => approvedId(item) ?? [])
+  const approved = { total: approvedIds.length, ids: approvedIds }
+
   const retry = (): void => {
     void query.refetch()
   }
@@ -80,6 +91,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         label="Buscar expediente"
         placeholder="Buscar por asignatura o código"
         sort={sort}
+        actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
         applied={appliedFilter(filter.values.estado, SYLLABUS_VISIBLE_STATUS_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
         filters={
           <Field>
@@ -105,9 +117,11 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         }
       />
 
+      <SyllabusArchiveBar selection={selection} approved={approved} />
       <Table label="Seguimiento del proceso de sílabos">
         <TableHeader>
           <TableRow>
+            <SelectionHead selection={selection} ids={page.flatMap((item) => approvedId(item) ?? [])} label="Seleccionar los sílabos aprobados de esta página" />
             <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
             <SortableHead sort={sort} column="parallels">Paralelos y docentes</SortableHead>
             <SortableHead sort={sort} column="state">Estado</SortableHead>
@@ -115,23 +129,18 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         </TableHeader>
         <TableBody>
           {page.length === 0 ? (
-            <TableEmpty colSpan={3}>
+            <TableEmpty colSpan={selection.active ? 4 : 3}>
               {filter.active ? "Ningún expediente coincide con los filtros" : convocationId === null ? "Aún no hay proceso de sílabos abierto en su carrera" : "Aún no hay sílabos: se crean al asignar docente a cada paralelo"}
             </TableEmpty>
           ) : (
             page.map((syllabus) => {
               const opened = openable(syllabus)
               return (
-              <TableRow
-                key={syllabus.id}
-                className={opened ? clickableRowClass : ""}
-                onClick={(event) => {
-                  if (opened) activateRow(event.nativeEvent, () => open(opened))
-                }}
-              >
+              <TableRow key={syllabus.id} {...selectableRow(selection, approvedId(syllabus), opened ? () => open(opened) : null)}>
+                <SelectionCell selection={selection} id={approvedId(syllabus)} label={`Seleccionar ${syllabus.subject}, paralelo ${syllabus.parallels.join(", ")}`} />
                 <TableCell>
                   <div>
-                    {opened ? (
+                    {opened && !selection.active ? (
                       <Link href={reviewAreaPaths().review(opened)} className={rowLinkClass}>{syllabus.subject}</Link>
                     ) : (
                       syllabus.subject

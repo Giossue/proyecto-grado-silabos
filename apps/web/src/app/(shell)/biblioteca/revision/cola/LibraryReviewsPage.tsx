@@ -6,12 +6,16 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
+import type { LibraryReviewItem } from "@/api/library"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { libraryOutcomeLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
+import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -20,12 +24,14 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
+import { useSelection } from "@/composables/useSelection"
 import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
 import { LIBRARY_LIST_STATES } from "@silabos/shared/lib/libraryStates"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { rowLinkClass } from "@/lib/rowActivation"
+import { selectableRow } from "@/lib/selectableRow"
 import { cn } from "@/lib/utils"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { libraryReviewsQuery } from "@/queries/library"
@@ -44,6 +50,8 @@ const SORT_COLUMNS = {
 
 /** Lo que hizo Biblioteca en esta revisión, que no es el estado del sílabo. */
 const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: libraryOutcomeLabel(value) }))
+
+const approvedId = (item: LibraryReviewItem): string | null => (item.syllabus_state === "aprobado" ? item.syllabus_id : null)
 
 export default function LibraryReviewsPage() {
   const router = useRouter()
@@ -64,6 +72,8 @@ export default function LibraryReviewsPage() {
   const [applied, setApplied] = useState(initial)
   const query = useQuery({ ...libraryReviewsQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
+  const selection = useSelection()
+  const approved = data?.approved ?? NO_APPROVED
   const loading = query.isFetching
   const facultyRejected = query.error instanceof ApiError && query.error.status === 422 && applied.filters.faculty !== "all"
   const error = facultyRejected ? null : queryErrorMessage(query, "No se pudieron cargar las revisiones de biblioteca")
@@ -141,6 +151,7 @@ export default function LibraryReviewsPage() {
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
+              actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
               applied={[
                 ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty"), "Facultad"),
                 ...appliedFilter(filters.state, STATE_OPTIONS, () => removeFilter("state"), "Mi revisión"),
@@ -207,11 +218,13 @@ export default function LibraryReviewsPage() {
               }
             />
           </form>
+          <SyllabusArchiveBar selection={selection} approved={approved} />
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
             <Table label="Revisiones de biblioteca">
               <TableHeader>
                 <TableRow>
+                  <SelectionHead selection={selection} ids={data.reviews.data.flatMap((item) => approvedId(item) ?? [])} label="Seleccionar los sílabos aprobados de esta página" />
                   <SortableHead sort={sort} column="faculty">
                     Facultad
                   </SortableHead>
@@ -231,15 +244,12 @@ export default function LibraryReviewsPage() {
               </TableHeader>
               <TableBody>
                 {data.reviews.data.map((item) => (
-                  <TableRow
-                    key={item.revision_id}
-                    className={clickableRowClass}
-                    onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
-                  >
+                  <TableRow key={item.revision_id} {...selectableRow(selection, approvedId(item), () => open(item.revision_id))}>
+                    <SelectionCell selection={selection} id={approvedId(item)} label={`Seleccionar ${item.subject}, paralelo ${item.parallels.join(", ")}`} />
                     <TableCell data-card-hide="true">{item.faculty ?? "—"}</TableCell>
                     <TableCell data-card-hide="true">{item.career}</TableCell>
                     <TableCell>
-                      <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                      {selection.active ? item.subject : <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>}
                       <TableCardLine>
                         {item.faculty ? `${item.faculty} · ` : ""}
                         {item.career}
@@ -254,7 +264,7 @@ export default function LibraryReviewsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {data.reviews.data.length === 0 ? <TableEmpty colSpan={5}>No hay sílabos por revisar</TableEmpty> : null}
+                {data.reviews.data.length === 0 ? <TableEmpty colSpan={selection.active ? 6 : 5}>No hay sílabos por revisar</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

@@ -11,16 +11,21 @@ import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { CardArrow } from "@/components/domain/CardArrow"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useSelection } from "@/composables/useSelection"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
-import { cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
+import { activateRow, cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
+import { cn } from "@/lib/utils"
 import { paths } from "@/lib/routes"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
@@ -46,6 +51,8 @@ export default function TeacherSyllabiPage() {
   const [applied, setApplied] = useState(initial)
   const query = useQuery({ ...teacherSyllabiQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const result = query.data ?? null
+  const selection = useSelection()
+  const approved = result?.approved ?? NO_APPROVED
   const [period, setPeriod] = useState<string | null>(null)
   const unauthorized = query.error instanceof ApiError && query.error.status === 401
   const error = unauthorized ? null : queryErrorMessage(query, "No se pudieron cargar sus sílabos")
@@ -119,6 +126,7 @@ export default function TeacherSyllabiPage() {
           <FilterToolbar
             active={filtersActive}
             onClear={clearFilters}
+            actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
             applied={appliedFilter(filters.state, SYLLABUS_VISIBLE_STATUS_OPTIONS, () => removeFilter("state"), "Estado")}
             search={
               <Field>
@@ -158,6 +166,7 @@ export default function TeacherSyllabiPage() {
           />
         </form>
       ) : null}
+      <SyllabusArchiveBar selection={selection} approved={approved} />
       {firstLoad ? (
         <LoadingSkeleton variant="syllabus-cards" rows={4} />
       ) : result && result.syllabi.data.length === 0 ? (
@@ -165,34 +174,48 @@ export default function TeacherSyllabiPage() {
       ) : result ? (
         <RefreshingList busy={query.isPlaceholderData}>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Mis sílabos">
-            {result.syllabi.data.map((syllabus) => (
-              <li key={syllabus.id}>
-                <Card
-                  className={`${clickableCardClass} ${highlightCardClass} relative h-full outline-hidden focus-ring`}
-                  tabIndex={0}
-                  aria-label={`Abrir sílabo de ${syllabus.subject}`}
-                  onClick={() => openSyllabus(syllabus.id, syllabus.state)}
-                  onKeyDown={(event) => openWithKey(event, syllabus.id, syllabus.state)}
-                >
-                  {awaitsTeacher(syllabus) ? (
-                    <span data-pending className="absolute top-3 right-3 size-2 rounded-full bg-destructive">
-                      <span className="sr-only">Pendiente</span>
-                    </span>
-                  ) : null}
-                  <CardHeader>
-                    <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
-                      {syllabus.subject}
-                    </h2>
-                    <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
-                    {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
-                  </CardHeader>
-                  <CardContent className="mt-auto flex items-center gap-2 text-sm">
-                    <SyllabusStateBadge status={syllabus.estado_visible} />
-                    <CardArrow />
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
+            {result.syllabi.data.map((syllabus) => {
+              const selectable = syllabus.state === "aprobado"
+              return (
+                <li key={syllabus.id}>
+                  <Card
+                    className={cn("relative h-full outline-hidden focus-ring", !selection.active || selectable ? `${clickableCardClass} ${highlightCardClass}` : "opacity-60")}
+                    {...(selection.active
+                      ? { onClick: (event) => (selectable ? activateRow(event.nativeEvent, () => selection.toggle(syllabus.id)) : undefined) }
+                      : {
+                          tabIndex: 0,
+                          "aria-label": `Abrir sílabo de ${syllabus.subject}`,
+                          onClick: () => openSyllabus(syllabus.id, syllabus.state),
+                          onKeyDown: (event) => openWithKey(event, syllabus.id, syllabus.state),
+                        })}
+                  >
+                    {selection.active && selectable ? (
+                      <Checkbox
+                        className="absolute top-3 right-3"
+                        checked={selection.ids.has(syllabus.id)}
+                        aria-label={`Seleccionar ${syllabus.subject}, ${parallelLabel(syllabus)}`}
+                        onCheckedChange={() => selection.toggle(syllabus.id)}
+                      />
+                    ) : !selection.active && awaitsTeacher(syllabus) ? (
+                      <span data-pending className="absolute top-3 right-3 size-2 rounded-full bg-destructive">
+                        <span className="sr-only">Pendiente</span>
+                      </span>
+                    ) : null}
+                    <CardHeader className={cn(selection.active && selectable && "pr-10")}>
+                      <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
+                        {syllabus.subject}
+                      </h2>
+                      <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
+                      {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
+                    </CardHeader>
+                    <CardContent className="mt-auto flex items-center gap-2 text-sm">
+                      <SyllabusStateBadge status={syllabus.estado_visible} />
+                      {selection.active ? null : <CardArrow />}
+                    </CardContent>
+                  </Card>
+                </li>
+              )
+            })}
           </ul>
         </RefreshingList>
       ) : null}

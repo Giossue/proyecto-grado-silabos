@@ -15,6 +15,9 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { CardArrow } from "@/components/domain/CardArrow"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
+import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -27,13 +30,15 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientFilter } from "@/composables/useClientFilter"
+import { useSelection } from "@/composables/useSelection"
 import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, cardTitleClass, clickableCardClass, clickableRowClass, highlightCardClass, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, cardTitleClass, clickableCardClass, highlightCardClass, rowLinkClass } from "@/lib/rowActivation"
+import { selectableRow } from "@/lib/selectableRow"
 import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { coordinationHistoryQuery } from "@/queries/reviews"
@@ -137,6 +142,8 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
   const loading = query.isFetching
   const periodRejected = query.error instanceof ApiError && query.error.status === 422
   const error = periodRejected ? null : queryErrorMessage(query, "No se pudo cargar el historial")
+  const selection = useSelection()
+  const approved = data?.approved ?? NO_APPROVED
   const [openingPdf, setOpeningPdf] = useState<string | null>(null)
   const filtersActive = filters.q !== ""
   const code = data?.periods.find((period) => period.id === periodId)?.code ?? null
@@ -230,13 +237,16 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                 </Field>
               }
               filters={<SortSelect sort={sort} inputId="coordination-history-sort" />}
+              actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
             />
           </form>
+          <SyllabusArchiveBar selection={selection} approved={approved} />
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
             <Table label={code ? `Sílabos aprobados del período ${code}` : "Sílabos aprobados"}>
               <TableHeader>
                 <TableRow>
+                  <SelectionHead selection={selection} ids={data.syllabi.data.map((item) => item.id)} label="Seleccionar los sílabos de esta página" />
                   <SortableHead sort={sort} column="subject">
                     Asignatura
                   </SortableHead>
@@ -259,13 +269,10 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
               </TableHeader>
               <TableBody>
                 {data.syllabi.data.map((item) => (
-                  <TableRow
-                    key={item.revision_id}
-                    className={clickableRowClass}
-                    onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
-                  >
+                  <TableRow key={item.revision_id} {...selectableRow(selection, item.id, () => open(item))}>
+                    <SelectionCell selection={selection} id={item.id} label={`Seleccionar ${item.subject}, paralelo ${item.parallels.join(", ")}`} />
                     <TableCell className="sm:min-w-40!">
-                      <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                      {selection.active ? item.subject : <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>}
                       <TableCardLine>
                         {item.code} · {item.parallels.length === 1 ? "Paralelo" : "Paralelos"} {item.parallels.join(", ")}
                       </TableCardLine>
@@ -292,7 +299,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                     </TableCell>
                   </TableRow>
                 ))}
-                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={6}>No hay sílabos aprobados con esta búsqueda</TableEmpty> : null}
+                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={selection.active ? 7 : 6}>No hay sílabos aprobados con esta búsqueda</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

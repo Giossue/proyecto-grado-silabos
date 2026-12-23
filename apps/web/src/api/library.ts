@@ -3,6 +3,7 @@ import type { PeriodDates } from "@/lib/signingDate";
 import { api, apiBlob } from '@/api/client';
 import type { ReviewDetail, SnapshotSection, SyllabusEvent } from '@/api/reviews';
 import type { SignaturePayload, SignatureSummary } from '@/api/signatures';
+import type { ApprovedSyllabi } from '@/api/syllabi';
 import type { PaginationMeta } from '@/types/pagination';
 import type { LibraryReviewOutcome, LibraryReviewState } from '@silabos/shared/lib/libraryStates';
 import type { ReviewStage } from '@silabos/shared/lib/reviewStages';
@@ -69,6 +70,7 @@ export type LibraryReviewDetail = LibraryReviewItem & {
 };
 
 export type LibraryReviewsPage = {
+  approved?: ApprovedSyllabi;
   filters: { state: string | null; q: string | null; faculty?: string | null };
   faculties?: Array<{ id: string; name: string }>;
   reviews: PaginationMeta & { data: LibraryReviewItem[] };

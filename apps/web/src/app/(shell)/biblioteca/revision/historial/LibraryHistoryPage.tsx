@@ -6,11 +6,15 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
+import type { LibraryReviewItem } from "@/api/library"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
+import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -19,6 +23,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useSelection } from "@/composables/useSelection"
 import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { libraryHistoryQuery } from "@/queries/library"
@@ -26,7 +31,8 @@ import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFacult
 import { libraryOutcomeLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { cn } from "@/lib/utils"
 import { paths } from "@/lib/routes"
-import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { rowLinkClass } from "@/lib/rowActivation"
+import { selectableRow } from "@/lib/selectableRow"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 
 type Filters = { q: string; faculty: string; period: string; who: string; sort: string; dir: string }
@@ -41,6 +47,8 @@ const SORT_COLUMNS = {
   teacher: { label: "Docente" },
   signed: { label: "Firmado por" },
 } satisfies ServerSortColumns
+
+const approvedId = (item: LibraryReviewItem): string | null => (item.syllabus_state === "aprobado" ? item.syllabus_id : null)
 
 export default function LibraryHistoryPage() {
   const router = useRouter()
@@ -62,6 +70,8 @@ export default function LibraryHistoryPage() {
   const [applied, setApplied] = useState(initial)
   const query = useQuery({ ...libraryHistoryQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
+  const selection = useSelection()
+  const approved = data?.approved ?? NO_APPROVED
   const loading = query.isFetching
   const filterRejected = query.error instanceof ApiError && query.error.status === 422 && (applied.filters.faculty !== "all" || applied.filters.period !== "all")
   const error = filterRejected ? null : queryErrorMessage(query, "No se pudo cargar el historial de biblioteca")
@@ -137,6 +147,7 @@ export default function LibraryHistoryPage() {
             <FilterToolbar
               active={filtersActive}
               onClear={clearFilters}
+              actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
               applied={[
                 ...appliedFilter(filters.who, WHO_OPTIONS, () => removeFilter("who"), "Revisados por"),
                 ...appliedFilter(filters.period, data.periods.map((period) => ({ value: period.id, label: period.code })), () => removeFilter("period"), "Período"),
@@ -224,11 +235,13 @@ export default function LibraryHistoryPage() {
               }
             />
           </form>
+          <SyllabusArchiveBar selection={selection} approved={approved} />
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
             <Table label="Historial de biblioteca">
               <TableHeader>
                 <TableRow>
+                  <SelectionHead selection={selection} ids={data.reviews.data.flatMap((item) => approvedId(item) ?? [])} label="Seleccionar los sílabos aprobados de esta página" />
                   <SortableHead sort={sort} column="period">
                     Período
                   </SortableHead>
@@ -247,16 +260,17 @@ export default function LibraryHistoryPage() {
               </TableHeader>
               <TableBody>
                 {data.reviews.data.map((item) => (
-                  <TableRow
-                    key={item.revision_id}
-                    className={clickableRowClass}
-                    onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
-                  >
+                  <TableRow key={item.revision_id} {...selectableRow(selection, approvedId(item), () => open(item.revision_id))}>
+                    <SelectionCell selection={selection} id={approvedId(item)} label={`Seleccionar ${item.subject}, paralelo ${item.parallels.join(", ")}`} />
                     <TableCell>
-                      <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>
-                        {item.period}
-                        <span className="sr-only"> · {item.subject}</span>
-                      </Link>
+                      {selection.active ? (
+                        item.period
+                      ) : (
+                        <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>
+                          {item.period}
+                          <span className="sr-only"> · {item.subject}</span>
+                        </Link>
+                      )}
                       <TableCardLine>
                         {item.career} · {item.teachers.join(", ")}
                       </TableCardLine>
@@ -274,7 +288,7 @@ export default function LibraryHistoryPage() {
                   </TableRow>
                 ))}
                 {data.reviews.data.length === 0 ? (
-                  <TableEmpty colSpan={6}>
+                  <TableEmpty colSpan={selection.active ? 7 : 6}>
                     {filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : "No hay sílabos de periodos académicos anteriores con estos filtros"}
                   </TableEmpty>
                 ) : null}

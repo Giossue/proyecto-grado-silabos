@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { readFileSync } from "node:fs"
 import path from "node:path"
@@ -52,6 +52,22 @@ describe("ColumnsMenu", () => {
     expect(document.querySelector("[data-columns-menu] button")!.textContent).toBe("Columnas (3)")
     await open(user)
     expect(screen.getAllByRole("menuitemcheckbox").map((item) => item.textContent)).toEqual(["Materia", "Ciclo", "Acciones"])
+  })
+
+  it("la columna de casillas no cuenta ni se oculta, y la columna oculta sigue siendo la misma al salir y entrar las casillas", async () => {
+    mount()
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Ciclo" }))
+    expect(heads()).toEqual(["Materia", "Acciones"])
+
+    const head = document.createElement("th")
+    head.setAttribute("data-selection-column", "")
+    document.querySelector("thead tr")!.prepend(head)
+    document.querySelector("tbody tr")!.prepend(document.createElement("td"))
+    await waitFor(() => expect(heads()).toEqual(["", "Materia", "Acciones"]))
+    expect(document.querySelector("[data-columns-menu] button")!.textContent).toBe("Columnas (2)")
+    expect([...document.querySelectorAll<HTMLElement>("tbody tr:first-child td")].map((cell) => cell.style.display)).toEqual(["", "", "none", ""])
   })
 
   it("oculta y muestra una columna sin tocar las filas de una sola celda, y se pueden ocultar todas", async () => {

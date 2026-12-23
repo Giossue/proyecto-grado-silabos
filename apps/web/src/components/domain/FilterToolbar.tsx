@@ -16,11 +16,12 @@ type FilterToolbarProps = {
   search?: ReactNode
   filters?: ReactNode
   applied?: AppliedFilter[]
+  actions?: ReactNode
 }
 
 const formFor = (target: EventTarget | null): HTMLFormElement | null => (target instanceof HTMLElement ? target.closest("form") : null)
 
-export function FilterToolbar({ delay = 400, active, onClear, search, filters, applied = [] }: FilterToolbarProps) {
+export function FilterToolbar({ delay = 400, active, onClear, search, filters, applied = [], actions }: FilterToolbarProps) {
   const root = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -77,6 +78,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, a
           </Button>
         ) : null}
       </MobileFilterSheet>
+      {actions}
       <ColumnsMenu className="lg:ml-auto" />
       <AppliedFilters filters={applied} onClear={clear} />
       <Button type="submit" className="sr-only" tabIndex={-1}>

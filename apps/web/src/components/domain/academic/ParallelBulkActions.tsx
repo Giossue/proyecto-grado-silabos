@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, Plus, X } from "lucide-react"
+import { ChevronDown, Plus } from "lucide-react"
 import { useState } from "react"
 import {
   createCareerRecord,
@@ -233,10 +233,6 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button type="button" size="sm" variant="outline" disabled={busy} onClick={onClear}>
-        <X data-icon="inline-start" aria-hidden="true" />
-        Quitar selección
-      </Button>
       <Dialog open={addOpen} onOpenChange={setAddOpen}>
         <DialogContent>
           <DialogHeader>

@@ -18,13 +18,18 @@ const tableNear = (start: HTMLElement | null): HTMLTableElement | null => {
   return null
 }
 
+const headsOf = (table: HTMLTableElement | null): Element[] => Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? [])
+
+const selectionOffset = (table: HTMLTableElement): number => (headsOf(table)[0]?.hasAttribute("data-selection-column") ? 1 : 0)
+
 const labelsOf = (table: HTMLTableElement | null): string[] =>
-  Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? []).map((cell) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || "")
+  headsOf(table).filter((cell) => !cell.hasAttribute("data-selection-column")).map((cell) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || "")
 
 const showColumns = (table: HTMLTableElement, hidden: ReadonlySet<number>): void => {
+  const offset = selectionOffset(table)
   for (const row of Array.from(table.rows)) {
     Array.from(row.cells).forEach((cell, index) => {
-      const display = cell.colSpan === 1 && hidden.has(index + 1) ? "none" : ""
+      const display = cell.colSpan === 1 && hidden.has(index + 1 - offset) ? "none" : ""
       if (cell.style.display !== display) cell.style.display = display
     })
   }

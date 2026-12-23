@@ -1,3 +1,4 @@
+import { downloadSyllabusArchive } from "@/api/documents"
 import { fireEvent, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { getCoordinationHistory, type CoordinationHistoryPage as HistoryPayload } from "@/api/reviews"
@@ -6,6 +7,7 @@ import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 import CoordinationHistoryPage from "./CoordinationHistoryPage"
 
+vi.mock("@/api/documents", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/documents")>()), downloadSyllabusArchive: vi.fn() }))
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/reviews", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/reviews")>()),
@@ -150,5 +152,26 @@ describe("CoordinationHistoryPage", () => {
     expect(screen.getByRole("columnheader", { name: "Aprobado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Aprobado, ascendente, 3 filas")
     expect(navigation.fullPath).toBe("/coordinacion/revision/historial?period=p1")
+  })
+
+  it("«Seleccionar» muestra las casillas, la fila marca en vez de abrir y se descargan solo los marcados", async () => {
+    navigation.reset("/coordinacion/revision/historial?period=p2")
+    vi.mocked(getCoordinationHistory).mockResolvedValue({ ...history(), approved: { total: 45, ids: ["syllabus-1", "syllabus-2", "syllabus-3"] } })
+    vi.mocked(downloadSyllabusArchive).mockResolvedValue({ file: new Blob(), omitted: 0 })
+    URL.createObjectURL = vi.fn(() => "blob:zip")
+    URL.revokeObjectURL = vi.fn()
+    await mountPage()
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
+    expect(screen.getAllByRole("checkbox")).toHaveLength(4)
+    expect(screen.getByRole("button", { name: "Descargar todos (45)" })).toBeTruthy()
+    fireEvent.click(screen.getByText("Bases de Datos"))
+    expect(navigation.push).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole("button", { name: "Descargar (1)" }))
+    await flush()
+
+    expect(downloadSyllabusArchive).toHaveBeenCalledWith(["syllabus-2"])
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
   })
 })

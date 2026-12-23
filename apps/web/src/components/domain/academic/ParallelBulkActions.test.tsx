@@ -288,9 +288,8 @@ describe("ParallelBulkActions", () => {
     expect(changed).not.toHaveBeenCalled()
   })
 
-  it("Quitar selección avisa a la tabla", () => {
+  it("no lleva botón para quitar la selección: eso lo hace «Cancelar», junto a «Filtros»", () => {
     mountBar()
-    fireEvent.click(buttonWithText("Quitar selección")!)
-    expect(clear).toHaveBeenCalledTimes(1)
+    expect(buttonWithText("Quitar selección")).toBeFalsy()
   })
 })

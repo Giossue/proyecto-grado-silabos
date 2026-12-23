@@ -11,6 +11,9 @@ import { type HistorySyllabus } from "@/api/syllabi"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
+import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
+import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { TableCardLine } from "@/components/domain/TableCardLine"
@@ -21,6 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { sameCode, useCodeLookup } from "@/composables/useCodeLookup"
 import { useClientPagination } from "@/composables/useClientPagination"
+import { useSelection, type Selection } from "@/composables/useSelection"
 import { useTableSort, type SortColumns, type TableSort } from "@/composables/useTableSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { visibleStatusLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
@@ -28,7 +32,8 @@ import { goBack } from "@/lib/goBack"
 import { failedQuery, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { teacherHistoryCareerQuery, teacherHistoryQuery } from "@/queries/teacher"
-import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { rowLinkClass } from "@/lib/rowActivation"
+import { selectableRow } from "@/lib/selectableRow"
 
 const NO_SYLLABI: HistorySyllabus[] = []
 
@@ -41,12 +46,15 @@ const SORT_COLUMNS = {
   saved: { label: "Último guardado", type: "date", value: (syllabus: HistorySyllabus) => syllabus.guardado_en },
 } satisfies SortColumns<HistorySyllabus>
 
+const approvedId = (syllabus: HistorySyllabus): string | null => (syllabus.state === "aprobado" ? syllabus.id : null)
+
 type HistorySort = TableSort<Extract<keyof typeof SORT_COLUMNS, string>>
 
-function HistoryHeader({ sort }: { sort: HistorySort }) {
+function HistoryHeader({ sort, selection, syllabi, period }: { sort: HistorySort; selection: Selection; syllabi: HistorySyllabus[]; period: string }) {
   return (
     <TableHeader>
       <TableRow>
+        <SelectionHead selection={selection} ids={syllabi.flatMap((syllabus) => approvedId(syllabus) ?? [])} label={`Seleccionar los sílabos aprobados del período ${period}`} />
         <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
         <SortableHead sort={sort} column="parallels">Paralelos</SortableHead>
         <SortableHead sort={sort} column="state">Estado</SortableHead>
@@ -92,10 +100,12 @@ export default function TeacherHistoryCareerPage() {
 
   useMissingPage(status === 404)
 
+  const selection = useSelection()
+  const approvedIds = (syllabi ?? NO_SYLLABI).flatMap((syllabus) => approvedId(syllabus) ?? [])
+
   const load = (): void => {
     void query.refetch()
   }
-
 
   const open = (id: string): void => {
     rememberSyllabusPreview(id, true)
@@ -122,22 +132,25 @@ export default function TeacherHistoryCareerPage() {
       ) : (
         <>
           <SortSelect sort={sort} inputId="teacher-history-career-sort" />
+          {approvedIds.length > 0 ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
+          <SyllabusArchiveBar selection={selection} approved={{ total: approvedIds.length, ids: approvedIds }} />
           {groups.map((group) => (
             <div key={group.period} className="flex flex-col gap-3">
               <h2 className="text-sm font-semibold">Período {group.period}</h2>
               <Table label={`Sílabos del período ${group.period}`}>
-                <HistoryHeader sort={sort} />
+                <HistoryHeader sort={sort} selection={selection} syllabi={group.items} period={group.period} />
                 <TableBody>
                   {group.items.map((syllabus) => (
-                    <TableRow
-                      key={syllabus.id}
-                      className={clickableRowClass}
-                      onClick={(event) => activateRow(event.nativeEvent, () => open(syllabus.id))}
-                    >
+                    <TableRow key={syllabus.id} {...selectableRow(selection, approvedId(syllabus), () => open(syllabus.id))}>
+                      <SelectionCell selection={selection} id={approvedId(syllabus)} label={`Seleccionar ${syllabus.subject}, paralelo ${syllabus.parallels.join(", ")}`} />
                       <TableCell>
-                        <Link href={paths.teacher.syllabus(syllabus.id)} className={rowLinkClass} onClick={() => rememberSyllabusPreview(syllabus.id, true)}>
-                          {syllabus.subject}
-                        </Link>
+                        {selection.active ? (
+                          syllabus.subject
+                        ) : (
+                          <Link href={paths.teacher.syllabus(syllabus.id)} className={rowLinkClass} onClick={() => rememberSyllabusPreview(syllabus.id, true)}>
+                            {syllabus.subject}
+                          </Link>
+                        )}
                         <TableCardLine>
                           {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"} {syllabus.parallels.join(", ")} · {formatSavedAt(syllabus.guardado_en)}
                         </TableCardLine>
@@ -158,7 +171,7 @@ export default function TeacherHistoryCareerPage() {
           ))}
           {groups.length === 0 ? (
             <Table label="Sílabos de la carrera">
-              <HistoryHeader sort={sort} />
+              <HistoryHeader sort={sort} selection={selection} syllabi={NO_SYLLABI} period="" />
               <TableBody>
                 <TableEmpty colSpan={4}>Todavía no tiene sílabos de períodos anteriores en esta carrera</TableEmpty>
               </TableBody>

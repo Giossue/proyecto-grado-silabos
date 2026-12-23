@@ -1,4 +1,4 @@
-import { api, apiBlob } from '@/api/client';
+import { api, apiBlob, apiFile } from '@/api/client';
 
 export type DocumentArtifact = {
   id: string;
@@ -20,3 +20,12 @@ export const requestDocuments = (revisionId: string, idempotencyKey: string = cr
     body: JSON.stringify({ idempotency_key: idempotencyKey }),
   });
 export const downloadDocument = (artifactId: string) => apiBlob(`/exports/${artifactId}/pdf`);
+
+export const downloadSyllabusArchive = async (syllabi: string[]): Promise<{ file: Blob; omitted: number }> => {
+  const response = await apiFile('/exports/syllabi', {
+    method: 'POST',
+    headers: { Accept: 'application/zip, application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ syllabi }),
+  });
+  return { file: await response.blob(), omitted: Number(response.headers.get('X-Omitted-Syllabi') ?? 0) };
+};

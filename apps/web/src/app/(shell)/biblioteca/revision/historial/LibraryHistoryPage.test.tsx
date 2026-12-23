@@ -91,4 +91,17 @@ describe("LibraryHistoryPage", () => {
     expect(screen.getByRole("columnheader", { name: "Firmado por" }).hasAttribute("aria-sort")).toBe(false)
     expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1")
   })
+
+  it("sin aprobados en la lista no ofrece seleccionar", async () => {
+    await mountPage()
+    expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
+  })
+
+  it("con aprobados, «Seleccionar» muestra las casillas y cuántos se descargan", async () => {
+    vi.mocked(getLibraryHistory).mockResolvedValue({ ...history(), approved: { total: 32, ids: ["syllabus-1"] } })
+    await mountPage()
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
+    expect(screen.getByRole("button", { name: "Descargar todos (32)" })).toBeTruthy()
+    expect(screen.getByRole("checkbox", { name: "Seleccionar Álgebra Lineal, paralelo A" })).toBeTruthy()
+  })
 })

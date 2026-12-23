@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { getTeacherHistory, getTeacherHistoryCareer, type HistorySyllabus } from "@/api/syllabi"
@@ -112,5 +112,21 @@ describe("TeacherHistoryCareerPage", () => {
 
     expect(container.querySelector('[data-skeleton="page-title"]')).not.toBeNull()
     expect(container.querySelector('[data-testid="not-found"]')).toBeNull()
+  })
+
+  it("al seleccionar marca los aprobados de un período, y uno sin aprobar no lleva casilla", async () => {
+    vi.mocked(getTeacherHistoryCareer).mockResolvedValue({
+      career: { id: "c1", name: "Software" },
+      syllabi: [syllabus({}), syllabus({ id: "s2", subject: "Redes" }), syllabus({ id: "s3", subject: "Cálculo", state: "borrador", estado_visible: "borrador" }), syllabus({ id: "s4", subject: "Ética", period: "2024-2025" })],
+    })
+    await mountPage()
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
+    expect(screen.getByRole("button", { name: "Descargar todos (3)" })).toBeTruthy()
+    expect(screen.queryByRole("checkbox", { name: /Cálculo/ })).toBeNull()
+    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar los sílabos aprobados del período 2025-2026" }))
+    expect(screen.getByRole("button", { name: "Descargar (2)" })).toBeTruthy()
+    expect(screen.getByRole("checkbox", { name: "Seleccionar Ética, paralelo A" })).not.toBeChecked()
   })
 })

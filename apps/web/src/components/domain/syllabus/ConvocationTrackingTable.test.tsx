@@ -1,3 +1,4 @@
+import { downloadSyllabusArchive } from "@/api/documents"
 import { fireEvent, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { getConvocation } from "@/api/convocations"
@@ -5,6 +6,7 @@ import { getMallas } from "@/api/career-academics"
 import { ConvocationTrackingTable } from "@/components/domain/syllabus/ConvocationTrackingTable"
 import { flush, renderWithProviders } from "@/test/render"
 
+vi.mock("@/api/documents", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/documents")>()), downloadSyllabusArchive: vi.fn() }))
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/career-academics", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/career-academics")>()), getMallas: vi.fn().mockResolvedValue([]) }))
 vi.mock("@/components/ui/select", async () => (await import("@/components/domain/academic/curriculum/curriculumTestUtils")).selectStub)
@@ -73,5 +75,32 @@ describe("ConvocationTrackingTable", () => {
     fireEvent.click(screen.getByText("Todas las mallas"))
     await flush()
     expect(subjects()).toHaveLength(3)
+  })
+
+  it("al seleccionar solo se marcan los aprobados y «todos» respeta el filtro", async () => {
+    vi.mocked(getMallas).mockResolvedValue([])
+    vi.mocked(getConvocation).mockResolvedValue({
+      convocation: { syllabi: [syllabus("1", "Redes", "borrador", ["B"]), syllabus("2", "Álgebra", "aprobado", ["C"]), syllabus("3", "Cálculo", "aprobado", ["A"])] },
+    } as unknown as Awaited<ReturnType<typeof getConvocation>>)
+    vi.mocked(downloadSyllabusArchive).mockResolvedValue({ file: new Blob(), omitted: 0 })
+    URL.createObjectURL = vi.fn(() => "blob:zip")
+    URL.revokeObjectURL = vi.fn()
+    renderWithProviders(<ConvocationTrackingTable convocationId="conv-3" />)
+    await flush()
+
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
+    expect(screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual(["Seleccionar los sílabos aprobados de esta página", "Seleccionar Álgebra, paralelo C", "Seleccionar Cálculo, paralelo A"])
+    expect(screen.getByRole("button", { name: "Descargar todos (2)" })).toBeTruthy()
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "cálculo" } })
+    fireEvent.click(screen.getByRole("button", { name: "Descargar todos (1)" }))
+    await flush()
+    expect(downloadSyllabusArchive).toHaveBeenCalledWith(["3"])
+  })
+
+  it("sin aprobados no ofrece seleccionar", async () => {
+    vi.mocked(getConvocation).mockResolvedValue({ convocation: { syllabi: [syllabus("1", "Redes", "borrador", ["B"])] } } as unknown as Awaited<ReturnType<typeof getConvocation>>)
+    renderWithProviders(<ConvocationTrackingTable convocationId="conv-4" />)
+    await flush()
+    expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
   })
 })

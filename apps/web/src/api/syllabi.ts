@@ -50,7 +50,11 @@ export type SyllabusPage = {
   to: number | null;
 };
 
+/** Los aprobados de una lista con sus filtros, también los de otras páginas. */
+export type ApprovedSyllabi = { total: number; ids: string[] };
+
 export type SyllabiResponse = {
+  approved?: ApprovedSyllabi;
   filters: { q: string | null; state: string | null };
   syllabi: SyllabusPage;
   /** La carrera tiene un periodo académico abierto o en pausa. */

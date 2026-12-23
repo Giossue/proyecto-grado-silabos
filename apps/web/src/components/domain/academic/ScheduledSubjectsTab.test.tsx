@@ -58,10 +58,16 @@ const subjectNames = (): string[] =>
   screen
     .getAllByRole("row")
     .slice(1)
-    .map((item) => item.querySelectorAll("td")[1]?.textContent ?? item.textContent ?? "")
+    .map((item) => item.querySelector("td:not(:has([role=checkbox]))")?.textContent ?? item.textContent ?? "")
 const bulkBar = (): HTMLElement | null => screen.queryByRole("region", { name: "Acciones masivas de materias" })
 const checkedBoxes = (): number => screen.queryAllByRole("checkbox").filter((box) => box.getAttribute("aria-checked") !== "false").length
+const startSelecting = async (): Promise<void> => {
+  const button = screen.queryByRole("button", { name: "Seleccionar" })
+  if (button) fireEvent.click(button)
+  await flush()
+}
 const mark = async (name: string): Promise<void> => {
+  await startSelecting()
   fireEvent.click(screen.getByRole("checkbox", { name }))
   await flush()
 }
@@ -93,19 +99,19 @@ describe("ScheduledSubjectsTab", () => {
 
   it("ordena por materia y por ciclo con «Sin ciclo» al final y los paralelos siguen con su materia", () => {
     mountTab({ ...data, scheduledSubjects: [...data.scheduledSubjects, row("4", "Ética", "GE-001", null, [{ code: "C", shift: "matutina" }])] })
-    const subjects = () => screen.getAllByRole("row").slice(1).map((item) => item.querySelectorAll("td")[1]!.textContent)
+    const subjects = () => screen.getAllByRole("row").slice(1).map((item) => item.querySelectorAll("td")[0]!.textContent)
 
     fireEvent.click(screen.getByRole("button", { name: "Ciclo" }))
     expect(subjects()).toEqual(["Cálculo", "Bases de Datos", "Arquitectura de Software", "Ética"])
     expect(screen.getByRole("columnheader", { name: "Ciclo" }).getAttribute("aria-sort")).toBe("ascending")
     fireEvent.click(screen.getByRole("button", { name: "Ciclo" }))
     expect(subjects()).toEqual(["Arquitectura de Software", "Bases de Datos", "Cálculo", "Ética"])
-    expect(rowOf("Arquitectura de Software").querySelectorAll("td")[3]!.textContent).toBe("A")
+    expect(rowOf("Arquitectura de Software").querySelectorAll("td")[2]!.textContent).toBe("A")
     fireEvent.click(screen.getByRole("button", { name: "Materia" }))
     fireEvent.click(screen.getByRole("button", { name: "Materia" }))
     expect(subjects()).toEqual(["Ética", "Cálculo", "Bases de Datos", "Arquitectura de Software"])
     expect(screen.getByRole("columnheader", { name: "Materia" }).getAttribute("aria-sort")).toBe("descending")
-    expect(rowOf("Ética").querySelectorAll("td")[3]!.textContent).toBe("C")
+    expect(rowOf("Ética").querySelectorAll("td")[2]!.textContent).toBe("C")
   })
 
   it("no muestra la ficha: vive en Proyecto de carrera", () => {
@@ -144,29 +150,53 @@ describe("ScheduledSubjectsTab", () => {
     expect(document.body.textContent).not.toContain("Acciones")
     expect(document.body.querySelector(".parallel-sheet")).toBeNull()
 
-    fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[1]!)
+    fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[0]!)
     await flush()
     expect(document.body.querySelector(".parallel-sheet")?.textContent).toBe("Bases de Datos")
   })
 
   it("abre la hoja aunque el periodo académico esté abierto: paralelos y docentes no se bloquean", async () => {
     mountTab({ ...data, career: { ...data.career, lock_reason: "Periodo académico activo" } })
-    fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[1]!)
+    fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[0]!)
     await flush()
     expect(document.body.querySelector(".parallel-sheet")).not.toBeNull()
   })
 
   it("no abre la hoja si el período es de solo lectura", async () => {
     mountTab({ ...data, scheduledSubjects: data.scheduledSubjects.map((item) => ({ ...item, editable: false })) })
-    fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[1]!)
+    fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[0]!)
     await flush()
     expect(document.body.querySelector(".parallel-sheet")).toBeNull()
   })
 
+  it("las casillas salen solo al pulsar «Seleccionar», y «Cancelar» las quita y olvida lo marcado", async () => {
+    mountTab()
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+    expect(screen.getAllByRole("columnheader")).toHaveLength(5)
+
+    await startSelecting()
+    expect(screen.getAllByRole("columnheader")).toHaveLength(6)
+    fireEvent.click(rowOf("Bases de Datos"))
+    await flush()
+    expect(screen.getByRole("checkbox", { name: "Seleccionar Bases de Datos" })).toBeChecked()
+    expect(document.body.querySelector(".parallel-sheet")).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }))
+    await flush()
+    expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
+    expect(bulkBar()).toBeNull()
+    await startSelecting()
+    expect(checkedBoxes()).toBe(0)
+  })
+
+  it("con el período de solo lectura no se ofrece seleccionar", () => {
+    mountTab({ ...data, scheduledSubjects: data.scheduledSubjects.map((item) => ({ ...item, editable: false })) })
+    expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
+  })
+
   it("al marcar una materia aparecen las acciones masivas con lo seleccionado", async () => {
     mountTab()
-    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Bases de Datos" }))
-    await flush()
+    await mark("Seleccionar Bases de Datos")
 
     expect(screen.getByRole("region", { name: "Acciones masivas de materias" }).textContent).toContain("1 materia y 1 paralelo seleccionado")
   })
@@ -175,8 +205,7 @@ describe("ScheduledSubjectsTab", () => {
     mountTab()
     expect(screen.queryAllByRole("checkbox", { name: /^Seleccionar el paralelo / })).toHaveLength(0)
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Bases de Datos" }))
-    await flush()
+    await mark("Seleccionar Bases de Datos")
 
     const checks = screen.getAllByRole("checkbox", { name: /^Seleccionar el paralelo / })
     expect(checks.length).toBeGreaterThan(0)
@@ -395,12 +424,14 @@ describe("ScheduledSubjectsTab, mallas", () => {
     expect(document.body.textContent).toContain("La carrera no tiene mallas vigentes")
   })
 
-  it("pulsar en la celda de la casilla, aunque sea fuera de ella, no abre el modal", async () => {
+  it("pulsar en la celda de la casilla, aunque sea fuera de ella, marca la materia y no abre el modal", async () => {
     mountTab()
+    await startSelecting()
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Seleccionar Arquitectura de Software" }).closest("td")!)
     await flush()
 
     expect(document.querySelector(".parallel-sheet")).toBeNull()
+    expect(screen.getByRole("checkbox", { name: "Seleccionar Arquitectura de Software" })).toBeChecked()
   })
 })
