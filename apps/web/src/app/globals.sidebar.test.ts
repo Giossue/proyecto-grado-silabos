@@ -29,4 +29,10 @@ describe("barra lateral de la librería de la UEB", () => {
     expect(source("components/AppSidebarHeader.tsx")).not.toContain("app-header-compact-height")
     expect(css).not.toContain("--app-header-compact-height")
   })
+
+  it("al abrir el menú, el contenido tiene desde el inicio su ancho final y los textos no se reacomodan", () => {
+    const rule = css.slice(css.indexOf("[data-slot='sidebar'][data-state='expanded'] {"))
+    expect(rule).toMatch(/sidebar-content-viewport'\], \[data-slot='sidebar-footer'\]\) \{\s*min-width: var\(--sidebar-width\);/)
+    expect(rule).toMatch(/sidebar-menu-button'\] \{\s*transition-property: background-color, color, box-shadow;/)
+  })
 })
