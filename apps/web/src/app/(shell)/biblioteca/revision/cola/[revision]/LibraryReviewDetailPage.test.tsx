@@ -531,7 +531,7 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
     await mountPage()
 
-    expect(document.querySelector("header")!.textContent).toContain("Estado:En biblioteca· Pendiente de usted")
+    expect(document.querySelector("header")!.textContent).toContain("Estado:En biblioteca")
     expect(document.body.textContent).not.toContain("Pendiente de firma docente")
   })
 

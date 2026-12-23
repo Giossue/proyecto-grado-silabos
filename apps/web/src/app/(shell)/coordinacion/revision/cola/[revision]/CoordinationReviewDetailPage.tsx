@@ -261,7 +261,6 @@ export default function CoordinationReviewDetailPage() {
           description={stateAndSentLines({
             status: viewed || !data.revision.is_current ? null : data.syllabus.estado_visible,
             availability: data.syllabus.proceso_disponibilidad,
-            pendingForMe: !viewed && data.syllabus.pendiente_de_mi,
             notes: statusNotes,
             sentAt: data.revision.submitted_at,
           })}

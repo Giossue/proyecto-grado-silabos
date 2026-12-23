@@ -1442,7 +1442,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
     const page = mountPage()
     await flush()
-    expect(page.container.textContent).toContain("Estado:Pendiente de firma docente· Pendiente de usted")
+    expect(page.container.textContent).toContain("Estado:Pendiente de firma docente")
     expect(buttonNamed(page, "Firmar y finalizar")).toBeDefined()
     // El aviso de antes decía lo mismo que la cabecera, así que se quitó.
     expect(page.container.textContent).not.toContain("Solo falta su firma")

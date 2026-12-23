@@ -40,11 +40,6 @@ describe("stateAndSentLines", () => {
     expect(read(stateAndSentLines({ status: "borrador", availability: "disponible" }))).toEqual(["Estado:Borrador"])
   })
 
-  it("avisa a quien le toca actuar", () => {
-    expect(read(stateAndSentLines({ status: "en_coordinacion", pendingForMe: true }))).toEqual(["Estado:En coordinación· Pendiente de usted"])
-    expect(read(stateAndSentLines({ status: "en_coordinacion", pendingForMe: false }))).toEqual(["Estado:En coordinación"])
-  })
-
   it("omite lo que no hay y deja las notas al final de la primera línea", () => {
     expect(read(stateAndSentLines({ status: "borrador" }))).toEqual(["Estado:Borrador"])
     expect(stateAndSentLines({ status: null })).toEqual([])

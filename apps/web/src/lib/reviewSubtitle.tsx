@@ -8,8 +8,6 @@ type StatusLines = {
   status: string | null
   /** Pausa, cierre o plazo vencido: va junto al estado porque limita lo que se puede hacer. */
   availability?: string | null
-  /** Si a quien mira le toca actuar ahora. */
-  pendingForMe?: boolean
   /** Avisos sueltos de la pantalla. */
   notes?: string[]
   sentAt?: string | null
@@ -17,11 +15,10 @@ type StatusLines = {
 
 /**
  * Las líneas bajo el título del sílabo: el chip del estado en la primera, con lo que limita el
- * proceso y «Pendiente de usted» al lado, y cuándo se envió debajo.
- * Es lo mismo para todos los roles; lo único que cambia es «Pendiente de usted».
+ * proceso al lado, y cuándo se envió debajo. Es lo mismo para todos los roles.
  */
-export const stateAndSentLines = ({ status, availability, pendingForMe, notes = [], sentAt }: StatusLines): ReactNode[] => {
-  const extras = [availabilityLabel(availability ?? "") || null, pendingForMe === true ? "Pendiente de usted" : null, ...notes].filter(Boolean)
+export const stateAndSentLines = ({ status, availability, notes = [], sentAt }: StatusLines): ReactNode[] => {
+  const extras = [availabilityLabel(availability ?? "") || null, ...notes].filter(Boolean)
   const state =
     status === null && extras.length === 0 ? null : (
       <>

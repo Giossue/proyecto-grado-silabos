@@ -202,7 +202,7 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={stateAndSentLines({ status: stateLabel, availability: review.proceso_disponibilidad, pendingForMe: review.pendiente_de_mi, sentAt: review.sent_at })}
+        description={stateAndSentLines({ status: stateLabel, availability: review.proceso_disponibilidad, sentAt: review.sent_at })}
         size="wide"
         eyebrow={backLink}
         actions={

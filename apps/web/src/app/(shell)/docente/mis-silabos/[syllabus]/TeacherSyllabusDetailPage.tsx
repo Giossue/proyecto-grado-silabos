@@ -711,7 +711,7 @@ export default function TeacherSyllabusDetailPage() {
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? stateAndSentLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, pendingForMe: syllabus.pendiente_de_mi, sentAt: lastSent }) : []}
+        description={syllabus ? stateAndSentLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, sentAt: lastSent }) : []}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
         headerClass="syllabus-editor-header"
