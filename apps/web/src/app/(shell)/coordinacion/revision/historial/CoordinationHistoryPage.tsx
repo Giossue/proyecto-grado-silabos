@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
+import { CardArrow } from "@/components/domain/CardArrow"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
@@ -31,7 +32,7 @@ import { goBack } from "@/lib/goBack"
 import { openRevisionPdf } from "@/lib/openPdf"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
-import { activateRow, cardTitleClass, clickableCardClass, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, cardTitleClass, clickableCardClass, clickableRowClass, highlightCardClass, rowLinkClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { coordinationHistoryQuery } from "@/queries/reviews"
@@ -93,16 +94,19 @@ function PeriodCards() {
               {filter.items.map((period) => (
                 <li key={period.id}>
                   <Card
-                    className={`${clickableCardClass} h-full transition-interactive hover:bg-muted/50`}
+                    className={`${clickableCardClass} ${highlightCardClass} h-full`}
                     onClick={(event) => activateRow(event.nativeEvent, () => router.push(periodPath(period.id)))}
                   >
                     <CardHeader>
                       <h2 data-slot="card-title" className="font-heading leading-snug font-medium">
-                        <Link href={periodPath(period.id)} className={`${cardTitleClass} rounded-xs outline-hidden focus-visible:underline focus-ring`}>
+                        <Link href={periodPath(period.id)} className={`${cardTitleClass} rounded-xs outline-hidden focus-ring`}>
                           {period.code}
                         </Link>
                       </h2>
-                      <p className="text-sm text-muted-foreground">{approvedCount(period.syllabi_count)}</p>
+                      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                        {approvedCount(period.syllabi_count)}
+                        <CardArrow />
+                      </p>
                     </CardHeader>
                   </Card>
                 </li>

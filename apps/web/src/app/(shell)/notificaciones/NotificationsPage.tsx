@@ -8,6 +8,7 @@ import { ApiError } from "@/api/client"
 import { markAllNotificationsRead, markNotificationRead } from "@/api/notifications"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
+import { CardArrow } from "@/components/domain/CardArrow"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -19,7 +20,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useOpenNotification } from "@/composables/useOpenNotification"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { paths } from "@/lib/routes"
-import { activateRow, cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
+import { activateRow, cardTitleClass, clickableCardClass, highlightItemClass } from "@/lib/rowActivation"
 import { failedQuery } from "@/lib/queryClient"
 import { cn, withoutFinalPeriod } from "@/lib/utils"
 import { notificationKeys, notificationPageQuery, type NotificationStatus } from "@/queries/notifications"
@@ -122,7 +123,7 @@ export default function NotificationsPage() {
                 return (
                   <li
                     key={notification.id}
-                    className={cn("px-4 py-4", unread && "bg-muted/40", opens && `${clickableCardClass} transition-interactive hover:bg-muted/50 outline-hidden focus-ring`)}
+                    className={cn("px-4 py-4", unread && "bg-muted/40", opens && `${clickableCardClass} ${highlightItemClass} outline-hidden focus-ring`)}
                     aria-busy={openingId === notification.id}
                     {...(opens
                       ? {
@@ -151,11 +152,14 @@ export default function NotificationsPage() {
                           {notification.context ? ` · ${notification.context}` : null}
                         </p>
                       </div>
-                      {unread ? (
-                        <div className="flex shrink-0 flex-wrap gap-2">
-                          <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void read(notification.id)}>
-                            Marcar leída
-                          </Button>
+                      {unread || opens ? (
+                        <div className="flex shrink-0 items-center gap-3 sm:self-center">
+                          {unread ? (
+                            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void read(notification.id)}>
+                              Marcar leída
+                            </Button>
+                          ) : null}
+                          {opens ? <CardArrow /> : null}
                         </div>
                       ) : null}
                     </div>

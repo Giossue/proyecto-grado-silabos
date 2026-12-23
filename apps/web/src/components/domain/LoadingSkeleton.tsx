@@ -132,8 +132,9 @@ function LoadingBody({
                 <Skeleton className="h-4 w-24" />
                 <Skeleton className="h-4 w-20" />
               </CardHeader>
-              <CardContent className="flex flex-col gap-2">
+              <CardContent className="mt-auto flex items-center justify-between gap-2">
                 <Skeleton className="h-5 w-24 rounded-full" />
+                <Skeleton className="size-4" />
               </CardContent>
             </Card>
           ))}
@@ -189,8 +190,9 @@ function LoadingBody({
                 <Skeleton className="h-4 w-4/5" />
                 <Skeleton className="mt-1 h-3 w-48 max-w-full" />
               </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
+              <div className="flex shrink-0 items-center gap-3 sm:self-center">
                 <Skeleton className="h-8 w-28" />
+                <Skeleton className="ml-auto size-4" />
               </div>
             </div>
           ))}

@@ -13,12 +13,13 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
+import { CardArrow } from "@/components/domain/CardArrow"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
-import { clickableCardClass, highlightCardClass, highlightCardTitleClass } from "@/lib/rowActivation"
+import { cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
@@ -177,14 +178,15 @@ export default function TeacherSyllabiPage() {
                   </span>
                 ) : null}
                 <CardHeader>
-                  <h2 data-slot="card-title" className={`${highlightCardTitleClass} font-heading leading-snug font-medium`}>
+                  <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
                     {syllabus.subject}
                   </h2>
                   <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
                   {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
                 </CardHeader>
-                <CardContent className="flex flex-col gap-1 text-sm">
+                <CardContent className="mt-auto flex items-center gap-2 text-sm">
                   <SyllabusStateBadge status={syllabus.estado_visible} />
+                  <CardArrow />
                 </CardContent>
               </Card>
             </li>
