@@ -129,12 +129,13 @@ describe("DeadlineExtensionDialog", () => {
     unmount()
   })
 
-  it("no deja elegir después del último día de clases y lo dice", async () => {
+  it("no deja elegir después del último día de clases, sin explicarlo bajo el campo", async () => {
     const { unmount } = mountDialog()
     await flush()
 
     expect(stubs.picker!.maxValue).toBe("2027-02-26")
-    expect(document.body.textContent).toContain("Hasta el último día de clases: 26 feb 2027")
+    expect(document.body.textContent).not.toContain("último día de clases")
+    expect(document.body.textContent).not.toContain("Debe ser posterior")
     unmount()
   })
 

@@ -10,10 +10,9 @@ import { FormModal } from "@/components/domain/FormModal"
 import { ProcessChangesDialog, type ProcessChanges } from "@/components/domain/syllabus/ProcessChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import type { TemplateDraftImpact } from "@/api/template"
-import { formatDateDisplay } from "@/lib/dateDisplay"
 import { impactLines, pendingLines, type PendingCounts } from "@/lib/processImpact"
 import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
 import { deadlineExtensionSchema } from "@silabos/shared/schemas/syllabus"
@@ -52,7 +51,6 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
 
   const finalized = process.state === "cerrado"
   const submitLabel = finalized ? "Reabrir" : "Prorrogar entrega"
-  const limit = formatDateDisplay(process.extension_limit_on, { dateStyle: "medium" })
 
   const extend = async (flags: Partial<DeadlineExtensionPayload> = {}): Promise<void> => {
     try {
@@ -94,8 +92,6 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
                   Nueva fecha límite de entrega
                 </FieldLabel>
                 <DatePicker id="extension-due" value={dueAt} onValueChange={(value) => form.setValue("due_at", value)} required maxValue={process.extension_limit_on} ariaInvalid={errors.due_at !== undefined} />
-                <FieldDescription>Debe ser posterior a la fecha límite vigente</FieldDescription>
-                <FieldDescription>Hasta el último día de clases: {limit}</FieldDescription>
                 <FieldError errors={dueErrors} />
               </Field>
               <FormDialogActions close={close} processing={processing} icon={CalendarClock} label={submitLabel} />
