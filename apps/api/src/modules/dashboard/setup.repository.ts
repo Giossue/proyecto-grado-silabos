@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
-import type { CareerReadinessFacts, SetupRepository } from "../../server/dashboard/setupChecklist"
+import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "../../server/dashboard/setupChecklist"
 import { FACULTY_WITHOUT_LOGO, setupRepositoryOn } from "../../server/dashboard/setupQueries"
 
 @Injectable()
@@ -37,13 +37,8 @@ export class PrismaSetupRepository implements SetupRepository {
     return setupRepositoryOn(this.prisma).templateHasDocument()
   }
 
-  async processSyllabusCounts(processId: string): Promise<{ total: number; approved: number; notStarted: number }> {
-    const [row] = await this.prisma.$queryRaw<{ total: number; approved: number; notStarted: number }[]>`select count(*)::int as "total",
-        (count(*) filter (where s.estado_silabo = 'aprobado'))::int as "approved", (count(*) filter (where s.estado_silabo = 'sin_iniciar'))::int as "notStarted"
-      from silabos s
-      where exists (select 1 from convocatorias_carreras cc where cc.convocatoria_carrera_id = s.convocatoria_carrera_id and cc.convocatoria_universidad_id = ${processId}::uuid
-        and exists (select 1 from convocatorias_universidad cu where cu.convocatoria_universidad_id = cc.convocatoria_universidad_id))`
-    return { total: row?.total ?? 0, approved: row?.approved ?? 0, notStarted: row?.notStarted ?? 0 }
+  processSyllabusCounts(processId: string): Promise<ProcessSyllabusCounts> {
+    return setupRepositoryOn(this.prisma).processSyllabusCounts(processId)
   }
 
   // Same query as the server repository, so both count the subjects of every malla that is not closed.

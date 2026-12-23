@@ -126,8 +126,8 @@ describe("AdminProcessesPage", () => {
     api.getDashboard.mockResolvedValue({
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },
-        { key: "not_started", label: "Sílabos sin iniciar", value: 8, suffix: null, hint: "Docentes que todavía no empiezan" },
-        { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
+        { key: "in_review", label: "Pendientes de revisión", value: 1, suffix: null, hint: "En Coordinación o Biblioteca" },
+        { key: "with_teacher", label: "Pendientes del docente", value: 8, suffix: null, hint: "7 sin iniciar" },
       ],
       setup: null, deadline: null, coordination_convocation: null,
     })
@@ -137,7 +137,7 @@ describe("AdminProcessesPage", () => {
 
     expect(card.textContent).toContain("Quedan 15 días")
     expect(card.textContent).not.toContain("Plazo: día")
-    expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Sílabos empezados", "Sílabos sin iniciar"])
+    expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Pendientes del docente", "Pendientes de revisión"])
     expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Más acciones del proceso"])
     expect(container.querySelector("table")).toBeNull()
     fireEvent.keyDown(getByRole("button", { name: "Más acciones del proceso" }), { key: "Enter" })
@@ -202,8 +202,8 @@ describe("AdminProcessesPage", () => {
     api.getDashboard.mockResolvedValue({
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 18, suffix: "%", hint: "2 de 11 sílabos aprobados" },
-        { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "Quedaron en borrador, revisión o firma" },
-        { key: "not_started", label: "Sílabos sin iniciar", value: 8, suffix: null, hint: "Docentes que no empezaron" },
+        { key: "with_teacher", label: "Pendientes del docente", value: 8, suffix: null, hint: "7 sin iniciar" },
+        { key: "in_review", label: "Pendientes de revisión", value: 1, suffix: null, hint: "Quedaron en Coordinación o Biblioteca" },
       ],
       setup: null, deadline: null, coordination_convocation: null,
     })
@@ -213,7 +213,7 @@ describe("AdminProcessesPage", () => {
 
     expect(card.textContent).toContain("Finalizado")
     expect([...card.querySelectorAll("time")].map((time) => time.getAttribute("dateTime"))).toEqual(["2026-11-27", "2026-12-18", "2026-07-17", "2026-12-18"])
-    expect([...card.querySelectorAll("dl > div")].map((figure) => figure.textContent)).toEqual(["Avance del proceso18%2 de 11 sílabos aprobados", "Sílabos empezados1Quedaron en borrador, revisión o firma", "Sílabos sin iniciar8Docentes que no empezaron"])
+    expect([...card.querySelectorAll("dl > div")].map((figure) => figure.textContent)).toEqual(["Avance del proceso18%2 de 11 sílabos aprobados", "Pendientes del docente87 sin iniciar", "Pendientes de revisión1Quedaron en Coordinación o Biblioteca"])
     expect(card.querySelector('[role="progressbar"]')).toBeNull()
     expect(card.textContent).not.toMatch(/Quedan? \d|plazo venció/)
     expect(card.querySelectorAll("button")).toHaveLength(0)

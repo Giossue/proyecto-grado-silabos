@@ -38,3 +38,21 @@ describe("career readiness across mallas", () => {
     for (const text of queries) expect(text).toMatch(OPEN_MALLA)
   })
 })
+
+describe("syllabus counts of the process", () => {
+  it("splits what is not approved by who has to act, with the same visible status every role sees", async () => {
+    const rows = [
+      { status: "sin_iniciar", total: 4 },
+      { status: "borrador", total: 2 },
+      { status: "correccion_biblioteca", total: 1 },
+      { status: "pendiente_firma_docente", total: 1 },
+      { status: "en_coordinacion", total: 3 },
+      { status: "en_biblioteca", total: 2 },
+      { status: "aprobado", total: 5 },
+    ]
+    const db = { $queryRaw: async () => rows } as unknown as Db
+    const expected = { total: 18, approved: 5, notStarted: 4, inReview: 5 }
+    expect(await setupRepositoryOn(db).processSyllabusCounts("process")).toEqual(expected)
+    expect(await new PrismaSetupRepository(db as unknown as PrismaService).processSyllabusCounts("process")).toEqual(expected)
+  })
+})

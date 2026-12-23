@@ -1,8 +1,10 @@
+import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { hasRows } from "../../prisma/sql"
 import { templateHasDocument } from "../syllabus/convocationWriteStore"
 import { openCurriculum } from "../syllabus/syllabusSql"
+import { visibleStatusScalar } from "../syllabus/visibleStatus"
 import type { CareerReadinessFacts, SetupRepository } from "./setupChecklist"
 
 // Readiness looks at the subjects of every malla of the career that is not closed.
@@ -46,14 +48,19 @@ export function setupRepositoryOn(db: Db): SetupRepository {
     processExists: () => hasRows(db.$queryRaw`select convocatorias_universidad.convocatoria_universidad_id from convocatorias_universidad limit 1`),
     templateHasDocument: () => templateHasDocument(db),
     async processSyllabusCounts(processId) {
-      const [row] = await db.$queryRaw<{ total: number; approved: number; notStarted: number }[]>`select count(*)::int as total,
-          (count(*) filter (where silabos.estado_silabo = 'aprobado'))::int as approved,
-          (count(*) filter (where silabos.estado_silabo = 'sin_iniciar'))::int as "notStarted"
+      const rows = await db.$queryRaw<{ status: string; total: number }[]>`select ${visibleStatusScalar("silabos")} as status, count(*)::int as total
         from silabos
         where exists (select convocatorias_carreras.convocatoria_carrera_id from convocatorias_carreras
           where convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
-            and convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid and ${PROCESS_ALIVE})`
-      return { total: row?.total ?? 0, approved: row?.approved ?? 0, notStarted: row?.notStarted ?? 0 }
+            and convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid and ${PROCESS_ALIVE})
+        group by 1`
+      const sum = (matches: (status: string) => boolean): number => rows.reduce((count, row) => (matches(row.status) ? count + row.total : count), 0)
+      return {
+        total: sum(() => true),
+        approved: sum((status) => status === "aprobado"),
+        notStarted: sum((status) => status === "sin_iniciar"),
+        inReview: sum((status) => status !== "aprobado" && visibleStatusResponsible(status) !== "docente"),
+      }
     },
     async careerReadiness(careerId): Promise<CareerReadinessFacts | null> {
       const [career] = await db.$queryRaw<{ subjects: number }[]>`select (select count(*) from asignaturas where asignaturas.carrera_id = carreras.carrera_id and ${OPEN_CURRICULUM})::int as subjects

@@ -107,7 +107,7 @@ const setup: SetupRepository = {
   activeUserWithRole: async (role) => state.roles.includes(role),
   processExists: async () => true,
   templateHasDocument: async () => true,
-  processSyllabusCounts: async (id) => (note(`counts:${id}`), { total: 13, approved: 1, notStarted: 11 }),
+  processSyllabusCounts: async (id) => (note(`counts:${id}`), { total: 13, approved: 1, notStarted: 8, inReview: 3 }),
   careerReadiness: async (careerId) => (note(`readiness:${careerId}`), state.readiness),
   careerHasActiveTeacher: async () => true,
 }

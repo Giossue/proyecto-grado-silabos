@@ -17,7 +17,7 @@ import { useInstitutionToday } from "@/composables/useInstitutionDate"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { withoutFinalPeriod } from "@/lib/utils"
 
-const FIGURES = ["progress", "in_progress", "not_started"]
+const FIGURES = ["progress", "with_teacher", "in_review"]
 
 const formatDate = (value: string): string => formatDateDisplay(value, { dateStyle: "medium" })
 

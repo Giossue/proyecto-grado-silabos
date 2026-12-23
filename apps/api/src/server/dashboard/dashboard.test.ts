@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { dashboardDeadline, dashboardIndex, type ConvocationRecord, type DashboardRepository, type ProcessRecord, type TeacherSyllabus } from "./dashboard"
-import type { CareerReadinessFacts, SetupRepository } from "./setupChecklist"
+import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "./setupChecklist"
 import { fakeTemplateStore, goldenTemplate } from "../configuration/testing"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 
@@ -37,7 +37,7 @@ type SetupWorld = {
   roles: string[]
   processExists: boolean
   hasDocument: boolean
-  counts: { total: number; approved: number; notStarted: number }
+  counts: ProcessSyllabusCounts
   readiness: CareerReadinessFacts | null
   activeTeacher: boolean
 }
@@ -155,7 +155,7 @@ beforeEach(() => {
     roles: ["coordinador", "bibliotecario"],
     processExists: true,
     hasDocument: true,
-    counts: { total: 13, approved: 1, notStarted: 11 },
+    counts: { total: 13, approved: 1, notStarted: 8, inReview: 3 },
     readiness: {
       subjectsCount: 2,
       scheduledSubjectIds: SUBJECTS,
@@ -258,8 +258,8 @@ describe("dashboard", () => {
     expect(response.json).toEqual({
       metrics: [
         { key: "progress", label: "Avance del proceso", value: 8, suffix: "%", hint: "1 de 13 sílabos aprobados" },
-        { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "En borrador, revisión o firma" },
-        { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que todavía no empiezan" },
+        { key: "with_teacher", label: "Pendientes del docente", value: 9, suffix: null, hint: "8 sin iniciar" },
+        { key: "in_review", label: "Pendientes de revisión", value: 3, suffix: null, hint: "En Coordinación o Biblioteca" },
       ],
       setup: {
         title: "Antes de empezar",
@@ -296,12 +296,23 @@ describe("dashboard", () => {
     latest = process({ state: "cerrado" })
     expect(await metrics()).toEqual([
       { key: "progress", label: "Avance del proceso", value: 8, suffix: "%", hint: "1 de 13 sílabos aprobados" },
-      { key: "in_progress", label: "Sílabos empezados", value: 1, suffix: null, hint: "Quedaron en borrador, revisión o firma" },
-      { key: "not_started", label: "Sílabos sin iniciar", value: 11, suffix: null, hint: "Docentes que no empezaron" },
+      { key: "with_teacher", label: "Pendientes del docente", value: 9, suffix: null, hint: "8 sin iniciar" },
+      { key: "in_review", label: "Pendientes de revisión", value: 3, suffix: null, hint: "Quedaron en Coordinación o Biblioteca" },
     ])
     expect(calls).toContain(`counts:${PROCESS}`)
     latest = null
     expect(await metrics()).toEqual([])
+  })
+
+  it("says what the teacher still has when everything was started, and that nothing is pending when it is so", async () => {
+    asRole("administrador", null)
+    const hints = async () => ((await call(dashboardIndex, "/api/v1/dashboard")).json?.metrics as { value: number; hint: string }[]).slice(1).map(({ value, hint }) => [value, hint])
+    setup.counts = { total: 5, approved: 2, notStarted: 0, inReview: 0 }
+    expect(await hints()).toEqual([[3, "En borrador, corrección o firma"], [0, "Nada pendiente"]])
+    latest = process({ state: "cerrado" })
+    expect(await hints()).toEqual([[3, "Quedaron en borrador, corrección o firma"], [0, "Nada pendiente"]])
+    setup.counts = { total: 5, approved: 5, notStarted: 0, inReview: 0 }
+    expect(await hints()).toEqual([[0, "Nada pendiente"], [0, "Nada pendiente"]])
   })
 
   it("keeps the template step pending until the template can be used, and says what is missing", async () => {

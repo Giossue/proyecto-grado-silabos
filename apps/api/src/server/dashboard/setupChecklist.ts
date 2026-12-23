@@ -26,6 +26,8 @@ export type CoordinatorReadiness = {
   parallelsWithTeacher: number
 }
 
+export type ProcessSyllabusCounts = { total: number; approved: number; notStarted: number; inReview: number }
+
 export interface SetupRepository {
   activeFacultyExists(): Promise<boolean>
   activeFacultiesWithoutLogo(): Promise<number>
@@ -34,7 +36,7 @@ export interface SetupRepository {
   activeUserWithRole(role: string): Promise<boolean>
   processExists(): Promise<boolean>
   templateHasDocument(): Promise<boolean>
-  processSyllabusCounts(processId: string): Promise<{ total: number; approved: number; notStarted: number }>
+  processSyllabusCounts(processId: string): Promise<ProcessSyllabusCounts>
   careerReadiness(careerId: string): Promise<CareerReadinessFacts | null>
   careerHasActiveTeacher(careerId: string): Promise<boolean>
 }
@@ -178,8 +180,9 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
 
 export async function administratorMetrics(process: ProcessRecord | null, setup: SetupRepository) {
   if (process === null) return []
-  const { total, approved, notStarted } = await setup.processSyllabusCounts(process.id)
+  const { total, approved, notStarted, inReview } = await setup.processSyllabusCounts(process.id)
   const finished = process.state === "cerrado"
+  const withTeacher = total - approved - inReview
   return [
     {
       key: "progress",
@@ -189,12 +192,18 @@ export async function administratorMetrics(process: ProcessRecord | null, setup:
       hint: `${approved} de ${total} sílabos aprobados`,
     },
     {
-      key: "in_progress",
-      label: "Sílabos empezados",
-      value: total - approved - notStarted,
+      key: "with_teacher",
+      label: "Pendientes del docente",
+      value: withTeacher,
       suffix: null,
-      hint: finished ? "Quedaron en borrador, revisión o firma" : "En borrador, revisión o firma",
+      hint: withTeacher === 0 ? "Nada pendiente" : notStarted > 0 ? `${notStarted} sin iniciar` : finished ? "Quedaron en borrador, corrección o firma" : "En borrador, corrección o firma",
     },
-    { key: "not_started", label: "Sílabos sin iniciar", value: notStarted, suffix: null, hint: finished ? "Docentes que no empezaron" : "Docentes que todavía no empiezan" },
+    {
+      key: "in_review",
+      label: "Pendientes de revisión",
+      value: inReview,
+      suffix: null,
+      hint: inReview === 0 ? "Nada pendiente" : finished ? "Quedaron en Coordinación o Biblioteca" : "En Coordinación o Biblioteca",
+    },
   ]
 }
