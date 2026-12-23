@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { facultyWindowToOpen, rememberCareerOrigin, saveFacultyWindow } from "@/lib/facultyWindow"
-import { clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
+import { activateRow, clickableCardClass, clickableRowClass, highlightCardClass, rowLinkClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import type { AcademicStructureProps, CatalogRecord } from "@/types/academic"
@@ -96,7 +96,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Facultades">
           {filter.items.map((faculty) => (
             <li key={faculty.id} className="flex">
-              <Card className={logoCardClass}>
+              <Card className={`${logoCardClass} ${clickableCardClass} ${highlightCardClass}`} onClick={(event) => activateRow(event.nativeEvent, () => setViewingId(faculty.id))}>
                 <LogoCardBody
                   logoUrl={faculty.logo_url ?? null}
                   fallbackIcon={Building2}

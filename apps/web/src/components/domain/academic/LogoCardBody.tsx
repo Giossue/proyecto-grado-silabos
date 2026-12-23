@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { StatusBadge } from "@/components/domain/StatusBadge"
+import { cardTitleClass } from "@/lib/rowActivation"
 
 type LogoCardBodyProps = {
   logoUrl: string | null
@@ -24,7 +25,7 @@ export function LogoCardBody({ logoUrl, fallbackIcon: FallbackIcon, title, detai
         )}
       </div>
       <div className="flex flex-1 flex-col gap-3 border-t border-border/60 px-5 py-4">
-        <p className="line-clamp-2 font-medium leading-snug">{title}</p>
+        <p className={`${cardTitleClass} line-clamp-2 font-medium leading-snug`}>{title}</p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
           <div className="flex min-w-0 flex-col items-start gap-1.5">
             <p className="flex min-w-0 items-start gap-2">

@@ -6,7 +6,6 @@ import { useCallback, useEffect, useId, useState, type ClipboardEvent, type Form
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionSubject, type OptionTarget } from "@/api/option-bank"
-import { CardArrow } from "@/components/domain/CardArrow"
 import { CheckboxGroup, CheckRow } from "@/components/domain/CheckboxGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -120,9 +119,8 @@ export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-24" />
               {actions ? (
-                <CardAction className="flex flex-col items-end justify-between gap-3 self-stretch">
+                <CardAction className="self-center">
                   <Skeleton className="size-(--control-height-sm)" />
-                  <Skeleton className="size-4" />
                 </CardAction>
               ) : null}
             </CardHeader>
@@ -182,13 +180,12 @@ function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
           ) : null}
         </div>
         {editable ? (
-          <CardAction className="row-span-1 flex flex-col items-end justify-between gap-3 self-stretch">
+          <CardAction className="row-span-1 self-center">
             <IconTooltip label="Editar">
               <Button type="button" variant="outline" size="icon-sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
                 <Pencil aria-hidden="true" />
               </Button>
             </IconTooltip>
-            <CardArrow />
           </CardAction>
         ) : null}
       </CardHeader>

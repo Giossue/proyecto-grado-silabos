@@ -121,15 +121,14 @@ describe("Banco de opciones", () => {
     expect(panelOpen()).toBe(false)
   })
 
-  it("la tarjeta entera abre el grupo y lleva su flecha; con el banco bloqueado no se abre ni la lleva", async () => {
+  it("la tarjeta entera abre el grupo, con el lápiz y sin flecha; con el banco bloqueado no se abre", async () => {
     await mount()
-    expect(cards().every((card) => card.querySelector("[data-card-arrow]") !== null)).toBe(true)
+    expect(document.querySelector("[data-card-arrow]")).toBeNull()
     await press(cards()[0]!)
     expect(heading()).toBe("Editar grupo")
     cleanup()
 
     await mount({ lockReason: "Bloqueado" })
-    expect(document.querySelector("[data-card-arrow]")).toBeNull()
     await press(cards()[0]!)
     expect(panelOpen()).toBe(false)
   })

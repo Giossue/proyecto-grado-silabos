@@ -84,6 +84,14 @@ describe("FacultyCards", () => {
     expect(careersOf("Ciencias")).toBeNull()
   })
 
+  it("pulsar la tarjeta abre las carreras de la facultad, sin flecha", async () => {
+    renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
+    expect(document.querySelector("[data-card-arrow]")).toBeNull()
+    fireEvent.click(screen.getByText("Ciencias"))
+    await flush()
+    expect(careersOf("Ciencias")).not.toBeNull()
+  })
+
   it("«Ver» en una facultad sin carreras lo dice", async () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
 
