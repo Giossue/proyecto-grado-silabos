@@ -8,6 +8,7 @@ import { TeacherSelect } from "@/components/domain/academic/TeacherSelect"
 import { FormDialog } from "@/components/domain/FormDialog"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { TablePagination } from "@/components/domain/TablePagination"
+import { Spinner } from "@/components/ui/spinner"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
@@ -303,7 +304,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                                 aria-label={`Guardar paralelo ${parallel.code}`}
                                 onClick={() => void saveEdit()}
                               >
-                                <Check aria-hidden="true" />
+                                {rowBusy ? <Spinner /> : <Check aria-hidden="true" />}
                               </Button>
                             </IconTooltip>
                             <IconTooltip label="Cancelar">
@@ -376,7 +377,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                             aria-label="Guardar nuevo paralelo"
                             onClick={() => void submit()}
                           >
-                            <Check aria-hidden="true" />
+                            {saving ? <Spinner /> : <Check aria-hidden="true" />}
                           </Button>
                         </IconTooltip>
                         <IconTooltip label="Cancelar nuevo paralelo">

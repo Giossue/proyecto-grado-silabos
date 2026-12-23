@@ -903,7 +903,7 @@ export default function TeacherSyllabusDetailPage() {
                 Cancelar
               </Button>
               <Button type="button" disabled={processingAction || conflict} onClick={() => void copyFromSource()}>
-                <Copy data-icon="inline-start" aria-hidden="true" />
+                {processingAction ? <Spinner data-icon="inline-start" /> : <Copy data-icon="inline-start" aria-hidden="true" />}
                 Copiar contenido
               </Button>
             </DialogFooter>

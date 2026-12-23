@@ -16,6 +16,7 @@ import { CardArrow } from "@/components/domain/CardArrow"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
@@ -232,67 +233,69 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
             />
           </form>
           <SortStatus sort={sort} />
-          <Table label={code ? `Sílabos aprobados del período ${code}` : "Sílabos aprobados"}>
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="subject">
-                  Asignatura
-                </SortableHead>
-                <SortableHead sort={sort} column="code">
-                  Código
-                </SortableHead>
-                <SortableHead sort={sort} column="parallel">
-                  Paralelos
-                </SortableHead>
-                <SortableHead sort={sort} column="author">
-                  Elaborado por
-                </SortableHead>
-                <SortableHead sort={sort} column="approved">
-                  Aprobado
-                </SortableHead>
-                <TableHead className="w-12 text-center">
-                  <span className="sr-only">PDF</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.syllabi.data.map((item) => (
-                <TableRow
-                  key={item.revision_id}
-                  className={clickableRowClass}
-                  onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
-                >
-                  <TableCell className="sm:min-w-40!">
-                    <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
-                    <TableCardLine>
-                      {item.code} · {item.parallels.length === 1 ? "Paralelo" : "Paralelos"} {item.parallels.join(", ")}
-                    </TableCardLine>
-                  </TableCell>
-                  <TableCell data-card-hide="true">{item.code}</TableCell>
-                  <TableCell data-card-hide="true">{item.parallels.join(", ")}</TableCell>
-                  <TableCell className="sm:min-w-40!">{item.author ?? "—"}</TableCell>
-                  <TableCell>{formatApprovedAt(item.approved_at)}</TableCell>
-                  <TableCell className="text-center" data-card-no-label="true">
-                    <IconTooltip label="Ver PDF">
-                      <Button
-                        type="button"
-                        data-slot="table-actions"
-                        data-table-actions
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={`Ver PDF de ${item.subject}`}
-                        disabled={openingPdf === item.revision_id}
-                        onClick={() => void openPdf(item)}
-                      >
-                        {openingPdf === item.revision_id ? <Spinner /> : <FileText aria-hidden="true" />}
-                      </Button>
-                    </IconTooltip>
-                  </TableCell>
+          <RefreshingList busy={query.isPlaceholderData}>
+            <Table label={code ? `Sílabos aprobados del período ${code}` : "Sílabos aprobados"}>
+              <TableHeader>
+                <TableRow>
+                  <SortableHead sort={sort} column="subject">
+                    Asignatura
+                  </SortableHead>
+                  <SortableHead sort={sort} column="code">
+                    Código
+                  </SortableHead>
+                  <SortableHead sort={sort} column="parallel">
+                    Paralelos
+                  </SortableHead>
+                  <SortableHead sort={sort} column="author">
+                    Elaborado por
+                  </SortableHead>
+                  <SortableHead sort={sort} column="approved">
+                    Aprobado
+                  </SortableHead>
+                  <TableHead className="w-12 text-center">
+                    <span className="sr-only">PDF</span>
+                  </TableHead>
                 </TableRow>
-              ))}
-              {data.syllabi.data.length === 0 ? <TableEmpty colSpan={6}>No hay sílabos aprobados con esta búsqueda</TableEmpty> : null}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.syllabi.data.map((item) => (
+                  <TableRow
+                    key={item.revision_id}
+                    className={clickableRowClass}
+                    onClick={(event) => activateRow(event.nativeEvent, () => open(item))}
+                  >
+                    <TableCell className="sm:min-w-40!">
+                      <Link href={paths.coordination.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                      <TableCardLine>
+                        {item.code} · {item.parallels.length === 1 ? "Paralelo" : "Paralelos"} {item.parallels.join(", ")}
+                      </TableCardLine>
+                    </TableCell>
+                    <TableCell data-card-hide="true">{item.code}</TableCell>
+                    <TableCell data-card-hide="true">{item.parallels.join(", ")}</TableCell>
+                    <TableCell className="sm:min-w-40!">{item.author ?? "—"}</TableCell>
+                    <TableCell>{formatApprovedAt(item.approved_at)}</TableCell>
+                    <TableCell className="text-center" data-card-no-label="true">
+                      <IconTooltip label="Ver PDF">
+                        <Button
+                          type="button"
+                          data-slot="table-actions"
+                          data-table-actions
+                          variant="outline"
+                          size="icon-sm"
+                          aria-label={`Ver PDF de ${item.subject}`}
+                          disabled={openingPdf === item.revision_id}
+                          onClick={() => void openPdf(item)}
+                        >
+                          {openingPdf === item.revision_id ? <Spinner /> : <FileText aria-hidden="true" />}
+                        </Button>
+                      </IconTooltip>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={6}>No hay sílabos aprobados con esta búsqueda</TableEmpty> : null}
+              </TableBody>
+            </Table>
+          </RefreshingList>
           <TablePagination meta={data.syllabi} label="Paginación del historial" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}

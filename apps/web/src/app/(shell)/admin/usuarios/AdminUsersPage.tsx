@@ -12,6 +12,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { ManagedUserAccessAction } from "@/components/domain/identity/ManagedUserAccessAction"
 import { ManagedUserDetailDialog, type ManagedUserAction } from "@/components/domain/identity/ManagedUserDetailDialog"
@@ -284,112 +285,114 @@ export default function AdminUsersPage() {
           </form>
 
           <SortStatus sort={sort} />
-          <Table label="Usuarios y roles">
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="name">
-                  Usuario
-                </SortableHead>
-                <TableHead className="max-sm:hidden">Correo</TableHead>
-                <SortableHead sort={sort} column="role">Roles</SortableHead>
-                <SortableHead sort={sort} column="career">Carrera</SortableHead>
-                <SortableHead sort={sort} column="status">
-                  Estado
-                </SortableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.users.data.length === 0 ? (
-                <TableEmpty colSpan={5}>No se encontraron cuentas con estos filtros</TableEmpty>
-              ) : (
-                result.users.data.map((user) => {
-                  const status = managedUserStatus(user)
-                  const blocks = roleBlocks(user.roles)
+          <RefreshingList busy={query.isPlaceholderData}>
+            <Table label="Usuarios y roles">
+              <TableHeader>
+                <TableRow>
+                  <SortableHead sort={sort} column="name">
+                    Usuario
+                  </SortableHead>
+                  <TableHead className="max-sm:hidden">Correo</TableHead>
+                  <SortableHead sort={sort} column="role">Roles</SortableHead>
+                  <SortableHead sort={sort} column="career">Carrera</SortableHead>
+                  <SortableHead sort={sort} column="status">
+                    Estado
+                  </SortableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {result.users.data.length === 0 ? (
+                  <TableEmpty colSpan={5}>No se encontraron cuentas con estos filtros</TableEmpty>
+                ) : (
+                  result.users.data.map((user) => {
+                    const status = managedUserStatus(user)
+                    const blocks = roleBlocks(user.roles)
 
-                  return (
-                    <TableRow
-                      key={user.id}
-                      className={clickableRowClass}
-                      onClick={(event) => activateRow(event.nativeEvent, () => openUser(user))}
-                    >
-                      <TableCell>
-                        <div className="flex flex-col">
-                          <span>
-                            <button type="button" className={rowButtonClass} onClick={() => openUser(user)}>{user.nombre}</button>
-                          </span>
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-sm text-muted-foreground sm:hidden">{user.correo_electronico}</span>
-                            <span className="sm:hidden">
-                              <StatusBadge label={status.label} tone={status.tone} />
+                    return (
+                      <TableRow
+                        key={user.id}
+                        className={clickableRowClass}
+                        onClick={(event) => activateRow(event.nativeEvent, () => openUser(user))}
+                      >
+                        <TableCell>
+                          <div className="flex flex-col">
+                            <span>
+                              <button type="button" className={rowButtonClass} onClick={() => openUser(user)}>{user.nombre}</button>
                             </span>
-                          </span>
-                          <div className="mt-3 flex flex-col gap-1 text-sm font-normal sm:hidden">
-                            <span data-user-roles-label className="text-xs font-medium text-muted-foreground">
-                              Roles
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="text-sm text-muted-foreground sm:hidden">{user.correo_electronico}</span>
+                              <span className="sm:hidden">
+                                <StatusBadge label={status.label} tone={status.tone} />
+                              </span>
                             </span>
-                            {blocks.length ? (
-                              <ul className="flex flex-col gap-1">
-                                {blocks.map((block) => (
-                                  <li key={block.roles.join()} data-user-role-line>
-                                    {blockLine(block)}
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <span className="text-muted-foreground">Sin rol vigente</span>
-                            )}
+                            <div className="mt-3 flex flex-col gap-1 text-sm font-normal sm:hidden">
+                              <span data-user-roles-label className="text-xs font-medium text-muted-foreground">
+                                Roles
+                              </span>
+                              {blocks.length ? (
+                                <ul className="flex flex-col gap-1">
+                                  {blocks.map((block) => (
+                                    <li key={block.roles.join()} data-user-role-line>
+                                      {blockLine(block)}
+                                    </li>
+                                  ))}
+                                </ul>
+                              ) : (
+                                <span className="text-muted-foreground">Sin rol vigente</span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground max-sm:hidden" data-card-hide="true">
-                        {user.correo_electronico}
-                      </TableCell>
-                      <TableCell className="h-px py-0" data-card-hide="true">
-                        {blocks.length ? (
-                          <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)]">
-                            {blocks.map((block) => (
-                              <li
-                                key={block.roles.join()}
-                                className="flex flex-col justify-center border-border px-5 not-first:border-t"
-                                style={{ gridRow: `span ${block.careers.length}` }}
-                              >
-                                {block.roles.map((name) => (
-                                  <span key={name}>{name}</span>
-                                ))}
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell className="h-px py-0" data-card-hide="true">
-                        {blocks.length ? (
-                          <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)] text-base">
-                            {blocks.flatMap((block) =>
-                              block.careers.map((career) => (
+                        </TableCell>
+                        <TableCell className="text-muted-foreground max-sm:hidden" data-card-hide="true">
+                          {user.correo_electronico}
+                        </TableCell>
+                        <TableCell className="h-px py-0" data-card-hide="true">
+                          {blocks.length ? (
+                            <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)]">
+                              {blocks.map((block) => (
                                 <li
-                                  key={`${block.roles.join()}-${career}`}
-                                  className={cn("flex items-center border-border px-5 not-first:border-t", !block.scoped && "text-muted-foreground")}
+                                  key={block.roles.join()}
+                                  className="flex flex-col justify-center border-border px-5 not-first:border-t"
+                                  style={{ gridRow: `span ${block.careers.length}` }}
                                 >
-                                  {career}
+                                  {block.roles.map((name) => (
+                                    <span key={name}>{name}</span>
+                                  ))}
                                 </li>
-                              )),
-                            )}
-                          </ul>
-                        ) : (
-                          <span className="text-sm text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell data-card-hide="true">
-                        <StatusBadge label={status.label} tone={status.tone} />
-                      </TableCell>
-                    </TableRow>
-                  )
-                })
-              )}
-            </TableBody>
-          </Table>
+                              ))}
+                            </ul>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="h-px py-0" data-card-hide="true">
+                          {blocks.length ? (
+                            <ul className="-mx-5 grid h-full min-h-11 auto-rows-[minmax(2.25rem,1fr)] text-base">
+                              {blocks.flatMap((block) =>
+                                block.careers.map((career) => (
+                                  <li
+                                    key={`${block.roles.join()}-${career}`}
+                                    className={cn("flex items-center border-border px-5 not-first:border-t", !block.scoped && "text-muted-foreground")}
+                                  >
+                                    {career}
+                                  </li>
+                                )),
+                              )}
+                            </ul>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">—</span>
+                          )}
+                        </TableCell>
+                        <TableCell data-card-hide="true">
+                          <StatusBadge label={status.label} tone={status.tone} />
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </RefreshingList>
           {viewing ? (
             <ManagedUserDetailDialog
               key={viewing.id}

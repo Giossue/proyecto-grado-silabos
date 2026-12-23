@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type CatalogBook, type CatalogSearchField } from "@/api/libraryCatalog"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -100,61 +101,63 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
           <FeedbackAlert message={error} />
         ) : results !== null ? (
           <ScrollArea className="min-h-0 flex-1">
-            <Table label="Libros de la biblioteca" cards={false}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Autor</TableHead>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Año</TableHead>
-                  <TableHead>Ciudad</TableHead>
-                  <TableHead>Editorial</TableHead>
-                  <TableHead>ISBN</TableHead>
-                  <TableHead>Código</TableHead>
-                  <TableHead>
-                    <span className="sr-only">Agregar</span>
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {results.length === 0 ? (
-                  <TableEmpty colSpan={9}>No hay resultados</TableEmpty>
-                ) : (
-                  results.map((book) => (
-                    <TableRow key={book.id}>
-                      <TableCell className="whitespace-normal">{book.author}</TableCell>
-                      <TableCell className="min-w-48 whitespace-normal">
-                        <span className="block font-medium">{book.title}</span>
-                        <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
-                          <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                          <span data-slot="book-location">{book.locations.length > 0 ? `Ubicación: ${book.locations.join(", ")}` : "Sin ejemplares registrados"}</span>
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{book.kind}</Badge>
-                      </TableCell>
-                      <TableCell>{book.year}</TableCell>
-                      <TableCell className="whitespace-normal">{book.place}</TableCell>
-                      <TableCell className="whitespace-normal">{book.publisher}</TableCell>
-                      <TableCell>{book.isbn}</TableCell>
-                      <TableCell className="whitespace-normal">{book.format}</TableCell>
-                      <TableCell>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant={added.has(book.id) ? "outline" : "default"}
-                          disabled={added.has(book.id)}
-                          aria-label={`Agregar ${book.title}`}
-                          onClick={() => pick(book)}
-                        >
-                          {added.has(book.id) ? "Agregado" : "Agregar"}
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
+            <RefreshingList busy={query.isPlaceholderData}>
+              <Table label="Libros de la biblioteca" cards={false}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Autor</TableHead>
+                    <TableHead>Título</TableHead>
+                    <TableHead>Tipo</TableHead>
+                    <TableHead>Año</TableHead>
+                    <TableHead>Ciudad</TableHead>
+                    <TableHead>Editorial</TableHead>
+                    <TableHead>ISBN</TableHead>
+                    <TableHead>Código</TableHead>
+                    <TableHead>
+                      <span className="sr-only">Agregar</span>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {results.length === 0 ? (
+                    <TableEmpty colSpan={9}>No hay resultados</TableEmpty>
+                  ) : (
+                    results.map((book) => (
+                      <TableRow key={book.id}>
+                        <TableCell className="whitespace-normal">{book.author}</TableCell>
+                        <TableCell className="min-w-48 whitespace-normal">
+                          <span className="block font-medium">{book.title}</span>
+                          <span className="mt-1 flex items-start gap-1 text-sm text-muted-foreground">
+                            <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                            <span data-slot="book-location">{book.locations.length > 0 ? `Ubicación: ${book.locations.join(", ")}` : "Sin ejemplares registrados"}</span>
+                          </span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="secondary">{book.kind}</Badge>
+                        </TableCell>
+                        <TableCell>{book.year}</TableCell>
+                        <TableCell className="whitespace-normal">{book.place}</TableCell>
+                        <TableCell className="whitespace-normal">{book.publisher}</TableCell>
+                        <TableCell>{book.isbn}</TableCell>
+                        <TableCell className="whitespace-normal">{book.format}</TableCell>
+                        <TableCell>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={added.has(book.id) ? "outline" : "default"}
+                            disabled={added.has(book.id)}
+                            aria-label={`Agregar ${book.title}`}
+                            onClick={() => pick(book)}
+                          >
+                            {added.has(book.id) ? "Agregado" : "Agregar"}
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </RefreshingList>
           </ScrollArea>
         ) : null}
         {results !== null && !error ? (

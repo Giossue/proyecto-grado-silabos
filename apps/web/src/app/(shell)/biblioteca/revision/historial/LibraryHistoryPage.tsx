@@ -12,6 +12,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TableCardLine } from "@/components/domain/TableCardLine"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -224,60 +225,62 @@ export default function LibraryHistoryPage() {
             />
           </form>
           <SortStatus sort={sort} />
-          <Table label="Historial de biblioteca">
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="period">
-                  Período
-                </SortableHead>
-                <SortableHead sort={sort} column="career">
-                  Carrera
-                </SortableHead>
-                <SortableHead sort={sort} column="teacher">
-                  Docente
-                </SortableHead>
-                <SortableHead sort={sort} column="signed">
-                  Firmado por
-                </SortableHead>
-                <TableHead scope="col">Mi revisión</TableHead>
-                <TableHead scope="col">Estado del sílabo</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.reviews.data.map((item) => (
-                <TableRow
-                  key={item.revision_id}
-                  className={clickableRowClass}
-                  onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
-                >
-                  <TableCell>
-                    <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>
-                      {item.period}
-                      <span className="sr-only"> · {item.subject}</span>
-                    </Link>
-                    <TableCardLine>
-                      {item.career} · {item.teachers.join(", ")}
-                    </TableCardLine>
-                    <TableCardLine>
-                      <SyllabusStateBadge status={item.estado_visible} />
-                    </TableCardLine>
-                  </TableCell>
-                  <TableCell data-card-hide="true">{item.career}</TableCell>
-                  <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
-                  <TableCell>{item.signed_by ?? "—"}</TableCell>
-                  <TableCell className={cn(!item.outcome && "text-muted-foreground")}>{item.outcome ? libraryOutcomeLabel(item.outcome) : "—"}</TableCell>
-                  <TableCell>
-                    <SyllabusStateBadge status={item.estado_visible} />
-                  </TableCell>
+          <RefreshingList busy={query.isPlaceholderData}>
+            <Table label="Historial de biblioteca">
+              <TableHeader>
+                <TableRow>
+                  <SortableHead sort={sort} column="period">
+                    Período
+                  </SortableHead>
+                  <SortableHead sort={sort} column="career">
+                    Carrera
+                  </SortableHead>
+                  <SortableHead sort={sort} column="teacher">
+                    Docente
+                  </SortableHead>
+                  <SortableHead sort={sort} column="signed">
+                    Firmado por
+                  </SortableHead>
+                  <TableHead scope="col">Mi revisión</TableHead>
+                  <TableHead scope="col">Estado del sílabo</TableHead>
                 </TableRow>
-              ))}
-              {data.reviews.data.length === 0 ? (
-                <TableEmpty colSpan={6}>
-                  {filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : "No hay sílabos de periodos académicos anteriores con estos filtros"}
-                </TableEmpty>
-              ) : null}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.reviews.data.map((item) => (
+                  <TableRow
+                    key={item.revision_id}
+                    className={clickableRowClass}
+                    onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
+                  >
+                    <TableCell>
+                      <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>
+                        {item.period}
+                        <span className="sr-only"> · {item.subject}</span>
+                      </Link>
+                      <TableCardLine>
+                        {item.career} · {item.teachers.join(", ")}
+                      </TableCardLine>
+                      <TableCardLine>
+                        <SyllabusStateBadge status={item.estado_visible} />
+                      </TableCardLine>
+                    </TableCell>
+                    <TableCell data-card-hide="true">{item.career}</TableCell>
+                    <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
+                    <TableCell>{item.signed_by ?? "—"}</TableCell>
+                    <TableCell className={cn(!item.outcome && "text-muted-foreground")}>{item.outcome ? libraryOutcomeLabel(item.outcome) : "—"}</TableCell>
+                    <TableCell>
+                      <SyllabusStateBadge status={item.estado_visible} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {data.reviews.data.length === 0 ? (
+                  <TableEmpty colSpan={6}>
+                    {filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : "No hay sílabos de periodos académicos anteriores con estos filtros"}
+                  </TableEmpty>
+                ) : null}
+              </TableBody>
+            </Table>
+          </RefreshingList>
           <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}

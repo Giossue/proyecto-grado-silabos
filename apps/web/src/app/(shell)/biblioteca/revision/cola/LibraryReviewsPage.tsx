@@ -13,6 +13,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { libraryOutcomeLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { TableCardLine } from "@/components/domain/TableCardLine"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -207,54 +208,56 @@ export default function LibraryReviewsPage() {
             />
           </form>
           <SortStatus sort={sort} />
-          <Table label="Revisiones de biblioteca">
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="faculty">
-                  Facultad
-                </SortableHead>
-                <SortableHead sort={sort} column="career">
-                  Carrera
-                </SortableHead>
-                <SortableHead sort={sort} column="subject">
-                  Asignatura
-                </SortableHead>
-                <SortableHead sort={sort} column="responsible">
-                  Responsable
-                </SortableHead>
-                <SortableHead sort={sort} column="state">
-                  Estado
-                </SortableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.reviews.data.map((item) => (
-                <TableRow
-                  key={item.revision_id}
-                  className={clickableRowClass}
-                  onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
-                >
-                  <TableCell data-card-hide="true">{item.faculty ?? "—"}</TableCell>
-                  <TableCell data-card-hide="true">{item.career}</TableCell>
-                  <TableCell>
-                    <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
-                    <TableCardLine>
-                      {item.faculty ? `${item.faculty} · ` : ""}
-                      {item.career}
-                    </TableCardLine>
-                    <TableCardLine>
-                      <SyllabusStateBadge status={item.estado_visible} />
-                    </TableCardLine>
-                  </TableCell>
-                  <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
-                  <TableCell data-card-hide="true">
-                    <SyllabusStateBadge status={item.estado_visible} />
-                  </TableCell>
+          <RefreshingList busy={query.isPlaceholderData}>
+            <Table label="Revisiones de biblioteca">
+              <TableHeader>
+                <TableRow>
+                  <SortableHead sort={sort} column="faculty">
+                    Facultad
+                  </SortableHead>
+                  <SortableHead sort={sort} column="career">
+                    Carrera
+                  </SortableHead>
+                  <SortableHead sort={sort} column="subject">
+                    Asignatura
+                  </SortableHead>
+                  <SortableHead sort={sort} column="responsible">
+                    Responsable
+                  </SortableHead>
+                  <SortableHead sort={sort} column="state">
+                    Estado
+                  </SortableHead>
                 </TableRow>
-              ))}
-              {data.reviews.data.length === 0 ? <TableEmpty colSpan={5}>No hay sílabos por revisar</TableEmpty> : null}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.reviews.data.map((item) => (
+                  <TableRow
+                    key={item.revision_id}
+                    className={clickableRowClass}
+                    onClick={(event) => activateRow(event.nativeEvent, () => open(item.revision_id))}
+                  >
+                    <TableCell data-card-hide="true">{item.faculty ?? "—"}</TableCell>
+                    <TableCell data-card-hide="true">{item.career}</TableCell>
+                    <TableCell>
+                      <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                      <TableCardLine>
+                        {item.faculty ? `${item.faculty} · ` : ""}
+                        {item.career}
+                      </TableCardLine>
+                      <TableCardLine>
+                        <SyllabusStateBadge status={item.estado_visible} />
+                      </TableCardLine>
+                    </TableCell>
+                    <TableCell className={cn(!item.responsible && "text-muted-foreground")}>{item.responsible ?? "—"}</TableCell>
+                    <TableCell data-card-hide="true">
+                      <SyllabusStateBadge status={item.estado_visible} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {data.reviews.data.length === 0 ? <TableEmpty colSpan={5}>No hay sílabos por revisar</TableEmpty> : null}
+              </TableBody>
+            </Table>
+          </RefreshingList>
           <TablePagination meta={data.reviews} label="Paginación de revisiones de biblioteca" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}

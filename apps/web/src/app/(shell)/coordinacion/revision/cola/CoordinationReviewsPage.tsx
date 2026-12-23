@@ -10,6 +10,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { MallaToolbar } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { TableCardLine } from "@/components/domain/TableCardLine"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
@@ -144,52 +145,54 @@ export default function CoordinationReviewsPage() {
             />
           </form>
           <SortStatus sort={sort} />
-          <Table label="Revisiones de coordinación">
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="subject">
-                  Asignatura
-                </SortableHead>
-                <SortableHead sort={sort} column="teacher">
-                  Docente
-                </SortableHead>
-                <SortableHead sort={sort} column="revision">
-                  Revisión
-                </SortableHead>
-                <SortableHead sort={sort} column="submitted">
-                  Enviado
-                </SortableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.syllabi.data.map((item) => (
-                <TableRow
-                  key={item.id}
-                  className={clickableRowClass}
-                  onClick={(event) => activateRow(event.nativeEvent, () => openReview(item.revision_id))}
-                >
-                  <TableCell>
-                    <div>
-                      <Link href={area.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
-                    </div>
-                    <RowSecondary>{item.code}</RowSecondary>
-                    <TableCardLine>{item.teachers.join(", ")}</TableCardLine>
-                    <TableCardLine>
-                      N.º {item.revision_number} · {submittedOn(item.submitted_at)}
-                    </TableCardLine>
-                  </TableCell>
-                  <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
-                  <TableCell data-card-hide="true">
-                    N.º {item.revision_number}
-                  </TableCell>
-                  <TableCell data-card-hide="true">
-                    {submittedOn(item.submitted_at)}
-                  </TableCell>
+          <RefreshingList busy={reviews.isPlaceholderData}>
+            <Table label="Revisiones de coordinación">
+              <TableHeader>
+                <TableRow>
+                  <SortableHead sort={sort} column="subject">
+                    Asignatura
+                  </SortableHead>
+                  <SortableHead sort={sort} column="teacher">
+                    Docente
+                  </SortableHead>
+                  <SortableHead sort={sort} column="revision">
+                    Revisión
+                  </SortableHead>
+                  <SortableHead sort={sort} column="submitted">
+                    Enviado
+                  </SortableHead>
                 </TableRow>
-              ))}
-              {data.syllabi.data.length === 0 ? <TableEmpty colSpan={4}>No hay sílabos por revisar</TableEmpty> : null}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.syllabi.data.map((item) => (
+                  <TableRow
+                    key={item.id}
+                    className={clickableRowClass}
+                    onClick={(event) => activateRow(event.nativeEvent, () => openReview(item.revision_id))}
+                  >
+                    <TableCell>
+                      <div>
+                        <Link href={area.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
+                      </div>
+                      <RowSecondary>{item.code}</RowSecondary>
+                      <TableCardLine>{item.teachers.join(", ")}</TableCardLine>
+                      <TableCardLine>
+                        N.º {item.revision_number} · {submittedOn(item.submitted_at)}
+                      </TableCardLine>
+                    </TableCell>
+                    <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
+                    <TableCell data-card-hide="true">
+                      N.º {item.revision_number}
+                    </TableCell>
+                    <TableCell data-card-hide="true">
+                      {submittedOn(item.submitted_at)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={4}>No hay sílabos por revisar</TableEmpty> : null}
+              </TableBody>
+            </Table>
+          </RefreshingList>
           <TablePagination meta={data.syllabi} label="Paginación de expedientes en revisión" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}

@@ -12,6 +12,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { CardArrow } from "@/components/domain/CardArrow"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
@@ -162,36 +163,38 @@ export default function TeacherSyllabiPage() {
       ) : result && result.syllabi.data.length === 0 ? (
         <EmptyState {...emptyCopy()} />
       ) : result ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Mis sílabos">
-          {result.syllabi.data.map((syllabus) => (
-            <li key={syllabus.id}>
-              <Card
-                className={`${clickableCardClass} ${highlightCardClass} relative h-full outline-hidden focus-ring`}
-                tabIndex={0}
-                aria-label={`Abrir sílabo de ${syllabus.subject}`}
-                onClick={() => openSyllabus(syllabus.id, syllabus.state)}
-                onKeyDown={(event) => openWithKey(event, syllabus.id, syllabus.state)}
-              >
-                {awaitsTeacher(syllabus) ? (
-                  <span data-pending className="absolute top-3 right-3 size-2 rounded-full bg-destructive">
-                    <span className="sr-only">Pendiente</span>
-                  </span>
-                ) : null}
-                <CardHeader>
-                  <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
-                    {syllabus.subject}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
-                  {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
-                </CardHeader>
-                <CardContent className="mt-auto flex items-center gap-2 text-sm">
-                  <SyllabusStateBadge status={syllabus.estado_visible} />
-                  <CardArrow />
-                </CardContent>
-              </Card>
-            </li>
-          ))}
-        </ul>
+        <RefreshingList busy={query.isPlaceholderData}>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Mis sílabos">
+            {result.syllabi.data.map((syllabus) => (
+              <li key={syllabus.id}>
+                <Card
+                  className={`${clickableCardClass} ${highlightCardClass} relative h-full outline-hidden focus-ring`}
+                  tabIndex={0}
+                  aria-label={`Abrir sílabo de ${syllabus.subject}`}
+                  onClick={() => openSyllabus(syllabus.id, syllabus.state)}
+                  onKeyDown={(event) => openWithKey(event, syllabus.id, syllabus.state)}
+                >
+                  {awaitsTeacher(syllabus) ? (
+                    <span data-pending className="absolute top-3 right-3 size-2 rounded-full bg-destructive">
+                      <span className="sr-only">Pendiente</span>
+                    </span>
+                  ) : null}
+                  <CardHeader>
+                    <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
+                      {syllabus.subject}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
+                    {syllabus.shift ? <p className="text-sm text-muted-foreground">{syllabus.shift}</p> : null}
+                  </CardHeader>
+                  <CardContent className="mt-auto flex items-center gap-2 text-sm">
+                    <SyllabusStateBadge status={syllabus.estado_visible} />
+                    <CardArrow />
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </RefreshingList>
       ) : null}
       {result && result.syllabi.data.length > 0 ? (
         <TablePagination meta={result.syllabi} label="Paginación de mis sílabos" onPageChange={(page) => void load(page)} />

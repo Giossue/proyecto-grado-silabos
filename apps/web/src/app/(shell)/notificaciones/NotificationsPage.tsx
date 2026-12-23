@@ -11,6 +11,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { CardArrow } from "@/components/domain/CardArrow"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -114,61 +115,63 @@ export default function NotificationsPage() {
       ) : result && result.notifications.data.length === 0 ? (
         <EmptyState data-tour="notifications-list" title="No existen notificaciones" />
       ) : result ? (
-        <Card data-tour="notifications-list">
-          <CardContent>
-            <ul className="flex flex-col divide-y" aria-label="Notificaciones">
-              {result.notifications.data.map((notification) => {
-                const opens = notification.has_destination
-                const unread = notification.leido_en === null
-                return (
-                  <li
-                    key={notification.id}
-                    className={cn("px-4 py-4", unread && "bg-muted/40", opens && `${clickableCardClass} ${highlightItemClass} outline-hidden focus-ring`)}
-                    aria-busy={openingId === notification.id}
-                    {...(opens
-                      ? {
-                          tabIndex: 0,
-                          "aria-label": `Abrir: ${notification.titulo}`,
-                          onClick: (event: MouseEvent<HTMLLIElement>) => {
-                            if (openingId === null) activateRow(event.nativeEvent, () => void open(notification))
-                          },
-                          onKeyDown: (event: KeyboardEvent<HTMLLIElement>) => {
-                            if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return
-                            event.preventDefault()
-                            if (openingId === null) void open(notification)
-                          },
-                        }
-                      : {})}
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className={cn("font-medium", opens && cardTitleClass)}>{notification.titulo}</h2>
-                          {unread ? <Badge variant="secondary">Nueva</Badge> : null}
+        <RefreshingList busy={query.isPlaceholderData}>
+          <Card data-tour="notifications-list">
+            <CardContent>
+              <ul className="flex flex-col divide-y" aria-label="Notificaciones">
+                {result.notifications.data.map((notification) => {
+                  const opens = notification.has_destination
+                  const unread = notification.leido_en === null
+                  return (
+                    <li
+                      key={notification.id}
+                      className={cn("px-4 py-4", unread && "bg-muted/40", opens && `${clickableCardClass} ${highlightItemClass} outline-hidden focus-ring`)}
+                      aria-busy={openingId === notification.id}
+                      {...(opens
+                        ? {
+                            tabIndex: 0,
+                            "aria-label": `Abrir: ${notification.titulo}`,
+                            onClick: (event: MouseEvent<HTMLLIElement>) => {
+                              if (openingId === null) activateRow(event.nativeEvent, () => void open(notification))
+                            },
+                            onKeyDown: (event: KeyboardEvent<HTMLLIElement>) => {
+                              if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return
+                              event.preventDefault()
+                              if (openingId === null) void open(notification)
+                            },
+                          }
+                        : {})}
+                    >
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h2 className={cn("font-medium", opens && cardTitleClass)}>{notification.titulo}</h2>
+                            {unread ? <Badge variant="secondary">Nueva</Badge> : null}
+                          </div>
+                          <p className="mt-1 text-sm">{withoutFinalPeriod(notification.mensaje)}</p>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            {formatDate(notification.notificado_en)}
+                            {notification.context ? ` · ${notification.context}` : null}
+                          </p>
                         </div>
-                        <p className="mt-1 text-sm">{withoutFinalPeriod(notification.mensaje)}</p>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          {formatDate(notification.notificado_en)}
-                          {notification.context ? ` · ${notification.context}` : null}
-                        </p>
+                        {unread || opens ? (
+                          <div className="flex shrink-0 items-center gap-3 sm:self-center">
+                            {unread ? (
+                              <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void read(notification.id)}>
+                                Marcar leída
+                              </Button>
+                            ) : null}
+                            {opens ? <CardArrow /> : null}
+                          </div>
+                        ) : null}
                       </div>
-                      {unread || opens ? (
-                        <div className="flex shrink-0 items-center gap-3 sm:self-center">
-                          {unread ? (
-                            <Button type="button" size="sm" variant="outline" disabled={pending} onClick={() => void read(notification.id)}>
-                              Marcar leída
-                            </Button>
-                          ) : null}
-                          {opens ? <CardArrow /> : null}
-                        </div>
-                      ) : null}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+                    </li>
+                  )
+                })}
+              </ul>
+            </CardContent>
+          </Card>
+        </RefreshingList>
       ) : null}
       {result && result.notifications.last_page > 1 ? (
         <TablePagination meta={result.notifications} label="Paginación de notificaciones" onPageChange={(page) => void load(page)} />

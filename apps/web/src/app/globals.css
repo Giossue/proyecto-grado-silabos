@@ -199,6 +199,12 @@
     --shadow-modal: var(--shadow-modal-value);
 }
 
+@keyframes skeleton-appear {
+    from {
+        opacity: 0;
+    }
+}
+
 @keyframes skeleton-shine {
     from {
         background-position: 140% 0;
@@ -214,7 +220,7 @@
     background-image: linear-gradient(100deg, transparent 30%, var(--skeleton-shine, rgb(255 255 255 / 0.8)) 50%, transparent 70%);
     background-size: 200% 100%;
     background-repeat: no-repeat;
-    animation: skeleton-shine 1.1s linear infinite;
+    animation: skeleton-appear 150ms ease-out var(--skeleton-delay, 200ms) backwards, skeleton-shine 1.1s linear infinite;
 }
 
 .dark {
@@ -947,7 +953,7 @@
 
 @media (prefers-reduced-motion: reduce) {
     [data-slot='skeleton'] {
-        animation: none !important;
+        animation: skeleton-appear 1ms linear var(--skeleton-delay, 200ms) backwards !important;
         background-image: none !important;
     }
 }
@@ -1657,6 +1663,7 @@ html[data-motion='none'] :is([class*='animate-accordion'], [class*='animate-coll
 }
 
 html[data-motion='none'] [data-slot='skeleton'] {
+    animation: skeleton-appear 1ms linear var(--skeleton-delay, 200ms) backwards !important;
     background-image: none !important;
 }
 

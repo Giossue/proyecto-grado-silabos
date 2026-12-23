@@ -10,6 +10,7 @@ import { HEADER_ACTION_CLASSES } from "@/components/HeaderShapes"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
+import { Spinner } from "@/components/ui/spinner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -110,15 +111,18 @@ export function NotificationsPopover() {
     if (unread) queryClient.setQueryData<number>(notificationKeys.unreadCount(), (count = 0) => Math.max(0, count - 1))
   }
 
+  const [readingAll, setReadingAll] = useState(false)
   const readAll = async (): Promise<void> => {
     setActionError(null)
+    setReadingAll(true)
     try {
       await markAllNotificationsRead()
+      await queryClient.invalidateQueries({ queryKey: notificationKeys.all })
     } catch {
       setActionError("No se pudieron marcar las notificaciones como leídas")
-      return
+    } finally {
+      setReadingAll(false)
     }
-    await queryClient.invalidateQueries({ queryKey: notificationKeys.all })
   }
 
   return (
@@ -166,8 +170,8 @@ export function NotificationsPopover() {
       >
         <div className="flex items-center border-b py-3 pr-2 pl-4">
           <h2 id={titleId} className="mr-auto text-base font-semibold">Notificaciones</h2>
-          <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0} onClick={() => void readAll()}>
-            <CheckCheck data-icon="inline-start" aria-hidden="true" />
+          <Button type="button" variant="outline" size="sm" className="h-auto min-h-8 min-w-0 shrink py-1 text-left whitespace-normal has-[>svg]:px-2" disabled={unreadCount === 0 || readingAll} onClick={() => void readAll()}>
+            {readingAll ? <Spinner data-icon="inline-start" /> : <CheckCheck data-icon="inline-start" aria-hidden="true" />}
             Marcar todas como leídas
           </Button>
           <IconTooltip label="Cerrar notificaciones">
