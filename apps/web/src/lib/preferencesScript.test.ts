@@ -32,4 +32,15 @@ describe("preferencias antes de pintar", () => {
     expect(root.style.getPropertyValue("--font-scale")).toBe("1.15")
     expect({ ...root.dataset }).toEqual({ motion: "normal" })
   })
+
+  it("marca el menú contraído antes de pintar, solo si se dejó así", () => {
+    document.cookie = "sidebar_state=false; path=/"
+    run(null)
+    expect(root.dataset.sidebarStart).toBe("collapsed")
+    delete root.dataset.sidebarStart
+    document.cookie = "sidebar_state=true; path=/"
+    run(null)
+    expect(root.dataset.sidebarStart).toBeUndefined()
+    document.cookie = "sidebar_state=; path=/; max-age=0"
+  })
 })
