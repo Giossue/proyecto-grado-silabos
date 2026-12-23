@@ -1,6 +1,5 @@
 "use client"
 
-import { Trash2 } from "lucide-react"
 import { useRef, type ReactNode } from "react"
 import type { DashboardMetric } from "@/api/dashboard"
 import type { SyllabusProcess } from "@/api/processes"
@@ -47,7 +46,8 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
   const left = daysBetween(today, process.due_at)
   const leftText = left < 0 ? "El plazo venció" : left === 0 ? "Vence hoy" : left === 1 ? "Queda 1 día" : `Quedan ${left} días`
   const actions = finished && row.ends_on < today ? [] : actionsFor(row)
-  const remove = actions.find((action) => action.key === "eliminar")
+  const visible = actions.filter((action) => !action.destructive)
+  const inMenu = actions.filter((action) => action.destructive)
   const figures = FIGURES.flatMap((key) => metrics.filter((metric) => metric.key === key))
   const run = (key: string): void => processActions.current?.run(key as ProcessActionKey)
 
@@ -68,41 +68,45 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
           </div>
           {actions.length ? (
             <div className="flex flex-wrap items-center gap-2">
-              {actions
-                .filter((action) => action.key !== "eliminar")
-                .map((action) => {
-                  const Icon = action.icon
-                  const button = (
-                    <Button type="button" variant={action.destructive ? "destructive-outline" : "outline"} disabled={action.disabled} onClick={() => run(action.key)}>
-                      <Icon data-icon="inline-start" aria-hidden="true" />
-                      {action.label}
-                    </Button>
-                  )
+              {visible.map((action) => {
+                const Icon = action.icon
+                const button = (
+                  <Button type="button" variant="outline" disabled={action.disabled} onClick={() => run(action.key)}>
+                    <Icon data-icon="inline-start" aria-hidden="true" />
+                    {action.label}
+                  </Button>
+                )
 
-                  return action.disabled && action.disabledReason ? (
-                    <Tooltip key={action.key}>
-                      <TooltipTrigger asChild>
-                        <span className="inline-flex" tabIndex={0}>
-                          {button}
-                        </span>
-                      </TooltipTrigger>
-                      <TooltipContent>{withoutFinalPeriod(action.disabledReason)}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <span key={action.key} className="inline-flex">
-                      {button}
-                    </span>
-                  )
-                })}
-              {remove ? (
+                return action.disabled && action.disabledReason ? (
+                  <Tooltip key={action.key}>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex" tabIndex={0}>
+                        {button}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent>{withoutFinalPeriod(action.disabledReason)}</TooltipContent>
+                  </Tooltip>
+                ) : (
+                  <span key={action.key} className="inline-flex">
+                    {button}
+                  </span>
+                )
+              })}
+              {inMenu.length ? (
                 <TableActionsMenu label="Más acciones del proceso">
-                  <DropdownMenuItem variant="destructive" disabled={remove.disabled} onSelect={() => run(remove.key)}>
-                    <Trash2 aria-hidden="true" />
-                    <span className="flex flex-col">
-                      {remove.label}
-                      {remove.disabledReason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(remove.disabledReason)}</span> : null}
-                    </span>
-                  </DropdownMenuItem>
+                  {inMenu.map((action) => {
+                    const Icon = action.icon
+
+                    return (
+                      <DropdownMenuItem key={action.key} variant="destructive" disabled={action.disabled} onSelect={() => run(action.key)}>
+                        <Icon aria-hidden="true" />
+                        <span className="flex flex-col">
+                          {action.label}
+                          {action.disabledReason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(action.disabledReason)}</span> : null}
+                        </span>
+                      </DropdownMenuItem>
+                    )
+                  })}
                 </TableActionsMenu>
               ) : null}
             </div>
@@ -143,10 +147,10 @@ export function CurrentProcessCardSkeleton() {
             <Skeleton className="h-7 w-72 max-w-full" />
             <Skeleton className="h-5 w-80 max-w-full" />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Skeleton className="h-(--control-height) w-36" />
+          <div className="flex flex-wrap items-center gap-2">
             <Skeleton className="h-(--control-height) w-24" />
-            <Skeleton className="h-(--control-height) w-24" />
+            <Skeleton className="h-(--control-height) w-40" />
+            <Skeleton className="size-(--control-height-sm)" />
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
