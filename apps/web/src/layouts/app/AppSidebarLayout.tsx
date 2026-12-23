@@ -45,22 +45,24 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
     <BreadcrumbsContext.Provider value={breadcrumbs}>
       <PageTitleContext.Provider value={pageTitleState}>
         <AssistantDock.Provider value={assistantDock}>
-          <AppShell variant="sidebar" className="h-dvh min-h-0 max-sm:h-auto max-sm:min-h-dvh">
-            {sidebarVisible ? <AppSidebar /> : null}
-            <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
-              {!documentOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
-              {!documentOpen ? (
-                <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
-                  <RoleDeadlineBanner />
+          <AppShell variant="sidebar" className="h-dvh min-h-0 flex-col max-sm:h-auto max-sm:min-h-dvh">
+            {!documentOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
+            <div className="flex min-h-0 w-full flex-1">
+              {sidebarVisible ? <AppSidebar /> : null}
+              <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
+                {!documentOpen ? (
+                  <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
+                    <RoleDeadlineBanner />
+                  </div>
+                ) : null}
+                <div data-app-body className="contents xl:flex xl:min-h-0 xl:flex-1">
+                  <ScrollArea data-app-scroll className="min-h-0 flex-1 xl:min-w-0">
+                    {children}
+                  </ScrollArea>
+                  <div ref={setAssistantDock} data-assistant-dock className="contents" />
                 </div>
-              ) : null}
-              <div data-app-body className="contents xl:flex xl:min-h-0 xl:flex-1">
-                <ScrollArea data-app-scroll className="min-h-0 flex-1 xl:min-w-0">
-                  {children}
-                </ScrollArea>
-                <div ref={setAssistantDock} data-assistant-dock className="contents" />
-              </div>
-            </AppContent>
+              </AppContent>
+            </div>
           </AppShell>
           {!documentOpen && wide ? <AccessibilityToolbar floating /> : null}
         </AssistantDock.Provider>

@@ -15,12 +15,10 @@ describe("marca institucional de la barra lateral", () => {
     expect(document.body.textContent).not.toContain("Dirección de TIC")
   })
 
-  it("muestra el logo horizontal de la guía, en blanco, y deja solo el escudo al colapsar", () => {
+  it("muestra siempre el logo horizontal de la guía, en blanco, también con el menú contraído", () => {
     renderWithProviders(<InstitutionalLogo />)
-    const [logo, shield] = screen.getAllByRole("img", { name: "Universidad Estatal de Bolívar" })
+    const logo = screen.getByRole("img", { name: "Universidad Estatal de Bolívar" })
     expect(logo.getAttribute("src")).toContain("logo-ueb-blanco.png")
-    expect(logo).toHaveClass("group-data-[collapsible=icon]:hidden")
-    expect(shield.getAttribute("src")).toContain("logo-ueb-escudo.png")
-    expect(shield.parentElement).toHaveClass("hidden", "group-data-[collapsible=icon]:flex")
+    expect(logo.className).not.toContain("collapsible")
   })
 })

@@ -141,13 +141,26 @@ describe("AppSidebarLayout", () => {
     }
   })
 
+  it("la barra superior va de lado a lado, encima del menú y del contenido, con el logo a la izquierda", async () => {
+    await mountShell()
+
+    const header = document.querySelector<HTMLElement>("header[data-app-header]")!
+    const row = header.nextElementSibling as HTMLElement
+    expect(header.closest("#contenido")).toBeNull()
+    expect(row.querySelector('[data-slot="sidebar"]')).not.toBeNull()
+    expect(row.querySelector("#contenido")).not.toBeNull()
+    expect(document.querySelector('[data-slot="sidebar-container"]')).toHaveClass("top-(--app-header-height)", "h-[calc(100dvh-var(--app-header-height))]")
+    expect(document.querySelector('[data-slot="sidebar-container"]')).not.toHaveClass("h-svh")
+  })
+
   it("muestra la navegación del rol y el indicador de notificaciones sin leer", async () => {
     await mountShell()
 
     expect(document.body.textContent).toContain("Usuarios")
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
     expect(sidebar.textContent).not.toContain("Panel")
-    expect(sidebar.querySelector('[data-sidebar="header"] img')?.getAttribute("src")).toContain("logo-ueb-blanco")
+    expect(document.querySelector("header[data-app-header] [data-app-logo] img")?.getAttribute("src")).toContain("logo-ueb-blanco")
+    expect(sidebar.querySelector('[data-sidebar="header"]')).toHaveClass("md:hidden")
     const current = sidebar.querySelector('a[href="/admin/periodos"]')!
     expect(current).toHaveAttribute("data-active")
     expect(current.getAttribute("aria-current")).toBe("page")
@@ -184,7 +197,7 @@ describe("AppSidebarLayout", () => {
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
     expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Historial"])
     expect(sidebar.querySelector('a[href="/biblioteca/revision/historial"]')).not.toBeNull()
-    expect(document.querySelector("header [data-app-logo]")).toBeNull()
+    expect(document.querySelector("header [data-app-logo]")).not.toBeNull()
   })
 
   it("al docente le muestra el menú lateral con sus sílabos y el historial, y le deja cambiar de rol desde la barra superior", async () => {
@@ -196,7 +209,7 @@ describe("AppSidebarLayout", () => {
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
     expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Vigentes", "Historial"])
     expect(sidebar.querySelector('a[href="/docente/historial"]')).not.toBeNull()
-    expect(document.querySelector("header [data-app-logo]")).toBeNull()
+    expect(document.querySelector("header [data-app-logo]")).not.toBeNull()
     expect(document.querySelector('header [role="progressbar"]')).toBeNull()
 
     leaveActiveRole.mockResolvedValue({ ...administratorSession, active_role: null })

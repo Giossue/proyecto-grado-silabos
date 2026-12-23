@@ -16,6 +16,7 @@ import { SidebarTrigger, useSidebar } from "@ueb-development/ui-core/components/
 import { Tooltip } from "@ueb-development/ui-core/components/tooltip"
 import { rememberHeader } from "@/lib/headerMemory"
 import { matchRoute } from "@/lib/routeTable"
+import { cn } from "@/lib/utils"
 import type { BreadcrumbItem } from "@/types"
 
 function SidebarToggle() {
@@ -46,11 +47,9 @@ export function AppHeaderFrame({ sidebar = true, actions, children }: AppHeaderF
   return (
     <header data-app-header className={APP_HEADER_CLASSES}>
       <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:contents">
-        {!sidebar ? (
-          <div className="flex items-center max-sm:hidden" data-app-logo>
-            <InstitutionalLogo />
-          </div>
-        ) : null}
+        <div className={cn("flex shrink-0 items-center max-sm:hidden", sidebar && "md:w-[calc(var(--sidebar-width)-1rem)]")} data-app-logo>
+          <InstitutionalLogo />
+        </div>
         {sidebar ? <SidebarToggle /> : null}
         {sidebar ? (
           <Button type="button" variant="ghost" className="h-12 min-w-16 flex-col gap-0.5 px-3 order-3 sm:hidden" aria-label="Abrir el menú" onClick={toggleSidebar}>

@@ -21,9 +21,9 @@ const footerNavItems: NavItem[] = []
 
 export function SidebarFrame({ children }: { children: ReactNode }) {
   return (
-    <Sidebar collapsible="icon" variant="sidebar" className="border-sidebar">
-      <SidebarHeader className="relative z-10">
-        <div className="flex min-h-16 items-center p-2 transition-[padding] duration-200 ease-linear group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:min-h-12 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0">
+    <Sidebar collapsible="icon" variant="sidebar" className="top-(--app-header-height) h-[calc(100dvh-var(--app-header-height))] border-sidebar">
+      <SidebarHeader className="relative z-10 md:hidden">
+        <div className="flex min-h-16 items-center p-2">
           <InstitutionalLogo />
         </div>
       </SidebarHeader>
