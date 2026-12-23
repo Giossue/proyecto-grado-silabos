@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
+import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { StatusBadge, type StatusTone } from "@/components/domain/StatusBadge"
@@ -89,6 +90,7 @@ export default function AdminProcessesPage() {
   const inProgress = useMemo(() => rows.find(isInProgress) ?? null, [rows])
   const featured = useMemo(() => inProgress ?? rows.find(hasProcess) ?? null, [inProgress, rows])
   const listed = useMemo(() => rows.filter((row) => row !== featured), [rows, featured])
+  const onlyEarlier = featured !== null && listed.every((row) => row.starts_on < featured.starts_on)
   const filter = useClientFilter(listed, searchable, FILTERS, true)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
@@ -147,7 +149,10 @@ export default function AdminProcessesPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !loaded ? (
-        <CurrentProcessCardSkeleton />
+        <>
+          <CurrentProcessCardSkeleton />
+          <LoadingSkeleton variant="table" heading rows={3} columns={3} filters={1} actions={false} badges={[3]} />
+        </>
       ) : null}
       {loaded && featured ? (
         <CurrentProcessCard
@@ -158,9 +163,9 @@ export default function AdminProcessesPage() {
           onChanged={(message) => void changed(message)}
         />
       ) : null}
-      {loaded && (!featured || listed.length > 0) ? (
+      {loaded ? (
         <div className="flex flex-col gap-4">
-          {featured ? <h2 className="text-lg font-semibold">Otros periodos</h2> : null}
+          {featured ? <h2 className="text-lg font-semibold">{onlyEarlier ? "Periodos anteriores" : "Otros periodos"}</h2> : null}
           <ClientFilterBar
             filter={filter}
             inputId="processes-search"
@@ -202,7 +207,7 @@ export default function AdminProcessesPage() {
             </TableHeader>
             <TableBody>
               {page.length === 0 ? (
-                <TableEmpty colSpan={3}>{filter.active ? "Ningún período coincide con los filtros" : "No hay periodos registrados. Cree el primero con «Nuevo periodo académico»"}</TableEmpty>
+                <TableEmpty colSpan={3}>{filter.active ? "Ningún período coincide con los filtros" : featured ? "Todavía no hay periodos anteriores" : "No hay periodos registrados. Cree el primero con «Nuevo periodo académico»"}</TableEmpty>
               ) : (
                 page.map((row) => (
                   <TableRow

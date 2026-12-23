@@ -110,6 +110,7 @@ describe("AdminProcessesPage", () => {
     const rows = [...container.querySelectorAll("tbody tr")]
     expect(rows).toHaveLength(1)
     expect(container.querySelector('[aria-label="Proceso de sílabos en curso"]')!.textContent).toContain("En curso")
+    expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Otros periodos")
     expect(rows[0]!.textContent).toContain("Sin iniciar")
     expect(rows[0]!.textContent).not.toContain("Sin fechas")
     expect([...rows[0]!.querySelectorAll("td")].map((cell) => cell.textContent)).toContain("—")
@@ -118,7 +119,7 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
-  it("la tarjeta del proceso en curso muestra plazo, avance y acciones, sin tabla si no hay otros periodos", async () => {
+  it("la tarjeta del proceso en curso muestra plazo, avance y acciones, y debajo la tabla dice que no hay periodos anteriores", async () => {
     vi.setSystemTime(new Date("2026-10-05T12:00:00"))
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "en_curso" })] }, options: {} })
@@ -139,7 +140,8 @@ describe("AdminProcessesPage", () => {
     expect(card.textContent).not.toContain("Plazo: día")
     expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Pendientes del docente", "Pendientes de revisión"])
     expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Más acciones del proceso"])
-    expect(container.querySelector("table")).toBeNull()
+    expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
+    expect(container.querySelector("tbody")!.textContent).toBe("Todavía no hay periodos anteriores")
     fireEvent.keyDown(getByRole("button", { name: "Más acciones del proceso" }), { key: "Enter" })
     await flush()
     const options = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
@@ -147,6 +149,16 @@ describe("AdminProcessesPage", () => {
     fireEvent.click(options[0]!)
     await flush()
     expect(document.body.textContent).toContain("¿Finalizar el proceso de sílabos?")
+    unmount()
+  })
+
+  it("debajo de la tarjeta, los periodos que ya pasaron salen como «Periodos anteriores»", async () => {
+    finished()
+    const { container, unmount } = mountPage()
+    await flush()
+
+    expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
+    expect([...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("button")!.getAttribute("aria-label"))).toEqual(["Abril-Agosto 2026"])
     unmount()
   })
 
@@ -217,7 +229,8 @@ describe("AdminProcessesPage", () => {
     expect(card.querySelector('[role="progressbar"]')).toBeNull()
     expect(card.textContent).not.toMatch(/Quedan? \d|plazo venció/)
     expect(card.querySelectorAll("button")).toHaveLength(0)
-    expect(container.querySelector("table")).toBeNull()
+    expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
+    expect(container.querySelector("tbody")!.textContent).toBe("Todavía no hay periodos anteriores")
     expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))
