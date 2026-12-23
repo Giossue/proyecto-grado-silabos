@@ -5,7 +5,7 @@ import { AppContent } from "@/components/AppContent"
 import { AppShell } from "@/components/AppShell"
 import { AppSidebar } from "@/components/AppSidebar"
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
-import { AppSidebarHeader } from "@/components/AppSidebarHeader"
+import { AppSidebarHeader, CONTENT_LINE } from "@/components/AppSidebarHeader"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { AssistantDock } from "@/components/domain/ai/AssistantWindow"
@@ -49,7 +49,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
             {!documentOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
             <div className="flex min-h-0 w-full flex-1">
               {sidebarVisible ? <AppSidebar /> : null}
-              <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : "min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)"}>
+              <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : `${CONTENT_LINE} min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)`}>
                 {!documentOpen ? (
                   <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
                     <RoleDeadlineBanner />

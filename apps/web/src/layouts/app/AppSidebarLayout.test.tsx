@@ -149,6 +149,8 @@ describe("AppSidebarLayout", () => {
     expect(header.closest("#contenido")).toBeNull()
     expect(row.querySelector('[data-slot="sidebar"]')).not.toBeNull()
     expect(row.querySelector("#contenido")).not.toBeNull()
+    expect(row.querySelector("#contenido")).toHaveClass("sm:border-t-2", "sm:border-navbar-border")
+    expect(header.className).not.toContain("border-b")
     expect(document.querySelector('[data-slot="sidebar-container"]')).toHaveClass("top-(--app-header-height)", "h-[calc(100dvh-var(--app-header-height))]")
     expect(document.querySelector('[data-slot="sidebar-container"]')).not.toHaveClass("h-svh")
   })

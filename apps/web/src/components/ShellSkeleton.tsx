@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation"
 import { AppContent } from "@/components/AppContent"
 import { AppShell } from "@/components/AppShell"
 import { SidebarFrame } from "@/components/AppSidebar"
-import { AppHeaderFrame, showsTutorial } from "@/components/AppSidebarHeader"
+import { AppHeaderFrame, CONTENT_LINE, showsTutorial } from "@/components/AppSidebarHeader"
 import { HeaderActionShape, HeaderUserShape } from "@/components/HeaderShapes"
 import { NavMain } from "@/components/NavMain"
 import { NoticeStripSkeleton } from "@/components/domain/DeadlineBanner"
@@ -48,7 +48,7 @@ export function ShellSkeleton() {
       </AppHeaderFrame>
       <div className="flex min-h-0 w-full flex-1">
         <SidebarFrame>{menu.length > 0 ? <NavMain items={menu} /> : <MenuShape />}</SidebarFrame>
-        <AppContent variant="sidebar" className="min-h-0 overflow-clip">
+        <AppContent variant="sidebar" className={`${CONTENT_LINE} min-h-0 overflow-clip`}>
           <NoticeStripSkeleton />
           <p role="status" className="sr-only">Cargando la pantalla…</p>
         </AppContent>

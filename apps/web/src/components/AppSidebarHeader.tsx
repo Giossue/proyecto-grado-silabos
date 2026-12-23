@@ -31,7 +31,9 @@ function SidebarToggle() {
   )
 }
 
-const APP_HEADER_CLASSES = "[&_button:is(:hover,[aria-expanded=true])]:bg-navbar-hover [&_button:is(:hover,[aria-expanded=true])]:text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-height) lg:grid lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] shrink-0 items-center gap-2 border-b-2 border-navbar-border bg-sidebar px-4 text-sidebar-foreground pt-[env(safe-area-inset-top)] transition-[width] ease-linear max-sm:fixed max-sm:scroll-lock-offset max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-(--mobile-nav-height) max-sm:justify-around max-sm:border-t max-sm:border-b-0 max-sm:pt-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:shadow-menu"
+const APP_HEADER_CLASSES = "[&_button:is(:hover,[aria-expanded=true])]:bg-navbar-hover [&_button:is(:hover,[aria-expanded=true])]:text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-height) lg:grid lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] shrink-0 items-center gap-2 border-navbar-border bg-sidebar px-4 text-sidebar-foreground pt-[env(safe-area-inset-top)] transition-[width] ease-linear max-sm:fixed max-sm:scroll-lock-offset max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:h-(--mobile-nav-height) max-sm:justify-around max-sm:border-t max-sm:pt-0 max-sm:pb-[env(safe-area-inset-bottom)] max-sm:shadow-menu"
+
+export const CONTENT_LINE = "sm:border-t-2 sm:border-navbar-border"
 
 export const showsTutorial = (pathname: string): boolean => matchRoute(pathname).record.path !== "/docente/mis-silabos/:syllabus"
 
