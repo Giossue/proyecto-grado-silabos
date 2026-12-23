@@ -163,7 +163,7 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
         <LoadingSkeleton variant="table" rows={4} columns={COLUMNS} actions cellLines={[1, 1, 1, 1]} />
       ) : (
         <div className="flex flex-col gap-4">
-          <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar documento" sort={sort} />
+          <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar por nombre del documento" sort={sort} />
           <Table label="Documentos de apoyo">
             <TableHeader>
               <TableRow>
