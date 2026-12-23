@@ -223,8 +223,35 @@ function fieldEmptied(control: Element, document: Document): boolean {
   return changed
 }
 
+export function keepOwnMargins(document: Document): boolean {
+  const current = new Map<string, string>()
+  const fitting = new Map<string, Element>()
+  let changed = false
+  for (const section of elementsOf(document, "sectPr")) {
+    const width = elementsOf(section, "pgSz")[0]?.getAttributeNS(WORD, "w") ?? ""
+    const own = new Set<string>()
+    for (const reference of ["headerReference", "footerReference"].flatMap((name) => elementsOf(section, name))) {
+      const kind = `${reference.localName}:${reference.getAttributeNS(WORD, "type")}`
+      own.add(kind)
+      current.set(kind, width)
+      fitting.set(`${kind}:${width}`, reference)
+    }
+    for (const [kind, inheritedWidth] of current) {
+      const reference = fitting.get(`${kind}:${width}`)
+      if (own.has(kind) || inheritedWidth === width || reference === undefined) continue
+      section.insertBefore(reference.cloneNode(true), section.firstChild)
+      current.set(kind, width)
+      changed = true
+    }
+  }
+  return changed
+}
+
 export const withoutFields = (bytes: Buffer): Promise<Buffer> =>
-  rewritten(bytes, (xml) => controlsOf(xml).filter((control) => fieldEmptied(control, xml)).length > 0)
+  rewritten(bytes, (xml) => {
+    const emptied = controlsOf(xml).filter((control) => fieldEmptied(control, xml)).length > 0
+    return keepOwnMargins(xml) || emptied
+  })
 
 export function elementsOf(node: Document | Element, name: string): Element[] {
   const found = node.getElementsByTagNameNS(WORD, name)

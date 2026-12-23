@@ -2,7 +2,7 @@ import { splitCellKey, type CellTexts, type PrintedCopy } from "@silabos/shared/
 import { XMLSerializer, type Document, type Element, type Node } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { isRecord, list, record, type PhpRecord } from "../../configuration/phpValues"
-import { BODY, controlsOf, fieldOf, marginParts, shownRun, tableQuestion, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
+import { BODY, controlsOf, fieldOf, keepOwnMargins, marginParts, shownRun, tableQuestion, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
 import { imageInfo } from "./imageInfo"
 
 export type DocxValues = {
@@ -633,7 +633,8 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
     for (const control of controlsOf(doc)) fillControl(control, doc, values, page, placed)
     const logo = await placeLogo(zip, part, doc, values.logo)
     const trimmed = part === BODY && dropBlankSheet(doc)
-    if (dropped || filled || logo || trimmed || placed.size > 0) zip.file(part, new XMLSerializer().serializeToString(doc))
+    const margins = part === BODY && keepOwnMargins(doc)
+    if (dropped || filled || logo || trimmed || margins || placed.size > 0) zip.file(part, new XMLSerializer().serializeToString(doc))
   }
   await keepShortLines(zip)
   return zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })

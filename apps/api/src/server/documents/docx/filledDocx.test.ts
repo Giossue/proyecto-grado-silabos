@@ -302,3 +302,26 @@ describe("the tables of a question that is not shown", () => {
     expect(await printed(untitled(titled("con", p(run("2.5")))) + p(run("Fin")), "con")).toBe("[_/]Fin/")
   })
 })
+
+describe("encabezado de cada parte del documento", () => {
+  const size = { vertical: '<w:pgSz w:w="11906" w:h="16838"/>', horizontal: '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' }
+  const header = (id: string, type = "default") => `<w:headerReference w:type="${type}" r:id="${id}"/>`
+  const part = (orientation: keyof typeof size, references = "") => p(run("Texto"), `<w:sectPr>${references}${size[orientation]}</w:sectPr>`)
+  const headersOf = async (body: string) => {
+    const xml = await (await filled(body)).file("word/document.xml")!.async("string")
+    return [...xml.matchAll(/<w:sectPr>.*?<\/w:sectPr>/gs)].map(([section]) => [...section.matchAll(/r:id="(\w+)"/g)].map(([, id]) => id))
+  }
+
+  it("una hoja vertical tras una horizontal vuelve al encabezado vertical, y no al que quedaría fuera de la hoja", async () => {
+    expect(await headersOf(part("vertical", header("rId10")) + part("horizontal", header("rId11")) + p(run("Fin")))).toEqual([["rId10"], ["rId11"], ["rId10"]])
+  })
+
+  it("no toca las partes que ya tienen el suyo ni las que heredan uno de su misma orientación", async () => {
+    expect(await headersOf(part("vertical", header("rId10")) + part("vertical") + part("horizontal", header("rId11")) + part("horizontal") + part("vertical", header("rId12")) + p(run("Fin")))).toEqual([["rId10"], [], ["rId11"], [], ["rId12"], []])
+  })
+
+  it("sin un encabezado de su orientación deja el heredado, y cada tipo se mira por separado", async () => {
+    expect(await headersOf(part("horizontal", header("rId11")) + p(run("Fin")))).toEqual([["rId11"], []])
+    expect(await headersOf(part("vertical", header("rId10") + header("rId13", "first")) + part("horizontal", header("rId11")) + p(run("Fin")))).toEqual([["rId10", "rId13"], ["rId11"], ["rId10"]])
+  })
+})
