@@ -29,9 +29,8 @@ import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
-import { activateRow, cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
+import { highlightCardClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
-import { cn } from "@/lib/utils"
 import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX } from "@silabos/shared/lib/optionBank"
 
 type OptionBankPanelProps = {
@@ -159,14 +158,10 @@ type EntryCardProps = {
 function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
   const label = entryLabel(entry)
   return (
-    <Card
-      className={cn("h-full min-w-0", editable && `${clickableCardClass} ${highlightCardClass}`)}
-      data-option-entry={entry.id}
-      onClick={editable ? (event) => activateRow(event.nativeEvent, () => onEdit(entry)) : undefined}
-    >
+    <Card className={`${highlightCardClass} h-full min-w-0`} data-option-entry={entry.id}>
       <CardHeader className="h-full grid-rows-1">
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 data-slot="card-title" className={cn("font-heading leading-snug font-medium break-words", editable && cardTitleClass)}>
+          <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
             {label}
           </h2>
           <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>

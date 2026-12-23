@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
@@ -121,16 +121,15 @@ describe("Banco de opciones", () => {
     expect(panelOpen()).toBe(false)
   })
 
-  it("la tarjeta entera abre el grupo, con el lápiz y sin flecha; con el banco bloqueado no se abre", async () => {
+  it("la tarjeta resalta su borde al pasar el cursor, pero no se abre al pulsarla: solo con el lápiz", async () => {
     await mount()
-    expect(document.querySelector("[data-card-arrow]")).toBeNull()
-    await press(cards()[0]!)
-    expect(heading()).toBe("Editar grupo")
-    cleanup()
 
-    await mount({ lockReason: "Bloqueado" })
+    expect(cards()[0]).toHaveClass("hover:ring-primary-readable")
+    expect(cards()[0]).not.toHaveClass("cursor-pointer")
     await press(cards()[0]!)
     expect(panelOpen()).toBe(false)
+    await edit("Trabajo en equipo")
+    expect(heading()).toBe("Editar grupo")
   })
 
   it("sin pérdidas no muestra aviso ni marcas", async () => {
