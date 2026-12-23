@@ -298,6 +298,7 @@ describe("useTemplateDraft", () => {
         { id: "s1", key: "uno", title: "Uno", orientation: "portrait", fields: [
           { id: "f1", key: "laboratorio", label: "Laboratorio", quien_llena: "carrera", content: asks },
           { id: "f2", key: "cual", label: "Cuál", quien_llena: "carrera", content: plain, show_if: { response: "usa_lab", options: ["o1"] } },
+          { id: "f4", key: "varias", label: "Varias", quien_llena: "carrera", content: plain, show_if: { response: "sistema:horas_practicas", options: [], union: "y", rules: [{ response: "sistema:horas_practicas", test: "mayor", value: "0" }, { response: "usa_lab", test: "es", options: ["o1"] }] } },
         ] },
         { id: "s2", key: "dos", title: "Dos", orientation: "portrait", fields: [{ id: "f3", key: "otra", label: "Otra", quien_llena: "carrera", content: plain, show_if: { response: "usa_lab", options: ["o2"] } }] },
       ],
@@ -310,6 +311,7 @@ describe("useTemplateDraft", () => {
     expect(copy!.title).toBe("Uno (copia)")
     expect(copied).toMatch(/^r_[a-z0-9]+$/)
     expect(copy!.fields[1]!.show_if).toEqual({ response: copied, options: ["o1"] })
+    expect(copy!.fields[2]!.show_if).toEqual({ response: "sistema:horas_practicas", options: [], union: "y", rules: [{ response: "sistema:horas_practicas", test: "mayor", value: "0" }, { response: copied, test: "es", options: ["o1"] }] })
     expect(original!.fields[1]!.show_if).toEqual({ response: "usa_lab", options: ["o1"] })
     expect(other!.fields[0]!.show_if).toEqual({ response: "usa_lab", options: ["o2"] })
   })

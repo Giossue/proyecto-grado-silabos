@@ -42,9 +42,12 @@ export const copyFields = (fields: TemplateField[], used: string[], responses: S
     responseIds([field.content]).forEach((id, index) => renamed.set(id, ids[index]!))
     return copy
   })
+  const ofCopy = (response: string): string => renamed.get(response) ?? response
   return copies.map((field) => {
-    const response = field.show_if ? renamed.get(field.show_if.response) : undefined
-    return response ? { ...field, show_if: { ...field.show_if!, response } } : field
+    const condition = field.show_if
+    if (!condition) return field
+    const rules = condition.rules?.map((rule) => ({ ...rule, response: ofCopy(rule.response) }))
+    return { ...field, show_if: { ...condition, response: ofCopy(condition.response), ...(rules ? { rules } : {}) } }
   })
 }
 
