@@ -22,7 +22,7 @@ Sistema web para elaborar, revisar, aprobar y firmar los sílabos de la Universi
 
 - Monorepo pnpm: `apps/web` (Next.js 16, React, shadcn/ui, Tailwind 4, TipTap), `apps/api` (NestJS, Prisma 7 con `@prisma/adapter-pg`, puerto 8000, prefijo `api/v1`, Swagger en `/api/docs`) y `packages/shared` (esquemas Zod y lógica compartida).
 - La lógica de negocio vive en `apps/api/src/server/**`; los módulos Nest (`apps/api/src/modules/**`) solo la conectan.
-- PostgreSQL 18 es la única fuente de verdad. Redis para bloqueos y límites, MinIO para archivos, Keycloak para el ingreso (solo autentica: el usuario debe existir en la base), Gotenberg convierte el Word del sílabo en PDF.
+- PostgreSQL 18 es la única fuente de verdad. Redis para bloqueos y límites, MinIO para archivos, Keycloak para el ingreso (solo autentica: el usuario debe existir en la base), Collabora (imagen propia recortada, `infra/collabora`) convierte el Word del sílabo en PDF.
 - Despliegue en Dokploy (`compose.dokploy.yaml`): con cada push a `main`, GitHub compila y publica las imágenes que cambiaron (`.github/workflows/produccion.yml`) y avanza la rama `produccion`, que es la que sigue Dokploy. A `produccion` no se empuja a mano.
 
 ## Lee antes de trabajar
@@ -71,7 +71,7 @@ cd packages/shared && npx vitest run
 - Recorte las salidas (`| grep`, `| tail`). En el navegador, prefiera un script que devuelva solo los datos buscados a listados de toda la pantalla, y una sola captura para confirmar.
 - Para recordar trabajo anterior: `temp/sistema.md` y el documento de `odd/tasks/` de la tarea; en Engram, buscar y abrir solo la nota que sirva.
 - Una sesión por tema.
-- Pruebas de punta a punta (Playwright): `E2E_PORT=3800 pnpm test:e2e` con `E2E_PASSWORD`, `E2E_P12_PASSWORD` (es la misma contraseña de las cuentas locales, porque con ella se abren los certificados de `.firmas`) y `E2E_SCRATCH_DIR`; antes detén los servidores de desarrollo y arranca Gotenberg (`podman start gotenberg-local`).
+- Pruebas de punta a punta (Playwright): `E2E_PORT=3800 pnpm test:e2e` con `E2E_PASSWORD`, `E2E_P12_PASSWORD` (es la misma contraseña de las cuentas locales, porque con ella se abren los certificados de `.firmas`) y `E2E_SCRATCH_DIR`; antes detén los servidores de desarrollo y arranca Collabora (`podman start collabora-local`).
 - Agregar o quitar una ruta de la API exige tocar `apps/api/src/server/http/apiRoutes.json`, el controlador Nest, `apiContract.test.ts` (conteo) y las pruebas de rutas.
 - Una prueba de tiempos (`apps/api/src/server/redis/lock.test.ts`) puede fallar en la corrida completa y pasar sola.
 

@@ -47,7 +47,7 @@ Los estados del sílabo son Sin iniciar, Borrador, En revisión, Corrección sol
 
 - Node.js 24 y pnpm 12. Corepack utiliza la versión fijada en `package.json`.
 - PostgreSQL 18 y Redis 7.
-- Gotenberg 8 para la conversión a PDF, opcional en desarrollo.
+- Collabora Online para la conversión a PDF (imagen de `infra/collabora`), opcional en desarrollo.
 - Un token de GitHub con permiso de lectura para el paquete `@ueb-development/ui-core` de UEB-DEVELOPMENT.
 
 ### Instalación
@@ -79,7 +79,7 @@ Complete `.env.local` antes de iniciar los servicios. La API, el *worker*, Prism
 | `STATEFUL_DOMAINS` | Servidores y puertos de la interfaz autorizados por la API. |
 | `API_PORT`, `API_INTERNAL_URL` | Puerto de la API (8000 por defecto) y dirección interna que la interfaz lee durante la compilación. |
 | `STORAGE_DRIVER`, `STORAGE_PATH`, `S3_*` | Almacenamiento local o compatible con S3. |
-| `GOTENBERG_URL` | Servicio de conversión a PDF. |
+| `COLLABORA_URL` | Servicio de conversión a PDF. |
 | `MAIL_*` | Envío de correo. Con `MAIL_MAILER=log`, los mensajes se escriben en el registro. |
 | `AI_*` | Asistentes de inteligencia artificial. |
 | `CATALOG_DRIVER`, `KOHA_BASE_URL` | Integración con el catálogo bibliográfico. |
@@ -146,7 +146,7 @@ Ejecute `pnpm worker` en un proceso independiente.
 
 ### Docker Compose
 
-`compose.yaml` inicia la interfaz, la API, el *worker*, PostgreSQL, Redis, MinIO y Gotenberg. Las migraciones se aplican automáticamente al iniciar los servicios. Configure por separado el proxy HTTPS en el servidor.
+`compose.yaml` inicia la interfaz, la API, el *worker*, PostgreSQL, Redis, MinIO, ONLYOFFICE y Collabora. Las migraciones se aplican automáticamente al iniciar los servicios. Configure por separado el proxy HTTPS en el servidor.
 
 ```bash
 cp .env.example .env
@@ -165,7 +165,7 @@ docker compose run --rm -e SEED_ADMIN_EMAIL -e SEED_ADMIN_PASSWORD api node_modu
 
 Con cada envío a `main`, el [flujo de GitHub Actions](.github/workflows/produccion.yml) compila las imágenes de los componentes modificados, las publica en `ghcr.io/giossue` y actualiza la rama `produccion`. Configure Dokploy para seguir esa rama, descargar las imágenes y reiniciar los servicios.
 
-`compose.dokploy.yaml` despliega la interfaz, la API, el *worker* y ONLYOFFICE. PostgreSQL, Redis, Gotenberg y MinIO deben estar disponibles en el servidor. Cree el *bucket* de MinIO antes del primer despliegue.
+`compose.dokploy.yaml` despliega la interfaz, la API, el *worker*, ONLYOFFICE y Collabora. PostgreSQL, Redis y MinIO deben estar disponibles en el servidor. Cree el *bucket* de MinIO antes del primer despliegue.
 
 > [!IMPORTANT]
 > En Dokploy, las migraciones son manuales. Respalde la base de datos y ejecute el siguiente comando en la terminal del servicio `silabos-api`.
@@ -185,14 +185,14 @@ flowchart TD
     A --> S["S3 o disco local"]
     A --> K["Koha y Keycloak opcional"]
     R -->|Colas| T[Worker]
-    T --> G[Gotenberg]
+    T --> G[Collabora]
     T --> M[Correo]
     T --> I[Proveedor de IA]
 ```
 
 - **Interfaz web.** Es el único punto de acceso del navegador. Reenvía a la API las solicitudes a `/api/*`, `/logos/*`, `/images/silabo/*` y `/plantilla.schema.json`. Carece de acceso directo a la base de datos.
 - **API.** Centraliza los permisos y el acceso a los datos. Los módulos de `apps/api/src/modules/` exponen bajo `/api/v1` la lógica de negocio definida en `apps/api/src/server/`.
-- **Worker.** Procesa documentos, correos y solicitudes de IA mediante las colas `critica`, `documentos`, `ia` y `general`. Un generador propio produce el archivo Word a partir de la versión enviada y Gotenberg lo convierte a PDF.
+- **Worker.** Procesa documentos, correos y solicitudes de IA mediante las colas `critica`, `documentos`, `ia` y `general`. Un generador propio produce el archivo Word a partir de la versión enviada y Collabora lo convierte a PDF.
 - **PostgreSQL.** Es la fuente principal de datos. El esquema y las migraciones se encuentran en `apps/api/prisma/`. El SQL de las migraciones define las funciones, restricciones, disparadores, índices especiales y vistas que Prisma no representa.
 
 ### Seguridad
@@ -215,7 +215,7 @@ flowchart TD
 | Colas y límites de solicitudes | Redis 7 y BullMQ |
 | Autenticación | Better Auth y Keycloak opcional |
 | Archivos | MinIO, otros servicios compatibles con S3 o disco local |
-| Documentos | ONLYOFFICE Docs para plantillas de Word, Gotenberg 8 para PDF y ExcelJS para Excel |
+| Documentos | ONLYOFFICE Docs para plantillas de Word, Collabora Online para PDF y ExcelJS para Excel |
 | Correo | Nodemailer y React Email |
 | Inteligencia artificial | Vercel AI SDK con DeepSeek |
 | Pruebas | Vitest, Testing Library, Supertest y Playwright |
