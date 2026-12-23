@@ -4,7 +4,7 @@ import { useRef, useState } from "react"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { prepareLogoFile } from "@/lib/logoPrepare"
 
-const LOGO_HINT = "PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente"
+const LOGO_HINT = "PNG, JPG o WebP"
 
 type FacultyLogoFieldProps = {
   inputId: string

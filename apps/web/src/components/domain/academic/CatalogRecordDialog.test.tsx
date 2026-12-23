@@ -99,7 +99,7 @@ describe("academic catalog code fields", () => {
     const dropzone = document.body.querySelector("[data-file-dropzone]")!
     const hint = document.getElementById(dropzone.getAttribute("aria-describedby")!)!
     expect(dropzone.contains(hint)).toBe(true)
-    expect(hint.textContent).toBe("PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente")
+    expect(hint.textContent).toBe("PNG, JPG o WebP")
     expect(document.body.textContent).not.toContain("fondo sólido")
     expect(document.body.textContent).not.toContain("Opcional para Administración")
     expect(nameLabel!.compareDocumentPosition(logoLabel!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
