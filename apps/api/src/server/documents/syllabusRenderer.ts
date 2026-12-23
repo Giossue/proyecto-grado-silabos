@@ -6,7 +6,8 @@ import { DOMParser } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { storedForm } from "../configuration/formTemplate"
 import { isRecord, list, type PhpRecord } from "../configuration/phpValues"
-import { tableGrids, withTableAligns } from "../configuration/tableAlignmentDocx"
+import { tableGrids, withTableAligns, type TableGrids } from "../configuration/tableAlignmentDocx"
+import { createTurns } from "./conversionTurns"
 import { fillDocx } from "./docx/filledDocx"
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -90,9 +91,30 @@ async function facultyLogo(snapshot: PhpRecord, logos: LogoSource): Promise<Buff
   return (await logos("faculty", typeof career.faculty_id === "string" ? career.faculty_id : null))?.bytes ?? null
 }
 
+const KEPT_TEMPLATES = 4
+const alignedTemplates = new Map<string, Promise<Buffer>>()
+
+function alignedTemplate(bytes: Buffer, grids: TableGrids): Promise<Buffer> {
+  const key = createHash("sha256").update(bytes).update(JSON.stringify(grids)).digest("hex")
+  const kept = alignedTemplates.get(key)
+  const aligned = kept ?? withTableAligns(bytes, grids)
+  alignedTemplates.delete(key)
+  alignedTemplates.set(key, aligned)
+  if (kept === undefined) aligned.catch(() => alignedTemplates.delete(key))
+  if (alignedTemplates.size > KEPT_TEMPLATES) alignedTemplates.delete(alignedTemplates.keys().next().value!)
+  return aligned
+}
+
+const fillingTurn = createTurns()
+
 export async function filledSnapshot(bytes: Buffer, snapshot: PhpRecord, logo: Buffer | null, images?: Record<string, Buffer>): Promise<Buffer> {
-  const aligned = await withTableAligns(bytes, tableGrids(storedForm(snapshot.form)))
-  return fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo, images })
+  const release = await fillingTurn(1)
+  try {
+    const aligned = await alignedTemplate(bytes, tableGrids(storedForm(snapshot.form)))
+    return await fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo, images })
+  } finally {
+    release()
+  }
 }
 
 export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, templates: WordTemplateSource, images?: Record<string, Buffer>): Promise<Buffer> {

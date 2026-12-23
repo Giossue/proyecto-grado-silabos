@@ -58,6 +58,14 @@ describe("the document of a sent syllabus", () => {
     expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF, reproducible: false })
   })
 
+  it("builds the ones that wait after another one fails", async () => {
+    const broken = Buffer.from("no es un documento")
+    const bytes = await template(`<w:p>${field("sistema:nombre_asignatura")}</w:p>`)
+    const [failed, ...waiting] = await Promise.allSettled([broken, bytes, bytes].map((word) => rendered(word, held(word))))
+    expect(failed!.status).toBe("rejected")
+    expect(waiting.map((result) => result.status === "fulfilled" && result.value.text)).toEqual(["Redes\n", "Redes\n"])
+  })
+
   it("leaves out the table of a question that this syllabus does not show", async () => {
     const asked = (clave: string) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true })
     const titled = (clave: string, text: string) => `<w:tbl><w:tblPr><w:tblCaption w:val='{"clave":"formulario:${clave}"}'/></w:tblPr><w:tr><w:tc><w:p><w:r><w:t>${text}</w:t></w:r></w:p></w:tc></w:tr></w:tbl>`

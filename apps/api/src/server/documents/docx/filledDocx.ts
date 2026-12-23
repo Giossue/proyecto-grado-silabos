@@ -2,7 +2,7 @@ import { splitCellKey, type CellTexts, type PrintedCopy } from "@silabos/shared/
 import { XMLSerializer, type Document, type Element, type Node } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { isRecord, list, record, type PhpRecord } from "../../configuration/phpValues"
-import { BODY, controlsOf, fieldOf, keepOwnMargins, marginParts, shownRun, tableQuestion, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
+import { BODY, controlsOf, elementsOf, fieldOf, keepOwnMargins, marginParts, shownRun, tableQuestion, WORD, wordChild, wordValue, xmlOf } from "../../configuration/templateDocx"
 import { imageInfo } from "./imageInfo"
 
 export type DocxValues = {
@@ -43,6 +43,20 @@ function childrenOf(node: Node): Node[] {
   for (let child = node.firstChild; child !== null; child = child.nextSibling) children.push(child)
   return children
 }
+
+function copied(node: Node, doc: Document): Node {
+  if (node.nodeType !== 1) return node.cloneNode(true)
+  const element = node as Element
+  const copy = doc.createElementNS(element.namespaceURI, element.tagName)
+  for (let index = 0; index < element.attributes.length; index++) {
+    const attribute = element.attributes.item(index)!
+    copy.setAttributeNS(attribute.namespaceURI, attribute.name, attribute.value)
+  }
+  for (let child = element.firstChild; child !== null; child = child.nextSibling) copy.appendChild(copied(child, doc))
+  return copy
+}
+
+const copiedElement = (element: Element, doc: Document): Element => copied(element, doc) as Element
 
 export function closest(node: Node, name: string): Element | null {
   for (let parent = node.parentNode; parent !== null; parent = parent.parentNode) if (isWord(parent, name)) return parent
@@ -93,7 +107,7 @@ function styleOf(marks: unknown, base: Style): Style {
 }
 
 function runProperties({ doc, run }: Scope, style: Style): Element {
-  const properties = run === null ? word(doc, "rPr") : (run.cloneNode(true) as Element)
+  const properties = run === null ? word(doc, "rPr") : (copiedElement(run, doc))
   for (const [names, value] of [[["b", "bCs"], style.bold], [["i", "iCs"], style.italic]] as const) {
     if (value !== undefined) for (const name of names) put(properties, RUN_ORDER, word(doc, name, value ? {} : { val: "0" }))
   }
@@ -128,7 +142,7 @@ function paragraphOf(scope: Scope, properties: Element, runs: Node[]): Element {
 }
 
 function paragraphProperties({ doc, paragraph }: Scope): Element {
-  return paragraph === null ? word(doc, "pPr") : drop(paragraph.cloneNode(true) as Element, ["sectPr"])
+  return paragraph === null ? word(doc, "pPr") : drop(copiedElement(paragraph, doc), ["sectPr"])
 }
 
 function textParagraph(scope: Scope, node: PhpRecord, style: Style): Element {
@@ -201,7 +215,7 @@ function tableElement(scope: Scope, node: PhpRecord): Element {
   const { doc } = scope
   const rows = nodes(node.content)
   const widths = columnWidths(rows, scope.width)
-  const inside: Scope = { ...scope, run: scope.run === null ? null : drop(scope.run.cloneNode(true) as Element, ["b", "bCs", "i", "iCs", "u", "color", "highlight", "shd"]) }
+  const inside: Scope = { ...scope, run: scope.run === null ? null : drop(copiedElement(scope.run, scope.doc), ["b", "bCs", "i", "iCs", "u", "color", "highlight", "shd"]) }
   const merged = new Map<number, { rows: number; span: number; cell: PhpRecord }>()
   const lines = rows.map((row) => {
     const pending = nodes(row.content)
@@ -303,7 +317,7 @@ function splitParagraph(host: Element, control: Element, scope: Scope, content: 
   const section = scope.paragraph === null ? null : wordChild(scope.paragraph, "sectPr")
   if (section !== null) {
     if (!isWord(pieces.at(-1) ?? null, "p")) pieces.push(paragraphOf(scope, paragraphProperties(scope), []))
-    put(wordChild(pieces.at(-1)!, "pPr")!, PARAGRAPH_ORDER, section.cloneNode(true) as Element)
+    put(wordChild(pieces.at(-1)!, "pPr")!, PARAGRAPH_ORDER, copiedElement(section, scope.doc))
   }
   const parent = host.parentNode!
   for (const piece of pieces) parent.insertBefore(piece, host)
@@ -314,7 +328,7 @@ function splitParagraph(host: Element, control: Element, scope: Scope, content: 
 function inlineControl(control: Element, doc: Document): Element {
   if (closest(control, "p") !== null) return control
   const properties = wordChild(control, "sdtPr")
-  const inner = control.getElementsByTagNameNS(WORD, "p").item(0)
+  const inner = (elementsOf(control, "p")[0] ?? null)
   const paragraph = inner === null ? null : wordChild(inner, "pPr")
   const runs = inner === null ? [] : childrenOf(inner).filter((node) => isWord(node, "r"))
   const field = word(doc, "sdt", {}, [...(properties === null ? [] : [properties]), word(doc, "sdtContent", {}, runs)])
@@ -385,9 +399,8 @@ function repeatedIn(fields: CellField[], copyOf: (question: string) => PrintedCo
 function holdsOnly(cell: Element, control: Element): boolean {
   const properties = wordChild(cell, "tcPr")
   if (properties !== null && wordChild(properties, "vMerge") !== null) return false
-  if (controlsOf(cell).length > 1 || cell.getElementsByTagNameNS(WORD, "tbl").length > 0) return false
-  const runs = cell.getElementsByTagNameNS(WORD, "r")
-  return Array.from({ length: runs.length }, (_, index) => runs.item(index)!).every(
+  if (controlsOf(cell).length > 1 || elementsOf(cell, "tbl").length > 0) return false
+  return elementsOf(cell, "r").every(
     (run) =>
       closest(run, "sdt") === control ||
       childrenOf(run).every((node) => node.nodeType !== 1 || isWord(node, "rPr") || (isWord(node, "t") && (node.textContent ?? "").trim() === "")),
@@ -420,10 +433,11 @@ function fillTable(table: Element, copyOf: (question: string) => PrintedCopy | u
       if (next?.question !== owner || next.repeat !== repeat) break
       block.push(rows[index]!)
     }
-    const sample = block.map((row) => row.cloneNode(true) as Element)
+    const lines = copyOf(owner)!.filas[repeat]!
+    const sample = lines.length > 1 ? block.map((row) => copiedElement(row, doc)) : []
     const after = block.at(-1)!.nextSibling
-    copyOf(owner)!.filas[repeat]!.forEach((line, position) => {
-      const shown = position === 0 ? block : sample.map((row) => row.cloneNode(true) as Element)
+    lines.forEach((line, position) => {
+      const shown = position === 0 ? block : position === lines.length - 1 ? sample : sample.map((row) => copiedElement(row, doc))
       if (position > 0) for (const row of shown) table.insertBefore(row, after)
       const fields = cellFields(shown[0]!, table).filter(({ question }) => question === owner)
       if (block.length === 1) joinCells(fields, copyOf(owner)!.unidas ?? {}, position, doc)
@@ -463,17 +477,16 @@ function fitGrid(table: Element, doc: Document): void {
 }
 
 function fillTables(doc: Document, values: DocxValues, page: number): void {
-  const found = doc.getElementsByTagNameNS(WORD, "tbl")
-  const tables = Array.from({ length: found.length }, (_, index) => found.item(index)!)
+  const tables = elementsOf(doc, "tbl")
   for (const table of tables) {
     const questions = [...new Set(cellFields(table, table).map(({ question }) => question))].filter((question) => values.tables.has(question))
     if (questions.length === 0) continue
     fitGrid(table, doc)
     const copies = Math.max(...questions.map((question) => values.tables.get(question)!.length))
-    const sample = table.cloneNode(true) as Element
+    const sample = copies > 1 ? copiedElement(table, doc) : table
     let last = table
     for (let copy = 0; copy < copies; copy++) {
-      const shown = copy === 0 ? table : (sample.cloneNode(true) as Element)
+      const shown = copy === 0 ? table : copy === copies - 1 ? sample : copiedElement(sample, doc)
       if (copy > 0) {
         const next = last.nextSibling
         last.parentNode!.insertBefore(word(doc, "p"), next)
@@ -541,22 +554,21 @@ function fitted(width: number, height: number, logo: Buffer): [number, number] {
 }
 
 async function placeLogo(zip: JSZip, part: string, doc: Document, logo: Buffer | null): Promise<boolean> {
-  const marks = doc.getElementsByTagNameNS(DRAWING_FRAME, "docPr")
-  const frames = Array.from({ length: marks.length }, (_, index) => marks.item(index))
-    .filter((mark): mark is Element => mark?.getAttribute("descr") === FACULTY_LOGO)
+  const frames = elementsOf(doc, "docPr", DRAWING_FRAME)
+    .filter((mark) => mark.getAttribute("descr") === FACULTY_LOGO)
     .map((mark) => mark.parentNode as Element)
   if (frames.length === 0 || logo === null) return false
   const id = await imageRelation(zip, part, logo)
   for (const frame of frames) {
-    const extent = frame.getElementsByTagNameNS(DRAWING_FRAME, "extent").item(0)
+    const extent = (elementsOf(frame, "extent", DRAWING_FRAME)[0] ?? null)
     const [width, height] = extent === null ? [0, 0] : fitted(Number(extent.getAttribute("cx")), Number(extent.getAttribute("cy")), logo)
-    for (const size of [extent, frame.getElementsByTagNameNS(DRAWING, "ext").item(0)]) {
+    for (const size of [extent, (elementsOf(frame, "ext", DRAWING)[0] ?? null)]) {
       if (width > 0 && size !== null) {
         size.setAttribute("cx", String(width))
         size.setAttribute("cy", String(height))
       }
     }
-    frame.getElementsByTagNameNS(DRAWING, "blip").item(0)?.setAttributeNS(RELATION, "r:embed", id)
+    (elementsOf(frame, "blip", DRAWING)[0] ?? null)?.setAttributeNS(RELATION, "r:embed", id)
   }
   return true
 }
@@ -568,8 +580,7 @@ function blankLine(node: Node | null): node is Element {
 }
 
 function dropHiddenTables(doc: Document, hidden: ReadonlySet<string>): boolean {
-  const found = doc.getElementsByTagNameNS(WORD, "tbl")
-  const tables = Array.from({ length: found.length }, (_, index) => found.item(index)!)
+  const tables = elementsOf(doc, "tbl")
   let dropped = false
   for (const table of tables) {
     const titled = tableQuestion(table)
@@ -587,7 +598,7 @@ function dropHiddenTables(doc: Document, hidden: ReadonlySet<string>): boolean {
 }
 
 function dropBlankSheet(doc: Document): boolean {
-  const body = doc.getElementsByTagNameNS(WORD, "body").item(0)
+  const body = (elementsOf(doc, "body")[0] ?? null)
   const blocks = body === null ? [] : childrenOf(body).filter((node) => node.nodeType === 1)
   const last = blocks.pop() ?? null
   if (!isWord(last, "sectPr")) return false
@@ -622,8 +633,7 @@ export async function fillDocx(bytes: Uint8Array, values: DocxValues): Promise<B
     const doc = xmlOf((await zip.file(part)?.async("string")) ?? "")
     if (doc === null) throw new Error("El documento de la plantilla no puede abrirse.")
     if (part === BODY) {
-      const sections = doc.getElementsByTagNameNS(WORD, "sectPr")
-      page = sectionWidth(sections.item(sections.length - 1))
+      page = sectionWidth(elementsOf(doc, "sectPr").at(-1) ?? null)
     }
     const dropped = values.hidden !== undefined && values.hidden.size > 0 && dropHiddenTables(doc, values.hidden)
     const filled = controlsOf(doc).length > 0

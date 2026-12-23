@@ -2,7 +2,7 @@ import { isSheetMark, MARK_TEXT } from "@silabos/shared/lib/sheetMarks"
 import { isNotice, KIND_GLYPHS, type SheetNotice, type TableNotes } from "@silabos/shared/lib/sheetNotices"
 import type { SheetKind } from "@silabos/shared/lib/sheetTable"
 import { splitCellKey } from "@silabos/shared/lib/sheetTable"
-import { DOMParser, XMLSerializer, type Document, type Element } from "@xmldom/xmldom"
+import { DOMParser, XMLSerializer, type Document, type Element, type Node } from "@xmldom/xmldom"
 import JSZip from "jszip"
 import { HttpFailure } from "../http/failures"
 import { validationError } from "../http/responses"
@@ -93,10 +93,19 @@ export function marginParts(zip: JSZip): string[] {
     .sort(marginOrder)
 }
 
-export function controlsOf(node: Document | Element): Element[] {
-  const controls = node.getElementsByTagNameNS(WORD, "sdt")
-  return Array.from({ length: controls.length }, (_, index) => controls.item(index)).filter((control): control is Element => control !== null)
+export function elementsOf(root: Document | Element, name: string, namespace: string = WORD): Element[] {
+  const found: Element[] = []
+  let node: Node | null = root.firstChild
+  while (node !== null) {
+    if (node.nodeType === 1 && (node as Element).localName === name && (node as Element).namespaceURI === namespace) found.push(node as Element)
+    let next: Node | null = node.firstChild
+    for (let from: Node | null = node; next === null && from !== null && from !== root; from = from.parentNode) next = from.nextSibling
+    node = next
+  }
+  return found
 }
+
+export const controlsOf = (node: Document | Element): Element[] => elementsOf(node, "sdt")
 
 async function partFields(zip: JSZip, part: string): Promise<DocxField[]> {
   const entry = zip.file(part)
@@ -252,11 +261,6 @@ export const withoutFields = (bytes: Buffer): Promise<Buffer> =>
     const emptied = controlsOf(xml).filter((control) => fieldEmptied(control, xml)).length > 0
     return keepOwnMargins(xml) || emptied
   })
-
-export function elementsOf(node: Document | Element, name: string): Element[] {
-  const found = node.getElementsByTagNameNS(WORD, name)
-  return Array.from({ length: found.length }, (_, index) => found.item(index)!)
-}
 
 function questionIn(table: Element): string | null {
   const cells = controlsOf(table).map(fieldOf).flatMap((field) => (field?.origen === "formulario" ? (splitCellKey(field.clave)?.question ?? []) : []))

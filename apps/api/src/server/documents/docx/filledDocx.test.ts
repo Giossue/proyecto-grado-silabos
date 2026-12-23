@@ -325,3 +325,16 @@ describe("encabezado de cada parte del documento", () => {
     expect(await headersOf(part("vertical", header("rId10") + header("rId13", "first")) + part("horizontal", header("rId11")) + p(run("Fin")))).toEqual([["rId10", "rId13"], ["rId11"], ["rId10"]])
   })
 })
+
+describe("copias de una tabla que se repite", () => {
+  it("cada copia conserva los atributos y el formato de la muestra, sin mezclar sus respuestas", async () => {
+    const grid = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/></w:tblPr><w:tr w:rsidR="00A1"><w:tc><w:tcPr><w:shd w:val="clear" w:fill="D9E2F3"/></w:tcPr>${p(field("formulario:unidades/nombre", "<w:rPr><w:b/></w:rPr>"))}</w:tc></w:tr></w:tbl>`
+    const copies = ["Uno", "Dos", "Tres"].map((nombre) => ({ celdas: { nombre }, filas: {} }))
+    const xml = await (await filled(grid, {}, { tables: new Map([["unidades", copies]]) as DocxValues["tables"] })).file("word/document.xml")!.async("string")
+    const tables = [...xml.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].map(([table]) => table)
+    expect(tables.map((table) => [...table.matchAll(/<w:t(?: [^>]*)?>([^<]+)/g)].map(([, text]) => text))).toEqual([["Uno"], ["Dos"], ["Tres"]])
+    expect(new Set(tables.map((table) => table.replace(/Uno|Dos|Tres/, "")))).toHaveLength(1)
+    expect(tables[2]).toContain('w:rsidR="00A1"')
+    expect(tables[2]).toContain('w:fill="D9E2F3"')
+  })
+})
