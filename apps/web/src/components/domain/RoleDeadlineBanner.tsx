@@ -28,7 +28,7 @@ export function RoleDeadlineBanner() {
 
   if (pending) return <NoticeStripSkeleton />
   if (noProcess && audience) return <NoticeStrip notice={noProcessNotice(audience)} data-tour="deadline" />
-  if (!deadline || !audience || deadline.state === "done") return null
+  if (!deadline || !audience) return null
 
   return <DeadlineBanner key={flash} ref={banner} deadline={deadline} audience={audience} flashing={flash > 0} data-tour="deadline" />
 }

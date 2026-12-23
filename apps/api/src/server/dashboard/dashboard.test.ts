@@ -197,6 +197,10 @@ describe("dashboard deadline", () => {
     })
     inProgress = process()
     expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json?.deadline).toMatchObject({ state: "done", convocation_id: CONVOCATION })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline", "2027-03-16")).json?.deadline).toMatchObject({ state: "done" })
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline", "2026-10-20")).json?.deadline).toMatchObject({ state: "upcoming", days_until_start: 12 })
+    convocation = { id: CONVOCATION, state: "cerrado" }
+    expect((await call(dashboardDeadline, "/api/v1/dashboard/deadline")).json?.deadline).toMatchObject({ state: "closed" })
     inProgress = null
     latest = process({ state: "cerrado" })
     finalized = { id: CONVOCATION, state: "cerrado" }

@@ -55,12 +55,12 @@ describe("RoleDeadlineBanner", () => {
     expect(container.textContent).toContain("Venció el plazo de entrega de los sílabos")
   })
 
-  it("si el docente ya no tiene sílabos pendientes en el proceso abierto, no muestra franja", () => {
+  it("si el docente no tiene sílabos pendientes, la franja sale igual y lo dice con el plazo", () => {
     current.audience = "docente"
     current.deadline = { ...deadline, state: "done" }
     const { container } = render(<RoleDeadlineBanner />)
 
-    expect(container.textContent).toBe("")
+    expect(container.querySelector('[role="status"]')!.textContent).toMatch(/^No tiene sílabos pendientes de entregarPlazo máximo: \d+ de \S+ de \d{4}$/)
   })
 
   it("sin plazo no muestra nada", () => {

@@ -79,7 +79,7 @@ async function teacherDeadline(session: AppSession, deps: DashboardCoreDeps, tod
   if (inProgress !== null) {
     const convocation = careerId === null ? null : await deps.dashboard.convocation(careerId, inProgress.id)
     const payload = deadlinePayload(inProgress, convocation, today)
-    return payload.state === "paused" ? payload : { ...payload, state: "done" }
+    return payload.state === "active" || payload.state === "overdue" ? { ...payload, state: "done" } : payload
   }
 
   const latest = await deps.dashboard.latestProcess()
