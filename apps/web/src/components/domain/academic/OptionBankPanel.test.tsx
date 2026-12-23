@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
@@ -118,6 +118,19 @@ describe("Banco de opciones", () => {
     const pencil = within(cards()[0]!).getByRole("button", { name: "Editar Trabajo en equipo" })
     expect(pencil.textContent).toBe("")
     expect(pencil.querySelector("svg")).not.toBeNull()
+    expect(panelOpen()).toBe(false)
+  })
+
+  it("la tarjeta entera abre el grupo y lleva su flecha; con el banco bloqueado no se abre ni la lleva", async () => {
+    await mount()
+    expect(cards().every((card) => card.querySelector("[data-card-arrow]") !== null)).toBe(true)
+    await press(cards()[0]!)
+    expect(heading()).toBe("Editar grupo")
+    cleanup()
+
+    await mount({ lockReason: "Bloqueado" })
+    expect(document.querySelector("[data-card-arrow]")).toBeNull()
+    await press(cards()[0]!)
     expect(panelOpen()).toBe(false)
   })
 

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useId, useState, type ClipboardEvent, type Form
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionSubject, type OptionTarget } from "@/api/option-bank"
+import { CardArrow } from "@/components/domain/CardArrow"
 import { CheckboxGroup, CheckRow } from "@/components/domain/CheckboxGroup"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -29,7 +30,9 @@ import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
+import { activateRow, cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
+import { cn } from "@/lib/utils"
 import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX } from "@silabos/shared/lib/optionBank"
 
 type OptionBankPanelProps = {
@@ -117,8 +120,9 @@ export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
               <Skeleton className="h-5 w-2/3" />
               <Skeleton className="h-4 w-24" />
               {actions ? (
-                <CardAction>
-                  <Skeleton className="h-8 w-20" />
+                <CardAction className="flex flex-col items-end justify-between gap-3 self-stretch">
+                  <Skeleton className="size-(--control-height-sm)" />
+                  <Skeleton className="size-4" />
                 </CardAction>
               ) : null}
             </CardHeader>
@@ -157,27 +161,34 @@ type EntryCardProps = {
 function EntryCard({ entry, editable, onEdit }: EntryCardProps) {
   const label = entryLabel(entry)
   return (
-    <Card className="h-full min-w-0" data-option-entry={entry.id}>
-      <CardHeader className="items-center">
-        <h2 data-slot="card-title" className="font-heading leading-snug font-medium break-words">
-          {label}
-        </h2>
-        <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>
-        {cyclesText(entry) ? <p className="text-sm text-muted-foreground">{cyclesText(entry)}</p> : null}
-        {subjectsText(entry) ? <p className="text-sm text-muted-foreground">{subjectsText(entry)}</p> : null}
-        {lostText(entry) ? (
-          <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground" data-lost>
-            <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
-            {lostText(entry)}
-          </p>
-        ) : null}
+    <Card
+      className={cn("h-full min-w-0", editable && `${clickableCardClass} ${highlightCardClass}`)}
+      data-option-entry={entry.id}
+      onClick={editable ? (event) => activateRow(event.nativeEvent, () => onEdit(entry)) : undefined}
+    >
+      <CardHeader className="h-full grid-rows-1">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 data-slot="card-title" className={cn("font-heading leading-snug font-medium break-words", editable && cardTitleClass)}>
+            {label}
+          </h2>
+          <p className="text-sm text-muted-foreground">{optionCount(entry.options.length)}</p>
+          {cyclesText(entry) ? <p className="text-sm text-muted-foreground">{cyclesText(entry)}</p> : null}
+          {subjectsText(entry) ? <p className="text-sm text-muted-foreground">{subjectsText(entry)}</p> : null}
+          {lostText(entry) ? (
+            <p className="flex items-center gap-1.5 text-sm text-warning-soft-foreground" data-lost>
+              <TriangleAlert className="size-4 shrink-0" aria-hidden="true" />
+              {lostText(entry)}
+            </p>
+          ) : null}
+        </div>
         {editable ? (
-          <CardAction className="self-center">
+          <CardAction className="row-span-1 flex flex-col items-end justify-between gap-3 self-stretch">
             <IconTooltip label="Editar">
               <Button type="button" variant="outline" size="icon-sm" aria-label={`Editar ${label}`} onClick={() => onEdit(entry)}>
                 <Pencil aria-hidden="true" />
               </Button>
             </IconTooltip>
+            <CardArrow />
           </CardAction>
         ) : null}
       </CardHeader>
