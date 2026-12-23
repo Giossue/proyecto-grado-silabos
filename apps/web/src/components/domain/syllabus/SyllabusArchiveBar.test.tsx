@@ -40,6 +40,8 @@ describe("SyllabusArchiveBar", () => {
     render(<Harness />)
     expect(bar()).toBeNull()
     press("Seleccionar")
+    expect(bar()!.getAttribute("data-slot")).not.toBe("card")
+    expect(screen.getByRole("button", { name: "Descargar todos (3)" }).getAttribute("data-variant")).toBe("outline")
     press("Descargar todos (3)")
     await waitFor(() => expect(saveFile).toHaveBeenCalledWith(file, "Sílabos aprobados.zip"))
     expect(downloadSyllabusArchive).toHaveBeenCalledWith(["s1", "s2", "s3"])

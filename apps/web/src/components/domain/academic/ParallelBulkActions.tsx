@@ -16,7 +16,6 @@ import { ApiError } from "@/api/client"
 import { TeacherSelect } from "@/components/domain/academic/TeacherSelect"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
   DropdownMenu,
@@ -196,11 +195,11 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
   }
 
   return (
-    <Card className="flex-row flex-wrap items-center gap-2 px-3 py-2" role="region" aria-label="Acciones masivas de materias">
-      <span className="text-sm font-medium">{label}</span>
+    <div className="flex flex-wrap items-center gap-3" role="region" aria-label="Acciones masivas de materias">
+      <span>{label}</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" size="sm" variant="outline" disabled={busy}>
+          <Button type="button" variant="outline" disabled={busy}>
             {busy ? <Spinner data-icon="inline-start" /> : null}
             Acciones masivas
             <ChevronDown data-icon="inline-end" aria-hidden="true" />
@@ -292,6 +291,6 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
           </form>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   )
 }
