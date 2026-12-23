@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { formQuestions, templateDocumentSchema, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
-import { answerProblem, DATE_KIND, decimalComma, FREE_TEXT_KIND, LIST_KIND, pendingCells, RESPONSE_TEXT_LENGTH, textAnswerProblem, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
+import { answerProblem, DATE_KIND, FREE_TEXT_KIND, LIST_KIND, numberRange, pendingCells, RESPONSE_TEXT_LENGTH, textAnswerProblem, responseAttrs, responseHasOptions, responseMany, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "./responseKinds"
 import { answeredCells, cellName, repeatedRows, repeatOf, responseId, tableAnswered, tableAnswers } from "./responseTable"
 import { keptJoins } from "./tableJoins"
 import { RESPONSE_NODE, type DocumentNode } from "./templateDocument"
@@ -12,12 +12,6 @@ const nameOf = (item: FormQuestion) => item.nombre || item.clave
 const labelOf = (item: FormQuestion) => `«${nameOf(item)}»`
 
 const ownValue = (record: Record<string, unknown>, key: string): unknown => (Object.hasOwn(record, key) ? record[key] : undefined)
-
-const rangeText = (low: number | undefined, high: number | undefined): string => {
-  if (low !== undefined && high !== undefined) return ` del ${decimalComma(low)} al ${decimalComma(high)}`
-  if (low !== undefined) return ` desde ${decimalComma(low)}`
-  return high !== undefined ? ` hasta ${decimalComma(high)}` : ""
-}
 
 const optionsSchema = (opciones: string[], label: string, invalid: string) =>
   z.array(z.string(invalid), invalid).superRefine((values, context) => {
@@ -61,7 +55,6 @@ const valueSchema = (item: FormQuestion, label = labelOf(item)): z.ZodType => {
       return z.unknown().refine((value) => templateDocumentSchema.safeParse(value).success, invalid).nullable().optional()
     case "lista":
       return z.array(z.string(invalid), invalid).nullable().optional()
-    case "opciones":
     case "desplegable":
       return z
         .string(invalid)
@@ -72,13 +65,13 @@ const valueSchema = (item: FormQuestion, label = labelOf(item)): z.ZodType => {
       return optionsSchema(item.ajustes.opciones, label, invalid).nullable().optional()
     case "numero": {
       const { minimo, maximo, decimales = false } = item.ajustes ?? {}
-      const range = rangeText(minimo, maximo)
+      const range = numberRange(minimo, maximo)
       const expected = `Escriba en ${label} un número${decimales ? `${range}, con hasta 2 decimales` : ` entero${range}`}`
       const fits = (value: number): boolean => value >= (minimo ?? value) && value <= (maximo ?? value) && (decimales ? Number(value.toFixed(2)) === value : Number.isInteger(value))
       return z.number(expected).refine(fits, expected).nullable().optional()
     }
     case "escala": {
-      const outOfScale = `Elija en ${label} un número${rangeText(item.ajustes.desde, item.ajustes.hasta)}`
+      const outOfScale = `Elija en ${label} un número${numberRange(item.ajustes.desde, item.ajustes.hasta)}`
       return z.int(outOfScale).min(item.ajustes.desde, outOfScale).max(item.ajustes.hasta, outOfScale).nullable().optional()
     }
     case "fecha":

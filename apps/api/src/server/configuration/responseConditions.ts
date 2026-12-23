@@ -1,4 +1,4 @@
-import { runtimeHolds, runtimeOf, runtimeRulesOf, type RuntimeCondition } from "@silabos/shared/lib/conditions"
+import { runtimeHolds, runtimeOf, runtimeRulesOf, systemAnswers, type RuntimeCondition } from "@silabos/shared/lib/conditions"
 import { isPhpArray, list, record, type PhpRecord } from "./phpValues"
 import { INSTITUTIONAL, RESPONSE_NODE, unanswered } from "./templateRuntime"
 import type { SyllabusTemplate } from "./templatePresentation"
@@ -49,9 +49,9 @@ export function conditionResponses(node: unknown): PhpRecord[] {
   return [...found, ...(isPhpArray(current.content) ? list(current.content).flatMap(conditionResponses) : [])]
 }
 
-export function evaluateConditions(fields: { key: string; document: unknown }[], fieldConditions: Record<string, PhpRecord>): { hidden: Set<string>; answers: Answers } {
+export function evaluateConditions(fields: { key: string; document: unknown }[], fieldConditions: Record<string, PhpRecord>, data: Record<string, string>): { hidden: Set<string>; answers: Answers } {
   const hidden = new Set<string>()
-  const answers: Answers = new Map()
+  const answers: Answers = new Map(Object.entries(systemAnswers(data)))
   for (const field of fields) {
     const condition = fieldConditions[field.key]
     const shown = condition === undefined || condition === null || conditionShows(condition, answers)
@@ -70,6 +70,7 @@ export function syllabusConditions(
   fieldConditions: Record<string, PhpRecord>,
   values: Map<string, unknown>,
   templates: Record<string, unknown>,
+  data: Record<string, string>,
 ): ConditionResult {
   const ids = new Map<string, string>()
   const fields = template.sections.flatMap((section) =>
@@ -81,7 +82,7 @@ export function syllabusConditions(
       }),
     ),
   )
-  const result = evaluateConditions(fields, fieldConditions)
+  const result = evaluateConditions(fields, fieldConditions, data)
   return { hidden: new Set([...result.hidden].flatMap((key) => (ids.has(key) ? [ids.get(key)!] : []))), answers: result.answers }
 }
 

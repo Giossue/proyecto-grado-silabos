@@ -35,12 +35,12 @@ type TemplateGridCellProps = {
 
 const MARK: QuestionType = { id: "marca", label: MARK_LABEL, group: 1, kind: "una", display: MARK_DISPLAY }
 const TYPES = [...["corta", "parrafo", "lista", "desplegable", "casillas"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!), MARK, ...["numero", "fecha"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)]
-const MARKERS: Record<string, OptionMarker> = { desplegable: "radio", casillas: "check" }
+const MARKERS: Record<string, OptionMarker> = { desplegable: "number", casillas: "check" }
 
 const typeOf = (answer: ResponseAttrs): QuestionType => {
   if (answer.display === MARK_DISPLAY) return MARK
   const id = questionTypeOf(answer)?.id
-  return TYPES.find((type) => type.id === (id === "opciones" ? "desplegable" : id)) ?? TYPES[0]!
+  return TYPES.find((type) => type.id === id) ?? TYPES[0]!
 }
 
 const optionsFor = (type: QuestionType, current: ResponseAttrs | null): ResponseOption[] => {

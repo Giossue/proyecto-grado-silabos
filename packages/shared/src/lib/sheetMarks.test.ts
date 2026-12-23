@@ -7,7 +7,7 @@ const question = (tipo: string, opciones: string[]) => ({ clave: "becas", nombre
 
 describe("una X por cada opción, en la hoja de Word", () => {
   it("cada opción de una pregunta tiene la suya", () => {
-    for (const tipo of ["opciones", "desplegable", "casillas"]) {
+    for (const tipo of ["desplegable", "casillas"]) {
       expect(sheetMarks(question(tipo, ["Sí", "No"]))).toEqual([
         { clave: "becas=Sí", nombre: "¿Tiene beca?: X en «Sí»", opcion: "Sí" },
         { clave: "becas=No", nombre: "¿Tiene beca?: X en «No»", opcion: "No" },
@@ -17,9 +17,9 @@ describe("una X por cada opción, en la hoja de Word", () => {
   })
 
   it("se marcan las que el docente eligió", () => {
-    expect(marksOfAnswer(question("opciones", ["Sí", "No"]), "No")).toEqual(["becas=No"])
+    expect(marksOfAnswer(question("desplegable", ["Sí", "No"]), "No")).toEqual(["becas=No"])
     expect(marksOfAnswer(question("casillas", ["A", "B", "C"]), ["C", "A"])).toEqual(["becas=A", "becas=C"])
-    for (const empty of [undefined, null, "", []]) expect(marksOfAnswer(question("opciones", ["Sí", "No"]), empty)).toEqual([])
+    for (const empty of [undefined, null, "", []]) expect(marksOfAnswer(question("desplegable", ["Sí", "No"]), empty)).toEqual([])
   })
 
   it("se reconocen por su clave, también las del sistema", () => {

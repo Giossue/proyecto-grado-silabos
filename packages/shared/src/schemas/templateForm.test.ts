@@ -12,7 +12,7 @@ const table = (ajustes: unknown) => question({ clave: "libros", nombre: "Libros"
 
 describe("formulario de la plantilla", () => {
   it("lists the question types", () => {
-    expect(QUESTION_TYPES).toEqual(["corta", "parrafo", "lista", "opciones", "casillas", "desplegable", "numero", "escala", "fecha", "hora", "tabla"])
+    expect(QUESTION_TYPES).toEqual(["corta", "parrafo", "lista", "casillas", "desplegable", "numero", "escala", "fecha", "hora", "tabla"])
   })
 
   it("accepts every type, trims the texts and flattens the questions with their section", () => {
@@ -49,7 +49,8 @@ describe("formulario de la plantilla", () => {
     const form = result.data as TemplateForm
     expect(form.secciones[0].titulo).toBe("Datos")
     expect(form.secciones[0].preguntas[0]).toEqual({ clave: "tema", nombre: "Tema", tipo: "corta", obligatoria: true, ayuda: "Escriba el tema" })
-    expect(form.secciones[0].preguntas[3].ajustes).toEqual({ opciones: ["Presencial", "En línea"] })
+    expect(form.secciones[0].preguntas[3]).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } })
+    expect(form.secciones[1].preguntas[2].ajustes).toStrictEqual({ maximo: 2.5 })
     expect(form.secciones[1].preguntas[3].ajustes).toEqual({ desde: 0, hasta: 10, etiqueta_desde: "Bajo", etiqueta_hasta: "Alto" })
     expect(formQuestions(form).map(({ section, question }) => `${section.clave}.${question.clave}`)).toEqual([
       "datos.tema", "datos.resumen", "datos.temas", "datos.modalidad",
@@ -129,6 +130,11 @@ describe("formulario de la plantilla", () => {
     }
   })
 
+  it("reads both saved types of «Elegir una» as the same question", () => {
+    const saved = (tipo: string) => templateFormSchema.parse(formOf(question({ tipo, ajustes: { opciones: ["Sí", "No"] } })))
+    expect(saved("opciones")).toEqual(saved("desplegable"))
+  })
+
   it("reads a form saved with the old «Responde el sistema» rule as a plain choice question", () => {
     const saved = question({ tipo: "opciones", ajustes: { opciones: ["Sí", "No"], segun: { dato: "horas_practicas", regla: "diferente", valor: "0" } } })
     expect(templateFormSchema.parse(formOf(saved)).secciones[0]!.preguntas[0]!.ajustes).toEqual({ opciones: ["Sí", "No"] })
@@ -152,7 +158,7 @@ describe("formulario de la plantilla", () => {
   })
 
   it("asks for at least one non-empty, unique option in choices", async () => {
-    for (const tipo of ["opciones", "casillas", "desplegable"]) {
+    for (const tipo of ["casillas", "desplegable"]) {
       expect(await errorsOf(question({ tipo, ajustes: { opciones: [] } }))).toEqual({ "secciones.0.preguntas.0.ajustes.opciones": ["Agregue al menos una opción en «Tema»"] })
     }
     expect(await errorsOf(question({ tipo: "opciones" }))).toEqual({ "secciones.0.preguntas.0.ajustes.opciones": ["Agregue al menos una opción en «Tema»"] })

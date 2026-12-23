@@ -47,7 +47,7 @@ const FORM = {
       ia_puede_leer: false,
       preguntas: [
         { clave: "descripcion", nombre: "Descripción", tipo: "parrafo", obligatoria: true },
-        { clave: "modalidad", nombre: "Modalidad", tipo: "opciones", obligatoria: false, ajustes: { opciones: ["Presencial", "En línea"] } },
+        { clave: "modalidad", nombre: "Modalidad", tipo: "desplegable", obligatoria: false, ajustes: { opciones: ["Presencial", "En línea"] } },
       ],
     },
   ],
@@ -351,6 +351,23 @@ describe("PUT admin/template/{template}/form", () => {
     expect(state.formulario).toEqual(SAVED_FORM)
     expect(state.documento).toBeNull()
     expect(state.writes).toEqual([`form:${TEMPLATE_ID}`])
+  })
+
+  it("saves a question that shows by a system datum, and rejects one that uses a datum the teacher's form cannot know or compare", async () => {
+    const shownBy = (regla: Record<string, unknown>) => ({ secciones: [{ ...FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: undefined, condiciones: { union: "o", reglas: [regla] } }] }] })
+    const errors = async (regla: Record<string, unknown>) => {
+      const answer = await call("put", `${BASE}/form`, { formulario: shownBy(regla) })
+      return answer.status === 200 ? [] : Object.values(answer.body.errors as Record<string, string[]>).flat()
+    }
+    const name = FORM.secciones[0].preguntas[0].nombre
+
+    expect(await errors({ dato: "nombre_coordinador", prueba: "contiene", valor: "Ana" })).toEqual([`«${name}» se muestra según un dato que no existe o que no se conoce mientras el docente escribe`])
+    expect(await errors({ dato: "inventado", prueba: "vacia" })).toEqual([`«${name}» se muestra según un dato que no existe o que no se conoce mientras el docente escribe`])
+    expect(await errors({ dato: "modalidad_estudio", prueba: "mayor", valor: "3" })).toEqual([`«${name}» usa una comparación que «Modalidad de estudio» no admite`])
+    expect(await errors({ dato: "horas_practicas", prueba: "igual", valor: "muchas" })).toEqual([`Escriba un número para comparar «Horas de prácticas (APE)» en «${name}»`])
+    expect(state.writes).toEqual([])
+    expect(await errors({ dato: "horas_practicas", prueba: "mayor", valor: "0" })).toEqual([])
+    expect((state.formulario as typeof FORM).secciones[0].preguntas[0]).toMatchObject({ condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba: "mayor", valor: "0" }] } })
   })
 
   it("still saves the form alone and leaves the stored Word document as it is", async () => {

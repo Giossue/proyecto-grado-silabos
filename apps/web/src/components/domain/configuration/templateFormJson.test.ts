@@ -108,13 +108,13 @@ describe("formFromSections", () => {
     expect(saved({ texto_inicial }, { singleLine: true }).secciones[0]!.preguntas[0]).not.toHaveProperty("ajustes")
   })
 
-  it("«Elegir una» guarda sus opciones, con la lista o el desplegable", () => {
+  it("«Elegir una» se guarda siempre igual, venga de la lista o del desplegable de antes", () => {
     const yesNo = [option("o1", "Sí"), option("o2", "No")]
     const saved = (attrs: Record<string, unknown>) => formFromSections([section("s", "S", [field("practicas", "Prácticas", answer({ kind: "una", options: yesNo, ...attrs }))])])
 
-    expect(saved({}).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } })
+    expect(saved({}).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } })
     expect(templateFormSchema.safeParse(saved({})).success).toBe(true)
-    expect(saved({ display: "desplegable" }).secciones[0]!.preguntas[0]).toMatchObject({ tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } })
+    expect(saved({ display: "desplegable" })).toEqual(saved({}))
   })
 
   it("una pregunta que se muestra según otra guarda cuál y con qué opciones", () => {
@@ -122,7 +122,7 @@ describe("formFromSections", () => {
     const shown = (show_if: TemplateField["show_if"]) => field("cual", "Cuál", answer({ kind: "texto", singleLine: true }), { show_if })
     const saved = (show_if: TemplateField["show_if"]) => formFromSections([section("s", "S", [field("tiene", "Tiene", yesNo), shown(show_if)])]).secciones[0]!.preguntas
 
-    expect(saved({ response: "r_tiene", options: ["o1"] })).toMatchObject([{ tipo: "opciones" }, { mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } }])
+    expect(saved({ response: "r_tiene", options: ["o1"] })).toMatchObject([{ tipo: "desplegable" }, { mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } }])
     expect(saved({ response: "otra", options: ["o1"] })[1]).not.toHaveProperty("mostrar_si")
     expect(saved(null)[1]).not.toHaveProperty("mostrar_si")
   })

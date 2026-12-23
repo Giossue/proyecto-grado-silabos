@@ -1,5 +1,5 @@
 import { CONDITION_RULES_MAX, isRuntimeTest, takesOptions, takesValue } from "@silabos/shared/lib/conditions"
-import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, pendingCells, scaleSettingProblem, TABLE_KIND, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
+import { answerProblem, answerText, entriesProblem, LIST_KIND, LIST_LABEL, LIST_MAX_ENTRIES, numberLimit, pendingCells, scaleSettingProblem, TABLE_KIND, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, teacherFillsAllowed, writtenEntries, type ResponseAttrs, type ResponseSettings } from "@silabos/shared/lib/responseKinds"
 import { AUTO_KINDS, AUTO_NODE, cellName, CHECK_OPS, filledTables, MARK_DISPLAY, MAX_ROWS, MAX_TABLES, repeatedRows, repeatOf, tableAnswered, tableAnswers, tableLines } from "@silabos/shared/lib/responseTable"
 import { keptJoins } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -67,6 +67,8 @@ const SETTINGS: Record<string, unknown> = {
   textMessage: "",
   minEntries: null,
   maxEntries: null,
+  minValue: null,
+  maxValue: null,
   table: null,
   joinable: false,
 }
@@ -79,7 +81,7 @@ const KINDS: Record<string, { label: string; settings: string[]; type: "string" 
   escala: { label: "Escala lineal", settings: SCALE_SETTINGS, type: "number", options: false, checked: true, error: "" },
   fecha: { label: "Fecha", settings: [], type: "string", options: false, checked: true, error: "" },
   hora: { label: "Hora", settings: [], type: "string", options: false, checked: true, error: "" },
-  numero: { label: "Número", settings: ["decimals"], type: "number", options: false, checked: true, error: "" },
+  numero: { label: "Número", settings: ["decimals", "minValue", "maxValue"], type: "number", options: false, checked: true, error: "" },
   [LIST_KIND]: { label: LIST_LABEL, settings: ["minEntries", "maxEntries"], type: "array", options: false, error: "Escriba cada respuesta con hasta 3000 caracteres." },
   [TABLE_KIND]: { label: "Tabla", settings: ["table"], type: "object", options: false, error: "Llene solo las celdas de la tabla." },
 }
@@ -261,6 +263,7 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
       value = typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= TEXT_LENGTH ? raw : fail(`El límite de caracteres va de 1 a ${TEXT_LENGTH}.`)
     else if (name === "minChoices" || name === "maxChoices") value = choiceLimit(raw, options)
     else if (name === "minEntries" || name === "maxEntries") value = entryLimit(raw)
+    else if (name === "minValue" || name === "maxValue") value = numberLimit(raw) ? raw : fail("El límite del número va desde 0, con hasta 2 decimales.")
     else if (name === "table") value = tableDesign(raw)
     else if (SCALE_SETTINGS.includes(name)) value = scaleSetting(name as keyof ResponseSettings, raw)
     else value = typeof raw === "string" && (DISPLAYS.includes(raw) || raw === MARK_DISPLAY) ? raw : fail(`Elija cómo se muestra: ${DISPLAYS.join(" o ")}.`)
@@ -271,6 +274,9 @@ function responseSettings(kind: string, options: unknown[], attrs: unknown): Php
   }
   if (typeof settings.minEntries === "number" && typeof settings.maxEntries === "number" && settings.minEntries > settings.maxEntries) {
     fail("El mínimo de respuestas no puede superar el máximo.")
+  }
+  if (typeof settings.minValue === "number" && typeof settings.maxValue === "number" && settings.minValue > settings.maxValue) {
+    fail("El mínimo del número no puede superar el máximo.")
   }
   return settings
 }

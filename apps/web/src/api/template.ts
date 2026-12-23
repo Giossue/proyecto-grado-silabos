@@ -8,14 +8,14 @@ import { api, apiBlob } from '@/api/client';
 import type { DocumentNode, TemplateVariable } from '@silabos/shared/lib/templateDocument';
 import type { FieldResponsible } from '@/types/configuration';
 import type { TemplateForm } from '@silabos/shared/schemas/templateForm';
-import { setAfterApproval, setTemplateGoals, type TemplateGoal } from '@/lib/templateGoals';
+import { setConditionData, setTemplateGoals, type ConditionDatum, type TemplateGoal } from '@/lib/templateGoals';
 import { sectionsFromForm } from '@/lib/templateSections';
 
 export type TemplateField = { id: string; key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode; show_if?: ResponseCondition | null; help?: string; texto_inicial?: DocumentNode };
 export type TemplateAppearance = { font_family: string; body_font_size: number; title_font_size: number; section_font_size: number; field_font_size: number; text_color: string; accent_color: string; table_header_background: string; table_header_color: string; margin_cm: number; orientation: string; title_bold: boolean; title_italic: boolean; title_alignment: string; section_bold: boolean; section_italic: boolean; section_alignment: string; body_alignment: string };
 
 export type TemplateSectionPayload = { id: string; key: string; title: string; description?: string; orientation: 'portrait' | 'landscape'; ai_reads?: boolean; fields: TemplateField[] };
-export type TemplatePayload = { processLock: string | null; processLockDetail?: LockDetail | null; variables?: TemplateVariable[]; goals?: TemplateGoal[]; afterApproval?: string[]; presets?: TemplatePreset[]; definition?: TemplateDefinitionPayload; template: null | { id: string; name: string; description: string | null; titleBlock: { text: string }; layout?: DocumentLayout; layoutOptions?: DocumentLayoutOptions; sections: TemplateSectionPayload[] }; logos?: { institution: string; faculty: string; institution_size: { width: number; height: number }; faculty_size: { width: number; height: number } } };
+export type TemplatePayload = { processLock: string | null; processLockDetail?: LockDetail | null; variables?: TemplateVariable[]; goals?: TemplateGoal[]; conditionData?: ConditionDatum[]; presets?: TemplatePreset[]; definition?: TemplateDefinitionPayload; template: null | { id: string; name: string; description: string | null; titleBlock: { text: string }; layout?: DocumentLayout; layoutOptions?: DocumentLayoutOptions; sections: TemplateSectionPayload[] }; logos?: { institution: string; faculty: string; institution_size: { width: number; height: number }; faculty_size: { width: number; height: number } } };
 export type TemplatePreset = { key: string; field_key: string; label: string; quien_llena: FieldResponsible; teacher_only?: boolean; content: DocumentNode };
 type StoredTemplate = Omit<TemplatePayload, 'template'> & { template: null | (Omit<NonNullable<TemplatePayload['template']>, 'sections'> & { formulario: TemplateForm }) };
 const withSections = ({ template, ...payload }: StoredTemplate): TemplatePayload => {
@@ -28,8 +28,8 @@ export const getTemplate = () => api<StoredTemplate>('/admin/template').then((st
     const payload = withSections(stored);
     const goals = new Set((payload.goals ?? []).map((goal) => goal.key));
     setTemplateGoals(payload.goals);
-    setAfterApproval(payload.afterApproval);
-    setTemplateRuntime(payload.definition, Object.fromEntries((payload.variables ?? []).map((variable) => [variable.key, goals.has(variable.key) ? variable.sample : ''])));
+    setConditionData(payload.conditionData);
+    setTemplateRuntime(payload.definition, Object.fromEntries((payload.variables ?? []).map((variable) => [variable.key, goals.has(variable.key) ? variable.sample : ''])), Object.fromEntries((payload.variables ?? []).map(({ key, sample }) => [key, sample])));
 
     return payload;
 });

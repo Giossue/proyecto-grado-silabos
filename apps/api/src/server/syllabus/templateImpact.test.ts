@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { describe, expect, it } from "vitest"
-import { impactSummary, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
+import { impactsOf, impactSummary, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
 
 const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
 const TEMA = question("tema", { tipo: "corta" })
 const RECURSOS = question("recursos", { tipo: "casillas", ajustes: { opciones: ["Aula", "Laboratorio"] } })
-const MODALIDAD = question("modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } })
+const MODALIDAD = question("modalidad", { tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } })
 const NOTA = question("nota", { tipo: "corta", obligatoria: false })
 const formOf = (...preguntas: unknown[]): TemplateForm => templateFormSchema.parse({ secciones: [{ clave: "datos", titulo: "Datos", preguntas }] }) as TemplateForm
 const FORM = formOf(TEMA, RECURSOS, MODALIDAD, NOTA)
@@ -77,6 +77,26 @@ describe("qué sílabos afecta un cambio del formulario", () => {
   })
 })
 
+describe("las preguntas que dependen de un dato del sistema", () => {
+  const PRACTICAS = question("practicas", { tipo: "corta", condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba: "mayor", valor: "0" }] } })
+  const asked = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, PRACTICAS)
+
+  it("solo faltan en el sílabo al que le tocan", () => {
+    expect(syllabusImpact(asked, { state: "aprobado", answers: COMPLETE, data: { horas_practicas: "48" } })).toMatchObject({ affected: true, backToDraft: true })
+    expect(syllabusImpact(asked, { state: "aprobado", answers: COMPLETE, data: { horas_practicas: "0" } })).toMatchObject({ affected: false })
+  })
+
+  it("los datos se leen solo de los enviados y aprobados, y solo si el formulario los usa", async () => {
+    const read: string[] = []
+    const reads = { storedAnswers: async () => COMPLETE, systemData: async (id: string) => (read.push(id), { horas_practicas: "0" }) }
+    const rows = [{ id: "a", state: "aprobado" }, { id: "b", state: "borrador" }]
+    const found = await impactsOf(asked, rows, reads)
+    expect(found.map(({ impact }) => impact.affected)).toEqual([false, false])
+    await impactsOf(FORM, rows, reads)
+    expect(read).toEqual(["a"])
+  })
+})
+
 describe("los enviados y aprobados comparan su envío con la plantilla actual", () => {
   const WORD = { id: "0195e7a0-0000-7000-8000-000000000901", sha256: "a".repeat(64) }
   const OLD_WORD = { id: "0195e7a0-0000-7000-8000-000000000900", sha256: "b".repeat(64) }
@@ -92,6 +112,12 @@ describe("los enviados y aprobados comparan su envío con la plantilla actual", 
     const longer = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, question("observaciones", { tipo: "corta", obligatoria: false }))
 
     expect(syllabusImpact(longer, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+  })
+
+  it("uno aprobado que se envió con el tipo anterior de «Elegir una» sigue igual", () => {
+    const earlier = { secciones: FORM.secciones.map((section) => ({ ...section, preguntas: section.preguntas.map((item) => (item.tipo === "desplegable" ? { ...item, tipo: "opciones" } : item)) })) }
+
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(earlier) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
   })
 
   it("uno en revisión sigue igual cuando solo cambió la ayuda de una pregunta", () => {

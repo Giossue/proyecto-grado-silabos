@@ -207,7 +207,7 @@ describe('Respuesta corta y número', () => {
 
     it('un número empieza sin contestar, y guarda «Con decimales» solo si los lleva', () => {
         expect(RESPONSE_KINDS.numero).toMatchObject({ label: 'Número', schema: { type: 'number', multipleOf: 0.01 } });
-        expect(responseSettingNames('numero')).toEqual(['required', 'help', 'decimals']);
+        expect(responseSettingNames('numero')).toEqual(['required', 'help', 'decimals', 'minValue', 'maxValue']);
         expect(emptyResponse('numero').attrs).toEqual({ kind: 'numero', options: [], value: null });
         expect(emptyResponse('numero', [], { decimals: false }).attrs).toEqual({ kind: 'numero', options: [], value: null });
         expect(emptyResponse('numero', [], { decimals: true }).attrs).toEqual({ kind: 'numero', options: [], value: null, decimals: true });
@@ -225,6 +225,12 @@ describe('Respuesta corta y número', () => {
     it('un número con decimales lleva hasta 2, sin un máximo a la vista', () => {
         for (const fine of [0, 12.5, 1500.75, 999999999999.99, null]) expect(answerProblem('numero', fine, { decimals: true }), String(fine)).toBeNull();
         for (const wrong of [1.234, -1, '12']) expect(answerProblem('numero', wrong, { decimals: true }), String(wrong)).toBe('Escriba un número desde 0, con hasta 2 decimales.');
+        const limits = { minValue: 1, maxValue: 10 };
+        for (const fine of [1, 10, null]) expect(answerProblem('numero', fine, limits), String(fine)).toBeNull();
+        for (const wrong of [0, 11]) expect(answerProblem('numero', wrong, limits), String(wrong)).toBe('Escriba un número entero del 1 al 10.');
+        expect(answerProblem('numero', 11, { maxValue: 10.5, decimals: true })).toBe('Escriba un número hasta 10,5, con hasta 2 decimales.');
+        expect(answerProblem('numero', 0, { minValue: 1 })).toBe('Escriba un número entero desde 1.');
+        expect(emptyResponse('numero', [], { minValue: 0, maxValue: -3 }).attrs).toEqual({ kind: 'numero', options: [], value: null, minValue: 0 });
     });
 
     it('lo contestado se imprime: el número con coma decimal', () => {

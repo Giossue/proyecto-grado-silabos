@@ -21,7 +21,7 @@ export type ResponseSettings = {
     required?: boolean; help?: string; minChoices?: number; maxChoices?: number; display?: ResponseDisplay; format?: boolean;
     scaleMin?: number; scaleMax?: number; minLabel?: string; maxLabel?: string; singleLine?: boolean; decimals?: boolean;
     textRule?: string; textValue?: string; textMessage?: string;
-    minEntries?: number; maxEntries?: number; table?: DocumentNode; joinable?: boolean;
+    minEntries?: number; maxEntries?: number; minValue?: number; maxValue?: number; table?: DocumentNode; joinable?: boolean;
 };
 export type ResponseSettingName = keyof ResponseSettings;
 export type ResponseLogic = { id?: string; showIf?: RuntimeCondition };
@@ -54,14 +54,14 @@ export const RESPONSE_KINDS: Record<string, { label: string; schema: ValueSchema
     [SCALE_KIND]: { label: 'Escala lineal', schema: { type: 'number', maximum: RESPONSE_SCALE_ENDS.to, multipleOf: 1 }, settings: ['scaleMin', 'scaleMax', 'minLabel', 'maxLabel'] },
     [DATE_KIND]: { label: 'Fecha', schema: { type: 'string', maxLength: 10, multiline: false }, settings: [] },
     [TIME_KIND]: { label: 'Hora', schema: { type: 'string', maxLength: 5, multiline: false }, settings: [] },
-    [NUMBER_KIND]: { label: 'Número', schema: DECIMAL_NUMBER_SCHEMA, settings: ['decimals'] },
+    [NUMBER_KIND]: { label: 'Número', schema: DECIMAL_NUMBER_SCHEMA, settings: ['decimals', 'minValue', 'maxValue'] },
     [LIST_KIND]: { label: LIST_LABEL, schema: { type: 'array', minItems: 0, maxItems: LIST_MAX_ENTRIES, initial: 0, items: { type: 'string', maxLength: RESPONSE_TEXT_LENGTH, multiline: true } }, settings: ['minEntries', 'maxEntries'] },
     [TABLE_KIND]: { label: 'Tabla', schema: { type: 'object', properties: {} }, settings: ['table'] },
 };
 
 export const RESPONSE_SETTING_DEFAULTS: { [name in ResponseSettingName]-?: ResponseSettings[name] | null } = {
     required: true, help: '', minChoices: null, maxChoices: null, display: 'lista', format: null, scaleMin: 1, scaleMax: 5, minLabel: '', maxLabel: '',
-    singleLine: false, decimals: false, textRule: '', textValue: '', textMessage: '', minEntries: null, maxEntries: null, table: null, joinable: false,
+    singleLine: false, decimals: false, textRule: '', textValue: '', textMessage: '', minEntries: null, maxEntries: null, minValue: null, maxValue: null, table: null, joinable: false,
 };
 
 export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'help'];
@@ -148,6 +148,9 @@ export const scaleSettingProblem = (name: ResponseSettingName, value: unknown): 
     return typeof value === 'string' && value.length <= RESPONSE_SCALE_LABEL_LENGTH ? null : `Escriba cada etiqueta de la escala con hasta ${RESPONSE_SCALE_LABEL_LENGTH} caracteres.`;
 };
 
+/** A limit of a number: from 0, with up to 2 decimals, like the numbers it limits. */
+export const numberLimit = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= DECIMAL_NUMBER_SCHEMA.maximum && Number(value.toFixed(2)) === value;
+
 const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
     if (name === 'required' || name === 'format' || name === 'singleLine' || name === 'decimals' || name === 'joinable') return typeof value === 'boolean';
     if (name === 'help') return typeof value === 'string';
@@ -156,6 +159,7 @@ const validSetting = (name: ResponseSettingName, value: unknown): boolean => {
     if (name === 'textMessage') return typeof value === 'string' && value.length <= TEXT_RULE_MESSAGE_LENGTH;
     if (name === 'table') return isTable(value);
     if (name === 'display') return value === MARK_DISPLAY || RESPONSE_DISPLAYS.some((display) => display.value === value);
+    if (name === 'minValue' || name === 'maxValue') return numberLimit(value);
     if (SCALE_SETTINGS.includes(name)) return scaleSettingProblem(name, value) === null;
     return typeof value === 'number' && Number.isInteger(value) && value >= 1;
 };
@@ -283,6 +287,13 @@ export { decimalComma };
 const numberWritten = (value: unknown, schema: NumberSchema): boolean =>
     typeof value === 'number' && Number.isFinite(value) && numberText(String(value), schema) === String(value) && value <= schema.maximum;
 
+export const numberRange = (low: number | null | undefined, high: number | null | undefined): string => {
+    const [min, max] = [low ?? null, high ?? null];
+    if (min !== null && max !== null) return ` del ${decimalComma(min)} al ${decimalComma(max)}`;
+    if (min !== null) return ` desde ${decimalComma(min)}`;
+    return max !== null ? ` hasta ${decimalComma(max)}` : '';
+};
+
 /** What is wrong with an answer to a short text, a number, a date, a time or a linear scale; null when it is fine or empty (only «Obligatoria» asks for it). */
 export const answerProblem = (kind: string, value: unknown, settings: ResponseSettings = {}): string | null => {
     if (value === null || value === undefined || value === '') return null;
@@ -291,8 +302,10 @@ export const answerProblem = (kind: string, value: unknown, settings: ResponseSe
         return settings.singleLine === true && typeof value === 'string' ? textAnswerProblem(settings, value) : null;
     }
     if (kind === NUMBER_KIND) {
-        if (numberWritten(value, responseNumberSchema(settings))) return null;
-        return settings.decimals ? 'Escriba un número desde 0, con hasta 2 decimales.' : 'Escriba un número entero desde 0.';
+        const { minValue, maxValue } = settings;
+        if (numberWritten(value, responseNumberSchema(settings)) && (value as number) >= (minValue ?? 0) && (value as number) <= (maxValue ?? Infinity)) return null;
+        const range = numberRange(minValue ?? (maxValue === undefined ? 0 : null), maxValue);
+        return settings.decimals ? `Escriba un número${range}, con hasta 2 decimales.` : `Escriba un número entero${range}.`;
     }
     if (kind === DATE_KIND) return typeof value === 'string' && realDate(value) ? null : 'Elija una fecha válida en el calendario.';
     if (kind === TIME_KIND) return typeof value === 'string' && TIME.test(value) ? null : 'Escriba una hora válida, de 00:00 a 23:59.';

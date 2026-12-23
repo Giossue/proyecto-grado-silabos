@@ -2,14 +2,14 @@
 
 import { Plus, X } from "lucide-react"
 import { useState } from "react"
-import { conditionSourceOf, conditionSourcesBefore } from "@/components/domain/configuration/templateConditionSources"
+import { conditionSourceOf, conditionSourcesBefore, isDatumSource, testsOfSource } from "@/components/domain/configuration/templateConditionSources"
 import type { TemplateDraft } from "@/components/domain/configuration/useTemplateDraft"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { conditionSourceKey, conditionOf, type ConditionSource } from "@/lib/responseConditions"
-import { CONDITION_RULES_MAX, CONDITION_TEST_LABELS, TESTS_OF, runtimeRulesOf, takesOptions, takesValue, type ConditionTest } from "@silabos/shared/lib/conditions"
+import { CONDITION_RULES_MAX, CONDITION_TEST_LABELS, runtimeRulesOf, takesOptions, takesValue, type ConditionTest } from "@silabos/shared/lib/conditions"
 
 type Row = { source: string; test: ConditionTest | ""; options: string[]; value: string }
 
@@ -29,7 +29,7 @@ const rowsOf = (draft: TemplateDraft, fieldId: string, sources: ConditionSource[
 
 const complete = (row: Row, sources: ConditionSource[]): boolean => {
   const source = sources.find((item) => conditionSourceKey(item) === row.source)
-  if (!source || row.test === "" || !TESTS_OF[source.kind].includes(row.test)) return false
+  if (!source || row.test === "" || !testsOfSource(source).includes(row.test)) return false
   if (takesOptions(row.test)) return row.options.length > 0
   if (!takesValue(row.test)) return true
   const value = row.value.trim()
@@ -71,6 +71,11 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
     commit(next, union)
   }
 
+  const groups = [
+    { title: "Preguntas", items: sources.filter((source) => !isDatumSource(source)) },
+    { title: "Datos del sistema", items: sources.filter(isDatumSource) },
+  ].filter(({ items }) => items.length > 0)
+
   if (sources.length === 0) {
     return <p className="text-sm text-muted-foreground" data-condition-empty>Antes de esta pregunta no hay otra con la que se pueda comparar</p>
   }
@@ -96,23 +101,26 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
       <ul className="flex flex-col gap-3">
         {rows.map((row, index) => {
           const source = sources.find((item) => conditionSourceKey(item) === row.source)
-          const tests = source ? TESTS_OF[source.kind] : []
+          const tests = source ? testsOfSource(source) : []
           const incomplete = !complete(row, sources)
           return (
             <li key={index} className="flex min-w-0 flex-col gap-2" data-condition-rule={index}>
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <Select value={row.source === "" ? undefined : row.source} disabled={disabled} onValueChange={(key) => change(index, { source: key, test: "", options: [], value: "" })}>
-                  <SelectTrigger className="w-auto min-w-48 max-w-full" aria-label="Pregunta" aria-invalid={row.source === "" || undefined} data-condition-source>
-                    <SelectValue placeholder="Elija una pregunta" />
+                  <SelectTrigger className="w-auto min-w-48 max-w-full" aria-label="Pregunta o dato" aria-invalid={row.source === "" || undefined} data-condition-source>
+                    <SelectValue placeholder="Elija una pregunta o un dato" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectGroup>
-                      {sources.map((item) => (
-                        <SelectItem key={conditionSourceKey(item)} value={conditionSourceKey(item)}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
+                    {groups.map(({ title, items }) => (
+                      <SelectGroup key={title}>
+                        <SelectLabel>{title}</SelectLabel>
+                        {items.map((item) => (
+                          <SelectItem key={conditionSourceKey(item)} value={conditionSourceKey(item)}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    ))}
                   </SelectContent>
                 </Select>
                 {source ? (

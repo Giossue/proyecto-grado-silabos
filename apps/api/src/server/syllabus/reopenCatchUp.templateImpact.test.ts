@@ -36,6 +36,8 @@ function recordingDb(form: unknown, rows: Row[] = ROWS, word: Word | null = null
     const text = sql.text.replace(/\s+/g, " ").trim()
     statements.push({ text: `${kind}: ${text}`, values: sql.values })
     if (kind === "execute") return 1
+    if (text.includes("definicion_plantilla::text")) return [{ id: PROCESS, modifiedAt: null, definition: "{}", form: JSON.stringify(form) }]
+    if (text.includes("paralelos.codigo_paralelo as code")) return [{ context: JSON.stringify({ subject: { hours_pae: sql.values.includes(APPROVED) ? "0.00" : "48.00" } }), code: "A", shift: null }]
     if (text.startsWith("select formulario_plantilla")) return form === null ? [] : [{ form: JSON.stringify(form) }]
     if (text.includes("from convocatorias_carreras where convocatoria_universidad_id")) return [{ id: CONVOCATION }]
     if (text.includes("from plantilla_silabo inner join archivos")) return word === null ? [] : [word]
@@ -100,6 +102,15 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
 
     await expect(planTemplateChange(new InProgressWork(db, () => {}), PROCESS, null)).rejects.toMatchObject({ response: expect.objectContaining({ status: 404 }) })
     expect(writes(statements)).toEqual([])
+  })
+
+  it("una pregunta nueva que depende de las horas de la malla solo devuelve los enviados a los que les toca", async () => {
+    const byHours = question("practicas", { condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba: "mayor", valor: "0" }] } })
+    const { db, statements } = recordingDb({ secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema", { obligatoria: false }), question("nivel"), byHours] }] })
+    const plan = await planTemplateChange(new InProgressWork(db, () => {}), PROCESS, null)
+
+    expect(plan.changes.filter(({ impact }) => impact.backToDraft).map(({ syllabus }) => syllabus.id)).toEqual([AT_COORDINATION, AT_LIBRARY])
+    expect(statements.filter(({ text }) => text.includes("paralelos.codigo_paralelo as code")).map(({ values }) => values[0])).toEqual([APPROVED, AT_COORDINATION, AT_LIBRARY])
   })
 
   it("resume cuántos sílabos siguen igual, pierden respuestas o vuelven a borrador", async () => {

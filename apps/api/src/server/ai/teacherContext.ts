@@ -1,11 +1,12 @@
 import type { AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, numberRange, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
+import { usesSystemData } from "@silabos/shared/schemas/templateForm"
 import { templateOptionTargets } from "../academic/optionBank"
 import { isPhpArray, list, phpEquals, phpString, record, type PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
-import { fieldSection, teacherEditable, teacherHelpOf, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
+import { fieldSection, resolveVariables, teacherEditable, teacherHelpOf, teacherTemplate, templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
 import { fieldResponseNormalize } from "../configuration/fieldResponses"
 import { responseVisible, syllabusConditions, type Answers } from "../configuration/responseConditions"
 import { hasOwnText, openShape, teacherEdits, writtenValue } from "../configuration/teacherText"
@@ -20,7 +21,7 @@ import {
   type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import type { TemplateStore } from "../shared/templateStore"
-import { buildIdentification, type IdentificationSource } from "../syllabus/identificationCard"
+import { buildIdentification, identificationOf, type IdentificationSource } from "../syllabus/identificationCard"
 import { aiReadableFields, holdsDisabilityData } from "./readableFields"
 import { subjectLabel, type Curriculum } from "./teacherCurriculum"
 import type { SupportDocuments } from "./teacherDocuments"
@@ -54,6 +55,7 @@ export type SnapshotSource = {
   template: SyllabusTemplate
   templates: Record<string, PhpRecord>
   values: Map<string, unknown>
+  variables?: Record<string, string>
   allowedKeys: ReadonlySet<string>
   academicContext: unknown
   curriculum: Curriculum | null
@@ -244,10 +246,15 @@ function responseText(attrs: ResponseAttrs, hours: PlannedHours): string {
   if (attrs.kind === TABLE_KIND && attrs.table) return [teacherTableText(attrs.table, attrs.value, hours), joined([help, optional])].filter((part) => part !== "").join("\n")
   const options = attrs.options.map((option) => option.title).filter((title) => title !== "")
   const below = joined([help, choiceLimits(attrs), optional])
-  const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? attrs.decimals ? "(número con hasta 2 decimales)" : "(número entero)" : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
+  const detail = attrs.kind === SCALE_KIND ? scaleText(attrs) : attrs.kind === NUMBER_KIND ? numberDetail(attrs) : options.length === 0 ? "" : `(opciones: ${options.join(SAME_LINE)})`
   return [responseLines(attrs).join(SAME_LINE) || (UNANSWERED[attrs.kind] ?? UNCHOSEN), detail, below === "" ? "" : `(ayuda: ${below})`]
     .filter((part) => part !== "")
     .join(" ")
+}
+
+function numberDetail({ decimals, minValue, maxValue }: ResponseAttrs): string {
+  const range = numberRange(minValue, maxValue)
+  return decimals ? `(número${range === "" ? "" : `${range},`} con hasta 2 decimales)` : `(número entero${range})`
 }
 
 function tidy(text: string): string {
@@ -297,7 +304,7 @@ type Pending = { field: TemplateField; section: number }
 export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
   const { template, templates, values, allowedKeys } = source
   const definition = template.definition
-  const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
+  const conditions = syllabusConditions(template, fieldConditions(definition), values, templates, source.variables ?? {})
   const readable = new Set(aiReadableFields(definition, templateFields(template), allowedKeys).map((field) => field.id))
   const sectionIndex = (field: TemplateField) => template.sections.findIndex((section) => section.id === fieldSection(template, field)?.id)
   const subject = subjectData(source.academicContext, source.curriculum, definition)
@@ -353,6 +360,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
     template,
     templates: profileTemplates({ template, definition: template.definition }),
     values: await reading.values(syllabus.id),
+    ...(template.form !== undefined && usesSystemData(template.form) ? { variables: resolveVariables(template.definition, { identification: identificationOf(await reading.identification(syllabus.id)) }) } : {}),
     allowedKeys: await reading.allowedKeys(),
     academicContext: await reading.academicContext(syllabus.id),
     curriculum: await reading.curriculum(syllabus.id),

@@ -1,6 +1,6 @@
 "use client"
 
-import { Circle, GripVertical, Plus, Square, X } from "lucide-react"
+import { GripVertical, Plus, Square, X } from "lucide-react"
 import { flushSync } from "react-dom"
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type PointerEvent, type KeyboardEvent, type ReactNode } from "react"
 import { TemplateOptionsBulkDialog } from "@/components/domain/configuration/TemplateOptionsBulkDialog"
@@ -13,7 +13,7 @@ import { FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RESPONSE_MAX_OPTIONS, RESPONSE_OPTION_LENGTH, nextOptionKey, type ResponseOption } from "@silabos/shared/lib/responseKinds"
 
-export type OptionMarker = "radio" | "check"
+export type OptionMarker = "number" | "check"
 
 type TemplateFormOptionsProps = {
   value: ResponseOption[]
@@ -38,9 +38,10 @@ const lines = (text: string): string[] => text.split(/\r?\n/).map(tidy).filter(B
 const withTitles = (rows: ResponseOption[], titles: string[]): ResponseOption[] =>
   titles.reduce<ResponseOption[]>((next, title) => (next.length >= RESPONSE_MAX_OPTIONS ? next : [...next, { const: nextOptionKey(next), title: title.slice(0, RESPONSE_OPTION_LENGTH) }]), rows)
 
-function Marker({ marker }: { marker: OptionMarker }) {
-  const Icon = marker === "check" ? Square : Circle
-  return <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+/** The teacher picks one from a drop-down list, so its options are numbered; several are ticked in boxes. */
+function Marker({ marker, position }: { marker: OptionMarker; position: number }) {
+  if (marker === "check") return <Square className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+  return <span className="min-w-5 shrink-0 text-right text-sm text-muted-foreground tabular-nums" aria-hidden="true" data-option-number>{`${position}.`}</span>
 }
 
 function RemovalText({ names }: { names: string[] }) {
@@ -230,7 +231,7 @@ export function TemplateFormOptions({ value, marker, disabled = false, onValueCh
               >
                 <GripVertical className="size-4" />
               </span>
-              <Marker marker={marker} />
+              <Marker marker={marker} position={index + 1} />
               <Input
                 value={row.title}
                 aria-label={`Opción ${index + 1}`}

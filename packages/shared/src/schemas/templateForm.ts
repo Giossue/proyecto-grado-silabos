@@ -1,16 +1,17 @@
 import { z } from "zod"
-import { RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, textRuleProblem } from "../lib/responseKinds"
-import { CONDITION_RULES_MAX, CONDITION_TESTS, TESTS_OF, takesOptions, takesValue, type Condition, type ConditionSourceKind } from "../lib/conditions"
+import { numberLimit, RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, textRuleProblem } from "../lib/responseKinds"
+import { CONDITION_RULES_MAX, CONDITION_TESTS, TESTS_OF, comparesNumbers, takesOptions, takesValue, type Condition, type ConditionRule, type ConditionSourceKind } from "../lib/conditions"
 import { isTable, responseId, tableResponses } from "../lib/responseTable"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "../lib/templateDocument"
 import { KEY_PATTERN, TITLE_MAX } from "./template"
 
-export const QUESTION_TYPES = ["corta", "parrafo", "lista", "opciones", "casillas", "desplegable", "numero", "escala", "fecha", "hora", "tabla"] as const
+export const QUESTION_TYPES = ["corta", "parrafo", "lista", "casillas", "desplegable", "numero", "escala", "fecha", "hora", "tabla"] as const
 export type QuestionType = (typeof QUESTION_TYPES)[number]
 export const FORM_KEY_MAX = 120
 
 const PLAIN_TYPES = ["fecha", "hora"] as const
-const CHOICE_TYPES = ["opciones", "casillas", "desplegable"] as const
+const CHOICE_TYPES = ["casillas", "desplegable"] as const
+const EARLIER_CHOICE = "opciones"
 
 const keySchema = (owner: string) =>
   z
@@ -54,7 +55,12 @@ export type TemplateDocument = z.output<typeof templateDocumentSchema>
 const settingsError = { error: "Los ajustes de la pregunta no son válidos" }
 const limit = z.number(settingsError)
 const rangeSettings = z.object({ minimo: limit.optional(), maximo: limit.optional() }, settingsError).optional()
-const numberSettings = z.object({ minimo: limit.optional(), maximo: limit.optional(), decimales: z.boolean(settingsError).optional() }, settingsError).optional()
+/** A limit no answer could follow (negative or with more than 2 decimals) is read as no limit, everywhere the same. */
+const withUsableLimits = (raw: unknown): unknown =>
+  typeof raw === "object" && raw !== null && !Array.isArray(raw)
+    ? Object.fromEntries(Object.entries(raw).filter(([key, value]) => (key !== "minimo" && key !== "maximo") || typeof value !== "number" || numberLimit(value)))
+    : raw
+const numberSettings = z.preprocess(withUsableLimits, z.object({ minimo: limit.optional(), maximo: limit.optional(), decimales: z.boolean(settingsError).optional() }, settingsError).optional()).optional()
 const choiceSettings = z.object({ opciones: z.array(z.string(settingsError).trim(), settingsError).default([]) }, settingsError).default({ opciones: [] })
 const scaleLabel = z.string(settingsError).trim().optional()
 const scaleSettings = z.object({ desde: limit, hasta: limit, etiqueta_desde: scaleLabel, etiqueta_hasta: scaleLabel }, settingsError)
@@ -69,11 +75,12 @@ const conditionSchema = z.object({ pregunta: keySchema("de la pregunta"), opcion
 
 const ruleError = { error: "Complete la regla de la condición" }
 const conditionRuleSchema = z.object({
-  pregunta: keySchema("de la pregunta"),
+  pregunta: keySchema("de la pregunta").optional(),
+  dato: keySchema("del dato").optional(),
   prueba: z.enum(CONDITION_TESTS, ruleError),
   opciones: z.array(z.string(ruleError), ruleError).optional(),
   valor: z.string(ruleError).trim().max(200, ruleError).optional(),
-}, ruleError)
+}, ruleError).refine((rule) => (rule.pregunta === undefined) !== (rule.dato === undefined), { ...ruleError, abort: true })
 const conditionsSchema = z.object({ union: z.enum(["y", "o"], ruleError), reglas: z.array(conditionRuleSchema, ruleError).min(1, ruleError).max(CONDITION_RULES_MAX, { error: `Una condición lleva hasta ${CONDITION_RULES_MAX} reglas` }) }, ruleError)
 
 const questionBase = {
@@ -133,7 +140,6 @@ const settingsProblems = (item: FormQuestion, label: string): Problem[] => {
       return limitProblems(item.ajustes?.minimo, item.ajustes?.maximo, ["minimo", "maximo"], label, true)
     case "numero":
       return limitProblems(item.ajustes?.minimo, item.ajustes?.maximo, ["minimo", "maximo"], label, false)
-    case "opciones":
     case "casillas":
     case "desplegable":
       return [...choiceProblems(item.ajustes.opciones, label)]
@@ -146,7 +152,7 @@ const settingsProblems = (item: FormQuestion, label: string): Problem[] => {
   }
 }
 
-export const formQuestionSchema = z
+const questionTypeSchema = z
   .discriminatedUnion(
     "tipo",
     [
@@ -165,6 +171,12 @@ export const formQuestionSchema = z
     for (const problem of settingsProblems(question, `«${question.nombre || question.clave}»`)) context.addIssue({ code: "custom", path: problem.path, message: problem.message })
   })
 
+const withCurrentType = (raw: unknown): unknown =>
+  typeof raw === "object" && raw !== null && !Array.isArray(raw) && (raw as { tipo?: unknown }).tipo === EARLIER_CHOICE ? { ...raw, tipo: "desplegable" } : raw
+
+/** «Elegir una» used to be saved as two types; both are read as `desplegable`, so neither counts as a change of the form. */
+export const formQuestionSchema = z.preprocess(withCurrentType, questionTypeSchema)
+
 export const formSectionSchema = z.object({
   clave: keySchema("de la sección"),
   titulo: textSchema("Escriba el título de la sección", `El título admite hasta ${TITLE_MAX} caracteres`),
@@ -175,7 +187,6 @@ export const formSectionSchema = z.object({
 
 export const conditionSourceKind = (question: FormQuestion): ConditionSourceKind | null => {
   switch (question.tipo) {
-    case "opciones":
     case "desplegable":
     case "casillas":
       return "opciones"
@@ -189,7 +200,7 @@ export const conditionSourceKind = (question: FormQuestion): ConditionSourceKind
   }
 }
 
-const choicesOf = (question: FormQuestion): string[] | null => (question.tipo === "opciones" || question.tipo === "desplegable" || question.tipo === "casillas" ? question.ajustes.opciones : null)
+const choicesOf = (question: FormQuestion): string[] | null => (question.tipo === "desplegable" || question.tipo === "casillas" ? question.ajustes.opciones : null)
 
 /** The condition of a question as one list of rules, whether it was saved in the old `mostrar_si` shape or in `condiciones`. */
 export const questionCondition = (question: FormQuestion): Condition | null => {
@@ -198,13 +209,29 @@ export const questionCondition = (question: FormQuestion): Condition | null => {
   return null
 }
 
+/** Whether some question of the form shows according to a system datum. */
+export const usesSystemData = (form: TemplateForm): boolean => formQuestions(form).some(({ question }) => questionCondition(question)?.reglas.some((rule) => rule.dato !== undefined) === true)
+
+const datumProblem = (rule: ConditionRule, nombre: string): string | null => {
+  if (takesOptions(rule.prueba)) return `«${nombre}» usa una comparación que un dato del sistema no admite`
+  if (!takesValue(rule.prueba)) return null
+  const valor = (rule.valor ?? "").trim()
+  if (valor === "") return `Escriba con qué se compara el dato para mostrar «${nombre}»`
+  return comparesNumbers(rule.prueba) && Number.isNaN(Number(valor.replace(",", "."))) ? `Escriba un número para comparar el dato en «${nombre}»` : null
+}
+
 const conditionProblem = (question: FormQuestion, earlier: Map<string, FormQuestion>): string | null => {
   const { nombre } = question
   if (question.mostrar_si !== undefined && question.condiciones !== undefined) return `«${nombre}» tiene dos condiciones; deje solo una`
   const condition = questionCondition(question)
   if (condition === null) return null
   for (const rule of condition.reglas) {
-    const source = earlier.get(rule.pregunta)
+    if (rule.dato !== undefined) {
+      const problem = datumProblem(rule, nombre)
+      if (problem !== null) return problem
+      continue
+    }
+    const source = earlier.get(rule.pregunta ?? "")
     const kind = source === undefined ? null : conditionSourceKind(source)
     if (source === undefined || kind === null) return `«${nombre}» se muestra según una pregunta${takesOptions(rule.prueba) ? " con opciones" : ""} que ya no está antes`
     if (takesOptions(rule.prueba) && kind !== "opciones") return `«${nombre}» se muestra según una pregunta con opciones que ya no está antes`

@@ -12,6 +12,7 @@ import { TemplateFormSettings } from "@/components/domain/configuration/Template
 import { TemplateFormTypeMenu, TYPE_ICONS } from "@/components/domain/configuration/TemplateFormTypeMenu"
 import { TemplateRemoveDialog } from "@/components/domain/configuration/TemplateRemoveDialog"
 import { TemplateFormConditionBuilder } from "@/components/domain/configuration/TemplateFormConditionBuilder"
+import { TemplateNumberLimits } from "@/components/domain/configuration/TemplateNumberLimits"
 import { TemplateFormTextRule } from "@/components/domain/configuration/TemplateFormTextRule"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
 import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
@@ -48,6 +49,7 @@ import {
   TABLE_KIND,
   responseScale,
   type ResponseOption,
+  type ResponseSettings,
 } from "@silabos/shared/lib/responseKinds"
 import { repeatOf, tableResponses } from "@silabos/shared/lib/responseTable"
 import type { TemplateVariable } from "@silabos/shared/lib/templateDocument"
@@ -67,8 +69,11 @@ type TemplateFormCardProps = {
   onRemoved: () => void
 }
 
-const MARKERS: Record<string, OptionMarker> = { opciones: "radio", casillas: "check", desplegable: "radio" }
+const MARKERS: Record<string, OptionMarker> = { casillas: "check", desplegable: "number" }
 const SCALE_NUMBERS: ScaleSettingName[] = ["scaleMin", "scaleMax"]
+
+const withinDecimals = (decimals: boolean, { minValue, maxValue }: ResponseSettings): ResponseSettings =>
+  decimals ? { decimals } : { decimals, minValue: minValue === undefined ? undefined : Math.ceil(minValue), maxValue: maxValue === undefined ? undefined : Math.floor(maxValue) }
 
 const scaleValues = (question: Question) => {
   const scale = responseScale(question.attrs ?? {})
@@ -349,17 +354,20 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             shownWith={(option) => dependents([option.const])}
           />
         ) : kind === NUMBER_KIND ? (
-          <Field orientation="horizontal" className="w-fit gap-2">
-            <Switch
-              id={`${id}-decimals`}
-              checked={question.attrs?.decimals === true}
-              disabled={!editable}
-              data-card-decimals
-              onCheckedChange={(decimals) => writeQuestion({ settings: { decimals } })}
-            />
-            <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
-            <InfoTooltip text="Se escriben con coma, como 12,50" />
-          </Field>
+          <div className="flex flex-col gap-4">
+            <TemplateNumberLimits minValue={question.attrs?.minValue} maxValue={question.attrs?.maxValue} decimals={question.attrs?.decimals === true} disabled={!editable} onChange={(settings) => writeQuestion({ settings })} />
+            <Field orientation="horizontal" className="w-fit gap-2">
+              <Switch
+                id={`${id}-decimals`}
+                checked={question.attrs?.decimals === true}
+                disabled={!editable}
+                data-card-decimals
+                onCheckedChange={(decimals) => writeQuestion({ settings: withinDecimals(decimals, question.attrs ?? {}) })}
+              />
+              <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
+              <InfoTooltip text="Se escriben con coma, como 12,50" />
+            </Field>
+          </div>
         ) : gridTable ? (
           <TemplateFormGrid
             table={gridTable}

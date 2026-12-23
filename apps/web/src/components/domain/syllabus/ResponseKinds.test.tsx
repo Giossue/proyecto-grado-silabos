@@ -161,3 +161,10 @@ describe("La vista de lectura de las respuestas nuevas", () => {
     expect(answerOf({ template: response("escala", null), value: response("escala", 0) })).toBe(0)
   })
 })
+
+describe("Responder un número con límites", () => {
+  it.each([[{ minValue: 1, maxValue: 10 }, "Del 1 al 10"], [{ minValue: 0.5, decimals: true }, "Desde 0,5"], [{ maxValue: 40, required: false }, "Hasta 40 · Opcional"]])("dice entre qué valores va: %j", (settings, text) => {
+    answer({ kind: "numero", value: null, ...settings })
+    expect(document.querySelector("[data-response-help]")!.textContent).toBe(text)
+  })
+})

@@ -1,5 +1,6 @@
 import { RESPONSE_NODE, responseAttrs, responseHasOptions, type ResponseOption } from '@silabos/shared/lib/responseKinds';
-import { runtimeHolds, runtimeOf, runtimeRulesOf, type ConditionSourceKind, type RuntimeCondition } from '@silabos/shared/lib/conditions';
+import { templateRuntime } from '@/lib/blocks/runtime';
+import { runtimeHolds, runtimeOf, runtimeRulesOf, systemAnswers, type ConditionSourceKind, type RuntimeCondition } from '@silabos/shared/lib/conditions';
 import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 
 export type ResponseCondition = RuntimeCondition;
@@ -37,9 +38,9 @@ export const responseShown = (node: DocumentNode, answers: Record<string, unknow
     return !condition || conditionShows(condition, answers);
 };
 
-export const evaluateConditions = (fields: ConditionField[]): ConditionResult => {
+export const evaluateConditions = (fields: ConditionField[], data: Record<string, string> = {}): ConditionResult => {
     const hidden = new Set<string>();
-    const answers: Record<string, unknown> = {};
+    const answers: Record<string, unknown> = systemAnswers(data);
     for (const field of fields) {
         const condition = conditionOf(field.show_if);
         const shown = !condition || conditionShows(condition, answers);
@@ -135,4 +136,4 @@ export const conditionLabel = (condition: ResponseCondition | null | undefined, 
 type ConditionedField = { key: string; show_if?: ResponseCondition | null; template?: DocumentNode | null; value: DocumentNode | null; document?: DocumentNode | null };
 
 export const syllabusConditions = (sections: Array<{ fields: ConditionedField[] }>, documentOf: (field: ConditionedField) => DocumentNode | null | undefined): ConditionResult =>
-    evaluateConditions(sections.flatMap((section) => section.fields.map((field) => ({ key: field.key, show_if: field.show_if, document: documentOf(field) }))));
+    evaluateConditions(sections.flatMap((section) => section.fields.map((field) => ({ key: field.key, show_if: field.show_if, document: documentOf(field) }))), templateRuntime().data);

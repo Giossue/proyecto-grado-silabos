@@ -1,8 +1,9 @@
+import { testsOfDatum } from "@silabos/shared/lib/conditions"
 import { initialText } from "@silabos/shared/lib/formDocuments"
 import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
 import { cellKeys } from "@silabos/shared/lib/sheetTable"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
-import { formQuestions, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { formQuestions, questionCondition, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
 import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
@@ -20,7 +21,7 @@ import { keepSheetBase, openedGrids, type SheetBaseStore } from "./sheetBaseStor
 import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type SheetAlignChanges, type TableGrids } from "./tableAlignmentDocx"
 import { docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
-import { variableCatalog, type SyllabusTemplate } from "./templatePresentation"
+import { conditionData, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
 import { stampOf } from "../documents/slug"
@@ -146,10 +147,23 @@ function initialTextProblems(form: TemplateForm): string[] {
   })
 }
 
-async function checkedForm(input: Record<string, unknown>): Promise<TemplateForm | Response> {
+function conditionDataProblems(form: TemplateForm, template: SyllabusTemplate): string[] {
+  const known = new Map(conditionData(template.definition).map((datum) => [datum.key, datum]))
+  return formQuestions(form).flatMap(({ question }) =>
+    (questionCondition(question)?.reglas ?? []).flatMap((rule) => {
+      if (rule.dato === undefined) return []
+      const datum = known.get(rule.dato)
+      if (datum === undefined) return [`«${question.nombre}» se muestra según un dato que no existe o que no se conoce mientras el docente escribe`]
+      if (!testsOfDatum(datum.numeric).includes(rule.prueba)) return [`«${question.nombre}» usa una comparación que «${datum.label}» no admite`]
+      return datum.numeric && Number.isNaN(Number((rule.valor ?? "").replace(",", "."))) ? [`Escriba un número para comparar «${datum.label}» en «${question.nombre}»`] : []
+    }),
+  )
+}
+
+async function checkedForm(input: Record<string, unknown>, template: SyllabusTemplate): Promise<TemplateForm | Response> {
   const { data, errors } = await validateSchema(templateFormBody, input)
   if (errors !== null) return validationError(errors)
-  const problems = [...initialTextProblems(data.formulario)]
+  const problems = [...initialTextProblems(data.formulario), ...conditionDataProblems(data.formulario, template)]
   return problems.length > 0 ? validationError({ formulario: problems }) : data.formulario
 }
 
@@ -165,7 +179,7 @@ async function bankConfirmation(template: SyllabusTemplate, form: TemplateForm, 
 
 export async function saveTemplateFormOf(request: Request, template: SyllabusTemplate, deps: TemplateFormDeps): Promise<Response> {
   const input = await jsonInput(request)
-  const form = await checkedForm(input)
+  const form = await checkedForm(input, template)
   if (form instanceof Response) return form
   const locked = await processLock(deps)
   if (locked !== null) return locked
@@ -209,7 +223,7 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   const uploaded = await uploadedDocument(request)
   if (uploaded instanceof Response) return uploaded
   const { bytes, campos, hoja } = uploaded
-  const sent = uploaded.formulario === null ? null : await checkedForm(uploaded.formulario)
+  const sent = uploaded.formulario === null ? null : await checkedForm(uploaded.formulario, template)
   if (sent instanceof Response) return sent
   const locked = await processLock(deps)
   if (locked !== null) return locked

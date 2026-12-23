@@ -21,12 +21,22 @@ describe("condiciones con varias reglas", () => {
       { key: "nota", document: response("nota", "8") },
       { key: "extra", document: response("extra", "") },
     ]
-    expect(evaluateConditions(fields, { extra: rich }).hidden.has("extra")).toBe(false)
-    expect(evaluateConditions([{ ...fields[0]!, document: response("nombre", "Luis") }, fields[1]!, fields[2]!], { extra: rich }).hidden.has("extra")).toBe(true)
-    expect(evaluateConditions([{ ...fields[0]!, document: response("nombre", "Luis") }, fields[1]!, fields[2]!], { extra: { ...rich, union: "o" } }).hidden.has("extra")).toBe(false)
+    expect(evaluateConditions(fields, { extra: rich }, {}).hidden.has("extra")).toBe(false)
+    expect(evaluateConditions([{ ...fields[0]!, document: response("nombre", "Luis") }, fields[1]!, fields[2]!], { extra: rich }, {}).hidden.has("extra")).toBe(true)
+    expect(evaluateConditions([{ ...fields[0]!, document: response("nombre", "Luis") }, fields[1]!, fields[2]!], { extra: { ...rich, union: "o" } }, {}).hidden.has("extra")).toBe(false)
     const choice = [{ key: "si", document: response("si", "o1") }, { key: "x", document: response("x", "") }]
-    expect(evaluateConditions(choice, { x: { response: "si", options: ["o1"] } }).hidden.has("x")).toBe(false)
-    expect(evaluateConditions(choice, { x: { response: "si", options: ["o2"] } }).hidden.has("x")).toBe(true)
+    expect(evaluateConditions(choice, { x: { response: "si", options: ["o1"] } }, {}).hidden.has("x")).toBe(false)
+    expect(evaluateConditions(choice, { x: { response: "si", options: ["o2"] } }, {}).hidden.has("x")).toBe(true)
+  })
+
+  it("un dato del sistema decide solo o junto con una respuesta", () => {
+    const hours = { response: "sistema:horas_practicas", test: "mayor", value: "0" }
+    const onlyHours = { response: hours.response, options: [], union: "o", rules: [hours] }
+    const both = { ...onlyHours, union: "y", rules: [hours, { response: "nombre", test: "contiene", value: "ana" }] }
+    const fields = [{ key: "nombre", document: response("nombre", "Ana") }, { key: "extra", document: response("extra", "") }]
+    const hidden = (condition: Record<string, unknown>, data: Record<string, string>) => evaluateConditions(fields, { extra: condition }, data).hidden.has("extra")
+    expect([hidden(onlyHours, { horas_practicas: "48" }), hidden(onlyHours, { horas_practicas: "0" }), hidden(onlyHours, { horas_practicas: "" })]).toEqual([false, true, true])
+    expect([hidden(both, { horas_practicas: "48" }), hidden({ ...both, rules: [hours, { response: "nombre", test: "contiene", value: "luis" }] }, { horas_practicas: "48" })]).toEqual([false, true])
   })
 
   it("sin ninguna de las respuestas a la vista la condición no oculta, y vaciar lo oculto respeta las reglas", () => {

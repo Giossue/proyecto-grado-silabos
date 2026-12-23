@@ -52,8 +52,11 @@ describe("GET admin/template and admin/template/{template}", () => {
     const response = await show()
     const { status, body } = await json(response.clone())
     expect(status).toBe(200)
-    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "variables", "goals", "afterApproval", "presets", "definition", "blockDesigns", "logos", "template"])
-    expect(body.afterApproval).toEqual(["fecha_entrega", "nombre_coordinador", "fecha_revision", "nombre_bibliotecario", "fecha_verificacion"])
+    expect(Object.keys(body)).toEqual(["processLock", "processLockDetail", "variables", "goals", "conditionData", "presets", "definition", "blockDesigns", "logos", "template"])
+    const data = body.conditionData as { key: string; label: string; numeric: boolean }[]
+    expect(data).toContainEqual({ key: "horas_practicas", label: "Horas de prácticas (APE)", numeric: true })
+    expect(data).toContainEqual({ key: "modalidad_estudio", label: "Modalidad de estudio", numeric: false })
+    expect(data.map(({ key }) => key).filter((key) => /^(fecha_|firma_|marca_)|coordinador|bibliotecario|campus|correquisitos|formacion/.test(key))).toEqual([])
     expect([body.processLock, body.processLockDetail]).toEqual([null, null])
     expect(body.goals).toEqual([
       { key: "horas_docencia", label: "Horas de docencia (ACD)" },

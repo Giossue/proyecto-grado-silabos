@@ -44,6 +44,7 @@ describe("Cambiar el tipo de respuesta", () => {
         field("texto", "Texto", doc(), { texto_inicial: start }),
         field("temas", "Temas", answer(LIST_KIND, { minEntries: 2, maxEntries: 4 })),
         field("horas", "Horas", answer(NUMBER_KIND, { decimals: true })),
+        field("cupos", "Cupos", answer(NUMBER_KIND, { maxValue: 40 })),
       ),
     })
     const asked = (key: string) => handle.current!.form().secciones[0]!.preguntas.find((question) => question.clave === key)!
@@ -75,6 +76,11 @@ describe("Cambiar el tipo de respuesta", () => {
     expect(warning()).toBeNull()
     expect(decimals()).toBe("false")
     expect(asked("horas")).not.toHaveProperty("ajustes")
+
+    await chooseType("cupos", "Fecha")
+    expect(warning()!.textContent).toContain("Se perderán el mínimo y el máximo de esta pregunta. Puede recuperarlos con Ctrl+Z.")
+    await pick(buttonIn(warning()!, "Cancelar")!)
+    expect(asked("cupos")).toMatchObject({ ajustes: { maximo: 40 } })
 
     await undoShortcut()
     await undoShortcut()

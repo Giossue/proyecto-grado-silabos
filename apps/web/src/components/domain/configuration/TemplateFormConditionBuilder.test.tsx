@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { TemplateDraftPayload } from "@/api/template"
 import { body } from "@/components/domain/configuration/templateBuilderTesting"
-import { card, chooseInCardMenu, mountForm, officialTemplate, openMenu, pick } from "@/components/domain/configuration/templateFormTesting"
+import { card, chooseInCardMenu, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
+import { setConditionData } from "@/lib/templateGoals"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { templateFormSchema } from "@silabos/shared/schemas/templateForm"
 import definition from "@silabos/shared/test/fixtures/template-definition.json"
@@ -32,6 +33,7 @@ describe("«Lógica» en la pregunta", () => {
     setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
   })
   afterEach(() => {
+    setConditionData([])
     vi.useRealTimers()
   })
 
@@ -61,6 +63,48 @@ describe("«Lógica» en la pregunta", () => {
     const target = questionOf(payload())
     expect(target).not.toHaveProperty("mostrar_si")
     expect(target).not.toHaveProperty("condiciones")
+  })
+
+  it("también compara un dato del sistema: el número, con un número, y el texto, por su texto", async () => {
+    setConditionData([{ key: "horas_practicas", label: "Horas de prácticas (APE)", numeric: true }, { key: "modalidad_estudio", label: "Modalidad de estudio", numeric: false }])
+    const { payload } = await mountForm({ template: officialTemplate() })
+    await chooseInCardMenu(TARGET, "Lógica")
+
+    await openMenu(rule(0).querySelector("[data-condition-source]"))
+    expect([...body().querySelectorAll('[data-slot="select-label"]')].map((item) => item.textContent)).toEqual(["Preguntas", "Datos del sistema"])
+    await openMenu(listed().find((item) => item.textContent?.trim() === "Horas de prácticas (APE)")!)
+    await openMenu(rule(0).querySelector("[data-condition-test]"))
+    expect(listed().map((item) => item.textContent?.trim())).toEqual(["es igual a", "es distinta de", "es mayor que", "es menor que", "es mayor o igual que", "es menor o igual que"])
+    await openMenu(listed().find((item) => item.textContent?.trim() === "es mayor que")!)
+    const value = rule(0).querySelector<HTMLInputElement>("[data-condition-value]")!
+    await typeIn(value, "muchas")
+    expect(questionOf(payload())).not.toHaveProperty("condiciones")
+    await typeIn(value, "0")
+    expect(questionOf(payload())).toMatchObject({ condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba: "mayor", valor: "0" }] } })
+    expect(card(TARGET).querySelector("[data-condition-tag]")!.textContent).toBe("Se muestra si: «Horas de prácticas (APE)» es mayor que «0»")
+
+    await chooseIn(rule(0), "[data-condition-source]", "Modalidad de estudio")
+    await chooseIn(rule(0), "[data-condition-test]", "contiene")
+    await typeIn(rule(0).querySelector<HTMLInputElement>("[data-condition-value]")!, "línea")
+    expect(questionOf(payload())).toMatchObject({ condiciones: { reglas: [{ dato: "modalidad_estudio", prueba: "contiene", valor: "línea" }] } })
+  })
+
+  it("un dato no se confunde con una pregunta que se llame «Sistema»", async () => {
+    setConditionData([{ key: "nombre_facultad", label: "Nombre de la facultad", numeric: false }])
+    const template = officialTemplate()
+    const sections = template.sections.map((section) => ({ ...section, fields: section.fields.map((field) => (field.key === "nombre_campus" ? { ...field, id: "sistema" } : field)) }))
+    const { payload } = await mountForm({ template: { ...template, sections } })
+    await chooseInCardMenu(TARGET, "Lógica")
+    await chooseIn(rule(0), "[data-condition-source]", "Nombre de la facultad")
+    await chooseIn(rule(0), "[data-condition-test]", "no está vacía")
+    expect(questionOf(payload())).toMatchObject({ condiciones: { reglas: [{ dato: "nombre_facultad", prueba: "no_vacia" }] } })
+  })
+
+  it("avisa si el dato de la condición ya no existe", async () => {
+    const template = officialTemplate()
+    const sections = template.sections.map((section) => ({ ...section, fields: section.fields.map((field) => (field.id === TARGET ? { ...field, show_if: { response: "sistema:retirado", options: [], union: "o" as const, rules: [{ response: "sistema:retirado", test: "vacia" as const }] } } : field)) }))
+    await mountForm({ template: { ...template, sections } })
+    expect(card(TARGET).querySelector("[data-condition-tag]")!.textContent).toBe("El dato de la condición ya no existe")
   })
 
   it("«Elegir y mostrar» ya no es un tipo del menú, ni hay «Responde el sistema»", async () => {

@@ -44,7 +44,7 @@ const everyType = form([
   question("corta", "Nombre del proyecto", { tipo: "corta" }),
   question("parrafo", "Descripción", { tipo: "parrafo" }),
   question("lista", "Temas", { tipo: "lista" }),
-  question("opciones", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
+  question("opciones", "Modalidad", { tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } }),
   question("desplegable", "Jornada", { tipo: "desplegable", ajustes: { opciones: ["Matutina", "Nocturna"] } }),
   question("casillas", "Recursos", { tipo: "casillas", ajustes: { opciones: ["Aula", "Laboratorio", "Biblioteca"] } }),
   question("numero", "Cupos", { tipo: "numero", ajustes: { minimo: 20, maximo: 40 } }),
@@ -56,8 +56,8 @@ const everyType = form([
 ])
 
 const conditional = form([
-  question("practicas", "Prácticas", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } }),
-  question("modalidad", "Modalidad", { tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } }),
+  question("practicas", "Prácticas", { tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } }),
+  question("modalidad", "Modalidad", { tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } }),
   question("con_practicas", "Con prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["Sí"] } }),
   question("sin_practicas", "Sin prácticas", { tipo: "corta", mostrar_si: { pregunta: "practicas", opciones: ["No"] } }),
   question("plataforma", "Plataforma", { tipo: "corta", mostrar_si: { pregunta: "modalidad", opciones: ["En línea"] } }),
@@ -156,7 +156,7 @@ describe("los datos del sistema de ejemplo", () => {
 
 describe("los casos", () => {
   it("son una elección por cada pregunta de la que depende otra", () => {
-    expect(exampleCases(conditional)).toEqual([
+    expect(exampleCases(conditional, template)).toEqual([
       {
         clave: "practicas",
         nombre: "Prácticas",
@@ -176,11 +176,11 @@ describe("los casos", () => {
         por_omision: "Presencial",
       },
     ])
-    expect(exampleCases(everyType)).toEqual([])
+    expect(exampleCases(everyType, template)).toEqual([])
   })
 
   it("usan la primera opción cuando falta la elección o ya no existe", () => {
-    const cases = exampleCases(conditional)
+    const cases = exampleCases(conditional, template)
 
     expect(pickedOptions(cases, {})).toEqual({ practicas: "Sí", modalidad: "Presencial" })
     expect(pickedOptions(cases, { practicas: "No", modalidad: "Híbrida", otra: "x" })).toEqual({ practicas: "No", modalidad: "Presencial" })
@@ -191,6 +191,22 @@ describe("los casos", () => {
     expect(keysOf(exampleSnapshot(template, conditional, {}))).toEqual(["practicas", "modalidad", "con_practicas", "unidades"])
     expect(keysOf(exampleSnapshot(template, conditional, { practicas: "No", modalidad: "En línea" }))).toEqual(["practicas", "modalidad", "sin_practicas", "plataforma"])
     expect(keysOf(exampleSnapshot(template, conditional, { practicas: "Sí", modalidad: "En línea" }))).toEqual(["practicas", "modalidad", "con_practicas", "plataforma", "unidades"])
+  })
+
+  it("prueban los valores del dato del sistema del que depende una pregunta", () => {
+    const rule = (prueba: string, valor = "0") => ({ condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba, valor }] } })
+    const byHours = form([question("con", "Con prácticas", { tipo: "corta", ...rule("mayor") }), question("sin", "Sin prácticas", { tipo: "corta", ...rule("igual") }), question("muchas", "Muchas horas", { tipo: "corta", ...rule("mayor", "40") })])
+
+    expect(exampleCases(byHours, template)).toEqual([
+      { clave: "sistema:horas_practicas", nombre: "Horas de prácticas (APE)", opciones: ["16", "0", "1", "40", "41"].map((valor) => ({ valor, etiqueta: valor })), por_omision: "16" },
+    ])
+    expect(keysOf(exampleSnapshot(template, byHours, {}))).toEqual(["con"])
+    expect(keysOf(exampleSnapshot(template, byHours, { "sistema:horas_practicas": "0" }))).toEqual(["sin"])
+    const many = exampleSnapshot(template, byHours, { "sistema:horas_practicas": "41" })
+    expect(keysOf(many)).toEqual(["con", "muchas"])
+    expect(many.template_variables).toMatchObject({ horas_practicas: "41" })
+    const few = exampleCases(form([question("pocas", "Pocas", { tipo: "corta", ...rule("menor_igual", "20") })]), template)
+    expect(few[0]!.opciones.map(({ valor }) => valor)).toEqual(["16", "0", "20", "21"])
   })
 
   it("arman con la tabla de ejemplo las preguntas que se muestran", () => {

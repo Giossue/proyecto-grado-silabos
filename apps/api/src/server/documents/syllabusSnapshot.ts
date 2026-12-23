@@ -60,11 +60,11 @@ export function withoutHiddenLines(node: unknown, answers: Answers): unknown {
   return { ...record(node), content }
 }
 
-export function visibleSections(sections: SnapshotSection[], conditions: Record<string, PhpRecord>): SnapshotSection[] {
+export function visibleSections(sections: SnapshotSection[], conditions: Record<string, PhpRecord>, data: Record<string, string>): SnapshotSection[] {
   const fields = sections.flatMap((section) => section.fields.map((field) => ({ key: String(field.key ?? ""), document: field.document ?? null })))
   const conditional = fields.some((field) => conditionResponses(field.document).some((attrs) => attrs[CONDITION_ATTR] !== undefined && attrs[CONDITION_ATTR] !== null))
   if (Object.keys(conditions).length === 0 && !conditional) return sections
-  const result = evaluateConditions(fields, conditions)
+  const result = evaluateConditions(fields, conditions, data)
   const visible: SnapshotSection[] = []
   for (const section of sections) {
     const kept: SnapshotField[] = []
@@ -100,7 +100,7 @@ function templateSections(template: SyllabusTemplate, values: Map<string, unknow
 
 export function resolvedSections(template: SyllabusTemplate, documents: Map<string, unknown>, variables: Record<string, string>): SnapshotSection[] {
   const definition = template.definition
-  return visibleSections(templateSections(template, documents, definition), fieldConditions(definition)).map((section) => ({
+  return visibleSections(templateSections(template, documents, definition), fieldConditions(definition), variables).map((section) => ({
     ...section,
     fields: section.fields.map((field) => ({ ...field, value: resolveDocument(record(field.document), variables, definition) })),
   }))

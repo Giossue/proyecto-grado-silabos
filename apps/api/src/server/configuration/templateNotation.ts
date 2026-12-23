@@ -40,6 +40,8 @@ const RESPONSE_KEYS: Record<string, string> = {
   textMessage: "mensaje_regla",
   minEntries: "min_respuestas",
   maxEntries: "max_respuestas",
+  minValue: "valor_minimo",
+  maxValue: "valor_maximo",
   table: "cuadricula",
   joinable: "se_puede_unir",
   showIf: "mostrar_si",

@@ -22,7 +22,7 @@ import { nodesOfType, type DocumentNode } from "./templateDocument"
 
 const CHOICE_KIND = "una"
 const CHOICES_KIND = "varias"
-const CHOICE_TYPES = new Set(["opciones", "desplegable", "casillas"])
+const CHOICE_TYPES = new Set(["desplegable", "casillas"])
 const SOURCE_TYPES = new Set(["corta", "numero", "escala"])
 const NUMBER_TYPES = new Set(["numero", "escala"])
 const TEXT_TYPES = new Set(["corta", "fecha", "hora"])
@@ -37,14 +37,12 @@ const responseOf = (question: FormQuestion): QuestionResponse | null => {
       return { kind: FREE_TEXT_KIND, settings: { singleLine: true, textRule: question.ajustes?.validacion?.regla, textValue: question.ajustes?.validacion?.valor, textMessage: question.ajustes?.validacion?.mensaje } }
     case "lista":
       return { kind: LIST_KIND, settings: { minEntries: question.ajustes?.minimo, maxEntries: question.ajustes?.maximo } }
-    case "opciones":
-      return { kind: CHOICE_KIND, options: question.ajustes.opciones }
     case "desplegable":
       return { kind: CHOICE_KIND, settings: { display: "desplegable" }, options: question.ajustes.opciones }
     case "casillas":
       return { kind: CHOICES_KIND, options: question.ajustes.opciones }
     case "numero":
-      return { kind: NUMBER_KIND, settings: { decimals: question.ajustes?.decimales } }
+      return { kind: NUMBER_KIND, settings: { decimals: question.ajustes?.decimales, minValue: question.ajustes?.minimo, maxValue: question.ajustes?.maximo } }
     case "escala":
       return { kind: SCALE_KIND, settings: { scaleMin: question.ajustes.desde, scaleMax: question.ajustes.hasta, minLabel: question.ajustes.etiqueta_desde, maxLabel: question.ajustes.etiqueta_hasta } }
     case "fecha":
@@ -65,7 +63,7 @@ const inlineDocument = (node: DocumentNode): DocumentNode => ({ type: "doc", con
 
 /** The questions some other question looks at: they carry the id their answer is known by, even when they are not a choice. */
 export const referencedQuestions = (form: TemplateForm): ReadonlySet<string> =>
-  new Set(formQuestions(form).flatMap(({ question }) => questionCondition(question)?.reglas.map((rule) => rule.pregunta) ?? []))
+  new Set(formQuestions(form).flatMap(({ question }) => questionCondition(question)?.reglas.flatMap((rule) => rule.pregunta ?? []) ?? []))
 
 export const questionDocument = (question: FormQuestion, referenced: ReadonlySet<string> = NO_QUESTIONS): DocumentNode => {
   const response = responseOf(question)
@@ -164,11 +162,11 @@ const questionType = (attrs: ResponseAttrs): { tipo: string; ajustes?: Record<st
     case LIST_KIND:
       return { tipo: "lista", ajustes: { minimo: attrs.minEntries, maximo: attrs.maxEntries } }
     case CHOICE_KIND:
-      return { tipo: attrs.display === "desplegable" ? "desplegable" : "opciones", ajustes: { opciones } }
+      return { tipo: "desplegable", ajustes: { opciones } }
     case CHOICES_KIND:
       return { tipo: "casillas", ajustes: { opciones } }
     case NUMBER_KIND:
-      return { tipo: "numero", ajustes: { decimales: attrs.decimals === true } }
+      return { tipo: "numero", ajustes: { decimales: attrs.decimals === true, minimo: attrs.minValue, maximo: attrs.maxValue } }
     case SCALE_KIND:
       return { tipo: "escala", ajustes: { desde, hasta, ...(minLabel ? { etiqueta_desde: minLabel } : {}), ...(maxLabel ? { etiqueta_hasta: maxLabel } : {}) } }
     case DATE_KIND:

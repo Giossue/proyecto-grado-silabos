@@ -40,7 +40,7 @@ describe("answerOf", () => {
   it("maps the chosen option of «Elegir una», as a list or a dropdown, to its title", () => {
     const value = response({ kind: "una", options: COLORS, value: "o2" })
 
-    expect(answerOf(question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde", "Azul"] } }), value)).toBe("Verde")
+    expect(answerOf(question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "Verde", "Azul"] } }), value)).toBe("Verde")
     expect(answerOf(question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "Verde", "Azul"] } }), value)).toBe("Verde")
   })
 
@@ -94,7 +94,7 @@ describe("answerOf", () => {
   })
 
   it("takes nothing when the old option is unknown or its title is not in the form", () => {
-    const opciones = question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Azul"] } })
+    const opciones = question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "Azul"] } })
 
     expect(answerOf(opciones, response({ kind: "una", options: COLORS, value: "o9" }))).toBeUndefined()
     expect(answerOf(opciones, response({ kind: "una", options: COLORS, value: "o2" }))).toBeUndefined()
@@ -130,7 +130,7 @@ const BLANK_DOCUMENTS: Array<[string, Record<string, unknown>, DocumentNode]> = 
   ["corta", { tipo: "corta" }, inline({ kind: "texto", options: [], value: "", singleLine: true })],
   ["parrafo", { tipo: "parrafo" }, { type: "doc", content: [{ type: "paragraph" }] }],
   ["lista", { tipo: "lista", ajustes: { minimo: 2, maximo: 4 } }, inline({ kind: "lista", options: [], value: [], minEntries: 2, maxEntries: 4 })],
-  ["opciones", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde claro"] } }, inline({ kind: "una", options: titled("Rojo", "Verde claro"), value: null, id: "pregunta" })],
+  ["numero con límites", { tipo: "numero", ajustes: { decimales: true, minimo: 0, maximo: 9.5 } }, inline({ kind: "numero", options: [], value: null, decimals: true, minValue: 0, maxValue: 9.5 })],
   ["desplegable", { tipo: "desplegable", ajustes: { opciones: ["Rojo"] } }, inline({ kind: "una", options: titled("Rojo"), value: null, display: "desplegable", id: "pregunta" })],
   ["casillas", { tipo: "casillas", ajustes: { opciones: ["Rojo", "Azul"] } }, inline({ kind: "varias", options: titled("Rojo", "Azul"), value: [], id: "pregunta" })],
   ["numero", { tipo: "numero", ajustes: { decimales: true } }, inline({ kind: "numero", options: [], value: null, decimals: true })],
@@ -156,7 +156,6 @@ const ANSWERS: Array<[string, Record<string, unknown>, unknown]> = [
   ["parrafo", { tipo: "parrafo" }, { type: "doc", content: [paragraph("Un curso")] }],
   ["parrafo opcional", { tipo: "parrafo", obligatoria: false }, { type: "doc", content: [paragraph("Un curso")] }],
   ["lista", { tipo: "lista" }, ["Uno", "Dos"]],
-  ["opciones", { tipo: "opciones", ajustes: { opciones: ["Rojo", "Verde claro"] } }, "Verde claro"],
   ["desplegable", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "Verde claro"] } }, "Rojo"],
   ["casillas", { tipo: "casillas", ajustes: { opciones: ["Rojo", "Azul"] } }, ["Azul"]],
   ["numero", { tipo: "numero", ajustes: { decimales: true } }, 4.5],
@@ -188,7 +187,7 @@ describe("answerDocument", () => {
 
 describe("answerDocuments", () => {
   const form = templateFormSchema.parse({
-    secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("color", { tipo: "opciones", ajustes: { opciones: ["Rojo"] } }), question("resumen", { tipo: "parrafo" })] }],
+    secciones: [{ clave: "datos", titulo: "Datos", preguntas: [question("tema", { tipo: "corta" }), question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo"] } }), question("resumen", { tipo: "parrafo" })] }],
   })
 
   it("holds one document for each answer the form accepts", () => {
@@ -212,7 +211,7 @@ describe("answerDocuments", () => {
   })
 })
 
-const QUESTIONS = [...BLANK_DOCUMENTS.map(([, rest]) => rest), { tipo: "parrafo", obligatoria: false }, { tipo: "opciones", obligatoria: false, ajustes: { opciones: ["Rojo"] } }]
+const QUESTIONS = [...BLANK_DOCUMENTS.map(([, rest]) => rest), { tipo: "parrafo", obligatoria: false }, { tipo: "desplegable", obligatoria: false, ajustes: { opciones: ["Rojo"] } }]
 
 describe("documentQuestion", () => {
   it.each(QUESTIONS)("reads back the question $tipo", (rest) => {

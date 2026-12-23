@@ -1,11 +1,11 @@
 import type { TemplateField } from "@/api/template"
 import { isBlank } from "@/components/domain/configuration/templateDraftState"
 import { cardOf, type Question } from "@/components/domain/configuration/templateFormModel"
-import { asSimple, runtimeRulesOf, takesOptions, takesValue, type Condition, type ConditionRule } from "@silabos/shared/lib/conditions"
+import { asSimple, runtimeRulesOf, systemDatum, takesOptions, takesValue, type Condition, type ConditionRule } from "@silabos/shared/lib/conditions"
 import { responseScale } from "@silabos/shared/lib/responseKinds"
 import type { FormQuestion, TemplateForm } from "@silabos/shared/schemas/templateForm"
 
-const CHOICE_TYPES = new Set(["opciones", "casillas", "desplegable"])
+const CHOICE_TYPES = new Set(["casillas", "desplegable"])
 const RULE_SOURCE_TYPES = new Set(["corta", "numero", "escala"])
 const SIMPLE_TYPES = new Set(["corta", "parrafo", "lista", "numero", "fecha", "hora", "tabla"])
 
@@ -21,7 +21,10 @@ const settingsOf = (question: Question): Pick<FormQuestion, "ajustes"> => {
     return { ajustes: { validacion: { regla, ...(valor ? { valor } : {}), ...(mensaje ? { mensaje } : {}) } } } as Pick<FormQuestion, "ajustes">
   }
   if (type === "tabla") return { ajustes: { cuadricula: question.attrs?.table } } as Pick<FormQuestion, "ajustes">
-  if (type === "numero" && question.attrs?.decimals) return { ajustes: { decimales: true } } as Pick<FormQuestion, "ajustes">
+  if (type === "numero" && question.attrs) {
+    const { decimals, minValue: minimo, maxValue: maximo } = question.attrs
+    return decimals || minimo !== undefined || maximo !== undefined ? ({ ajustes: { ...(decimals ? { decimales: true } : {}), ...(minimo === undefined ? {} : { minimo }), ...(maximo === undefined ? {} : { maximo }) } } as Pick<FormQuestion, "ajustes">) : {}
+  }
   if (type === "lista" && (question.attrs?.minEntries || question.attrs?.maxEntries)) {
     const { minEntries: minimo, maxEntries: maximo } = question.attrs
     return { ajustes: { ...(minimo ? { minimo } : {}), ...(maximo ? { maximo } : {}) } } as Pick<FormQuestion, "ajustes">
@@ -51,6 +54,11 @@ const conditionOfField = ({ show_if }: SourceField, sources: Map<string, Source>
   if (!show_if) return {}
   const reglas: ConditionRule[] = []
   for (const rule of runtimeRulesOf(show_if)) {
+    const dato = systemDatum(rule.response)
+    if (dato !== null) {
+      reglas.push({ dato, prueba: rule.test, ...(takesValue(rule.test) ? { valor: rule.value ?? "" } : {}) })
+      continue
+    }
     const source = sources.get(rule.response)
     if (!source) return {}
     const opciones = (rule.options ?? []).flatMap((option) => source.titles.get(option) ?? [])

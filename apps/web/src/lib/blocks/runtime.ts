@@ -3,12 +3,13 @@ import type { DocumentNode } from '@silabos/shared/lib/templateDocument';
 import type { BlockAttrs, BlockDefinition, TemplateDefinitionPayload } from '@silabos/shared/lib/blocks/types';
 import { filledText, resolveBlock, toDocument } from '@silabos/shared/lib/blocks/walk';
 
-type Runtime = { definition: TemplateDefinitionPayload | null; variables: Record<string, string> };
+/** `data` are the system data the conditions look at: the ones of the syllabus or, in the template, their examples. */
+type Runtime = { definition: TemplateDefinitionPayload | null; variables: Record<string, string>; data: Record<string, string> };
 
-const state = signal<Runtime>({ definition: null, variables: {} });
+const state = signal<Runtime>({ definition: null, variables: {}, data: {} });
 
-export const setTemplateRuntime = (definition: TemplateDefinitionPayload | null | undefined, variables: Record<string, string> | null | undefined): void => {
-    if (definition) state.value = { definition, variables: variables ?? {} };
+export const setTemplateRuntime = (definition: TemplateDefinitionPayload | null | undefined, variables: Record<string, string> | null | undefined, data: Record<string, string> = variables ?? {}): void => {
+    if (definition) state.value = { definition, variables: variables ?? {}, data };
 };
 
 export const templateRuntime = (): Runtime => state.value;

@@ -1,6 +1,6 @@
 "use client"
 
-import { AlignLeft, Calendar, ChevronDown, CircleChevronDown, Clock, Hash, List, ListTree, SlidersHorizontal, SquareCheck, Table, TextCursorInput, type LucideIcon } from "lucide-react"
+import { AlignLeft, Calendar, ChevronDown, CircleChevronDown, Clock, Hash, List, SlidersHorizontal, SquareCheck, Table, TextCursorInput, type LucideIcon } from "lucide-react"
 import { Fragment, useRef } from "react"
 import { hasOptions, QUESTION_TYPES, type QuestionType } from "@/components/domain/configuration/templateFormModel"
 import { Button } from "@/components/ui/button"
@@ -12,8 +12,7 @@ type TemplateFormTypeMenuProps = {
   onChoose: (type: QuestionType) => void
 }
 
-export const TYPE_ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, opciones: ListTree, numero: Hash, escala: SlidersHorizontal, fecha: Calendar, hora: Clock, tabla: Table }
-const MENU_TYPES = ["corta", "parrafo", "lista", "desplegable", "casillas", "numero", "escala", "fecha", "hora", "tabla"].map((id) => QUESTION_TYPES.find((type) => type.id === id)!)
+export const TYPE_ICONS: Record<string, LucideIcon> = { corta: TextCursorInput, parrafo: AlignLeft, lista: List, desplegable: CircleChevronDown, casillas: SquareCheck, numero: Hash, escala: SlidersHorizontal, fecha: Calendar, hora: Clock, tabla: Table }
 
 function TypeName({ type }: { type: QuestionType }) {
   const Icon = TYPE_ICONS[type.id]
@@ -53,10 +52,10 @@ export function TemplateFormTypeMenu({ value, disabled = false, onChoose }: Temp
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60" onCloseAutoFocus={focusOptions}>
-        <DropdownMenuRadioGroup value={value.id === "opciones" ? "desplegable" : value.id} onValueChange={choose}>
-          {MENU_TYPES.map((type, index) => (
+        <DropdownMenuRadioGroup value={value.id} onValueChange={choose}>
+          {QUESTION_TYPES.map((type, index) => (
             <Fragment key={type.id}>
-              {index > 0 && MENU_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
+              {index > 0 && QUESTION_TYPES[index - 1]!.group !== type.group ? <DropdownMenuSeparator /> : null}
               <DropdownMenuRadioItem value={type.id}><TypeName type={type} /></DropdownMenuRadioItem>
             </Fragment>
           ))}

@@ -75,7 +75,7 @@ describe("canonical JSON (CanonicalHasher)", () => {
 
 describe("SyllabusConditions::visibleSections", () => {
   it.each(golden.visible_sections.map((item, index) => [index, item] as const))("case %i matches Laravel", (_index, item) => {
-    const result = visibleSections(item.sections as never, item.conditions as never)
+    const result = visibleSections(item.sections as never, item.conditions as never, {})
     expect(canonicalJson(result)).toBe(canonicalJson(item.expected))
   })
 })
@@ -128,6 +128,18 @@ describe("SyllabusSnapshot::build", () => {
     expect(await keys({ tiene: "Sí", cual: "Visual" })).toEqual(["tiene", "cual"])
     expect(await keys({ tiene: "No", cual: "Visual" })).toEqual(["tiene"])
     expect(await keys({})).toEqual(["tiene"])
+  })
+
+  it("leaves out the questions a system datum hides, such as the table for subjects without practical hours", async () => {
+    const shownBy = (prueba: string) => ({ condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba, valor: "0" }] } })
+    const form = { secciones: [{ clave: "evaluacion", titulo: "Evaluación", preguntas: [question("con", "Con prácticas", { tipo: "corta", ...shownBy("mayor") }), question("sin", "Sin prácticas", { tipo: "corta", ...shownBy("igual") })] }] }
+    const keys = async (hours: string | null) => {
+      const card = await source().identification(SYLLABUS)
+      const context = { ...(card.context as PhpRecord), subject: { ...((card.context as PhpRecord).subject as PhpRecord), hours_pae: hours } }
+      const snapshot = await buildSyllabusSnapshot(SYLLABUS, { ...source(), identification: async () => ({ ...card, context }), template: async () => formTemplate(goldenTemplate(), storedForm(form)), templateForm: async () => form })
+      return (snapshot.sections as { fields: PhpRecord[] }[]).flatMap(({ fields }) => fields.map(({ key }) => key))
+    }
+    expect([await keys("48.00"), await keys("0.00"), await keys(null)]).toEqual([["con"], ["sin"], ["sin"]])
   })
 
   it("freezes the initial text of a question the teacher left as it was", async () => {

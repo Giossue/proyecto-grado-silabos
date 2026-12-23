@@ -30,7 +30,7 @@ export function aiReadableQuestions(form: TemplateForm): Set<string> {
   const readable = new Set<string>()
   for (const { section, question } of formQuestions(form)) {
     const { clave, nombre, ayuda, ajustes } = question
-    const sources = questionCondition(question)?.reglas.map((rule) => rule.pregunta) ?? []
+    const sources = questionCondition(question)?.reglas.flatMap((rule) => rule.pregunta ?? []) ?? []
     const asksDisability = DISABILITY_SCHEMA.test(JSON.stringify([section.titulo, clave, nombre, ayuda, ajustes]))
     if (asksDisability || sources.some((source) => personal.has(source))) personal.add(clave)
     else if (section.ia_puede_leer) readable.add(clave)

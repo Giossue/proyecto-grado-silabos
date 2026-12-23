@@ -29,6 +29,7 @@ import {
   SCALE_KIND,
   TABLE_KIND,
   TIME_KIND,
+  numberRange,
   responseMany,
   responseNumberSchema,
   responseRequired,
@@ -54,9 +55,12 @@ const alignClass = (align: unknown, fallback = ""): string => (typeof align === 
 
 const isKey = (value: unknown): value is string => typeof value === "string" && value !== ""
 
+const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1)
+
 const plural = (count: number): string => (count === 1 ? "1 opción" : `${count} opciones`)
 
 const limitsOf = (attrs: ResponseAttrs): string => {
+  if (attrs.kind === NUMBER_KIND) return capitalized(numberRange(attrs.minValue, attrs.maxValue).trim())
   if (!responseMany(attrs.kind)) return ""
   const min = attrs.minChoices
   const max = attrs.maxChoices

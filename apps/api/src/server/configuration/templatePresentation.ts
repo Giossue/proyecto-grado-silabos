@@ -1,3 +1,4 @@
+import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { hasOwnText, markTeacherDefault, openShape, openSpaceHelp, optionalText, teacherDefault, teacherEdits, teacherLocked, writtenValue } from "./teacherText"
 import { isScalar, list, phpString, record, type PhpRecord } from "./phpValues"
@@ -102,10 +103,12 @@ export function variableCatalog(definition: TemplateDefinition): { key: string; 
   })
 }
 
-export function afterApprovalVariables(definition: TemplateDefinition): string[] {
+export type ConditionDatum = { key: string; label: string; numeric: boolean }
+
+export function conditionData(definition: TemplateDefinition): ConditionDatum[] {
   return Object.entries(definition.variables)
-    .filter(([, variable]) => phpString(variable.source).startsWith("approval."))
-    .map(([key]) => key)
+    .filter(([key, variable]) => phpString(variable.source).startsWith("identification.") && (variable.equals ?? null) === null && !shownInCard({ key }))
+    .map(([key, variable]) => ({ key, label: phpString(variable.label) || key, numeric: variable.format === "number" }))
 }
 
 export function numericVariables(definition: TemplateDefinition): { key: string; label: string }[] {

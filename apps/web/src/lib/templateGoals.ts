@@ -10,10 +10,13 @@ export const setTemplateGoals = (next: TemplateGoal[] | null | undefined): void 
 
 export const useTemplateGoals = (): TemplateGoal[] => useSignal(goals)
 
-const afterApproval = signal<string[]>([])
+export type ConditionDatum = { key: string; label: string; numeric: boolean }
 
-export const setAfterApproval = (next: string[] | null | undefined): void => {
-  afterApproval.value = next ?? []
+const data = signal<ConditionDatum[]>([])
+
+export const setConditionData = (next: ConditionDatum[] | null | undefined): void => {
+  data.value = next ?? []
 }
 
-export const useAfterApproval = (): string[] => useSignal(afterApproval)
+/** The system data «Lógica» can look at; they are loaded with the template, before its builder opens. */
+export const conditionData = (): ConditionDatum[] => data.value

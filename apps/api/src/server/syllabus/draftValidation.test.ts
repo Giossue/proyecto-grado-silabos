@@ -311,6 +311,11 @@ describe("validar un campo que llena solo el docente", () => {
     expect(await codes()).toContain("respuesta_fuera_de_limite")
     values = new Map([[ETHICS.id, number(1200)]])
     expect(await codes()).toEqual([])
+    const limited = teacherOnlyAnswer({ kind: "numero", value: null, minValue: 1, maxValue: 10 })
+    values = new Map([[ETHICS.id, limited(11)]])
+    expect(((await validate()).json!.validation.results as { message: string }[]).map((issue) => issue.message)).toContain("«Conducta y comportamiento ético»: Escriba un número entero del 1 al 10.")
+    values = new Map([[ETHICS.id, limited(10)]])
+    expect(await codes()).toEqual([])
   })
 
   it("varias respuestas con menos de las pedidas no dejan enviar, y sin ninguna se pide contestarla", async () => {
@@ -439,6 +444,18 @@ describe("validar el formulario de la plantilla", () => {
   it("acepta el formulario contestado, aunque falte un párrafo opcional", async () => {
     answer({ tema: "Redes", resumen: doc("Un curso"), color: "Verde claro", temas: ["Uno", "Dos"] })
     expect(await results()).toEqual([])
+  })
+
+  it("no pide lo que un dato del sistema oculta", async () => {
+    const shownBy = (prueba: string) => ({ tipo: "corta", condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba, valor: "0" }] } })
+    const form = storedForm({ secciones: [{ clave: "evaluacion", titulo: "Evaluación", preguntas: [question("con", shownBy("mayor")), question("sin", shownBy("igual"))] }] })
+    templates.template = formTemplate(goldenTemplate(), form)
+    fields = templateFields(templates.template)
+    values = new Map()
+    subject = { ...subject, hours_pae: "48.00" }
+    expect((await results()).map(([key]) => key)).toEqual(["con"])
+    subject = { ...subject, hours_pae: "0.00" }
+    expect((await results()).map(([key]) => key)).toEqual(["sin"])
   })
 
   it("pide las respuestas que faltan en una lista con mínimo", async () => {

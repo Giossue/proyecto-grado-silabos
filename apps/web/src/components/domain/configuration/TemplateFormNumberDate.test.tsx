@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import * as templateApi from "@/api/template"
 import type { TemplateDraftPayload } from "@/api/template"
 import { body, settle } from "@/components/domain/configuration/templateBuilderTesting"
-import { card, mountForm, officialTemplate, openMenu, pick } from "@/components/domain/configuration/templateFormTesting"
+import { card, mountForm, officialTemplate, openMenu, pick, typeIn } from "@/components/domain/configuration/templateFormTesting"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
@@ -68,6 +68,43 @@ describe("Número y Fecha en el constructor", () => {
     expect(savedQuestion(payload())).toMatchObject({ tipo: "numero", ajustes: { decimales: true } })
     await pick(decimals())
     expect(savedQuestion(payload())).not.toHaveProperty("ajustes")
+  })
+
+  it("«Número» lleva un mínimo y un máximo opcionales, y avisa si están al revés", async () => {
+    const { payload } = await mountForm({ template: officialTemplate() })
+    await chooseType("Número")
+    const limits = (): HTMLElement => card(ID).querySelector<HTMLElement>("[data-card-number-limits]")!
+    const input = (label: string): HTMLInputElement => {
+      const found = [...limits().querySelectorAll("label")].find((item) => item.textContent === label)!
+      return limits().querySelector<HTMLInputElement>(`[id="${found.htmlFor}"]`)!
+    }
+
+    await typeIn(input("Mínimo"), "1")
+    await typeIn(input("Máximo"), "10")
+    expect(savedQuestion(payload())).toMatchObject({ tipo: "numero", ajustes: { minimo: 1, maximo: 10 } })
+    expect(limits().querySelector('[role="status"]')).toBeNull()
+
+    await pick(card(ID).querySelector<HTMLElement>("[data-card-decimals]")!)
+    await typeIn(input("Máximo"), "9,5")
+    expect(savedQuestion(payload())).toMatchObject({ ajustes: { decimales: true, minimo: 1, maximo: 9.5 } })
+    await pick(card(ID).querySelector<HTMLElement>("[data-card-decimals]")!)
+    expect(input("Máximo").value).toBe("9")
+
+    await typeIn(input("Máximo"), "0")
+    expect(limits().querySelector('[role="status"]')!.textContent).toBe("El mínimo no puede superar el máximo")
+    await typeIn(input("Mínimo"), "")
+    await typeIn(input("Máximo"), "")
+    expect(savedQuestion(payload())).not.toHaveProperty("ajustes")
+  })
+
+  it("las opciones de «Elegir una» van numeradas, como en la lista desplegable del docente, y las de «Elegir varias» con su casilla", async () => {
+    await mountForm({ template: officialTemplate() })
+    await chooseType("Elegir una")
+    await pick([...card(ID).querySelectorAll<HTMLElement>("button")].find((item) => item.textContent === "Agregar opción")!)
+    const numbers = () => [...card(ID).querySelectorAll("[data-option-number]")].map((item) => item.textContent)
+    expect(numbers()).toEqual(["1.", "2."])
+    await chooseType("Elegir varias")
+    expect(numbers()).toEqual([])
   })
 
   it("«Fecha» no pide nada más y se guarda como fecha", async () => {

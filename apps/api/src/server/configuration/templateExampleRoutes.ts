@@ -20,7 +20,7 @@ type ExampleDeps = Pick<TemplateDocumentDeps, "forms" | "storage">
 export async function templateExampleCasesOf(template: SyllabusTemplate, deps: Pick<TemplateDocumentDeps, "forms">): Promise<Response> {
   const parts = await deps.forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
-  return apiJson({ casos: exampleCases(storedForm(parts.formulario)) })
+  return apiJson({ casos: exampleCases(storedForm(parts.formulario), template) })
 }
 
 export async function templateExamplePdfOf(request: Request, template: SyllabusTemplate, deps: ExampleDeps): Promise<Response> {

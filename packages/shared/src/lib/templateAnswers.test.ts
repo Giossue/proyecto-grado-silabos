@@ -8,7 +8,7 @@ const preguntas = [
   { ...base, clave: "tema", nombre: "Tema", tipo: "corta" },
   { ...base, clave: "resumen", nombre: "Resumen", tipo: "parrafo" },
   { ...base, clave: "temas", nombre: "Temas", tipo: "lista", ajustes: { minimo: 2, maximo: 3 } },
-  { ...base, clave: "modalidad", nombre: "Modalidad", tipo: "opciones", ajustes: { opciones: ["Presencial", "En línea"] } },
+  { ...base, clave: "modalidad", nombre: "Modalidad", tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } },
   { ...base, clave: "jornada", nombre: "Jornada", tipo: "desplegable", ajustes: { opciones: ["Matutina", "Nocturna"] } },
   { ...base, clave: "recursos", nombre: "Recursos", tipo: "casillas", ajustes: { opciones: ["Aula", "Laboratorio"] } },
   { ...base, clave: "horas", nombre: "Horas", tipo: "numero", ajustes: { minimo: 0, maximo: 10 } },

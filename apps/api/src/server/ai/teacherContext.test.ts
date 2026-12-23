@@ -2,7 +2,9 @@
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
 import { markTeacherChoice } from "../configuration/teacherText"
-import { assistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
+import { formTemplate, storedForm } from "../configuration/formTemplate"
+import { officialDefinition } from "../configuration/officialTemplate"
+import { assistantSnapshot, readAssistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import {
   answerSpace,
   docOf,
@@ -442,5 +444,34 @@ describe("what the teacher sees in the fields the assistant reads", () => {
 
     expect(JSON.stringify(old.fields)).toBe(JSON.stringify(plain.fields))
     expect(JSON.stringify(old.fields)).not.toContain("Aula invertida")
+  })
+})
+
+describe("the questions a system datum shows or hides", () => {
+  it("are read by the hours of the subject, and the identification is asked for only when a condition needs it", async () => {
+    const shownBy = (prueba: string) => ({ condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba, valor: "0" }] } })
+    const question = (clave: string, rest: PhpRecord = {}) => ({ clave, nombre: clave, tipo: "corta", obligatoria: true, ...rest })
+    const read = async (preguntas: unknown[], hours: string) => {
+      const asked: string[] = []
+      const template = formTemplate({ id: "t", modifiedAt: null, definition: officialDefinition() }, storedForm({ secciones: [{ clave: "evaluacion", titulo: "Evaluación", preguntas }] }))
+      const snapshot = await readAssistantSnapshot(
+        {
+          templates: { template: async () => template },
+          values: async () => new Map(),
+          identification: async (id) => (asked.push(id), { context: { subject: { hours_pae: hours } }, parallelCode: null, parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
+          academicContext: async () => ({}),
+          curriculum: async () => null,
+          documents: async () => null,
+          allowedKeys: async () => new Set(["con", "sin", "libre"]),
+        },
+        { id: "s", subjectId: "a" },
+      )
+      return { keys: keys(snapshot!), asked }
+    }
+    const both = [question("con", shownBy("mayor")), question("sin", shownBy("igual"))]
+
+    expect(await read(both, "48.00")).toEqual({ keys: ["con"], asked: ["s"] })
+    expect(await read(both, "0.00")).toEqual({ keys: ["sin"], asked: ["s"] })
+    expect(await read([question("libre")], "48.00")).toEqual({ keys: ["libre"], asked: [] })
   })
 })

@@ -6,7 +6,7 @@ const base = { obligatoria: true }
 const asked = (clave: string, rest: object) => ({ ...base, clave, nombre: `Pregunta ${clave}`, ...rest })
 const table = (clave: string, opciones: string[]) => asked(clave, { tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } }, mostrar_si: { pregunta: "tiene", opciones } })
 const notices = (...shown: string[][]) => {
-  const source = asked("tiene", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } })
+  const source = asked("tiene", { tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } })
   const form = { secciones: [{ clave: "s", titulo: "S", preguntas: [source, ...shown.map((opciones, index) => table(`t${index}`, opciones)), asked("suelta", { tipo: "tabla", ajustes: {} })] }] } as unknown as TemplateForm
   return [...tableNotices(form)].map(([key, { clave, texto }]) => [key, clave, texto])
 }
@@ -48,7 +48,7 @@ describe("tableNotes", () => {
         clave: "s",
         titulo: "S",
         preguntas: [
-          asked("tiene", { tipo: "opciones", ajustes: { opciones: ["Sí", "No"] } }),
+          asked("tiene", { tipo: "desplegable", ajustes: { opciones: ["Sí", "No"] } }),
           { ...asked("con", { tipo: "tabla", ajustes: { cuadricula: repeating } }), mostrar_si: { pregunta: "tiene", opciones: ["Sí"] } },
           asked("libre", { tipo: "tabla", ajustes: { cuadricula: repeating } }),
           asked("fija", { tipo: "tabla", ajustes: { cuadricula: { type: "table", content: [] } } }),
@@ -69,6 +69,12 @@ describe("tableNotes", () => {
     expect(notes.get("libre")).toEqual({ before: [{ clave: "formulario:aviso:filas:libre", texto: "↻ fila que se repite por cada una que escriba el docente · Σ se calcula solo" }], after: [] })
     expect(notes.has("fija")).toBe(false)
     expect(isNotice("aviso:fin:con")).toBe(true)
+  })
+
+  it("nombra el dato del sistema de la condición", () => {
+    const conditioned = { ...asked("con", { tipo: "tabla", ajustes: { cuadricula: repeating } }), condiciones: { union: "y", reglas: [{ dato: "horas_practicas", prueba: "mayor", valor: "0" }] } }
+    const own = { secciones: [{ clave: "s", titulo: "S", preguntas: [conditioned] }] } as unknown as TemplateForm
+    expect(tableNotes(own, {}, { horas_practicas: "Horas de prácticas (APE)" }).get("con")!.before[0]!.texto).toBe("Si «Horas de prácticas (APE)» es mayor que «0»")
   })
 
   it("usa la cuadrícula del borrador cuando se la dan", () => {

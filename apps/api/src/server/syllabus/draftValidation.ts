@@ -216,7 +216,7 @@ async function runValidation(tx: DraftValidationTx, syllabusId: string) {
   const template = stored
   const definition = template.definition
   const templates = profileTemplates({ template, definition })
-  const conditions = syllabusConditions(template, fieldConditions(definition), values, templates)
+  const conditions = syllabusConditions(template, fieldConditions(definition), values, templates, variables)
   const issues: ValidationIssue[] = []
   const fields = validationFields(template)
   const held = new Map(fields.map((field) => [field.id, writtenValue(templates[field.id] ?? field.content, values.get(field.id) ?? null)]))

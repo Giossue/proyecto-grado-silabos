@@ -27,7 +27,7 @@ const noticesOf = (notes: TableNotes | undefined): Partial<WordField> => {
 
 export const wordFields = (sections: DraftSections, system: TemplateVariable[]): WordField[] => {
   const form = formFromSections(sections)
-  const notes = tableNotes(form)
+  const notes = tableNotes(form, {}, Object.fromEntries(system.map(({ key, label }) => [key, label])))
   return [
     ...formQuestions(form).flatMap(({ section, question }): WordField[] => [
       {

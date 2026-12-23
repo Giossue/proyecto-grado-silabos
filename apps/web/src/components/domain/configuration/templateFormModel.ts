@@ -25,6 +25,7 @@ import {
   type ResponseSettingName,
   type ResponseSettings,
 } from "@silabos/shared/lib/responseKinds"
+import { MARK_DISPLAY } from "@silabos/shared/lib/responseTable"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 
 export type QuestionType = { id: string; label: string; group: number; kind: string; display?: ResponseDisplay; singleLine?: boolean }
@@ -33,9 +34,8 @@ export const QUESTION_TYPES: QuestionType[] = [
   { id: "corta", label: SHORT_TEXT_LABEL, group: 0, kind: FREE_TEXT_KIND, singleLine: true },
   { id: "parrafo", label: "Párrafo", group: 0, kind: FREE_TEXT_KIND },
   { id: "lista", label: LIST_LABEL, group: 0, kind: LIST_KIND },
-  { id: "opciones", label: "Elegir una", group: 1, kind: "una", display: "lista" },
-  { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
   { id: "desplegable", label: "Elegir una", group: 1, kind: "una", display: "desplegable" },
+  { id: "casillas", label: "Elegir varias", group: 1, kind: "varias" },
   { id: "numero", label: "Número", group: 2, kind: NUMBER_KIND },
   { id: "escala", label: "Escala lineal", group: 2, kind: SCALE_KIND },
   { id: "fecha", label: "Fecha", group: 2, kind: DATE_KIND },
@@ -46,7 +46,6 @@ export const QUESTION_TYPES: QuestionType[] = [
 const PARAGRAPH_TYPE = QUESTION_TYPES.find((type) => type.id === "parrafo")!
 
 export const NEW_OPTION: ResponseOption = { const: "o1", title: "Opción 1" }
-export const YES_NO: ResponseOption[] = [{ const: "o1", title: "Sí" }, { const: "o2", title: "No" }]
 
 export type Question = { type: QuestionType; required: boolean; format: boolean; options: ResponseOption[]; attrs: ResponseAttrs | null }
 export type FormCard = { kind: "pregunta"; question: Question } | { kind: "anterior" }
@@ -66,7 +65,7 @@ const soleResponse = (content: DocumentNode): DocumentNode | null => {
 
 export const questionTypeOf = (attrs: ResponseAttrs): QuestionType | null =>
   QUESTION_TYPES.find(
-    (type) => type.kind === attrs.kind && (!type.display || type.display === responseSetting(attrs, "display")) && Boolean(type.singleLine) === (attrs.singleLine === true),
+    (type) => type.kind === attrs.kind && (!type.display || responseSetting(attrs, "display") !== MARK_DISPLAY) && Boolean(type.singleLine) === (attrs.singleLine === true),
   ) ?? null
 
 export const cardOf = (field: TemplateField): FormCard => {
@@ -93,7 +92,7 @@ const settingsOf = (attrs: ResponseAttrs | null): ResponseSettings => {
   return settings
 }
 
-const KIND_SETTINGS: Array<[string, ResponseSettingName[]]> = [[LIST_KIND, ["minEntries", "maxEntries"]], [NUMBER_KIND, ["decimals"]], [TABLE_KIND, ["table"]], [FREE_TEXT_KIND, ["textRule", "textValue", "textMessage"]]]
+const KIND_SETTINGS: Array<[string, ResponseSettingName[]]> = [[LIST_KIND, ["minEntries", "maxEntries"]], [NUMBER_KIND, ["decimals", "minValue", "maxValue"]], [TABLE_KIND, ["table"]], [FREE_TEXT_KIND, ["textRule", "textValue", "textMessage"]]]
 
 const settingsFor = (settings: ResponseSettings, kind: string): ResponseSettings => {
   const kept = { ...settings }
@@ -157,7 +156,6 @@ export const withQuestion = (source: DocumentNode, question: Question, { setting
 }
 
 export const changeType = (question: Question, type: QuestionType): QuestionChange => {
-  if (type.id === "opciones" && untouchedOptions(question.options)) return { type, options: YES_NO }
   const keeps = hasOptions(type) && hasOptions(question.type)
   return { type, options: keeps ? question.options : hasOptions(type) ? [NEW_OPTION] : [] }
 }
@@ -165,7 +163,9 @@ export const changeType = (question: Question, type: QuestionType): QuestionChan
 const untouchedOptions = (options: ResponseOption[]): boolean => options.every((option) => option.title === NEW_OPTION.title)
 export const losesTable = (question: Question, type: QuestionType): boolean => question.type.kind === TABLE_KIND && type.kind !== TABLE_KIND && Boolean(question.attrs?.table && written(question.attrs.table))
 export const losesOptions = (question: Question, type: QuestionType): boolean => hasOptions(question.type) && !hasOptions(type) && !untouchedOptions(question.options)
-export const losesLimits = (question: Question, type: QuestionType): boolean => question.type.kind === LIST_KIND && type.kind !== LIST_KIND && Boolean(question.attrs?.minEntries || question.attrs?.maxEntries)
+export const losesLimits = (question: Question, type: QuestionType): boolean =>
+  type.kind !== question.type.kind &&
+  ((question.type.kind === LIST_KIND && Boolean(question.attrs?.minEntries || question.attrs?.maxEntries)) || (question.type.kind === NUMBER_KIND && (question.attrs?.minValue !== undefined || question.attrs?.maxValue !== undefined)))
 export const losesValidation = (question: Question, type: QuestionType): boolean => question.type.id === "corta" && type.id !== "corta" && Boolean(question.attrs?.textRule)
 export const losesDecimals = (question: Question, type: QuestionType): boolean => question.type.kind === NUMBER_KIND && type.kind !== NUMBER_KIND && question.attrs?.decimals === true
 
