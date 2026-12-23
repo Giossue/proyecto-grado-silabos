@@ -97,7 +97,7 @@ const save = async (): Promise<void> => {
   const last = within(panel()).queryByRole("button", { name: "Guardar" })
   if (last) await press(last)
 }
-const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Buscar opciones" }), { target: { value } })
+const search = (value: string) => fireEvent.change(screen.getByRole("searchbox", { name: "Buscar grupo" }), { target: { value } })
 
 describe("Banco de opciones", () => {
   beforeEach(() => {
@@ -162,20 +162,17 @@ describe("Banco de opciones", () => {
     expect(updateOptionEntry).toHaveBeenCalledWith("o5", { name: "Herramientas", options: ["Copilot"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
   })
 
-  it("busca por nombre del grupo, por opción o por campo", async () => {
+  it("busca solo por el nombre del grupo, no por sus opciones ni sus campos", async () => {
     await mount()
 
     search("metodolog")
     await flush()
     expect(titles()).toEqual(["Metodologías"])
-    search("empatía")
-    await flush()
-    expect(titles()).toEqual(["Trabajo en equipo"])
-    search("contenidos")
-    await flush()
-    expect(titles()).toEqual(["Trabajo en equipo"])
-    search("nada parecido")
-    await flush()
+    for (const other of ["empatía", "contenidos", "nada parecido"]) {
+      search(other)
+      await flush()
+      expect(titles()).toEqual([])
+    }
     expect(document.body.textContent).toContain("Ningún grupo coincide con la búsqueda")
   })
 

@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, ListPlus, Pencil, Plus, Save, Trash2, TriangleAlert, X } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
+import { useEffect, useId, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react"
 import { z } from "zod"
 import { ApiError } from "@/api/client"
 import { createOptionEntry, deleteOptionEntry, getOptionBank, optionBankKeys, updateOptionEntry, type BankEntry, type NamedOptionEntry, type OptionBank, type OptionSubject, type OptionTarget } from "@/api/option-bank"
@@ -136,18 +136,9 @@ const groupsOf = (targets: readonly OptionTarget[]): TargetGroup[] => {
   return [...groups].map(([title, list]) => ({ title, targets: list }))
 }
 
-const sectionNumber = (group: string): string | null => /^\s*(\d+)\./u.exec(group)?.[1] ?? null
-
-/** Short place name: the field's own number when it has one ("7.1 Métodos…"), otherwise the section number ("5. Habilidades blandas"). */
-export const placeName = (target: OptionTarget): string => {
-  if (/^\s*\d/u.test(target.label)) return target.label
-  const number = sectionNumber(target.group)
-  return number ? `${number}. ${target.label}` : target.label
-}
-
 const entryLabel = (entry: NamedOptionEntry): string => entry.name ?? shortText(entry.options[0] ?? "")
 
-const placesOf = (entry: NamedOptionEntry, targets: readonly OptionTarget[]): OptionTarget[] => targets.filter((target) => entry.targets.includes(target.id))
+const groupTitle = (entry: NamedOptionEntry): string[] => [entryLabel(entry)]
 
 type EntryCardProps = {
   entry: BankEntry
@@ -591,8 +582,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
   const [removeProcessing, setRemoveProcessing] = useState(false)
   const removingShown = useShownWhileClosing(removing)
   const dialogOpen = isAddOpen || editOpen
-  const searchable = useCallback((entry: NamedOptionEntry) => [entry.name, ...entry.options, ...placesOf(entry, targets).map(placeName)], [targets])
-  const filter = useClientFilter(entries, searchable, undefined, true)
+  const filter = useClientFilter(entries, groupTitle, undefined, true)
   const lostGroups = entries.filter((entry) => lostText(entry) !== null).length
 
   useOpened(isAddOpen, () => setSession((current) => ({ round: current.round + 1, entry: null })))
@@ -676,7 +666,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
               </AlertDescription>
             </Alert>
           ) : null}
-          <ClientFilterBar filter={filter} inputId="option-bank-search" label="Buscar opciones" placeholder="Buscar por grupo, opción o campo" />
+          <ClientFilterBar filter={filter} inputId="option-bank-search" label="Buscar grupo" placeholder="Buscar por nombre del grupo" />
           {filter.items.length === 0 ? (
             <p className="py-6 text-center text-muted-foreground">Ningún grupo coincide con la búsqueda</p>
           ) : (
