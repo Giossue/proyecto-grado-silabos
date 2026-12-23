@@ -84,12 +84,14 @@ describe("FacultyCards", () => {
     expect(careersOf("Ciencias")).toBeNull()
   })
 
-  it("pulsar la tarjeta abre las carreras de la facultad, sin flecha", async () => {
+  it("la tarjeta resalta su borde al pasar el cursor, pero no se abre al pulsarla: solo con el ojo", async () => {
     renderWithProviders(<FacultyCards catalogs={catalogs} onChanged={vi.fn()} />)
-    expect(document.querySelector("[data-card-arrow]")).toBeNull()
-    fireEvent.click(screen.getByText("Ciencias"))
+    const card = screen.getByText("Ciencias").closest("[data-slot=card]")!
+    expect(card).toHaveClass("hover:ring-primary-readable")
+    expect(card).not.toHaveClass("cursor-pointer")
+    fireEvent.click(card)
     await flush()
-    expect(careersOf("Ciencias")).not.toBeNull()
+    expect(careersOf("Ciencias")).toBeNull()
   })
 
   it("«Ver» en una facultad sin carreras lo dice", async () => {
