@@ -49,8 +49,64 @@ describe("GotenbergPdfConverter::convert", () => {
     ).rejects.toThrow("El servicio de conversión a PDF no respondió.")
   })
 
+  const pdf = () => new Response("%PDF-1.7\n%%EOF\n", { status: 200 })
+
+  it("sends one document at a time and starts the next one when the previous ends, even if it fails", async () => {
+    const answers: ((response: Response) => void)[] = []
+    const fetcher = () => new Promise<Response>((resolve) => answers.push(resolve))
+    const settle = () => new Promise((resolve) => setImmediate(resolve))
+    const [first, second, third] = [1, 2, 3].map((number) => convertFile(docx, `${number}.docx`, settings, fetcher))
+    await settle()
+    expect(answers).toHaveLength(1)
+    answers[0]!(new Response("no", { status: 400 }))
+    await expect(first).rejects.toThrow("respondió 400")
+    await settle()
+    expect(answers).toHaveLength(2)
+    answers[1]!(pdf())
+    await second
+    await settle()
+    answers[2]!(pdf())
+    await expect(third).resolves.toBeInstanceOf(Buffer)
+  })
+
+  it("sends as many at once as configured", async () => {
+    let running = 0
+    let most = 0
+    const fetcher = async () => {
+      most = Math.max(most, (running += 1))
+      await new Promise((resolve) => setImmediate(resolve))
+      running -= 1
+      return pdf()
+    }
+    await Promise.all([1, 2, 3, 4, 5].map(() => convertFile(docx, "a.docx", { ...settings, concurrency: 2 }, fetcher)))
+    expect(most).toBe(2)
+  })
+
+  it("tries again when the converter is busy", async () => {
+    const statuses = [503, 429]
+    let calls = 0
+    await convertFile(docx, "a.docx", settings, async () => {
+      calls += 1
+      const status = statuses.shift()
+      return status === undefined ? pdf() : new Response("ocupado", { status })
+    })
+    expect(calls).toBe(3)
+  })
+
+  it("gives up its turn when the wait runs out, without calling the converter", async () => {
+    let finish: (response: Response) => void = () => undefined
+    let calls = 0
+    const slow = convertFile(docx, "a.docx", settings, () => new Promise((resolve) => (finish = resolve)))
+    await expect(convertFile(docx, "b.docx", { ...settings, timeoutSeconds: 0.02 }, async () => ((calls += 1), pdf()))).rejects.toThrow("El servicio de conversión a PDF no respondió.")
+    finish(pdf())
+    await slow
+    await convertFile(docx, "c.docx", settings, async () => ((calls += 1), pdf()))
+    expect(calls).toBe(1)
+  })
+
   it("reads the Laravel settings", () => {
-    expect(gotenbergSettings({ GOTENBERG_URL: "http://127.0.0.1:3010/" })).toEqual({ url: "http://127.0.0.1:3010", timeoutSeconds: 90 })
-    expect(gotenbergSettings({ GOTENBERG_TIMEOUT: "15" })).toEqual({ url: "", timeoutSeconds: 15 })
+    expect(gotenbergSettings({ GOTENBERG_URL: "http://127.0.0.1:3010/" })).toEqual({ url: "http://127.0.0.1:3010", timeoutSeconds: 90, concurrency: 1 })
+    expect(gotenbergSettings({ GOTENBERG_TIMEOUT: "15" })).toEqual({ url: "", timeoutSeconds: 15, concurrency: 1 })
+    expect(["3", "0", "x"].map((value) => gotenbergSettings({ GOTENBERG_CONCURRENCY: value }).concurrency)).toEqual([3, 1, 1])
   })
 })

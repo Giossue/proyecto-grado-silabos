@@ -1,13 +1,15 @@
 import { createHash } from "node:crypto"
+import { createTurns, type Release } from "./conversionTurns"
 
-export type GotenbergSettings = { url: string; timeoutSeconds: number }
+export type GotenbergSettings = { url: string; timeoutSeconds: number; concurrency?: number }
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>
 
 type Env = Record<string, string | undefined>
 
 export function gotenbergSettings(env: Env = process.env): GotenbergSettings {
   const timeout = Number.parseInt(env.GOTENBERG_TIMEOUT ?? "90", 10)
-  return { url: (env.GOTENBERG_URL ?? "").replace(/\/+$/, ""), timeoutSeconds: Number.isNaN(timeout) ? 0 : timeout }
+  const concurrency = Number(env.GOTENBERG_CONCURRENCY ?? 1)
+  return { url: (env.GOTENBERG_URL ?? "").replace(/\/+$/, ""), timeoutSeconds: Number.isNaN(timeout) ? 0 : timeout, concurrency: Number.isInteger(concurrency) && concurrency > 0 ? concurrency : 1 }
 }
 
 export function gotenbergEnabled(settings: GotenbergSettings): boolean {
@@ -44,17 +46,32 @@ export function pdfMetadata(title: string): string {
   return JSON.stringify({ Title: title, Author: PDF_AUTHOR, Creator: PDF_AUTHOR, CreatorTool: PDF_SOFTWARE, Producer: PDF_SOFTWARE })
 }
 
+const BUSY_STATUSES = [429, 503]
+const MAX_ATTEMPTS = 3
+const RETRY_DELAY_MS = 500
+
+const conversionTurn = createTurns()
+
 async function convert(content: Buffer, filename: string, settings: GotenbergSettings, fetcher: Fetcher, title?: string): Promise<Buffer> {
   const form = new FormData()
   form.append("files", new Blob([new Uint8Array(content)]), filename)
   if (title !== undefined) form.append("metadata", pdfMetadata(title))
+  const signal = AbortSignal.timeout(settings.timeoutSeconds * 1000)
+  let release: Release | null = null
   let response: Response
   let body: Buffer
   try {
-    response = await fetcher(`${settings.url}/forms/libreoffice/convert`, { method: "POST", body: form, signal: AbortSignal.timeout(settings.timeoutSeconds * 1000) })
-    body = Buffer.from(await response.arrayBuffer())
+    release = await conversionTurn(settings.concurrency ?? 1, signal)
+    for (let attempt = 1; ; attempt += 1) {
+      response = await fetcher(`${settings.url}/forms/libreoffice/convert`, { method: "POST", body: form, signal })
+      body = Buffer.from(await response.arrayBuffer())
+      if (!BUSY_STATUSES.includes(response.status) || attempt === MAX_ATTEMPTS) break
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
+    }
   } catch (error) {
     throw new Error("El servicio de conversión a PDF no respondió.", { cause: error })
+  } finally {
+    release?.()
   }
   if (!response.ok || !body.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw new Error(`El servicio de conversión a PDF respondió ${response.status}.`)
   return body
