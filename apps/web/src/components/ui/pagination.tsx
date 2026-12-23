@@ -73,7 +73,7 @@ function edgeButton(slot: string, fallback: React.ReactNode) {
       <Comp
         data-slot={slot}
         className={cn(
-          buttonVariants({ variant: "outline", size }),
+          buttonVariants({ variant: "ghost", size }),
           "gap-1 px-2.5 sm:pr-2.5",
           className
         )}
