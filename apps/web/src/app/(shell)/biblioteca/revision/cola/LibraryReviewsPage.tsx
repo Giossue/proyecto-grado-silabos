@@ -154,7 +154,7 @@ export default function LibraryReviewsPage() {
                     value={filters.q}
                     type="search"
                     maxLength={120}
-                    placeholder="Buscar por asignatura, código, carrera o docente"
+                    placeholder="Buscar por asignatura, carrera o docente"
                     onChange={(event) => setFilters((current) => ({ ...current, q: event.target.value }))}
                   />
                 </Field>

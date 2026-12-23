@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import type { TableSort } from "@/composables/useTableSort"
+import { searchWidthClass } from "@/lib/searchWidth"
 
 type ClientFilterBarProps = {
   inputId: string
@@ -31,7 +32,7 @@ type ClientFilterBarProps = {
 export function ClientFilterBar({ inputId, placeholder, label, filter, filters, applied = [], sort, sortInputId }: ClientFilterBarProps) {
   return (
     <FieldGroup data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
-      <div className="min-w-0 lg:flex-1">
+      <div className={searchWidthClass}>
         <Field>
           <FieldLabel htmlFor={inputId} className="sr-only">
             {label}
@@ -51,7 +52,7 @@ export function ClientFilterBar({ inputId, placeholder, label, filter, filters, 
           ) : null}
         </MobileFilterSheet>
       ) : null}
-      <ColumnsMenu />
+      <ColumnsMenu className="lg:ml-auto" />
       <AppliedFilters filters={applied} onClear={filter.clear} />
     </FieldGroup>
   )

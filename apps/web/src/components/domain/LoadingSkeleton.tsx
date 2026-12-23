@@ -120,7 +120,7 @@ function LoadingBody({
     return (
       <div className="flex min-w-0 flex-col gap-6">
         <div data-skeleton="table-toolbar" className="flex flex-col gap-3 lg:flex-row lg:items-end">
-          <Skeleton className="h-(--control-height) w-full lg:min-w-64 lg:flex-1" />
+          <Skeleton className="h-(--control-height) w-full sm:max-w-96" />
           <Skeleton className="h-(--control-height) w-full sm:hidden" />
           <Skeleton className="hidden h-(--control-height) sm:block lg:w-48" />
         </div>

@@ -104,7 +104,7 @@ export function MobileFilterSheet({ className, children, desktop = true, count }
         ref={panel}
         data-slot="filter-sheet"
         className={cn(
-          "sm:absolute sm:top-full sm:right-0 sm:z-30 sm:mt-2 sm:flex sm:w-80 sm:max-w-[calc(100vw-2rem)] sm:flex-col sm:gap-4 sm:rounded-xl sm:bg-popover sm:p-4 sm:text-popover-foreground sm:shadow-menu sm:ring-1 sm:ring-surface-ring",
+          "sm:absolute sm:top-full sm:left-0 sm:z-30 sm:mt-2 sm:flex sm:w-80 sm:max-w-[calc(100vw-2rem)] sm:flex-col sm:gap-4 sm:rounded-xl sm:bg-popover sm:p-4 sm:text-popover-foreground sm:shadow-menu sm:ring-1 sm:ring-surface-ring",
           "[&_[data-slot=select-trigger]]:w-full [&_[data-slot=field]]:min-w-0 [&_[data-slot=field]]:w-full [&_[data-slot=field-label].sr-only]:not-sr-only",
           className,
           "max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-50 max-sm:max-h-(--filter-sheet-max-height)",

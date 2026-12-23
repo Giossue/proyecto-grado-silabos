@@ -7,6 +7,7 @@ import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 import { MobileFilterSheet } from "@/components/domain/MobileFilterSheet"
 import { Button } from "@/components/ui/button"
 import { FieldGroup } from "@/components/ui/field"
+import { searchWidthClass } from "@/lib/searchWidth"
 
 type FilterToolbarProps = {
   delay?: number
@@ -66,7 +67,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, a
 
   return (
     <FieldGroup ref={root} data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
-      {search ? <div className="min-w-0 lg:min-w-64 lg:flex-1">{search}</div> : null}
+      {search ? <div className={searchWidthClass}>{search}</div> : null}
       <MobileFilterSheet>
         {filters}
         {active && applied.length === 0 ? (
@@ -76,7 +77,7 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, a
           </Button>
         ) : null}
       </MobileFilterSheet>
-      <ColumnsMenu />
+      <ColumnsMenu className="lg:ml-auto" />
       <AppliedFilters filters={applied} onClear={clear} />
       <Button type="submit" className="sr-only" tabIndex={-1}>
         Buscar

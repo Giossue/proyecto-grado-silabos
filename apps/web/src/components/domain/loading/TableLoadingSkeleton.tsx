@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton"
+import { searchWidthClass } from "@/lib/searchWidth"
 import { cn } from "@/lib/utils"
 import { range } from "./range"
 
@@ -69,7 +70,7 @@ export function TableLoadingSkeleton({
         <div data-skeleton="table-toolbar">
           <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
             {search ? (
-              <div className="min-w-0 lg:min-w-64 lg:flex-1">
+              <div className={searchWidthClass}>
                 <Skeleton className="h-(--control-height) w-full" />
               </div>
             ) : null}

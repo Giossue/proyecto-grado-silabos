@@ -110,7 +110,7 @@ const optionCount = (count: number): string => (count === 1 ? "1 opción" : `${c
 export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
   return (
     <div data-skeleton="option-bank" className="flex flex-col gap-4" aria-hidden="true">
-      <Skeleton className="h-(--control-height) w-full" />
+      <Skeleton className="h-(--control-height) w-full sm:max-w-96" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2].map((card) => (
           <Card key={card} className="min-w-0">

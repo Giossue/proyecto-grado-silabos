@@ -81,7 +81,7 @@ function PeriodCards() {
         <LoadErrorState message={error} onRetry={() => void query.refetch()} />
       ) : !periods ? (
         <div className="flex flex-col gap-4">
-          <Skeleton className="h-(--control-height) w-full" />
+          <Skeleton className="h-(--control-height) w-full sm:max-w-96" />
           <LoadingSkeleton variant="cards" rows={3} />
         </div>
       ) : (
