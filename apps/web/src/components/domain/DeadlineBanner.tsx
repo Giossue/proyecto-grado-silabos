@@ -69,7 +69,7 @@ export function DeadlineBanner({ deadline, audience, ...props }: { deadline: Das
 
 export function NoticeStrip({ notice, overdue = false, flashing = false, ...props }: { notice: Notice; overdue?: boolean; flashing?: boolean; ref?: Ref<HTMLDivElement>; "data-tour"?: string }) {
   return (
-    <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-y px-4 py-2.5 text-sm sm:px-6", flashing && "notice-flash", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
+    <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm sm:px-6", flashing && "notice-flash", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
       <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
       <span className="font-medium">{notice.headline}</span>
       {notice.detail ? <span className={overdue ? "" : "text-notice-foreground/80"}>{notice.detail}</span> : null}
@@ -79,7 +79,7 @@ export function NoticeStrip({ notice, overdue = false, flashing = false, ...prop
 
 export function NoticeStripSkeleton() {
   return (
-    <div data-notice-skeleton aria-hidden="true" className="flex items-center justify-center border-y border-notice-border bg-notice px-4 py-2.5 sm:px-6">
+    <div data-notice-skeleton aria-hidden="true" className="flex items-center justify-center border-b border-notice-border bg-notice px-4 py-2.5 sm:px-6">
       <Skeleton className="h-5 w-full max-w-md bg-notice-foreground/15" />
     </div>
   )
