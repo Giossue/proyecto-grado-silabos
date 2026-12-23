@@ -222,22 +222,16 @@ test.describe.serial("syllabus lifecycle", () => {
     health.expectClean()
   })
 
-  test("coordinator browses the version history", async ({ actor }) => {
+  test("coordinator sees every step of the syllabus in its history chip", async ({ actor }) => {
     const page = await actor("coordinator")
     const health = watchPage(page)
     await openTrackedReview(page, subject)
-    await page.getByRole("button", { name: "Más", exact: true }).click()
-    await page.getByRole("menuitem", { name: "Historial" }).click()
-    const versions = page.getByRole("complementary", { name: "Historial de versiones" })
-    await expect(versions.getByRole("button", { name: /^Versión 3 · Aprobada/ })).toBeVisible()
-    await expect(versions).toContainText("Biblioteca devolvió al docente")
-    await expect(versions).toContainText("Biblioteca firmó la bibliografía")
-    await expect(versions).toContainText("Revise los resultados de aprendizaje de la unidad 2")
-    await versions.getByRole("button", { name: /^Versión 1 · Primer envío/ }).click()
-    await expect(versions.getByRole("button", { name: /^Versión 1 · Primer envío/ })).toHaveAttribute("aria-current", "true")
+    await page.getByRole("button", { name: /movimientos$/ }).hover()
+    const steps = page.getByRole("tooltip")
+    await expect(steps).toContainText("El docente envió el sílabo")
+    await expect(steps).toContainText("Biblioteca solicitó correcciones")
+    await expect(steps).toContainText("Biblioteca firmó la bibliografía")
     await expect(page.getByRole("region", { name: "Documento del sílabo" })).toBeVisible()
-    await versions.getByRole("button", { name: "Cerrar" }).click()
-    await expect(versions).toBeHidden()
     health.expectClean()
   })
 

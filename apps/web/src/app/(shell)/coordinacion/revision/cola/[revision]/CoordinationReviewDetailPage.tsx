@@ -1,12 +1,11 @@
 "use client"
 
-import { ArrowLeft, Check, CheckCheck, FileSignature, History, MessageSquarePlus, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react"
+import { ArrowLeft, Check, CheckCheck, FileSignature, MessageSquarePlus, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
-import { DockedPanel } from "@/components/domain/ai/AssistantWindow"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
@@ -17,8 +16,6 @@ import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { CommentCard, reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
-import { ReviewVersions } from "@/components/domain/syllabus/ReviewVersions"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SigningDateDialog } from "@/components/domain/syllabus/SigningDateDialog"
 import { SyllabusDocumentPreview, type PreviewSection } from "@/components/domain/syllabus/SyllabusDocumentPreview"
@@ -75,15 +72,11 @@ const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>
     fields: section.fields.map((field) => ({ ...field, id: field.id ?? field.key })),
   }))
 
-const HISTORY_PANEL = "review-history"
-
 export default function CoordinationReviewDetailPage() {
   const router = useRouter()
   const revisionId = String(useParams<{ revision: string }>().revision)
   const area = reviewAreaPaths()
   const { deadline } = useDeadline()
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const [viewing, setViewing] = useState<string | null>(null)
   const query = useQuery({ ...reviewQuery(revisionId), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const loading = query.isFetching
@@ -114,25 +107,23 @@ export default function CoordinationReviewDetailPage() {
     void query.refetch()
   }
 
-  const viewed = data?.history.find((item) => item.id === viewing && item.id !== data.revision.id) ?? null
-  const canReviewCurrent = Boolean(!viewed && data?.can_decide && data.revision.is_current && data.syllabus.state === "en_revision")
+  const canReviewCurrent = Boolean(data?.can_decide && data.revision.is_current && data.syllabus.state === "en_revision")
   const canSign = canReviewCurrent && Boolean(data?.signing_statement)
   const canApproveWithoutSigning = canReviewCurrent && !data?.signing_statement
-  const shownId = viewed?.id ?? revisionId
-  const pdfKey = [...reviewKeys.detail(shownId), "pdf", data?.syllabus.state ?? ""]
-  const loadPdf = () => getReviewPdf(shownId)
+  const pdfKey = [...reviewKeys.detail(revisionId), "pdf", data?.syllabus.state ?? ""]
+  const loadPdf = () => getReviewPdf(revisionId)
   const pdf = useQuery({ queryKey: pdfKey, queryFn: loadPdf, enabled: false })
   const pdfFailed = pdf.isError && !(pdf.error instanceof ApiError && pdf.error.status === 404)
   const statusNotes: string[] = []
   if (data) {
-    if (!viewed && data.correction_request?.stage === "biblioteca") statusNotes.push("Corrección solicitada por biblioteca")
+    if (data.correction_request?.stage === "biblioteca") statusNotes.push("Corrección solicitada por biblioteca")
   }
   const request = data?.correction_request
   const correctionComments =
     data && request && request.justification !== null
       ? [{ stage: request.stage ?? "coordinacion", comment: request.justification, commented_at: request.requested_at, commented_by: request.requested_by ?? "", revision_number: data.revision.number }]
       : null
-  const canReset = Boolean(!viewed && data?.reset.allowed && data.revision.is_current)
+  const canReset = Boolean(data?.reset.allowed && data.revision.is_current)
   const previewSections = useMemo(() => toPreview(data), [data])
   const reviewFields = useMemo(() => commentableFields(data?.revision.snapshot.sections ?? []), [data])
   const commented = useMemo(() => new Set(comments.map((comment) => comment.id)), [comments])
@@ -259,14 +250,14 @@ export default function CoordinationReviewDetailPage() {
           headerClass="syllabus-editor-header"
           title={data.syllabus.subject}
           description={stateAndHistoryLines({
-            status: viewed || !data.revision.is_current ? null : data.syllabus.estado_visible,
+            status: !data.revision.is_current ? null : data.syllabus.estado_visible,
             availability: data.syllabus.proceso_disponibilidad,
             notes: statusNotes,
             events: data.timeline,
           })}
           eyebrow={backLink}
           tools={
-            <>
+            canReset ? (
               <MenuTooltip label="Más">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -276,25 +267,19 @@ export default function CoordinationReviewDetailPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuGroup>
-                      <DropdownMenuItem aria-controls={historyOpen ? HISTORY_PANEL : undefined} onSelect={() => setHistoryOpen(!historyOpen)}>
-                        <History data-icon="inline-start" aria-hidden="true" />
-                        Historial
+                      <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => setRestartOpen(true)}>
+                        <RotateCcw data-icon="inline-start" aria-hidden="true" />
+                        Reiniciar sílabo
                       </DropdownMenuItem>
-                      {canReset ? (
-                        <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => setRestartOpen(true)}>
-                          <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                          Reiniciar sílabo
-                        </DropdownMenuItem>
-                      ) : null}
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
                 </DropdownMenu>
               </MenuTooltip>
-            </>
+            ) : undefined
           }
           actions={
             <>
-              {!viewed && data.revision.is_current && data.syllabus.estado_visible === "aprobado" ? (
+              {data.revision.is_current && data.syllabus.estado_visible === "aprobado" ? (
                 <DownloadPdfButton queryKey={pdfKey} load={loadPdf} fileName={`Sílabo ${data.syllabus.subject}`} />
               ) : null}
               {canReviewCurrent ? (
@@ -328,13 +313,13 @@ export default function CoordinationReviewDetailPage() {
           <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-4">
             <div role="region" aria-label="Documento del sílabo" data-review-document="">
               <DocumentPdf
-                key={shownId}
+                key={revisionId}
                 queryKey={pdfKey}
                 load={loadPdf}
                 title="Documento del sílabo"
                 fileName={`Sílabo ${data.syllabus.subject}`}
                 loading={<PreviewLoading />}
-                missing={viewed ? undefined : fallbackPreview}
+                missing={fallbackPreview}
                 viewer={
                   canReviewCurrent
                     ? (pdf) => <PdfJsViewer pdf={pdf} title="Documento del sílabo" fileName={`Sílabo ${data.syllabus.subject}`} fields={reviewFields} commented={commented} loading={<PreviewLoading />} onOpenField={openField} />
@@ -342,7 +327,7 @@ export default function CoordinationReviewDetailPage() {
                 }
               />
             </div>
-            {pdfFailed && !viewed ? fallbackPreview : null}
+            {pdfFailed ? fallbackPreview : null}
           </div>
 
           <Dialog open={correctionOpen} onOpenChange={setCorrectionOpen}>
@@ -469,13 +454,6 @@ export default function CoordinationReviewDetailPage() {
             busy={approving}
             onConfirm={(date) => void approveWithoutSigning(date)}
           />
-          {historyOpen ? (
-            <DockedPanel id={HISTORY_PANEL} title="Historial de versiones" open onClose={() => setHistoryOpen(false)}>
-              <ScrollArea type="auto" className="min-h-0 flex-1">
-                <ReviewVersions data={data} selectedId={viewed?.id ?? data.revision.id} onSelect={(id) => setViewing(id === data.revision.id ? null : id)} />
-              </ScrollArea>
-            </DockedPanel>
-          ) : null}
         </PageFrame>
       </>
     )

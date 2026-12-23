@@ -95,10 +95,9 @@ describe('screenTours', () => {
 
   it('la guía de la revisión señala las acciones y el PDF, donde se comenta el texto seleccionado, y la del sílabo señala el comentario de cada campo', () => {
     const review = screenTours['/coordinacion/revision/cola/:revision'] ?? [];
-    expect(review.map((item) => item.selector)).toEqual(['[data-tour="page-actions"]', '[data-tour="page-tools"] [aria-label="Más"]', '[data-review-document]']);
+    expect(review.map((item) => item.selector)).toEqual(['[data-tour="page-actions"]', '[data-review-document]']);
     expect(review[0]?.description).toContain('nota para el docente');
-    expect(review[1]?.description).toContain('historial');
-    expect(review[2]?.description).toContain('ícono de comentar al lado de un campo');
+    expect(review[1]?.description).toContain('ícono de comentar al lado de un campo');
     expect(JSON.stringify(review)).not.toMatch(/«Agregar»|comparar|previous-comments/i);
     expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toBe('Lo que piden corregir en este campo');
   });

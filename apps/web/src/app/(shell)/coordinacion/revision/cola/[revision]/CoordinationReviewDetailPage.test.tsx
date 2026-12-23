@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, waitFor } from "@testing-library/react"
+import { cleanup, fireEvent, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { approveReview, getReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
@@ -128,15 +128,6 @@ const secondRevision = (base: ReviewDetail = commentable()): ReviewDetail => ({
   revision: { ...base.revision, id: "revision-2", number: 2 },
   history: [...base.history, { id: "revision-2", number: 2, submitted_at: "2026-09-20T10:00:00Z", submitted_by: "Docente Demo", approved_at: null }],
 }) as ReviewDetail
-/** «Historial» vive dentro del menú «Más»: se abre el menú y se elige. */
-const openHistory = async (): Promise<void> => {
-  const more = document.querySelector<HTMLButtonElement>('header button[aria-label="Más"]')!
-  await act(async () => {
-    fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" })
-  })
-  fireEvent.click([...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent === "Historial")!)
-  await flush()
-}
 const buttonNamed = (name: string): HTMLButtonElement | undefined => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)
 
 const mountPage = async () => {
@@ -471,53 +462,15 @@ describe("CoordinationReviewDetailPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
   })
 
-  it("«Historial» va siempre dentro de «Más», solo, cuando no hay nada que reiniciar", async () => {
+  it("sin nada que reiniciar no hay menú «Más»: el historial se ve en su chip, bajo el título", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     await mountPage()
 
-    expect(document.querySelector('header button[aria-label="Historial"]')).toBeNull()
-    const more = document.querySelector<HTMLButtonElement>('header button[aria-label="Más"]')!
-    await act(async () => {
-      fireEvent.pointerDown(more, { button: 0, ctrlKey: false, pointerType: "mouse" })
-    })
-    expect([...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(["Historial"])
+    expect(headerButton("Más")).toBeUndefined()
+    expect(headerButton("1 movimiento")).toBeTruthy()
   })
 
-  it("«Historial» abre y cierra el panel de versiones al lado del PDF", async () => {
-    vi.mocked(getReview).mockResolvedValue(secondRevision())
-    route.params = { revision: "revision-2" }
-    await mountPage()
-    expect(document.querySelector('header [aria-label="Historial"]')).toBeNull()
-
-    await openHistory()
-    const panel = document.querySelector<HTMLElement>('aside[aria-label="Historial de versiones"]')!
-    expect(panel.textContent).toContain("Versión 2")
-    expect(panel.textContent).toContain("Versión 1")
-
-    fireEvent.click([...panel.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "Cerrar")!)
-    await flush()
-    expect(document.querySelector('aside[aria-label="Historial de versiones"]')).toBeNull()
-    route.params = { revision: "revision-1" }
-  })
-
-  it("al pulsar una versión anterior muestra su PDF sin estado, sin aviso y sin acciones", async () => {
-    vi.mocked(getReview).mockResolvedValue(secondRevision())
-    route.params = { revision: "revision-2" }
-    await mountPage()
-    await openHistory()
-    const panel = document.querySelector<HTMLElement>('aside[aria-label="Historial de versiones"]')!
-
-    fireEvent.click([...panel.querySelectorAll("button")].find((button) => button.textContent?.includes("Versión 1"))!)
-    await flush()
-
-    expect(getReviewPdf).toHaveBeenLastCalledWith("revision-1")
-    expect(document.body.textContent).not.toContain("solo consulta")
-    expect(document.body.textContent).not.toContain("En revisión")
-    expect(buttonNamed("Solicitar corrección")).toBeUndefined()
-    route.params = { revision: "revision-1" }
-  })
-
-  it("«Descargar» sale en la cabecera solo con el sílabo aprobado y la versión vigente a la vista", async () => {
+  it("«Descargar» sale en la cabecera solo con el sílabo aprobado", async () => {
     const approved = { ...detail(false), syllabus: { ...detail(false).syllabus, state: "aprobado", estado_visible: "aprobado" } } as ReviewDetail
     const saved: string[] = []
     const anchorClick = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
@@ -614,7 +567,7 @@ describe("CoordinationReviewDetailPage", () => {
     await mountPage()
 
     await openMore()
-    expect([...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(["Historial", "Reiniciar sílabo"])
+    expect([...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(["Reiniciar sílabo"])
     expect([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].some((item) => item.textContent?.includes("Eliminar"))).toBe(false)
     await chooseRestart()
 

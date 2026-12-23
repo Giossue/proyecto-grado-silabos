@@ -82,7 +82,6 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revision/cola/:revision': [
     step(ACTIONS, 'Qué puede hacer', 'Pida una corrección con una nota para el docente o firme y apruebe el sílabo con la «Fecha de revisión»', 'bottom'),
-    step('[data-tour="page-tools"] [aria-label="Más"]', 'Historial', 'En «Más» está el historial: abre las versiones del sílabo; pulse una para ver su PDF', 'bottom'),
     step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente. Pulse el ícono de comentar al lado de un campo: queda en amarillo y el docente lo ve junto a ese campo', 'top'),
   ],
   '/coordinacion/materias-asignaciones': [
