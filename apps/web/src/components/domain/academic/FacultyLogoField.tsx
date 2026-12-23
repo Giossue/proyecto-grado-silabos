@@ -4,6 +4,8 @@ import { useRef, useState } from "react"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { prepareLogoFile } from "@/lib/logoPrepare"
 
+const LOGO_HINT = "PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente"
+
 type FacultyLogoFieldProps = {
   inputId: string
   value: File | null
@@ -51,6 +53,7 @@ export function FacultyLogoField({ inputId, value, onValueChange, onValidationEr
         onValueChange={(file) => void pick(file)}
         inputId={inputId}
         kind="image"
+        hint={LOGO_HINT}
         maxBytes={10 * 1024 * 1024}
         disabled={disabled}
         invalid={invalid || message !== null}

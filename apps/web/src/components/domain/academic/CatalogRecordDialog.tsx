@@ -7,7 +7,7 @@ import { DatePicker } from "@/components/DatePicker"
 import { FacultyLogoField } from "@/components/domain/academic/FacultyLogoField"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
@@ -203,7 +203,6 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                     invalid={Boolean(errors.logo)}
                     onValidationError={logoValidationError}
                   />
-                  <FieldDescription>PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente.</FieldDescription>
                   <FieldError errors={errors.logo} />
                 </Field>
               </>

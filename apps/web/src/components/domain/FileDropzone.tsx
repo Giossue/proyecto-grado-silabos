@@ -19,6 +19,7 @@ type FileDropzoneProps = {
   required?: boolean
   maxBytes?: number
   kind?: FileKind
+  hint?: string
   multiple?: boolean
   state?: "idle" | "uploading" | "processing" | "error" | "done"
 }
@@ -129,6 +130,7 @@ export function FileDropzone({
   required = false,
   maxBytes = 50 * 1024 * 1024,
   kind = "pdf",
+  hint,
   multiple = false,
   state = "idle",
 }: FileDropzoneProps) {
@@ -234,6 +236,7 @@ export function FileDropzone({
             aria-invalid={invalid}
             disabled={disabled}
             aria-label={copy.chooseLabel}
+            aria-describedby={hint ? `${inputId}-hint` : undefined}
             onClick={chooseFile}
             onDragEnter={handleDragEnter}
             onDragOver={(event) => event.preventDefault()}
@@ -244,8 +247,13 @@ export function FileDropzone({
               <Upload className="size-8 text-muted-foreground" aria-hidden="true" />
               <div>
                 <p className="font-medium">{copy.emptyTitle}</p>
-                <p className="text-sm text-muted-foreground">{multiple ? "o haga clic para adjuntarlos" : "o haga clic para seleccionarlo"}</p>
+                <p className="text-sm text-muted-foreground">{multiple ? "o haga clic para adjuntarlos" : kind === "image" ? "o haga clic para seleccionarla" : "o haga clic para seleccionarlo"}</p>
               </div>
+              {hint ? (
+                <p id={`${inputId}-hint`} className="text-xs text-pretty text-muted-foreground">
+                  {hint}
+                </p>
+              ) : null}
             </div>
           </Button>
         ) : null}

@@ -12,7 +12,7 @@ import { FormDialogActions, FormDialogFooter } from "@/components/domain/FormDia
 import { FormModal } from "@/components/domain/FormModal"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
@@ -47,8 +47,6 @@ const FIELD_ERRORS = ["nombre", "code", "faculty_id", "starts_on", "ends_on", "l
 const ENTITY_LABELS: Record<Exclude<GovernanceCatalogEntity, "carrera">, string> = { facultad: "facultad", periodo: "periodo académico" }
 const editSchema = (entity: Exclude<GovernanceCatalogEntity, "carrera">, values: EditForm) =>
   entity === "facultad" ? facultySchema({ updating: true }) : periodSchema({ startsOn: values.starts_on, creating: false })
-
-const LOGO_HINT = "PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente"
 
 export function CatalogEditDialog({
   entity,
@@ -243,7 +241,6 @@ export function CatalogEditDialog({
                       onValidationError={logoValidationError}
                     />
                   )}
-                  {!currentLogo ? <FieldDescription>{LOGO_HINT}</FieldDescription> : null}
                   <FieldError errors={errors.logo} />
                 </Field>
               </>

@@ -96,8 +96,10 @@ describe("academic catalog code fields", () => {
     expect(document.body.querySelector("#catalog-campus")).toBeNull()
     expect(document.body.textContent).not.toMatch(/campus/i)
     expect(logoLabel).not.toBeNull()
-    expect(document.body.textContent).toContain("Se ajusta a 600 × 180 px")
-    expect(document.body.textContent).toContain("fondo transparente")
+    const dropzone = document.body.querySelector("[data-file-dropzone]")!
+    const hint = document.getElementById(dropzone.getAttribute("aria-describedby")!)!
+    expect(dropzone.contains(hint)).toBe(true)
+    expect(hint.textContent).toBe("PNG, JPG o WebP. Se ajusta a 600 × 180 px con fondo transparente")
     expect(document.body.textContent).not.toContain("fondo sólido")
     expect(document.body.textContent).not.toContain("Opcional para Administración")
     expect(nameLabel!.compareDocumentPosition(logoLabel!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
