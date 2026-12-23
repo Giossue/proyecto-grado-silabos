@@ -163,6 +163,8 @@ describe("library state shown to the librarian: «Pendiente» only while it can 
     expect(text).toContain("carrera.facultad_id = ")
     expect(text).toContain("periodo.periodo_academico_id = ")
     expect(text).toContain("usuario_busqueda.nombre_usuario")
+    expect(text).toContain("'subject'->>'name'")
+    expect(text).not.toContain("'code'")
     expect(count.values).toEqual(expect.arrayContaining(["f1", "p1"]))
   })
 

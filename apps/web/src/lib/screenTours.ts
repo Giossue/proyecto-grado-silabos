@@ -109,7 +109,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revision/historial': [
     step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta es un período que ya terminó. Pulse una para ver sus sílabos aprobados', 'bottom'),
-    step(FILTERS, 'Buscar', 'En las tarjetas busca un período; dentro de uno, por materia o código', 'bottom'),
+    step(FILTERS, 'Buscar', 'En las tarjetas busca un período; dentro de uno, por materia', 'bottom'),
     step(TABLE, 'Sílabos aprobados', 'Pulse uno para verlo o use «Ver PDF» para abrir el documento firmado. Con «Seleccionar» descarga varios, o todos, en un ZIP', 'top'),
   ],
   '/coordinacion/malla': [

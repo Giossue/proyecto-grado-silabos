@@ -159,7 +159,7 @@ export default function LibraryReviewsPage() {
               search={
                 <Field>
                   <FieldLabel htmlFor="library-search" className="sr-only">
-                    Buscar por asignatura, código, carrera o docente
+                    Buscar por asignatura, carrera o docente
                   </FieldLabel>
                   <Input
                     id="library-search"

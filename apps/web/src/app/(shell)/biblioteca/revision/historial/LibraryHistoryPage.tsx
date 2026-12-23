@@ -156,7 +156,7 @@ export default function LibraryHistoryPage() {
               search={
                 <Field>
                   <FieldLabel htmlFor="library-history-search" className="sr-only">
-                    Buscar por asignatura, código, carrera o docente
+                    Buscar por asignatura, carrera o docente
                   </FieldLabel>
                   <Input
                     id="library-history-search"

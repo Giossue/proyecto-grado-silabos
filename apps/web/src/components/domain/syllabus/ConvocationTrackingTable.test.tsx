@@ -97,6 +97,16 @@ describe("ConvocationTrackingTable", () => {
     expect(downloadSyllabusArchive).toHaveBeenCalledWith(["3"])
   })
 
+  it("busca por el nombre de la asignatura, no por su código", async () => {
+    vi.mocked(getConvocation).mockResolvedValue({ convocation: { syllabi: [syllabus("77", "Redes", "borrador", ["B"])] } } as unknown as Awaited<ReturnType<typeof getConvocation>>)
+    renderWithProviders(<ConvocationTrackingTable convocationId="conv-5" />)
+    await flush()
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "C-77" } })
+    expect(screen.queryByText("Redes")).toBeNull()
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "redes" } })
+    expect(screen.getByText("Redes")).toBeTruthy()
+  })
+
   it("sin aprobados no ofrece seleccionar", async () => {
     vi.mocked(getConvocation).mockResolvedValue({ convocation: { syllabi: [syllabus("1", "Redes", "borrador", ["B"])] } } as unknown as Awaited<ReturnType<typeof getConvocation>>)
     renderWithProviders(<ConvocationTrackingTable convocationId="conv-4" />)

@@ -131,14 +131,14 @@ export default function TeacherSyllabiPage() {
             search={
               <Field>
                 <FieldLabel htmlFor="syllabi-search" className="sr-only">
-                  Buscar por asignatura o código
+                  Buscar por asignatura
                 </FieldLabel>
                 <Input
                   id="syllabi-search"
                   value={filters.q}
                   type="search"
                   maxLength={120}
-                  placeholder="Buscar por asignatura o código"
+                  placeholder="Buscar por asignatura"
                   onChange={(event) => setFilters((current) => ({ ...current, q: event.target.value }))}
                 />
               </Field>

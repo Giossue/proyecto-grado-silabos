@@ -39,7 +39,7 @@ const openable = (item: TrackedSyllabus): string | null => (item.revision_id && 
 
 const approvedId = (item: TrackedSyllabus): string | null => (item.state === "aprobado" ? item.id : null)
 
-const searchable = (item: TrackedSyllabus): string[] => [item.subject, item.code, visibleStatusLabel(item.estado_visible)]
+const searchable = (item: TrackedSyllabus): string[] => [item.subject]
 
 const FILTERS: Record<string, ClientFilterDefinition<TrackedSyllabus>> = {
   estado: { matches: (item, value) => item.estado_visible === value },
@@ -89,7 +89,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         filter={filter}
         inputId={`convocation-syllabi-search-${scope}`}
         label="Buscar expediente"
-        placeholder="Buscar por asignatura o código"
+        placeholder="Buscar por asignatura"
         sort={sort}
         actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
         applied={appliedFilter(filter.values.estado, SYLLABUS_VISIBLE_STATUS_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}

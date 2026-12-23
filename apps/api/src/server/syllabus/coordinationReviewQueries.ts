@@ -6,7 +6,7 @@ import { approvedSyllabi } from "./approvedSyllabi"
 import type { CoordinationReviewRepository, HistoryFilters, HistoryRow, ReviewListRow } from "./coordinationReviews"
 import { syllabusFacts } from "./draftFieldStore"
 import { careerIs, convocationWhere, IN_CURRENT_PERIOD, IN_PAST_PERIOD, PARALLEL_CODE, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_EXISTS } from "./syllabusSql"
-import { rowsOf, subjectNameSearch, subjectSearch, syllabusDetails, type Executor } from "./teacherSyllabusQueries"
+import { rowsOf, subjectSearch, syllabusDetails, type Executor } from "./teacherSyllabusQueries"
 
 const REVISION_EXISTS = Prisma.sql`exists (select 1 from silabos silabo_revision where silabo_revision.silabo_id = revisiones_silabo.silabo_id
   and exists (select 1 from convocatorias_carreras convocatoria_revision where convocatoria_revision.convocatoria_carrera_id = silabo_revision.convocatoria_carrera_id
@@ -24,7 +24,7 @@ export function reviewConditions(filters: { careerId: string | null; search: str
       and numero_revision = (select max(latest.numero_revision) from revisiones_silabo latest where latest.silabo_id = revisiones_silabo.silabo_id)
       and ${REVISION_EXISTS})`,
   ]
-  if (filters.search !== "") conditions.push(subjectNameSearch(filters.search))
+  if (filters.search !== "") conditions.push(subjectSearch(filters.search))
   if (filters.mallaId) {
     conditions.push(Prisma.sql`exists (select 1 from paralelos paralelo_malla inner join asignaturas asignatura_malla on asignatura_malla.asignatura_id = paralelo_malla.asignatura_id
       where paralelo_malla.paralelo_id = silabos.paralelo_id and asignatura_malla.malla_id = ${filters.mallaId}::uuid)`)

@@ -110,7 +110,6 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
   if (filters.search !== null && filters.search !== "") {
     const term = filters.search
     where.push(Prisma.sql`(${accentMatches(Prisma.raw(`silabo.datos_academicos_silabo->'subject'->>'name'`), term)}
-      or ${accentMatches(Prisma.raw(`silabo.datos_academicos_silabo->'subject'->>'code'`), term)}
       or exists (select 1 from convocatorias_carreras as convocatoria_busqueda
         inner join carreras as carrera_busqueda on carrera_busqueda.carrera_id = convocatoria_busqueda.carrera_id
         where convocatoria_busqueda.convocatoria_carrera_id = silabo.convocatoria_carrera_id
