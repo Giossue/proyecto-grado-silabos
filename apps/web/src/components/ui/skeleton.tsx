@@ -5,8 +5,14 @@ import { cn } from "cn"
 
 import { holdSkeleton, SKELETON_DELAY_MS, skeletonDelay } from "@/lib/skeletonDelay"
 
+const neverChanges = () => () => undefined
+
 function Skeleton({ className, style, ...props }: React.ComponentProps<"div">) {
-  const [delay] = React.useState(skeletonDelay)
+  const hydrating = React.useSyncExternalStore(neverChanges, () => false, () => true)
+  const [delay] = React.useState(() => {
+    const remaining = skeletonDelay()
+    return hydrating ? SKELETON_DELAY_MS : remaining
+  })
   React.useEffect(holdSkeleton, [])
 
   return (
