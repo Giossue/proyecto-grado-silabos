@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "nest start --watch --preserveWatchOutput",
     "build": "prisma generate && nest build",
-    "start": "node dist/apps/api/src/main.js",
+    "start": "node dist/apps/api/src/start.js",
     "worker": "node dist/apps/api/src/worker.js",
     "storage:migrate": "tsx scripts/storage-migrate.ts",
     "storage:reorganizar": "tsx scripts/reorganizar-bucket.ts",

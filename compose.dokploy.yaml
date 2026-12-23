@@ -32,6 +32,7 @@ x-api-environment: &api-environment
   REDIS_URL: ${REDIS_URL:?REDIS_URL is required}
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   GOTENBERG_URL: ${GOTENBERG_URL:-http://gotenberg:3000}
+  GOTENBERG_CONCURRENCY: ${GOTENBERG_CONCURRENCY:-1}
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://silabos-api:8000}
   STORAGE_DRIVER: s3
@@ -69,7 +70,9 @@ x-api-environment: &api-environment
 services:
   silabos-api:
     <<: *api-image
-    environment: *api-environment
+    environment:
+      <<: *api-environment
+      API_PROCESSES: ${API_PROCESSES:-2}
     volumes:
       - storage:/data/storage
     networks: [default, dokploy-network]
