@@ -2,6 +2,7 @@
 
 import { Plus, TableCellsMerge, TableCellsSplit, Trash2 } from "lucide-react"
 import { Fragment, useState, type MouseEvent } from "react"
+import { Fold } from "@/components/domain/Fold"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
 import { cellProps, renderFreeText, tableColumnWidths } from "@/components/domain/syllabus/freeTextRender"
@@ -196,6 +197,7 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
 
 export function ResponseTable({ table, value, onValueChange, ...shared }: ResponseTableProps) {
   const [removing, setRemoving] = useState<number | null>(null)
+  const [added, setAdded] = useState<number | null>(null)
   const repeat = repeatOf(table)
   const copies = tableCopies(table, value)
   const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : []))
@@ -214,6 +216,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
   const add = (): void => {
     writeCopies([...answers, {}])
     setOpen((held) => [...held, String(copies.length)])
+    setAdded(copies.length)
   }
   const copyTable = (copy: TableCopy) => (
     <CopyTable key={copy.index} {...shared} table={table} copy={copy} onAnswersChange={(next) => writeCopies(answers.map((held, position) => (position === copy.index ? next : held)))} />
@@ -243,9 +246,11 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
                     </IconTooltip>
                   ) : null}
                 </div>
-                <AccordionContent forceMount hidden={!open.includes(String(copy.index))} data-fold="" className="pt-1 pb-4">
-                  {copyTable(copy)}
-                </AccordionContent>
+                <Fold open={open.includes(String(copy.index))} entering={added === copy.index}>
+                  <AccordionContent forceMount hidden={false} className="pt-1 pb-4">
+                    {copyTable(copy)}
+                  </AccordionContent>
+                </Fold>
               </AccordionItem>
             )
           })}

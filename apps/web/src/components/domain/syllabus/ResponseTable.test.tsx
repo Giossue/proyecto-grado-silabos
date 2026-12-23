@@ -312,6 +312,20 @@ describe("Una tabla que se repite, con celdas que se llenan solas", () => {
     expect(screen.getAllByRole("button", { name: "Agregar fila" })).toHaveLength(1)
   })
 
+  it("cada tabla se desliza al plegarse en un elemento propio, no en el que mide Radix; la recién agregada entra deslizándose", () => {
+    const { container } = mount({ tabla: [{ nombre: "Uno" }] }, {}, units)
+    const folds = () => [...container.querySelectorAll<HTMLElement>("[data-table-copies] [data-fold]")]
+    expect(folds().map((node) => node.dataset.fold)).toEqual(["still"])
+    expect(folds()[0]!.hasAttribute("data-slot")).toBe(false)
+    expect(folds()[0]!.querySelector("[data-slot='accordion-content']")!.hasAttribute("hidden")).toBe(false)
+    fireEvent.click(fold("Tabla 1"))
+    expect(folds()[0]!.hidden).toBe(true)
+    fireEvent.click(fold("Tabla 1"))
+    expect(folds()[0]!.hidden).toBe(false)
+    fireEvent.click(screen.getByRole("button", { name: "Agregar tabla" }))
+    expect(folds().map((node) => node.dataset.fold)).toEqual(["sliding", "sliding"])
+  })
+
   it("la tabla que se agrega se abre y, al quitar una, las abiertas siguen abiertas", () => {
     mount(two, {}, units)
     fireEvent.click(screen.getByRole("button", { name: "Agregar tabla" }))

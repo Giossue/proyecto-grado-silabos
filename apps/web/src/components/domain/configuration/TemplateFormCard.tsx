@@ -37,7 +37,7 @@ import {
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
-import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
+import { Fold } from "@/components/domain/Fold"
 import { cn } from "@/lib/utils"
 import {
   FREE_TEXT_KIND,
@@ -254,7 +254,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
       <div data-card-condition className="empty:hidden">
         <TemplateConditionTag fieldId={field.id} sectionId={section.id} draft={draft} variables={variables} />
       </div>
-      <TemplateFormFold open={!selected} className="[--fold-gap:--spacing(2)]">
+      <Fold open={!selected} className="[--fold-gap:--spacing(2)]">
       <button
         type="button"
         data-card-summary
@@ -274,8 +274,8 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </span>
         ) : null}
       </button>
-      </TemplateFormFold>
-      <TemplateFormFold open={selected} data-card-editing className="gap-4 [--fold-gap:--spacing(4)]">
+      </Fold>
+      <Fold open={selected} data-card-editing className="gap-4 [--fold-gap:--spacing(4)]">
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <FieldLabel htmlFor={`${id}-name`} required className={FORM_LABEL}>Nombre</FieldLabel>
@@ -438,7 +438,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      </TemplateFormFold>
+      </Fold>
     </CardFrame>
   )
 }

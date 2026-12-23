@@ -2076,7 +2076,7 @@ html[data-sidebar-start='collapsed'] [data-slot='sidebar'][data-state='expanded'
 }
 
 /* The teacher's repeatable tables fold with the builder's motion below, not with the accordion keyframes. */
-[data-table-copies] [data-fold] {
+[data-table-copies] [data-slot='accordion-content'] {
     animation: none;
 }
 
@@ -2110,7 +2110,7 @@ html[data-sidebar-start='collapsed'] [data-slot='sidebar'][data-state='expanded'
     }
 
     @starting-style {
-        html:not([data-motion='none']) [data-form-builder] [data-fold='sliding']:not([hidden], .hidden) {
+        html:not([data-motion='none']) :is([data-form-builder], [data-table-copies]) [data-fold='sliding']:not([hidden], .hidden) {
             height: 0;
             margin-top: calc(-1 * var(--fold-gap, 0px));
             overflow: clip;

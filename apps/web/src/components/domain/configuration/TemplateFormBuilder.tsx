@@ -10,7 +10,7 @@ import { TemplateOfficeBack } from "@/components/domain/configuration/TemplateOf
 import type { OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { TemplateFormCard } from "@/components/domain/configuration/TemplateFormCard"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
-import { TemplateFormFold } from "@/components/domain/configuration/TemplateFormFold"
+import { Fold } from "@/components/domain/Fold"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { blockEnd, movedBlock, nestingOf, numberOf } from "@/components/domain/configuration/templateFormNesting"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
@@ -622,7 +622,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 onRemoved={removed}
                 onAddSection={addSection}
               />
-              <TemplateFormFold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
+              <Fold id={contentId} open={open} className={cn("gap-3 [--fold-gap:--spacing(2)]", rail)} data-section-body>
                 {section.fields.map((field, index) => {
                   if (field.quien_llena === "institucional") return null
                   const active = selection?.kind === "field" && selection.id === field.id
@@ -651,7 +651,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                   )
                 })}
                 {section.fields.every((field) => field.quien_llena === "institucional") ? <SectionAddButton sectionId={section.id} title={section.title.trim() || `Sección ${sectionIndex + 1}`} disabled={!editable} onAddField={addField} /> : null}
-              </TemplateFormFold>
+              </Fold>
             </div>
           )
         })}
