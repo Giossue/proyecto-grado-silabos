@@ -1,42 +1,49 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest"
-import golden from "./__fixtures__/laravel-gotenberg-golden.json"
-import { convertDocx, convertFile, gotenbergSettings, stabilizePdf } from "./gotenbergConverter"
+import { PDFDocument } from "pdf-lib"
+import { describe, expect, it, vi } from "vitest"
+import golden from "./__fixtures__/laravel-pdf-golden.json"
+import { convertDocx, convertFile, converterSettings, stabilizePdf } from "./pdfConverter"
 
-describe("GotenbergPdfConverter::stabilize", () => {
+describe("PdfConverter::stabilize", () => {
   it.each(golden.map((item, index) => [index, item] as const))("case %i matches Laravel byte for byte", (_index, item) => {
     const result = stabilizePdf(Buffer.from(item.pdf, "base64"), Buffer.from(item.docx, "base64"), item.generated_at)
     expect(result.toString("base64")).toBe(item.expected)
   })
 })
 
-describe("GotenbergPdfConverter::convert", () => {
+describe("PdfConverter::convert", () => {
   const docx = Buffer.from("PK docx")
-  const settings = { url: "http://gotenberg.test", timeoutSeconds: 90 }
+  const settings = { url: "http://collabora.test", timeoutSeconds: 90, concurrency: 1 }
 
-  it("posts the DOCX to LibreOffice and stabilizes the PDF", async () => {
+  it("posts the DOCX to the converter and stabilizes the PDF", async () => {
     const calls: { url: string; name: string | null; size: number }[] = []
     const fetcher = async (url: string, init: RequestInit) => {
-      const file = (init.body as FormData).get("files") as File
+      const file = (init.body as FormData).get("data") as File
       calls.push({ url, name: file.name, size: file.size })
       return new Response("%PDF-1.7\n/CreationDate(D:20261124053012Z)\n%%EOF\n", { status: 200 })
     }
     const pdf = await convertDocx(docx, "2026-11-20T12:00:00+00:00", settings, fetcher)
-    expect(calls).toEqual([{ url: "http://gotenberg.test/forms/libreoffice/convert", name: "silabo.docx", size: docx.length }])
+    expect(calls).toEqual([{ url: "http://collabora.test/cool/convert-to/pdf", name: "silabo.docx", size: docx.length }])
     expect(pdf.toString("latin1")).toBe("%PDF-1.7\n/CreationDate(D:20261120120000Z00'00')\n%%EOF\n")
   })
 
-  it("writes the institution as author and producer, and none when no title is given", async () => {
-    const sent: (string | null)[] = []
-    const fetcher = async (_url: string, init: RequestInit) => {
-      const metadata = (init.body as FormData).get("metadata")
-      sent.push(typeof metadata === "string" ? metadata : null)
-      return new Response("%PDF-1.7\n%%EOF\n", { status: 200 })
-    }
-    await convertFile(docx, "a.docx", settings, fetcher, "Formato de sílabo")
-    await convertFile(docx, "a.docx", settings, fetcher)
-    expect(JSON.parse(sent[0] ?? "")).toEqual({ Title: "Formato de sílabo", Author: "Universidad Estatal de Bolívar", Creator: "Universidad Estatal de Bolívar", CreatorTool: "Sistema de sílabos UEB", Producer: "Sistema de sílabos UEB" })
-    expect(sent[1]).toBeNull()
+  it("writes the institution as author and producer, and leaves the PDF as it came when no title is given", async () => {
+    const blank = await PDFDocument.create()
+    blank.addPage()
+    const original = Buffer.from(await blank.save())
+    const fetcher = async () => new Response(new Uint8Array(original), { status: 200 })
+    const titled = await convertFile(docx, "a.docx", settings, fetcher, "Formato de sílabo")
+    const read = await PDFDocument.load(titled, { updateMetadata: false })
+    expect([read.getTitle(), read.getAuthor(), read.getCreator(), read.getProducer()]).toEqual(["Formato de sílabo", "Universidad Estatal de Bolívar", "Universidad Estatal de Bolívar", "Sistema de sílabos UEB"])
+    expect(titled.subarray(-6).toString()).toBe("%%EOF\n")
+    expect(await convertFile(docx, "a.docx", settings, fetcher)).toEqual(original)
+  })
+
+  it("still gives the PDF when its title cannot be written", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    expect((await convertFile(docx, "a.docx", settings, async () => new Response("%PDF-roto", { status: 200 }), "Sílabo")).toString()).toBe("%PDF-roto")
+    expect(warned).toHaveBeenCalledOnce()
+    warned.mockRestore()
   })
 
   it("fails with the Laravel messages", async () => {
@@ -105,8 +112,8 @@ describe("GotenbergPdfConverter::convert", () => {
   })
 
   it("reads the Laravel settings", () => {
-    expect(gotenbergSettings({ GOTENBERG_URL: "http://127.0.0.1:3010/" })).toEqual({ url: "http://127.0.0.1:3010", timeoutSeconds: 90, concurrency: 1 })
-    expect(gotenbergSettings({ GOTENBERG_TIMEOUT: "15" })).toEqual({ url: "", timeoutSeconds: 15, concurrency: 1 })
-    expect(["3", "0", "x"].map((value) => gotenbergSettings({ GOTENBERG_CONCURRENCY: value }).concurrency)).toEqual([3, 1, 1])
+    expect(converterSettings({ COLLABORA_URL: "http://127.0.0.1:3010/" })).toEqual({ url: "http://127.0.0.1:3010", timeoutSeconds: 90, concurrency: 2 })
+    expect(converterSettings({ COLLABORA_TIMEOUT: "15" })).toEqual({ url: "", timeoutSeconds: 15, concurrency: 2 })
+    expect(["3", "0", "x"].map((value) => converterSettings({ COLLABORA_CONCURRENCY: value }).concurrency)).toEqual([3, 2, 2])
   })
 })

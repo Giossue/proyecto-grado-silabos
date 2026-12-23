@@ -82,7 +82,7 @@ describe("export rendering", () => {
   beforeEach(async () => {
     root = await mkdtemp(path.join(tmpdir(), "silabos-export-"))
     vi.stubEnv("STORAGE_PATH", root)
-    vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
+    vi.stubEnv("COLLABORA_URL", "http://collabora:9980")
     vi.stubGlobal("fetch", convert)
     convert.mockReset()
   })
@@ -93,8 +93,8 @@ describe("export rendering", () => {
     await rm(root, { recursive: true, force: true })
   })
 
-  it("fails without Gotenberg", async () => {
-    vi.stubEnv("GOTENBERG_URL", "")
+  it("fails without a converter", async () => {
+    vi.stubEnv("COLLABORA_URL", "")
     await expect(renderWith([])).rejects.toThrow("Falta configurar el servicio que convierte el documento a PDF.")
   })
 })
@@ -138,12 +138,12 @@ describe("the Word document of the template that a PDF prints", () => {
   beforeEach(async () => {
     root = await mkdtemp(path.join(tmpdir(), "silabos-word-"))
     vi.stubEnv("STORAGE_PATH", root)
-    vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
+    vi.stubEnv("COLLABORA_URL", "http://collabora:9980")
     vi.stubGlobal("fetch", convert)
     printed = []
     convert.mockReset()
     convert.mockImplementation(async (_url: string, init: RequestInit) => {
-      const file = (init.body as FormData).get("files") as Blob
+      const file = (init.body as FormData).get("data") as Blob
       const xml = await (await JSZip.loadAsync(Buffer.from(await file.arrayBuffer()))).file("word/document.xml")!.async("string")
       printed.push(xml.replace(/<[^>]+>/g, ""))
       return new Response(new Uint8Array(PDF))

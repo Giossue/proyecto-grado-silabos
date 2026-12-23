@@ -182,7 +182,7 @@ function signedIn(role: string): FakeWorld {
 beforeEach(() => {
   vi.stubEnv("ONLYOFFICE_JWT_SECRET", SECRET)
   vi.stubEnv("ONLYOFFICE_DOCUMENT_URL", "http://api:8000/")
-  vi.stubEnv("GOTENBERG_URL", "http://gotenberg:3000")
+  vi.stubEnv("COLLABORA_URL", "http://collabora:9980")
   state = {
     world: signedIn("administrador"),
     templates: { template: goldenTemplate() },
@@ -290,10 +290,10 @@ function jwtContent(token: string): unknown {
   return JSON.parse(Buffer.from(content, "base64url").toString())
 }
 
-function stubGotenberg(answer: () => Response | Promise<Response> = () => new Response(new Uint8Array(PDF))): { url: string; file: File }[] {
+function stubConverter(answer: () => Response | Promise<Response> = () => new Response(new Uint8Array(PDF))): { url: string; file: File }[] {
   const sent: { url: string; file: File }[] = []
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
-    sent.push({ url, file: (init.body as FormData).get("files") as File })
+    sent.push({ url, file: (init.body as FormData).get("data") as File })
     return answer()
   })
   return sent
@@ -881,7 +881,7 @@ describe("the alignment of the form tables between the form and the Word sheet",
   })
 
   it("is the one of the saved form in the PDF of the saved document", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     state.formulario = unitsForm("center")
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet("", "right")))
@@ -893,7 +893,7 @@ describe("the alignment of the form tables between the form and the Word sheet",
 
 describe("GET admin/template/{template}/document/pdf", () => {
   it("answers 404 while there is no Word document", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
 
     const answer = await call("get", `${BASE}/document/pdf`)
 
@@ -902,7 +902,7 @@ describe("GET admin/template/{template}/document/pdf", () => {
   })
 
   it("shows the stored document as a private PDF", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     storeOld()
 
     const answer = await binary(call("get", `${BASE}/document/pdf`))
@@ -915,12 +915,12 @@ describe("GET admin/template/{template}/document/pdf", () => {
       "content-length": String(PDF.length),
     })
     expect(Buffer.compare(answer.body as Buffer, PDF)).toBe(0)
-    expect(sent.map(({ url, file }) => [url, file.name])).toEqual([["http://gotenberg:3000/forms/libreoffice/convert", "documento-plantilla.docx"]])
+    expect(sent.map(({ url, file }) => [url, file.name])).toEqual([["http://collabora:9980/cool/convert-to/pdf", "documento-plantilla.docx"]])
     expect(Buffer.compare(Buffer.from(await sent[0].file.arrayBuffer()), OLD_BYTES)).toBe(0)
   })
 
   it("sends the stored format without the text of its fields", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await sheetDocx(unitsSheet()))
 
@@ -938,14 +938,14 @@ describe("GET admin/template/{template}/document/pdf", () => {
     const failed = { message: "No se pudo preparar la vista previa" }
     const answers = [() => new Response("nope", { status: 500 }), () => new Response("<html>"), () => Promise.reject(new Error("ECONNREFUSED"))]
     for (const answer of answers) {
-      stubGotenberg(answer)
+      stubConverter(answer)
       const got = await call("get", `${BASE}/document/pdf`)
       expect([got.status, got.body]).toEqual([503, failed])
     }
     expect(warn).toHaveBeenCalledTimes(answers.length)
 
-    vi.stubEnv("GOTENBERG_URL", "")
-    const sent = stubGotenberg()
+    vi.stubEnv("COLLABORA_URL", "")
+    const sent = stubConverter()
     const got = await call("get", `${BASE}/document/pdf`)
     expect([got.status, got.body]).toEqual([503, failed])
     expect(sent).toEqual([])
@@ -1019,7 +1019,7 @@ describe("GET admin/template/{template}/document/example", () => {
 
 describe("POST admin/template/{template}/document/example/pdf", () => {
   it("answers 404 while there is no Word document and sends nothing to the converter", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     state.formulario = EXAMPLE_FORM
 
     const answer = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
@@ -1029,7 +1029,7 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
   })
 
   it("shows the stored document filled with example answers, as a private PDF, with the first option of each case by default", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     state.formulario = EXAMPLE_FORM
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
@@ -1039,7 +1039,7 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
     expect(answer.status).toBe(200)
     expect(answer.headers).toMatchObject({ "content-type": "application/pdf", "content-disposition": "inline; filename=documento-plantilla-ejemplo.pdf", "cache-control": "no-store, private", "content-length": String(PDF.length) })
     expect(Buffer.compare(answer.body as Buffer, PDF)).toBe(0)
-    expect(sent.map(({ url, file }) => [url, file.name])).toEqual([["http://gotenberg:3000/forms/libreoffice/convert", "documento-plantilla.docx"]])
+    expect(sent.map(({ url, file }) => [url, file.name])).toEqual([["http://collabora:9980/cool/convert-to/pdf", "documento-plantilla.docx"]])
     const text = await sentText(sent[0]!.file)
     expect(text).toContain("Ejemplo de Con prácticas")
     expect(text).not.toContain("Ejemplo de Sin prácticas")
@@ -1050,7 +1050,7 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
   })
 
   it("repeats the repeatable rows three times and joins the cells of the second one", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     state.formulario = EXAMPLE_FORM
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
@@ -1063,7 +1063,7 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
   })
 
   it("follows the chosen cases: the questions that depend on them show up or go away", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     state.formulario = EXAMPLE_FORM
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
@@ -1077,7 +1077,7 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
   })
 
   it("rejects cases that are not text and sends nothing", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     storeOld()
 
     const answer = await call("post", `${BASE}/document/example/pdf`, { casos: { practicas: 1 } })
@@ -1093,21 +1093,21 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
     storeOld()
     state.files.set(`private:${OLD_DOCUMENT.path}`, await exampleSheet())
     const failed = { message: "No se pudo preparar la vista previa" }
-    stubGotenberg(() => new Response("nope", { status: 500 }))
+    stubConverter(() => new Response("nope", { status: 500 }))
 
     const got = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
     expect([got.status, got.body]).toEqual([503, failed])
     expect(warn).toHaveBeenCalledTimes(1)
 
-    vi.stubEnv("GOTENBERG_URL", "")
-    const sent = stubGotenberg()
+    vi.stubEnv("COLLABORA_URL", "")
+    const sent = stubConverter()
     const unset = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
     expect([unset.status, unset.body]).toEqual([503, failed])
     expect(sent).toEqual([])
   })
 
   it("leaves the plain PDF of the stored document as it was", async () => {
-    const sent = stubGotenberg()
+    const sent = stubConverter()
     state.formulario = EXAMPLE_FORM
     storeOld()
 
@@ -1132,7 +1132,7 @@ describe("form and document routes", () => {
   })
 
   it("belong to Administration only", async () => {
-    stubGotenberg()
+    stubConverter()
     const bytes = await docx([sdt("Carrera", "sistema:nombre_carrera")])
     const calls = [() => call("get", `${BASE}/form`), () => call("put", `${BASE}/form`, { formulario: FORM }), () => call("post", `${BASE}/form/preview`, { formulario: FORM }), () => upload(bytes), () => download(), () => editor(), () => draftEditor({ formulario: FORM }), () => call("get", `${BASE}/document/pdf`), () => call("get", `${BASE}/document/example`), () => call("post", `${BASE}/document/example/pdf`, { casos: {} })]
     for (const send of calls) expect((await send()).status).toBe(200)

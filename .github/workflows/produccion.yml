@@ -23,6 +23,7 @@ jobs:
       api: ${{ steps.calcular.outputs.api }}
       web: ${{ steps.calcular.outputs.web }}
       onlyoffice: ${{ steps.calcular.outputs.onlyoffice }}
+      collabora: ${{ steps.calcular.outputs.collabora }}
     steps:
       - uses: actions/checkout@v7
       - id: calcular
@@ -33,6 +34,7 @@ jobs:
             echo "api=$(huella "${comunes[@]}" apps/api assets)"
             echo "web=$(huella "${comunes[@]}" apps/web packages/ui-core .github/workflows/produccion.yml)"
             echo "onlyoffice=$(huella infra/onlyoffice)"
+            echo "collabora=$(huella infra/collabora)"
           } | tee -a "$GITHUB_OUTPUT"
 
   imagen:
@@ -60,6 +62,10 @@ jobs:
             huella: ${{ needs.huellas.outputs.onlyoffice }}
             contexto: infra/onlyoffice
             dockerfile: infra/onlyoffice/Dockerfile
+          - nombre: collabora
+            huella: ${{ needs.huellas.outputs.collabora }}
+            contexto: infra/collabora
+            dockerfile: infra/collabora/Dockerfile
     env:
       IMAGEN: silabos-ueb-${{ matrix.nombre }}:${{ matrix.huella }}
     steps:
@@ -105,7 +111,7 @@ jobs:
           password: ${{ github.token }}
       - name: Marcar las imágenes como últimas
         run: |
-          for imagen in api:${{ needs.huellas.outputs.api }} web:${{ needs.huellas.outputs.web }} onlyoffice:${{ needs.huellas.outputs.onlyoffice }}; do
+          for imagen in api:${{ needs.huellas.outputs.api }} web:${{ needs.huellas.outputs.web }} onlyoffice:${{ needs.huellas.outputs.onlyoffice }} collabora:${{ needs.huellas.outputs.collabora }}; do
             nombre="$REGISTRO/silabos-ueb-${imagen%%:*}"
             docker buildx imagetools create --tag "$nombre:latest" "$nombre:${imagen##*:}"
           done

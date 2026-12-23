@@ -1,5 +1,5 @@
 import type { PrismaService } from "../../prisma/prisma.service"
-import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
+import { convertFile, converterEnabled, converterSettings } from "../documents/pdfConverter"
 import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
 import { dispatch } from "../queue/dispatch"
@@ -14,7 +14,7 @@ export function defaultSupportDocumentViewDeps(prisma: PrismaService): SupportDo
   return {
     store: createSupportDocumentViewStore(prisma),
     storage: storageWriter(),
-    converterEnabled: () => gotenbergEnabled(gotenbergSettings()),
+    converterEnabled: () => converterEnabled(converterSettings()),
     convertFile: (content, filename) => convertFile(content, filename),
     newObjectId: uuid7,
     dispatchOutline: dispatchSupportDocumentOutline,

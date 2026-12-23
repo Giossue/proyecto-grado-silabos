@@ -25,7 +25,7 @@ x-api-environment: &api-environment
   DATABASE_URL: postgres://${POSTGRES_USER:-silabos}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-silabos_ueb}
   REDIS_URL: redis://redis:6379/0
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
-  GOTENBERG_URL: http://gotenberg:3000
+  COLLABORA_URL: http://collabora:9980
   ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://api:8000}
   STORAGE_DRIVER: s3
@@ -119,13 +119,10 @@ services:
         condition: service_healthy
     restart: "no"
 
-  gotenberg:
-    image: gotenberg/gotenberg:8
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
+  collabora:
+    build: ./infra/collabora
+    image: silabos-ueb-collabora:latest
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
   onlyoffice:
@@ -167,8 +164,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      gotenberg:
-        condition: service_healthy
+      collabora:
+        condition: service_started
     restart: unless-stopped
 
   worker:
@@ -188,8 +185,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-      gotenberg:
-        condition: service_healthy
+      collabora:
+        condition: service_started
     restart: unless-stopped
 
   web:

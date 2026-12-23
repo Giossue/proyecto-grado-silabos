@@ -13,7 +13,7 @@ import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
 import { signaturesOf, signedFactsOf } from "../syllabus/syllabusDetailQueries"
 import { SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_EXISTS, SYLLABUS_JOINS } from "../syllabus/syllabusSql"
 import { rowsOf } from "../syllabus/teacherSyllabusQueries"
-import { convertDocx, convertFile, gotenbergEnabled, gotenbergSettings } from "./gotenbergConverter"
+import { convertDocx, convertFile, converterEnabled, converterSettings } from "./pdfConverter"
 import { storedLogoSource } from "./rendererLogos"
 import { type ExportJobDeps, type ExportJobStore, type ExportJobTx, type ExportRequestTx, type ExportSubject, type StoredObjectRow } from "./syllabusExport"
 import { filledTemplate, renderSyllabusDocuments, WITHOUT_CONVERTER, type WordTemplateFile, type WordTemplateSource } from "./syllabusRenderer"
@@ -222,8 +222,8 @@ function storedWordTemplates(executor: Db, choice: WordChoice): WordTemplateSour
 export function snapshotPdfOn(executor: Db, storage: PdfCacheStorage = storageWriter()): (snapshot: PhpRecord, word?: WordChoice, images?: Record<string, Buffer>) => Promise<Buffer> {
   const logos = storedLogoSource(createLogoStore(executor))
   return async (snapshot, word = "pinned", images) => {
-    const settings = gotenbergSettings()
-    if (!gotenbergEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
+    const settings = converterSettings()
+    if (!converterEnabled(settings)) throw new Error(WITHOUT_CONVERTER)
     const docx = await filledTemplate(snapshot, logos, storedWordTemplates(executor, word), images)
     return cachedPdf(docx, () => convertFile(docx, "silabo.docx", settings, undefined, "Sílabo"), storage, previewOwnerOf(snapshot.academic_context))
   }
@@ -241,8 +241,8 @@ export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, op
     render:
       options.render ??
       ((input) => {
-        const settings = gotenbergSettings()
-        return renderSyllabusDocuments(input, logos, gotenbergEnabled(settings) ? (docx, generatedAt) => convertDocx(docx, generatedAt, settings) : null, templates)
+        const settings = converterSettings()
+        return renderSyllabusDocuments(input, logos, converterEnabled(settings) ? (docx, generatedAt) => convertDocx(docx, generatedAt, settings) : null, templates)
       }),
     writeObject: options.writeObject ?? writePrivateObject,
     removePreviews: (folder) => storageWriter().deleteDirectory(PDF_CACHE_DISK, folder),

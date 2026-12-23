@@ -1,18 +1,21 @@
 import { createHash } from "node:crypto"
+import { PDFDocument } from "pdf-lib"
 import { createTurns, type Release } from "./conversionTurns"
 
-export type GotenbergSettings = { url: string; timeoutSeconds: number; concurrency?: number }
+export type ConverterSettings = { url: string; timeoutSeconds: number; concurrency?: number }
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>
 
 type Env = Record<string, string | undefined>
 
-export function gotenbergSettings(env: Env = process.env): GotenbergSettings {
-  const timeout = Number.parseInt(env.GOTENBERG_TIMEOUT ?? "90", 10)
-  const concurrency = Number(env.GOTENBERG_CONCURRENCY ?? 1)
-  return { url: (env.GOTENBERG_URL ?? "").replace(/\/+$/, ""), timeoutSeconds: Number.isNaN(timeout) ? 0 : timeout, concurrency: Number.isInteger(concurrency) && concurrency > 0 ? concurrency : 1 }
+const DEFAULT_CONCURRENCY = 2
+
+export function converterSettings(env: Env = process.env): ConverterSettings {
+  const timeout = Number.parseInt(env.COLLABORA_TIMEOUT ?? "90", 10)
+  const concurrency = Number(env.COLLABORA_CONCURRENCY ?? DEFAULT_CONCURRENCY)
+  return { url: (env.COLLABORA_URL ?? "").replace(/\/+$/, ""), timeoutSeconds: Number.isNaN(timeout) ? 0 : timeout, concurrency: Number.isInteger(concurrency) && concurrency > 0 ? concurrency : DEFAULT_CONCURRENCY }
 }
 
-export function gotenbergEnabled(settings: GotenbergSettings): boolean {
+export function converterEnabled(settings: ConverterSettings): boolean {
   return settings.url !== ""
 }
 
@@ -42,8 +45,18 @@ export function stabilizePdf(pdf: Buffer, docx: Buffer, generatedAt: string): Bu
 const PDF_AUTHOR = "Universidad Estatal de Bolívar"
 const PDF_SOFTWARE = "Sistema de sílabos UEB"
 
-export function pdfMetadata(title: string): string {
-  return JSON.stringify({ Title: title, Author: PDF_AUTHOR, Creator: PDF_AUTHOR, CreatorTool: PDF_SOFTWARE, Producer: PDF_SOFTWARE })
+async function titled(pdf: Buffer, title: string): Promise<Buffer> {
+  try {
+    const document = await PDFDocument.load(pdf, { updateMetadata: false })
+    document.setTitle(title)
+    document.setAuthor(PDF_AUTHOR)
+    document.setCreator(PDF_AUTHOR)
+    document.setProducer(PDF_SOFTWARE)
+    return Buffer.concat([await document.save(), Buffer.from("\n")])
+  } catch (error) {
+    console.warn("No se pudo poner el título al PDF.", { error: error instanceof Error ? error.message : String(error) })
+    return pdf
+  }
 }
 
 const BUSY_STATUSES = [429, 503]
@@ -52,18 +65,17 @@ const RETRY_DELAY_MS = 500
 
 const conversionTurn = createTurns()
 
-async function convert(content: Buffer, filename: string, settings: GotenbergSettings, fetcher: Fetcher, title?: string): Promise<Buffer> {
+async function convert(content: Buffer, filename: string, settings: ConverterSettings, fetcher: Fetcher): Promise<Buffer> {
   const form = new FormData()
-  form.append("files", new Blob([new Uint8Array(content)]), filename)
-  if (title !== undefined) form.append("metadata", pdfMetadata(title))
+  form.append("data", new Blob([new Uint8Array(content)]), filename)
   const signal = AbortSignal.timeout(settings.timeoutSeconds * 1000)
   let release: Release | null = null
   let response: Response
   let body: Buffer
   try {
-    release = await conversionTurn(settings.concurrency ?? 1, signal)
+    release = await conversionTurn(settings.concurrency ?? DEFAULT_CONCURRENCY, signal)
     for (let attempt = 1; ; attempt += 1) {
-      response = await fetcher(`${settings.url}/forms/libreoffice/convert`, { method: "POST", body: form, signal })
+      response = await fetcher(`${settings.url}/cool/convert-to/pdf`, { method: "POST", body: form, signal })
       body = Buffer.from(await response.arrayBuffer())
       if (!BUSY_STATUSES.includes(response.status) || attempt === MAX_ATTEMPTS) break
       await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS))
@@ -77,10 +89,11 @@ async function convert(content: Buffer, filename: string, settings: GotenbergSet
   return body
 }
 
-export async function convertDocx(docx: Buffer, generatedAt: string, settings: GotenbergSettings = gotenbergSettings(), fetcher: Fetcher = fetch): Promise<Buffer> {
+export async function convertDocx(docx: Buffer, generatedAt: string, settings: ConverterSettings = converterSettings(), fetcher: Fetcher = fetch): Promise<Buffer> {
   return stabilizePdf(await convert(docx, "silabo.docx", settings, fetcher), docx, generatedAt)
 }
 
-export function convertFile(content: Buffer, filename: string, settings: GotenbergSettings = gotenbergSettings(), fetcher: Fetcher = fetch, title?: string): Promise<Buffer> {
-  return convert(content, filename, settings, fetcher, title)
+export async function convertFile(content: Buffer, filename: string, settings: ConverterSettings = converterSettings(), fetcher: Fetcher = fetch, title?: string): Promise<Buffer> {
+  const pdf = await convert(content, filename, settings, fetcher)
+  return title === undefined ? pdf : titled(pdf, title)
 }

@@ -4,7 +4,7 @@ import { tableNotes, type TableNotes } from "@silabos/shared/lib/sheetNotices"
 import { cellKinds, type SheetKind } from "@silabos/shared/lib/sheetTable"
 import { isUuid } from "../academic/structure"
 import type { AppSession } from "../auth/types"
-import { convertFile, gotenbergEnabled, gotenbergSettings } from "../documents/gotenbergConverter"
+import { convertFile, converterEnabled, converterSettings } from "../documents/pdfConverter"
 import { MODELS } from "../http/models"
 import { apiJson, jsonError } from "../http/responses"
 import { modelNotFound } from "../http/router"
@@ -104,8 +104,8 @@ export async function onlyofficeDocument(request: Request, deps: StoredDocumentD
 }
 
 async function pdfOf(docx: Buffer): Promise<Response> {
-  const settings = gotenbergSettings()
-  if (!gotenbergEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
+  const settings = converterSettings()
+  if (!converterEnabled(settings)) return jsonError(503, PREVIEW_FAILED)
   let pdf: Buffer
   try {
     pdf = await convertFile(await withoutFields(docx), DOCUMENT_NAME, settings, undefined, "Formato de sílabo")
