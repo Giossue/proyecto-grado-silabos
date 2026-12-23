@@ -165,6 +165,7 @@ export default function TeacherSyllabusDetailPage() {
   const [previewing, setPreviewing] = useState(false)
   const [savingPreview, setSavingPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const saveError = useRef<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [validationResults, setValidationResults] = useState<ValidationResult[]>(NO_RESULTS)
   const [processingAction, setProcessingAction] = useState(false)
@@ -321,7 +322,8 @@ export default function TeacherSyllabusDetailPage() {
       setLocalBlockReason(PAUSED_MESSAGE)
       return
     }
-    setError(reason instanceof ApiError ? reason.message : "No se pudo guardar el cambio")
+    saveError.current = reason instanceof ApiError ? reason.message : "No se pudo guardar el cambio"
+    setError(saveError.current)
   }
 
   const queueSave = (markPending: () => void, operation: () => Promise<void>): void => {
@@ -378,7 +380,10 @@ export default function TeacherSyllabusDetailPage() {
           queuedFields.current.delete(fieldId)
           if (!dirtyFields.current.has(fieldId) && !queuedFields.current.has(fieldId)) markSaveStatus(fieldId, "saved")
           recovered.current = false
-          if (!hasUnsavedChanges()) setSaveFailed(false)
+          if (!hasUnsavedChanges()) {
+            setSaveFailed(false)
+            setError((current) => (current === saveError.current ? null : current))
+          }
         } finally {
           inFlight.current -= 1
         }

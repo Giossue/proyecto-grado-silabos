@@ -1234,6 +1234,28 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  it("quita el aviso de una respuesta que el servidor rechazó en cuanto se corrige y se guarda", async () => {
+    vi.useFakeTimers()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
+    vi.mocked(saveTeacherAnswer)
+      .mockRejectedValueOnce(new ApiError("Escriba en «Cupos» un número entero del 10 al 40", 422))
+      .mockResolvedValueOnce({ version_bloqueo: 3, guardado_en: null })
+    const page = mountPage()
+    await settle()
+
+    await typeText(page, "1")
+    await advance(700)
+    await settle()
+    expect(page.container.textContent).toContain("un número entero del 10 al 40")
+
+    await typeText(page, "15")
+    await advance(700)
+    await settle()
+    expect(saveTeacherAnswer).toHaveBeenCalledTimes(2)
+    expect(page.container.textContent).not.toContain("un número entero del 10 al 40")
+    page.unmount()
+  })
+
   it("lleva al inicio de sesión si un guardado falla por sesión caducada", async () => {
     vi.useFakeTimers()
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
