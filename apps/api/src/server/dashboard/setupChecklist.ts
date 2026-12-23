@@ -2,11 +2,11 @@ import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
 import { templateFields, type SyllabusTemplate } from "../configuration/templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
-import { TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "../syllabus/processes"
+import { facultyLogoProblem, TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "../syllabus/processes"
 import type { ConvocationRecord, ProcessRecord } from "./dashboard"
 
 export type SetupStep = { key: string; label: string; hint: string; done: boolean; action: string | null }
-export type SetupChecklist = { title: string; intro: string; done: number; total: number; started: boolean; steps: SetupStep[] }
+export type SetupChecklist = { title: string; intro: string; done: number; total: number; started: boolean; ready: boolean; steps: SetupStep[] }
 
 export type CareerReadinessFacts = {
   subjectsCount: number
@@ -30,7 +30,7 @@ export type ProcessSyllabusCounts = { total: number; approved: number; notStarte
 
 export interface SetupRepository {
   activeFacultyExists(): Promise<boolean>
-  activeFacultiesWithoutLogo(): Promise<number>
+  facultiesWithoutLogo(): Promise<string[]>
   activeCareerCount(): Promise<number>
   activeCareersWithoutCoordinator(): Promise<number>
   activeUserWithRole(role: string): Promise<boolean>
@@ -50,11 +50,9 @@ function step(key: string, label: string, hint: string, done: boolean, action: s
 
 function build(title: string, intro: string, steps: SetupStep[], start: SetupStep | null = null, startAction: string | null = null, warnings: string[] = []): SetupChecklist {
   const all = [...steps]
-  if (start !== null) {
-    const previousDone = steps.every((item) => item.done || warnings.includes(item.key))
-    all.push(startAction === null ? start : { ...start, action: !start.done && previousDone ? startAction : null })
-  }
-  return { title, intro, done: all.filter((item) => item.done).length, total: all.length, started: start?.done === true, steps: all }
+  const ready = steps.every((item) => item.done || warnings.includes(item.key))
+  if (start !== null) all.push(startAction === null ? start : { ...start, action: !start.done && ready ? startAction : null })
+  return { title, intro, done: all.filter((item) => item.done).length, total: all.length, started: start?.done === true, ready, steps: all }
 }
 
 async function templateStepProblem(template: SyllabusTemplate | null, setup: SetupRepository): Promise<string | null> {
@@ -62,25 +60,20 @@ async function templateStepProblem(template: SyllabusTemplate | null, setup: Set
   return templateProblem(template, template.definition) ?? ((await setup.templateHasDocument()) ? null : TEMPLATE_WITHOUT_DOCUMENT)
 }
 
-function facultiesHint(exists: boolean, withoutLogo: number): string {
-  if (!exists || withoutLogo === 0) return "Cargue el logo de cada facultad; va en el encabezado del sílabo."
-  return withoutLogo === 1 ? "Falta el logo de 1 facultad. No impide abrir." : `Falta el logo de ${withoutLogo} facultades. No impide abrir.`
-}
-
 export async function administratorSetup(setup: SetupRepository, templates: TemplateStore): Promise<SetupChecklist> {
   const careersWithoutCoordinator = await setup.activeCareersWithoutCoordinator()
   const careerCount = await setup.activeCareerCount()
   const facultyExists = await setup.activeFacultyExists()
-  const facultiesWithoutLogo = facultyExists ? await setup.activeFacultiesWithoutLogo() : 0
+  const logoProblem = facultyLogoProblem(await setup.facultiesWithoutLogo())
   const accountsReady = (await setup.activeUserWithRole("coordinador")) && (await setup.activeUserWithRole("bibliotecario"))
   const template = await templates.template()
   const problem = await templateStepProblem(template, setup)
   const hint = problem !== null && template !== null && templateFields(template).length > 0 ? problem : TEMPLATE_HINT
   return build(
     "Antes de empezar",
-    "Para abrir solo se exige la plantilla; el proceso se abre en todas las carreras activas.",
+    "Para abrir se exigen el logo de cada facultad y la plantilla; el proceso se abre en todas las carreras activas.",
     [
-      step("faculties", "Registrar las facultades", facultiesHint(facultyExists, facultiesWithoutLogo), facultyExists && facultiesWithoutLogo === 0),
+      step("faculties", "Registrar las facultades", logoProblem ?? "Cargue el logo de cada facultad; va en el encabezado del sílabo.", facultyExists && logoProblem === null),
       step(
         "careers",
         "Registrar las carreras",
@@ -112,7 +105,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
       await setup.processExists(),
     ),
     "open_process",
-    ["faculties", "careers", "accounts", "coordinators"],
+    [...(logoProblem === null ? ["faculties"] : []), "careers", "accounts", "coordinators"],
   )
 }
 

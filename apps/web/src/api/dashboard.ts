@@ -22,6 +22,7 @@ export type SetupChecklist = {
   done: number;
   total: number;
   started: boolean;
+  ready: boolean;
   steps: SetupStep[];
 };
 

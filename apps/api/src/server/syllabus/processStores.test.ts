@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import { convocationWriteTx, templateHasDocument } from "./convocationWriteStore"
+import { convocationWriteTx, facultiesWithoutLogo, templateHasDocument } from "./convocationWriteStore"
 import { closingDepsOn } from "./processClosingStore"
 import { processTx } from "./processQueries"
 import { processWriteTx } from "./processWriteStore"
@@ -101,6 +101,14 @@ describe("the document of the template", () => {
     expect(await templateHasDocument(saved.db)).toBe(true)
     expect(saved.statements).toEqual([expect.stringMatching(/from plantilla_silabo where plantilla_silabo\.documento_archivo_id is not null limit 1$/)])
     expect(await templateHasDocument(recordingDb().db)).toBe(false)
+  })
+})
+
+describe("the faculties without a logo", () => {
+  it("are the active ones whose file is missing or is not a faculty logo", async () => {
+    const recorded = recordingDb(() => [{ name: "Educación" }])
+    expect(await facultiesWithoutLogo(recorded.db)).toEqual(["Educación"])
+    expect(recorded.statements).toEqual([expect.stringMatching(/facultades\.facultad_activa = true and not exists \(.*archivos\.categoria = 'logo_facultad'\)/)])
   })
 })
 

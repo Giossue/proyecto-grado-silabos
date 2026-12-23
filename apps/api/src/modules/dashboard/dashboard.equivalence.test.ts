@@ -101,7 +101,7 @@ const dashboard: DashboardRepository = {
 
 const setup: SetupRepository = {
   activeFacultyExists: async () => true,
-  activeFacultiesWithoutLogo: async () => 0,
+  facultiesWithoutLogo: async () => [],
   activeCareerCount: async () => 2,
   activeCareersWithoutCoordinator: async () => state.withoutCoordinator,
   activeUserWithRole: async (role) => state.roles.includes(role),

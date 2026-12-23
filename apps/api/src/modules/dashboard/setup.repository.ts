@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
 import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "../../server/dashboard/setupChecklist"
-import { FACULTY_WITHOUT_LOGO, setupRepositoryOn } from "../../server/dashboard/setupQueries"
+import { setupRepositoryOn } from "../../server/dashboard/setupQueries"
 
 @Injectable()
 export class PrismaSetupRepository implements SetupRepository {
@@ -11,9 +11,8 @@ export class PrismaSetupRepository implements SetupRepository {
     return (await this.prisma.facultades.findFirst({ where: { facultad_activa: true }, select: { facultad_id: true } })) !== null
   }
 
-  async activeFacultiesWithoutLogo(): Promise<number> {
-    const [row] = await this.prisma.$queryRaw<{ total: number }[]>`select count(*)::int as total from facultades where ${FACULTY_WITHOUT_LOGO}`
-    return Number(row?.total ?? 0)
+  facultiesWithoutLogo(): Promise<string[]> {
+    return setupRepositoryOn(this.prisma).facultiesWithoutLogo()
   }
 
   activeCareerCount(): Promise<number> {

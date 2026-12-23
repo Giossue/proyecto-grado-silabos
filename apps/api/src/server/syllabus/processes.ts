@@ -43,6 +43,7 @@ export interface ProcessTx {
 export interface ProcessRepository {
   list(): Promise<ProcessRow[]>
   templateHasDocument(): Promise<boolean>
+  facultiesWithoutLogo(): Promise<string[]>
   periods(): Promise<{ id: string; codigo: string }[]>
   find(id: string): Promise<ProcessRow | null>
   counts(processId: string): Promise<{ state: string; total: number }[]>
@@ -81,6 +82,14 @@ export function templateProblem(template: SyllabusTemplate, definition: Template
     throw error
   }
   return null
+}
+
+export function facultyLogoProblem(faculties: string[]): string | null {
+  if (faculties.length === 0) return null
+  const names = new Intl.ListFormat("es", { type: "conjunction" }).format(faculties.map((name) => `«${name}»`))
+  return faculties.length === 1
+    ? `Falta el logo de la facultad ${names}. Súbalo en «Facultades» para abrir el proceso de sílabos.`
+    : `Falta el logo de las facultades ${names}. Súbalos en «Facultades» para abrir el proceso de sílabos.`
 }
 
 function blockReason(process: ProcessRow, all: ProcessRow[], ready: boolean, today: string): string | null {
@@ -286,6 +295,8 @@ async function assertInstitutionReady(deps: ProcessCoreDeps): Promise<SyllabusTe
   const problem = templateProblem(template, template.definition, "process")
   if (problem !== null) throw new CreateRejected({ process: [problem] })
   if (!(await deps.processes.templateHasDocument())) throw new CreateRejected({ process: [TEMPLATE_WITHOUT_DOCUMENT] })
+  const logoProblem = facultyLogoProblem(await deps.processes.facultiesWithoutLogo())
+  if (logoProblem !== null) throw new CreateRejected({ process: [logoProblem] })
   return template
 }
 

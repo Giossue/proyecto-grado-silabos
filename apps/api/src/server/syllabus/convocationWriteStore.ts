@@ -25,6 +25,17 @@ export function templateHasDocument(executor: Db): Promise<boolean> {
   )
 }
 
+export async function facultiesWithoutLogo(executor: Db): Promise<string[]> {
+  const rows = await rowsOf<{ name: string }>(
+    executor,
+    Prisma.sql`select facultades.nombre_facultad as name from facultades
+      where facultades.facultad_activa = true and not exists (select archivos.archivo_id from archivos
+        where archivos.archivo_id = facultades.logo_archivo_id and archivos.categoria = 'logo_facultad')
+      order by facultades.nombre_facultad asc`,
+  )
+  return rows.map((row) => row.name)
+}
+
 export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: number, mail?: Mail): ConvocationWriteTx {
   const work = new InProgressWork(executor, afterCommit)
   const recipients = recipientsOn(executor)

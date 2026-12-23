@@ -21,6 +21,7 @@ let lockedState: string | null
 let log: string[]
 let today: string
 let hasDocument: boolean
+let withoutLogo: string[]
 let periodEnds: Map<string, string>
 let inProgress: { id: string; period: string | null } | null
 let periodsWithProcess: Set<string>
@@ -49,6 +50,7 @@ function deps(): ProcessDeps {
     processes: {
       list: async () => rows,
       templateHasDocument: async () => hasDocument,
+      facultiesWithoutLogo: async () => withoutLogo,
       periods: async () => [{ id: "e0000000-0000-4000-8000-000000000001", codigo: "2026-2" }],
       find: async (id) => rows.find((row) => row.id === id.toLowerCase()) ?? null,
       counts: async () => [
@@ -111,6 +113,7 @@ beforeEach(() => {
   log = []
   today = "2026-11-23"
   hasDocument = true
+  withoutLogo = []
   periodEnds = new Map([[PERIOD, "2027-03-12"]])
   inProgress = null
   periodsWithProcess = new Set()
@@ -299,7 +302,7 @@ describe("POST /api/v1/admin/processes", () => {
     expect((await store(payload())).json?.errors).toEqual({ period_id: ["El período académico ya terminó (20/11/2026). Elija uno vigente."] })
   })
 
-  it("opens with only the template ready, whatever the careers and coordinators", async () => {
+  it("opens with the template and the faculty logos ready, whatever the careers and coordinators", async () => {
     expect((await store(payload())).status).toBe(201)
   })
 
@@ -325,6 +328,16 @@ describe("POST /api/v1/admin/processes", () => {
     expect(created).toEqual([])
     expect(log).toEqual([])
     hasDocument = true
+    expect((await store(payload())).status).toBe(201)
+  })
+
+  it("does not open until every faculty has its logo", async () => {
+    withoutLogo = ["Ciencias de la Salud", "Educación"]
+    const missing = "Falta el logo de las facultades «Ciencias de la Salud» y «Educación». Súbalos en «Facultades» para abrir el proceso de sílabos."
+    expect(await store(payload())).toMatchObject({ status: 422, json: { message: missing, errors: { process: [missing] } } })
+    expect(created).toEqual([])
+    expect(log).toEqual([])
+    withoutLogo = []
     expect((await store(payload())).status).toBe(201)
   })
 

@@ -5,7 +5,7 @@ import { hasRows, institutionDateSql } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
 import type { AfterCommit } from "../queue/afterCommit"
 import { systemNow } from "../shared/clock"
-import { careerOpeningOn, templateHasDocument } from "./convocationWriteStore"
+import { careerOpeningOn, facultiesWithoutLogo, templateHasDocument } from "./convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "./processes"
 import { rowsOf } from "./teacherSyllabusQueries"
 
@@ -81,6 +81,7 @@ export function processRepositoryOn(executor: Db, transaction: <T>(work: (tx: Pr
   return {
     list: () => processes(executor, Prisma.sql`order by convocatorias_universidad.fecha_inicio desc`),
     templateHasDocument: () => templateHasDocument(executor),
+    facultiesWithoutLogo: () => facultiesWithoutLogo(executor),
     periods: () =>
       rowsOf<{ id: string; codigo: string }>(
         executor,

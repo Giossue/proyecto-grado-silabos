@@ -24,14 +24,14 @@ let template: SyllabusTemplate | null
 
 type DashboardBody = {
   metrics: unknown[]
-  setup: { title: string; done: number; total: number; started: boolean; steps: Record<string, unknown>[] }
+  setup: { title: string; done: number; total: number; started: boolean; ready: boolean; steps: Record<string, unknown>[] }
   deadline: unknown
   coordination_convocation: unknown
 }
 
 type SetupWorld = {
   activeFaculty: boolean
-  facultiesWithoutLogo: number
+  facultiesWithoutLogo: string[]
   activeCareers: number
   withoutCoordinator: number
   roles: string[]
@@ -52,7 +52,7 @@ function officialTemplate(): SyllabusTemplate {
 
 const setupRepository = (): SetupRepository => ({
   activeFacultyExists: async () => setup.activeFaculty,
-  activeFacultiesWithoutLogo: async () => setup.facultiesWithoutLogo,
+  facultiesWithoutLogo: async () => setup.facultiesWithoutLogo,
   activeCareerCount: async () => setup.activeCareers,
   activeCareersWithoutCoordinator: async () => setup.withoutCoordinator,
   activeUserWithRole: async (role) => setup.roles.includes(role),
@@ -149,7 +149,7 @@ beforeEach(() => {
   template = officialTemplate()
   setup = {
     activeFaculty: true,
-    facultiesWithoutLogo: 0,
+    facultiesWithoutLogo: [],
     activeCareers: 2,
     withoutCoordinator: 0,
     roles: ["coordinador", "bibliotecario"],
@@ -263,10 +263,11 @@ describe("dashboard", () => {
       ],
       setup: {
         title: "Antes de empezar",
-        intro: "Para abrir solo se exige la plantilla; el proceso se abre en todas las carreras activas.",
+        intro: "Para abrir se exigen el logo de cada facultad y la plantilla; el proceso se abre en todas las carreras activas.",
         done: 6,
         total: 6,
         started: true,
+        ready: true,
         steps: [
           { key: "faculties", label: "Registrar las facultades", hint: "Cargue el logo de cada facultad; va en el encabezado del sílabo.", done: true, action: null },
           { key: "careers", label: "Registrar las carreras", hint: "Cada carrera pertenece a una facultad. Puede importarlas desde Excel.", done: true, action: null },
@@ -344,17 +345,30 @@ describe("dashboard", () => {
     expect((await steps())[5]).toMatchObject({ done: false, action: "open_process" })
   })
 
-  it("warns about faculties without a logo without blocking the opening", async () => {
+  it("does not let the process open while a faculty has no logo, and says which ones", async () => {
     asRole("administrador", null)
     setup.processExists = false
-    const body = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { started: boolean; steps: Record<string, unknown>[] }
-    setup.facultiesWithoutLogo = 1
-    expect((await body()).steps[0]).toMatchObject({ key: "faculties", done: false, hint: "Falta el logo de 1 facultad. No impide abrir." })
-    setup.facultiesWithoutLogo = 3
-    const checklist = await body()
-    expect(checklist.steps[0]).toMatchObject({ done: false, hint: "Falta el logo de 3 facultades. No impide abrir." })
-    expect(checklist.steps[5]).toMatchObject({ key: "process", done: false, action: "open_process" })
-    expect(checklist.started).toBe(false)
+    const body = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { started: boolean; ready: boolean; steps: Record<string, unknown>[] }
+    setup.facultiesWithoutLogo = ["Ciencias de la Salud"]
+    const one = await body()
+    expect(one).toMatchObject({ started: false, ready: false })
+    expect(one.steps[0]).toMatchObject({ key: "faculties", done: false, hint: "Falta el logo de la facultad «Ciencias de la Salud». Súbalo en «Facultades» para abrir el proceso de sílabos." })
+    expect(one.steps[5]).toMatchObject({ key: "process", done: false, action: null })
+    setup.facultiesWithoutLogo = ["Agropecuarias", "Educación", "Jurisprudencia"]
+    expect((await body()).steps[0].hint).toBe("Falta el logo de las facultades «Agropecuarias», «Educación» y «Jurisprudencia». Súbalos en «Facultades» para abrir el proceso de sílabos.")
+    setup.facultiesWithoutLogo = []
+    const complete = await body()
+    expect(complete.ready).toBe(true)
+    expect(complete.steps[5]).toMatchObject({ key: "process", action: "open_process" })
+  })
+
+  it("still lets the process open before any faculty is registered", async () => {
+    asRole("administrador", null)
+    setup.processExists = false
+    setup.activeFaculty = false
+    const body = (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { ready: boolean; steps: Record<string, unknown>[] }
+    expect(body.ready).toBe(true)
+    expect(body.steps[0]).toMatchObject({ key: "faculties", done: false })
   })
 
   it("gives Coordination its checklist in dependency order, its deadline and its convocation", async () => {

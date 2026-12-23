@@ -2,7 +2,7 @@ import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleSta
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { hasRows } from "../../prisma/sql"
-import { templateHasDocument } from "../syllabus/convocationWriteStore"
+import { facultiesWithoutLogo, templateHasDocument } from "../syllabus/convocationWriteStore"
 import { openCurriculum } from "../syllabus/syllabusSql"
 import { visibleStatusScalar } from "../syllabus/visibleStatus"
 import type { CareerReadinessFacts, SetupRepository } from "./setupChecklist"
@@ -24,13 +24,10 @@ async function total(query: PromiseLike<{ total: number }[]>): Promise<number> {
   return Number(row?.total ?? 0)
 }
 
-export const FACULTY_WITHOUT_LOGO = Prisma.sql`facultades.facultad_activa = true and not exists (select archivos.archivo_id from archivos
-  where archivos.archivo_id = facultades.logo_archivo_id and archivos.categoria = 'logo_facultad')`
-
 export function setupRepositoryOn(db: Db): SetupRepository {
   return {
     activeFacultyExists: () => hasRows(db.$queryRaw`select facultades.facultad_id from facultades where facultades.facultad_activa = true limit 1`),
-    activeFacultiesWithoutLogo: () => total(db.$queryRaw<{ total: number }[]>`select count(*)::int as total from facultades where ${FACULTY_WITHOUT_LOGO}`),
+    facultiesWithoutLogo: () => facultiesWithoutLogo(db),
     activeCareerCount: () => total(db.$queryRaw<{ total: number }[]>`select count(*)::int as total from carreras where ${ACTIVE_CAREER}`),
     activeCareersWithoutCoordinator: () =>
       total(

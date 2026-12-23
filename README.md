@@ -11,9 +11,9 @@ Cada usuario puede tener varios roles y pertenecer a distintas carreras. Al inic
 ### Preparación del periodo académico
 
 1. **Plantilla institucional.** Administración gestiona las facultades, las carreras y las cuentas de usuario. Define una plantilla única para la universidad y establece qué campos contienen texto fijo y cuáles corresponden a Coordinación o al docente.
-2. **Apertura institucional.** Una vez disponible la plantilla, Administración establece las fechas del periodo y abre el proceso de sílabos. Solo Administración puede pausarlo.
+2. **Apertura institucional.** Una vez disponible la plantilla y cargado el logotipo de cada facultad, Administración establece las fechas del periodo y abre el proceso de sílabos. Solo Administración puede pausarlo.
 3. **Preparación de la carrera.** Coordinación configura la malla curricular, registra a los docentes y crea los paralelos. En el **proyecto de carrera**, completa los contenidos que le corresponden por asignatura. Puede editar un mismo campo en varias asignaturas e importar determinados datos desde Excel.
-4. **Apertura por carrera.** Para habilitar el proceso, Coordinación debe contar con la plantilla institucional, el logotipo de la facultad, una malla con asignaturas, el proyecto de carrera completo y al menos un paralelo con docente asignado.
+4. **Apertura por carrera.** Cuando Administración abre el proceso, queda abierto en todas las carreras activas. Coordinación prepara la suya antes o durante el proceso.
 
 El sistema genera **un sílabo por cada paralelo con docente asignado**. Para los demás paralelos, lo genera al asignar al docente.
 

@@ -182,14 +182,14 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
-  it("con pasos pendientes «Nuevo periodo académico» no se deshabilita y abre «Antes de empezar» en vez del formulario", async () => {
+  it("sin el logo de una facultad «Nuevo periodo académico» no se deshabilita y abre «Antes de empezar» en vez del formulario", async () => {
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [] }, options: {} })
     api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
     const step = (key: string, done: boolean) => ({ key, label: `Paso ${key}`, hint: `Pista ${key}`, done, action: null })
     api.getDashboard.mockResolvedValue({
       metrics: [],
-      setup: { title: "Antes de empezar", intro: "", done: 1, total: 6, started: false, steps: [step("faculties", true), step("careers", false), step("accounts", false), step("coordinators", false), step("template", false), step("process", false)] },
+      setup: { title: "Antes de empezar", intro: "", done: 1, total: 6, started: false, ready: false, steps: [step("faculties", false), step("careers", true), step("accounts", true), step("coordinators", true), step("template", true), step("process", false)] },
       deadline: null, coordination_convocation: null,
     })
     const { container, queryByRole } = mountPage()
@@ -204,6 +204,24 @@ describe("AdminProcessesPage", () => {
     await flush()
     expect(setupChecklistState.openRequests.value).toBe(requests + 1)
     expect(periodDialog(container).getAttribute("data-open")).toBe("false")
+  })
+
+  it("con pasos pendientes que no impiden abrir, «Nuevo periodo académico» abre el formulario", async () => {
+    api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
+    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [] }, options: {} })
+    api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
+    api.getDashboard.mockResolvedValue({
+      metrics: [],
+      setup: { title: "Antes de empezar", intro: "", done: 0, total: 1, started: false, ready: true, steps: [{ key: "coordinators", label: "Paso", hint: "Pista", done: false, action: null }] },
+      deadline: null, coordination_convocation: null,
+    })
+    const { container } = mountPage()
+    await flush()
+    const requests = setupChecklistState.openRequests.value
+    fireEvent.click(periodDialog(container))
+    await flush()
+    expect(periodDialog(container).getAttribute("data-open")).toBe("true")
+    expect(setupChecklistState.openRequests.value).toBe(requests)
   })
 
   it("sin proceso en curso, la misma tarjeta muestra cómo terminó el último y deja abrir otro periodo", async () => {
