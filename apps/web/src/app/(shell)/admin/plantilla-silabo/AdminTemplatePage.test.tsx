@@ -499,7 +499,7 @@ describe("AdminTemplatePage", () => {
     vi.mocked(previewTemplateForm).mockResolvedValue({ sections: [] } as never)
     await mountPage()
     await click(choice("formulario"))
-    expect(templateEditorState.open.value).toBe(false)
+    expect(templateEditorState.documentOpen.value).toBe(false)
   })
 
   it("al editar con cambios, «Ver como docente» avisa antes de salir y no se va si se sigue editando", async () => {

@@ -322,20 +322,17 @@ describe("AppSidebarLayout", () => {
     expect(screen.getByRole("button", { name: "Tutorial de pantalla" })).toBeInTheDocument()
   })
 
-  it("al editar la plantilla deja la barra superior y quita el menú lateral; con el documento abierto, quita las dos", async () => {
+  it("en el formulario de la plantilla deja la barra superior y el menú lateral; con el documento abierto, quita los dos", async () => {
+    navigation.reset("/admin/plantilla-silabo/formulario")
     await mountShell()
     const header = (): Element | null => document.querySelector("header[data-app-header]")
     const sidebar = (): Element | null => document.querySelector('[data-sidebar="sidebar"]')
 
-    act(() => templateEditorState.setOpen(true))
-    expect([header() !== null, sidebar()]).toEqual([true, null])
+    expect([header() !== null, sidebar() !== null]).toEqual([true, true])
     act(() => templateEditorState.setDocumentOpen(true))
     expect([header(), sidebar()]).toEqual([null, null])
 
-    act(() => {
-      templateEditorState.setDocumentOpen(false)
-      templateEditorState.setOpen(false)
-    })
+    act(() => templateEditorState.setDocumentOpen(false))
     expect([header() !== null, sidebar() !== null]).toEqual([true, true])
   })
 

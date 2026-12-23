@@ -25,32 +25,31 @@ describe("AdminTemplatePage mientras carga", () => {
     vi.mocked(getTemplate).mockReset().mockReturnValue(new Promise(() => {}))
   })
   afterEach(() => {
-    templateEditorState.setOpen(false)
+    templateEditorState.setDocumentOpen(false)
   })
 
-  it("al recargar en el constructor («/formulario») el esqueleto es el del constructor, sin menú lateral ni hoja", async () => {
+  it("al recargar en el constructor («/formulario») el esqueleto es el del constructor, con el menú lateral y sin la hoja", async () => {
     navigation.reset("/admin/plantilla-silabo/formulario")
-    const view = renderWithProviders(<AdminTemplatePage />)
+    renderWithProviders(<AdminTemplatePage />)
 
     const skeleton = body().querySelector('[data-skeleton="template-builder"]')
     expect(skeleton).not.toBeNull()
     expect(skeleton!.querySelector('[data-skeleton="template-builder-topbar"]')).not.toBeNull()
     expect(skeleton!.querySelectorAll('[data-skeleton="template-builder-section"]').length).toBeGreaterThan(1)
     expect(body().querySelector('[data-skeleton="preview-sheet"]')).toBeNull()
-    expect(templateEditorState.open.value).toBe(true)
-
-    view.unmount()
-    expect(templateEditorState.open.value).toBe(false)
+    expect(templateEditorState.documentOpen.value).toBe(false)
   })
 
   it("al recargar en «Documento» el esqueleto es el de la hoja, sin la barra del constructor ni las tarjetas", async () => {
     navigation.reset("/admin/plantilla-silabo/documento")
-    renderWithProviders(<AdminTemplatePage />)
+    const view = renderWithProviders(<AdminTemplatePage />)
 
     expect(body().querySelector('[data-skeleton="template-builder-document"]')).not.toBeNull()
     expect(body().querySelector('[data-skeleton="template-builder-topbar"], [data-skeleton="template-builder-section"]')).toBeNull()
-    expect(templateEditorState.open.value).toBe(true)
     expect(templateEditorState.documentOpen.value).toBe(true)
+
+    view.unmount()
+    expect(templateEditorState.documentOpen.value).toBe(false)
   })
 
   it("sin «/formulario» sigue el esqueleto de la hoja, con el menú lateral", async () => {
@@ -58,6 +57,6 @@ describe("AdminTemplatePage mientras carga", () => {
     renderWithProviders(<AdminTemplatePage />)
 
     expect(body().querySelector('[data-skeleton="template-builder"]')).toBeNull()
-    expect(templateEditorState.open.value).toBe(false)
+    expect(templateEditorState.documentOpen.value).toBe(false)
   })
 })

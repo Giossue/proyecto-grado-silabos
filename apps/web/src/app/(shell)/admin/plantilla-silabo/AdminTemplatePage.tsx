@@ -14,6 +14,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { ReloadDialog } from "@/components/domain/ReloadDialog"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
+import { TEMPLATE_COLUMN } from "@/components/domain/configuration/templateColumn"
 import { TemplateDocumentPdf } from "@/components/domain/configuration/TemplateDocumentPdf"
 import { TemplateExampleControls } from "@/components/domain/configuration/TemplateExampleControls"
 import type { TemplateFormBuilderHandle } from "@/components/domain/configuration/TemplateFormBuilder"
@@ -172,7 +173,7 @@ export default function AdminTemplatePage() {
   )
 
   const lockBar = payload?.processLock ? <ProcessLockAlert bar lock={payload.processLockDetail} /> : null
-  const lockNotice = lockBar ? <div className="mx-auto w-full max-w-5xl">{lockBar}</div> : undefined
+  const lockNotice = lockBar ? <div className={TEMPLATE_COLUMN}>{lockBar}</div> : undefined
 
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 

@@ -344,33 +344,23 @@ describe("TemplateFormBuilder", () => {
     view.unmount()
   })
 
-  it("después de guardar vuelve a editar aunque la recarga traiga la misma plantilla, sin mostrar el menú mientras tanto", async () => {
+  it("después de guardar vuelve a editar aunque la recarga traiga la misma plantilla", async () => {
     const props = { template: namedTemplate(), onChanged: vi.fn(), loadedAt: 1 }
     const view = render(<TemplateFormBuilder {...props} />, { wrapper: createWrapper() })
     await settle()
-    expect(templateEditorState.open.value).toBe(true)
     await typeIn(card("f-descripcion").querySelector("[data-card-name]"), "Resumen")
-    const closed: boolean[] = []
-    const stopWatching = templateEditorState.open.subscribe(() => {
-      if (!templateEditorState.open.value) closed.push(true)
-    })
 
     await pick(buttonIn(topBar(), "Guardar")!)
 
     expect(templateApi.saveTemplateForm).toHaveBeenCalled()
     expect(props.onChanged).toHaveBeenCalledTimes(1)
-    expect(templateEditorState.open.value).toBe(true)
 
     view.rerender(<TemplateFormBuilder {...props} loadedAt={2} />)
     await settle()
 
     expect(status()).toBe("Guardado")
     expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-name]")!.disabled).toBe(false)
-    expect(templateEditorState.open.value).toBe(true)
-    expect(closed).toEqual([])
-    stopWatching()
     view.unmount()
-    expect(templateEditorState.open.value).toBe(false)
   })
 })
 

@@ -33,12 +33,11 @@ const publishBannerHeight = (banner: HTMLDivElement | null) => {
 export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?: BreadcrumbItem[]; children: ReactNode }) {
   const [pageTitle, setPageTitle] = useState("")
   const pageTitleState = useMemo(() => ({ title: pageTitle, setTitle: setPageTitle }), [pageTitle])
-  const templateEditorOpen = useSignal(templateEditorState.open)
   const pageHidesSidebar = useSignal(sidebarHidden) > 0
   const documentOpen = useSignal(templateEditorState.documentOpen)
   const wide = useWideScreen()
   const curriculumEditorOpen = useSignal(curriculumEditorState.open)
-  const sidebarVisible = !curriculumEditorOpen && !templateEditorOpen && !pageHidesSidebar
+  const sidebarVisible = !curriculumEditorOpen && !documentOpen && !pageHidesSidebar
   const [assistantDock, setAssistantDock] = useState<HTMLDivElement | null>(null)
 
   return (

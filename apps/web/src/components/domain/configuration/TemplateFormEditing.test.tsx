@@ -138,10 +138,8 @@ describe("TemplateFormBuilder: guardar, secciones, teclado y vista previa", () =
     expect(fieldKeys(payload(), 0)).toHaveLength(3)
   })
 
-  it("al editar ocupa la pantalla completa y la suelta al salir", async () => {
-    const { unmount } = await mountForm({ template })
-    expect(templateEditorState.open.value).toBe(true)
-    unmount()
-    expect(templateEditorState.open.value).toBe(false)
+  it("al editar las tarjetas no ocupa la pantalla completa: quedan el menú lateral y la barra superior", async () => {
+    await mountForm({ template })
+    expect(templateEditorState.documentOpen.value).toBe(false)
   })
 })

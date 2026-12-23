@@ -1,9 +1,11 @@
 "use client"
 
 import { useEffect } from "react"
+import { TEMPLATE_COLUMN } from "@/components/domain/configuration/templateColumn"
 import { EditorOpening } from "@/components/domain/loading/EditorOpening"
 import { range } from "@/components/domain/loading/range"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import { templateEditorState } from "@/state/templateEditor"
 
 const SECTIONS = 6
@@ -23,15 +25,11 @@ function SectionSkeleton() {
   )
 }
 
-/** Loading state of the template card builder: the editor hides the app menu, so the skeleton does too. */
+/** Loading state of the template card builder: the sheet fills the screen, so its skeleton does too. */
 export function TemplateBuilderLoadingSkeleton({ document = false }: { document?: boolean }) {
   useEffect(() => {
-    templateEditorState.setOpen(true)
     templateEditorState.setDocumentOpen(document)
-    return () => {
-      templateEditorState.setOpen(false)
-      templateEditorState.setDocumentOpen(false)
-    }
+    return () => templateEditorState.setDocumentOpen(false)
   }, [document])
 
   if (document) {
@@ -44,7 +42,7 @@ export function TemplateBuilderLoadingSkeleton({ document = false }: { document?
 
   return (
     <div data-skeleton="template-builder" aria-busy="true" className="flex min-w-0 flex-col gap-4">
-      <div data-skeleton="template-builder-topbar" className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-3">
+      <div data-skeleton="template-builder-topbar" className={cn(TEMPLATE_COLUMN, "flex flex-wrap items-center justify-between gap-x-4 gap-y-3 pb-3")}>
         <div className="flex flex-col gap-2">
           <Skeleton className="h-5 w-16" />
           <Skeleton className="h-7 w-48" />
@@ -55,7 +53,7 @@ export function TemplateBuilderLoadingSkeleton({ document = false }: { document?
           ))}
         </div>
       </div>
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-3">
+      <div className={cn(TEMPLATE_COLUMN, "flex flex-col gap-3")}>
         {range(SECTIONS).map((section) => (
           <SectionSkeleton key={section} />
         ))}

@@ -33,6 +33,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import { TemplateSectionOrderDialog } from "@/components/domain/configuration/TemplateSectionOrderDialog"
+import { TEMPLATE_COLUMN } from "@/components/domain/configuration/templateColumn"
 import { templateEditorState } from "@/state/templateEditor"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 
@@ -491,10 +492,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     begin()
   }, [])
 
-  useEffect(() => {
-    templateEditorState.setOpen(editing || draft.awaitingReload || justSaved.current)
-  }, [editing, draft.awaitingReload])
-
   const afterSave = useEffectEvent((): void => {
     if (!justSaved.current || draft.editing || draft.awaitingReload) return
     justSaved.current = false
@@ -503,7 +500,6 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   useEffect(() => {
     afterSave()
   }, [template, editing, draft.awaitingReload])
-  useEffect(() => () => templateEditorState.setOpen(false), [])
 
   useEffect(() => {
     if (dirty === lastDirty.current) return
@@ -550,7 +546,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
       {fullScreen ? null : (
         <div data-form-topbar className="sticky -top-3 z-30 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
-          <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className={cn(TEMPLATE_COLUMN, "flex flex-wrap items-center justify-between gap-x-4 gap-y-3")}>
             <div className="flex flex-col items-start gap-2">
               <Button type="button" variant="link" className="h-auto px-0" data-tour="template-back" onClick={leave}>
                 <ArrowLeft aria-hidden="true" />
@@ -578,13 +574,13 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
       )}
       {notice}
       {draft.error ? (
-        <Alert variant="destructive" role="alert" className="mx-auto w-full max-w-5xl">
+        <Alert variant="destructive" role="alert" className={TEMPLATE_COLUMN}>
           <AlertDescription>{draft.error}</AlertDescription>
         </Alert>
       ) : null}
       <TemplateBankImpactDialog impact={draft.bankImpact} onOpenChange={(open) => (open ? undefined : draft.setBankImpact(null))} onConfirm={() => void draft.save(true)} />
 
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 empty:hidden" data-tour="template-cards">
+      <div className={cn(TEMPLATE_COLUMN, "flex flex-col gap-6 empty:hidden")} data-tour="template-cards">
         <ProblemList problems={grouped.general} target="general" />
         {view !== "documento" && draft.shownSections.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-lg border bg-card py-10 text-sm text-muted-foreground">
