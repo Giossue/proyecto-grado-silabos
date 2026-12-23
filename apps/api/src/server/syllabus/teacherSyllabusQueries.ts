@@ -31,8 +31,12 @@ export async function syllabusDetails(executor: Executor, ids: string[]): Promis
   return ids.flatMap((id) => (byId.has(id) ? [byId.get(id) as SyllabusDetailRow] : []))
 }
 
+export function subjectNameSearch(search: string): Prisma.Sql {
+  return accentMatches(Prisma.raw("silabos.datos_academicos_silabo->'subject'->>'name'"), search)
+}
+
 export function subjectSearch(search: string): Prisma.Sql {
-  return Prisma.sql`(${accentMatches(Prisma.raw("silabos.datos_academicos_silabo->'subject'->>'name'"), search)}
+  return Prisma.sql`(${subjectNameSearch(search)}
     or ${accentMatches(Prisma.raw("silabos.datos_academicos_silabo->'subject'->>'code'"), search)})`
 }
 

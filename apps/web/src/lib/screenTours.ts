@@ -75,7 +75,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/coordinacion/revision/cola': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
-    step(FILTERS, 'Buscar', 'Arriba elija una malla para ver solo sus sílabos. Aquí busque una materia por nombre o código', 'bottom'),
+    step(FILTERS, 'Buscar', 'Arriba elija una malla para ver solo sus sílabos. Aquí busque una materia por su nombre', 'bottom'),
     step(TABLE, 'Sílabos', 'Llegan cuando el docente los envía. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca', 'top'),
     checklist,
     ...basics,

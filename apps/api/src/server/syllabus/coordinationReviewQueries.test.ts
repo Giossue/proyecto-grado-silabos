@@ -43,4 +43,10 @@ describe("coordination review queue", () => {
     expect(where).toMatch(/not exists \(select 1 from aprobaciones_silabo where revisiones_silabo\.revision_silabo_id = aprobaciones_silabo\.revision_silabo_id\) and numero_revision = \(select max/)
     expect(where).not.toContain("envios_biblioteca")
   })
+
+  it("searches by the name of the subject, not by its code", () => {
+    const where = reviewConditions({ careerId: null, search: "redes" }).text
+    expect(where).toContain("'subject'->>'name'")
+    expect(where).not.toContain("'code'")
+  })
 })

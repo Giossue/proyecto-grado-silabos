@@ -136,9 +136,9 @@ export default function CoordinationReviewsPage() {
               search={
                 <Field>
                   <FieldLabel htmlFor="review-search" className="sr-only">
-                    Buscar por asignatura o código
+                    Buscar por asignatura
                   </FieldLabel>
-                  <Input id="review-search" value={search} type="search" maxLength={120} placeholder="Buscar por asignatura o código" onChange={(event) => setSearch(event.target.value)} />
+                  <Input id="review-search" value={search} type="search" maxLength={120} placeholder="Buscar por asignatura" onChange={(event) => setSearch(event.target.value)} />
                 </Field>
               }
               filters={<SortSelect sort={sort} inputId="review-sort" />}
