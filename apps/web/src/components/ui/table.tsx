@@ -24,9 +24,19 @@ function Table({
   const { canScrollLeft, canScrollRight, overflows } =
     useHorizontalOverflow(container)
   const pinned = cards && !overflows
+  const pinsWhileScrolling = cards && overflows
+
+  React.useEffect(() => {
+    if (container === null || !pinsWhileScrolling) return
+    const measure = () => container.style.setProperty("--table-height", `${container.offsetHeight}px`)
+    const observer = new ResizeObserver(measure)
+    observer.observe(container)
+    measure()
+    return () => observer.disconnect()
+  }, [container, pinsWhileScrolling])
 
   return (
-    <div className="relative w-full min-w-0">
+    <div className="relative w-full min-w-0" data-table-pin={pinsWhileScrolling ? "" : undefined}>
       <div
         ref={setContainer}
         data-slot="table-container"
@@ -56,13 +66,13 @@ function Table({
       </div>
       <div
         data-table-edge="left"
-        className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-card to-transparent"
+        className="pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-card to-transparent"
         style={canScrollLeft ? undefined : { display: "none" }}
         aria-hidden="true"
       />
       <div
         data-table-edge="right"
-        className="pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-card to-transparent"
+        className="pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-card to-transparent"
         style={canScrollRight ? undefined : { display: "none" }}
         aria-hidden="true"
       />
