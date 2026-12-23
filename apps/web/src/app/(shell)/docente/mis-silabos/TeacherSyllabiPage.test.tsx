@@ -1,5 +1,5 @@
 import { fireEvent, within } from "@testing-library/react"
-import { cardTitleClass } from "@/lib/rowActivation"
+import { highlightCardClass, highlightCardTitleClass } from "@/lib/rowActivation"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { getDashboard } from "@/api/dashboard"
@@ -148,7 +148,8 @@ describe("TeacherSyllabiPage", () => {
     const title = within(list(container)).getByRole("heading", { name: "Álgebra Lineal" })
     expect(title.tagName).toBe("H2")
     expect(title).toHaveAttribute("data-slot", "card-title")
-    expect(title.className).toBe(`${cardTitleClass} font-heading leading-snug font-medium`)
+    expect(title.className).toBe(`${highlightCardTitleClass} font-heading leading-snug font-medium`)
+    expect(title.closest("[data-slot=card]")).toHaveClass(...highlightCardClass.split(" "))
     expect(title.closest('[aria-label="Abrir sílabo de Álgebra Lineal"]')!.classList.contains("group/card")).toBe(true)
     expect(container.querySelector("h1")).not.toBeNull()
   })

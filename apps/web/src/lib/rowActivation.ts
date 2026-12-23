@@ -11,6 +11,10 @@ export const clickableCardClass = 'group/card cursor-pointer';
 
 export const cardTitleClass = 'underline-offset-4 group-hover/card:underline group-hover/card:text-primary-readable group-focus-visible/card:underline group-focus-visible/card:text-primary-readable';
 
+export const highlightCardClass = 'transition-[box-shadow] duration-250 hover:ring-primary-readable hover:shadow-[0_0_0_3px_color-mix(in_oklab,var(--primary-readable)_15%,transparent)]';
+
+export const highlightCardTitleClass = 'transition-colors duration-250 group-hover/card:text-primary-readable group-focus-visible/card:text-primary-readable';
+
 export const activateRow = (event: Event, action: () => void): void => {
   const target = event.target;
   if (target instanceof Element && target.closest(INTERACTIVE) !== null) return;

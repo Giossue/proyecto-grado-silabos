@@ -18,7 +18,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
-import { cardTitleClass, clickableCardClass } from "@/lib/rowActivation"
+import { clickableCardClass, highlightCardClass, highlightCardTitleClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
@@ -165,7 +165,7 @@ export default function TeacherSyllabiPage() {
           {result.syllabi.data.map((syllabus) => (
             <li key={syllabus.id}>
               <Card
-                className={`${clickableCardClass} relative h-full transition-interactive hover:bg-muted/50 outline-hidden focus-ring`}
+                className={`${clickableCardClass} ${highlightCardClass} relative h-full outline-hidden focus-ring`}
                 tabIndex={0}
                 aria-label={`Abrir sílabo de ${syllabus.subject}`}
                 onClick={() => openSyllabus(syllabus.id, syllabus.state)}
@@ -177,7 +177,7 @@ export default function TeacherSyllabiPage() {
                   </span>
                 ) : null}
                 <CardHeader>
-                  <h2 data-slot="card-title" className={`${cardTitleClass} font-heading leading-snug font-medium`}>
+                  <h2 data-slot="card-title" className={`${highlightCardTitleClass} font-heading leading-snug font-medium`}>
                     {syllabus.subject}
                   </h2>
                   <p className="text-sm text-muted-foreground">{parallelLabel(syllabus)}</p>
