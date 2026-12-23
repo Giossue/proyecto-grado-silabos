@@ -102,7 +102,7 @@ describe("draft field store", () => {
     await tx.saveAnswer(SYLLABUS, "tema", "Redes")
 
     expect(queries.map(text)).toEqual([
-      "select formulario_plantilla::text as form from plantilla_silabo limit 1",
+      "select formulario_plantilla::text as form, concat_ws(':', plantilla_silabo.xmin, plantilla_silabo.ctid, plantilla_silabo.actualizado_en) as version from plantilla_silabo limit 1",
       "update silabos set respuestas_silabo = jsonb_set(respuestas_silabo, array[$1::text], $2::jsonb) where silabos.silabo_id = $3::uuid",
     ])
   })

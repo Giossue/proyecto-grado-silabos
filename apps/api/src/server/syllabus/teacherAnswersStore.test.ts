@@ -30,7 +30,7 @@ describe("teacher answers store", () => {
     const { db, statements } = recordingDb(() => [{ form: JSON.stringify(FORM) }])
 
     expect(await answersTxOn(db).templateForm()).toEqual(FORM)
-    expect(statements).toEqual([{ sql: "select formulario_plantilla::text as form from plantilla_silabo limit 1", values: [] }])
+    expect(statements).toEqual([{ sql: "select formulario_plantilla::text as form, concat_ws(':', plantilla_silabo.xmin, plantilla_silabo.ctid, plantilla_silabo.actualizado_en) as version from plantilla_silabo limit 1", values: [] }])
     expect(await answersTxOn(recordingDb().db).templateForm()).toBeNull()
   })
 

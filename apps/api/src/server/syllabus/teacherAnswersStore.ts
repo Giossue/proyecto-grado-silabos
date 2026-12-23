@@ -4,6 +4,7 @@ import { Prisma } from "../../generated/prisma/client"
 import { jsonbValue } from "../../prisma/sql"
 import { storedForm } from "../configuration/formTemplate"
 import { isRecord } from "../configuration/phpValues"
+import { loadTemplateForm } from "../shared/templateStore"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export interface AnswersTx {
@@ -17,10 +18,7 @@ export type StoredAnswers = Pick<AnswersTx, "templateForm" | "storedAnswers">
 
 export function answersTxOn(executor: Executor): AnswersTx {
   return {
-    async templateForm() {
-      const [row] = await rowsOf<{ form: string }>(executor, Prisma.sql`select formulario_plantilla::text as form from plantilla_silabo limit 1`)
-      return row === undefined ? null : JSON.parse(row.form)
-    },
+    templateForm: () => loadTemplateForm(executor),
     async storedAnswers(syllabusId) {
       const [row] = await rowsOf<{ answers: string }>(
         executor,

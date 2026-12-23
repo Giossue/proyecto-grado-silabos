@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
 import { fakeDb } from "./testing"
-import { createTemplateStore, loadTemplate } from "./templateStore"
+import { createTemplateStore, loadTemplate, loadTemplateForm } from "./templateStore"
 
 const TEMPLATE = "0195e7a0-0000-7000-8000-0000000000aa"
 
@@ -78,5 +78,48 @@ describe("createTemplateStore", () => {
       expect((await createTemplateStore(db).template())?.sections).toEqual([])
     }
     expect(await createTemplateStore(fakeDb(() => []).db).template()).toBeNull()
+  })
+})
+
+describe("template kept in memory", () => {
+  const stored = { version: "1", form: FORM as unknown }
+  const answering = () =>
+    fakeDb((query) => {
+      const known = query.values.includes(stored.version)
+      return [{ id: TEMPLATE, modifiedAt: null, version: stored.version, definition: known ? null : JSON.stringify(DEFINITION), form: known ? null : JSON.stringify(stored.form) }]
+    })
+  const change = (version: string, titulo: string) => Object.assign(stored, { version, form: { secciones: [{ clave: "datos", titulo, preguntas: [] }] } })
+
+  it("draws the template once while its row stays the same, and again as soon as it changes", async () => {
+    const { db, queries } = answering()
+    const first = await loadTemplate(db)
+    expect(await createTemplateStore(answering().db).template()).toBe(first)
+    expect(await loadTemplate(db)).toBe(first)
+    expect(queries).toHaveLength(2)
+    change("2", "Otro título")
+    const second = await loadTemplate(db)
+    expect(second?.sections.map((section) => section.title)).toEqual(["Otro título"])
+    expect(await loadTemplate(db)).toBe(second)
+  })
+
+  it("keeps the form the same way", async () => {
+    const first = await loadTemplateForm(answering().db)
+    expect(first).toEqual(stored.form)
+    expect(await loadTemplateForm(answering().db)).toBe(first)
+    change("3", "Nuevo")
+    expect(await loadTemplateForm(answering().db)).toEqual(stored.form)
+  })
+
+  it("reads everything again when it locks the row", async () => {
+    const kept = await loadTemplate(answering().db)
+    const locked = await loadTemplate(answering().db, true)
+    expect(locked).not.toBe(kept)
+    expect(locked).toEqual(kept)
+  })
+
+  it("cannot be modified by who reads it", async () => {
+    const template = await loadTemplate(answering().db)
+    expect(() => template!.sections.push(template!.sections[0]!)).toThrow(TypeError)
+    expect(() => Object.assign(template!.definition, { teacher_fields: [] })).toThrow(TypeError)
   })
 })

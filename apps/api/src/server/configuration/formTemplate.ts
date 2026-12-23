@@ -2,15 +2,27 @@ import { formConditions, initialText, questionDocument, referencedQuestions } fr
 import { isFixedTable } from "@silabos/shared/lib/fixedTable"
 import { librarySections } from "@silabos/shared/lib/tableBooks"
 import { formQuestions, templateFormSchema, type FormSection, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { deepFreeze } from "../shared/frozen"
 import { withFieldHelp, type SyllabusTemplate, type TemplateBlock, type TemplateSection } from "./templatePresentation"
 import { INSTITUTIONAL, type TemplateDefinition } from "./templateRuntime"
 
 const TEACHER = "docente"
 const BUILDER_KEYS = ["field_conditions", "required_sections"]
 
+const checkedForms = new WeakMap<object, TemplateForm | null>()
+
+function checkedForm(stored: unknown): TemplateForm | null {
+  const lasting = typeof stored === "object" && stored !== null && Object.isFrozen(stored)
+  const known = lasting ? checkedForms.get(stored) : undefined
+  if (known !== undefined) return known
+  const parsed = templateFormSchema.safeParse(stored)
+  const form = parsed.success ? deepFreeze(parsed.data) : null
+  if (lasting) checkedForms.set(stored, form)
+  return form
+}
+
 export function storedForm(stored: unknown): TemplateForm {
-  const form = templateFormSchema.safeParse(stored)
-  return form.success ? form.data : { secciones: [] }
+  return checkedForm(stored) ?? { secciones: [] }
 }
 
 export class StoredFormInvalid extends Error {
@@ -20,9 +32,9 @@ export class StoredFormInvalid extends Error {
 }
 
 export function writableForm(stored: unknown): TemplateForm {
-  const form = templateFormSchema.safeParse(stored)
-  if (!form.success) throw new StoredFormInvalid()
-  return form.data
+  const form = checkedForm(stored)
+  if (form === null) throw new StoredFormInvalid()
+  return form
 }
 
 function formDefinition(definition: TemplateDefinition, form: TemplateForm): TemplateDefinition {
