@@ -4,7 +4,7 @@ import { cellName, isMark, marksWith, repeatOf, responseId, tableResponses } fro
 import { acceptedAnswers, textDocument, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { JOINED, joinId } from "@silabos/shared/lib/tableJoins"
 import { RESPONSE_NODE, type DocumentNode } from "@silabos/shared/lib/templateDocument"
-import { systemDatum, systemSource, takesOptions, takesValue, type ConditionRule } from "@silabos/shared/lib/conditions"
+import { ruleHolds, systemDatum, systemSource, takesOptions, takesValue, type ConditionRule } from "@silabos/shared/lib/conditions"
 import { formQuestions, questionCondition, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { resolvedSections } from "../documents/syllabusSnapshot"
 import { formTemplate } from "./formTemplate"
@@ -31,6 +31,15 @@ const comparedNumbers = ({ prueba, valor = "" }: ConditionRule): number[] => {
   return !takesValue(prueba) || Number.isNaN(number) ? [] : prueba === "mayor" || prueba === "menor_igual" ? [number, number + 1] : [number]
 }
 
+/** Of the values that show and hide the same questions, only the first one is worth trying. */
+function distinctOutcomes(values: string[], rules: ConditionRule[]): string[] {
+  const seen = new Set<string>()
+  return values.filter((value) => {
+    const outcome = rules.map((rule) => ruleHolds(rule, value)).join()
+    return seen.has(outcome) ? false : seen.add(outcome)
+  })
+}
+
 /** The values of a system datum worth trying: the one of the example and those that make each rule hold or not. */
 function datumCases(form: TemplateForm, template: SyllabusTemplate): ExampleCase[] {
   const rules = formQuestions(form).flatMap(({ question }) => questionCondition(question)?.reglas ?? [])
@@ -40,7 +49,7 @@ function datumCases(form: TemplateForm, template: SyllabusTemplate): ExampleCase
     if (own.length === 0) return []
     const sample = samples[key] ?? ""
     const tried = numeric ? [0, ...own.flatMap(comparedNumbers)].map(String) : own.flatMap((rule) => (takesValue(rule.prueba) && rule.valor ? [rule.valor] : []))
-    const values = [...new Set([...(sample === "" ? [] : [sample]), ...tried])]
+    const values = distinctOutcomes([...(sample === "" ? [] : [sample]), ...tried], own)
     return values.length === 0 ? [] : [{ clave: systemSource(key), nombre: label, opciones: values.map((valor) => ({ valor, etiqueta: valor })), por_omision: values[0]! }]
   })
 }

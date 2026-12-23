@@ -198,7 +198,7 @@ describe("los casos", () => {
     const byHours = form([question("con", "Con prácticas", { tipo: "corta", ...rule("mayor") }), question("sin", "Sin prácticas", { tipo: "corta", ...rule("igual") }), question("muchas", "Muchas horas", { tipo: "corta", ...rule("mayor", "40") })])
 
     expect(exampleCases(byHours, template)).toEqual([
-      { clave: "sistema:horas_practicas", nombre: "Horas de prácticas (APE)", opciones: ["16", "0", "1", "40", "41"].map((valor) => ({ valor, etiqueta: valor })), por_omision: "16" },
+      { clave: "sistema:horas_practicas", nombre: "Horas de prácticas (APE)", opciones: ["16", "0", "41"].map((valor) => ({ valor, etiqueta: valor })), por_omision: "16" },
     ])
     expect(keysOf(exampleSnapshot(template, byHours, {}))).toEqual(["con"])
     expect(keysOf(exampleSnapshot(template, byHours, { "sistema:horas_practicas": "0" }))).toEqual(["sin"])
@@ -206,7 +206,7 @@ describe("los casos", () => {
     expect(keysOf(many)).toEqual(["con", "muchas"])
     expect(many.template_variables).toMatchObject({ horas_practicas: "41" })
     const few = exampleCases(form([question("pocas", "Pocas", { tipo: "corta", ...rule("menor_igual", "20") })]), template)
-    expect(few[0]!.opciones.map(({ valor }) => valor)).toEqual(["16", "0", "20", "21"])
+    expect(few[0]!.opciones.map(({ valor }) => valor)).toEqual(["16", "21"])
   })
 
   it("arman con la tabla de ejemplo las preguntas que se muestran", () => {
