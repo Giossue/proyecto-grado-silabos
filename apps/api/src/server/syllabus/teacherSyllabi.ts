@@ -1,3 +1,4 @@
+import type { ApprovedSyllabi } from "./approvedSyllabi"
 import { shiftLabel } from "./identificationCard"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -50,6 +51,7 @@ export type PastSyllabusRow = {
 
 export interface TeacherSyllabusRepository {
   page(filters: TeacherPageFilters, page: number, perPage: number): Promise<{ total: number; items: TeacherSyllabusRow[] }>
+  approved(filters: TeacherPageFilters): Promise<ApprovedSyllabi>
   convocationOpen(careerId: string | null): Promise<boolean>
   past(userId: string, careerId: string | null): Promise<PastSyllabusRow[]>
 }
@@ -111,6 +113,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
   return apiJson({
     filters: { q: phpFalsy(search) ? null : search, state },
     syllabi: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path: requestUrl(request), query }),
+    approved: await deps.syllabi.approved(filters),
     convocation_open: await deps.syllabi.convocationOpen(careerId),
   })
 }

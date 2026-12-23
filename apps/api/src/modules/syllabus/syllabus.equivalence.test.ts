@@ -300,6 +300,7 @@ function deps() {
         note("teacher.page", ...args)
         return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", career: "Software", period: "2026-2027", state: "borrador", visibleStatus: "borrador", startedAt: null, parallel: "A", savedAt: null, process: { convocationState: "en_curso", processState: "en_curso", dueOn: "2999-01-01" } }] }
       },
+      approved: async () => ({ total: 0, ids: [] }),
       convocationOpen: async () => true,
       past: async (userId, careerId) => {
         note("teacher.past", userId, careerId)

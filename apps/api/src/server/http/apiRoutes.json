@@ -1585,6 +1585,14 @@
   },
   {
     "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/exports/syllabi",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
       "GET",
       "HEAD"
     ],

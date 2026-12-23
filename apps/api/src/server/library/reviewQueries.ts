@@ -5,6 +5,7 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { accentMatches, isoText, uuidList } from "../../prisma/sql"
 import type { LibraryReviewRepository, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
+import { approvedSyllabi } from "../syllabus/approvedSyllabi"
 import { visibleStatusScalar } from "../syllabus/visibleStatus"
 
 export const OUTCOME_SQL = Prisma.raw(`CASE
@@ -196,6 +197,7 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
         ),
       }
     },
+    approved: async (filters) => approvedSyllabi(db, "silabo", LIBRARY_FROM, conditions(filters, await currentProcessId(db))),
     async summaries(ids) {
       if (ids.length === 0) return new Map()
       const list = uuidList(ids)

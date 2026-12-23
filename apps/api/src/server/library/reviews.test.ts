@@ -15,6 +15,7 @@ const REVISION = "70000000-0000-4000-8000-000000000001"
 const LIBRARIAN = golden.userId
 
 let world: FakeWorld
+let approvedCalls: ReviewFilters[]
 let pages: { filters: ReviewFilters; page: number; perPage: number }[]
 let rows: ReviewRow[]
 let summaries: Map<string, SyllabusSummary>
@@ -39,6 +40,10 @@ const repository = (): LibraryReviewRepository => ({
   async page(filters, page, perPage) {
     pages.push({ filters, page, perPage })
     return { total: rows.length, items: rows.slice((page - 1) * perPage, page * perPage) }
+  },
+  async approved(filters) {
+    approvedCalls.push(filters)
+    return { total: 1, ids: [SYLLABUS] }
   },
   async summaries(ids) {
     return new Map(ids.flatMap((id) => (summaries.has(id) ? [[id, summaries.get(id) as SyllabusSummary]] : [])))
@@ -78,6 +83,7 @@ beforeEach(() => {
     assignments: [makeAssignment({ role: "bibliotecario", careerId: null, careerLabel: null })],
   }
   pages = []
+  approvedCalls = []
   rows = [row()]
   summaries = new Map([
     [
@@ -99,6 +105,7 @@ describe("GET /api/v1/library/reviews", () => {
   it("lists the current convocation with the summary of each syllabus, byte for byte", async () => {
     const result = await get(libraryReviews, "/api/v1/library/reviews")
     expect(result.status).toBe(200)
+    expect(approvedCalls).toEqual([pages[0].filters])
     expect(pages).toEqual([
       { filters: { state: null, search: null, facultyId: null, period: "actual", periodId: null, handledBy: null }, page: 1, perPage: 20 },
     ])
@@ -115,7 +122,8 @@ describe("GET /api/v1/library/reviews", () => {
         '"links":[{"url":null,"label":"pagination.previous","page":null,"active":false},' +
         '{"url":"http://localhost:3000/api/v1/library/reviews?page=1","label":"1","page":1,"active":true},' +
         '{"url":null,"label":"pagination.next","page":null,"active":false}],' +
-        '"next_page_url":null,"path":"http://localhost:3000/api/v1/library/reviews","per_page":20,"prev_page_url":null,"to":1,"total":1}}',
+        '"next_page_url":null,"path":"http://localhost:3000/api/v1/library/reviews","per_page":20,"prev_page_url":null,"to":1,"total":1},' +
+        `"approved":{"total":1,"ids":["${SYLLABUS}"]}}`,
     )
   })
 
@@ -178,7 +186,7 @@ describe("GET /api/v1/library/reviews", () => {
 describe("GET /api/v1/library/history", () => {
   it("lists past convocations with their periods, and only mine on request", async () => {
     const all = await get(libraryHistory, "/api/v1/library/history")
-    expect(Object.keys(all.json)).toEqual(["filters", "faculties", "reviews", "periods"])
+    expect(Object.keys(all.json)).toEqual(["filters", "faculties", "reviews", "approved", "periods"])
     expect(all.json.periods).toEqual([{ id: PERIOD, code: "2026-1" }])
     expect(pages[0].filters).toEqual({ state: null, search: null, facultyId: null, period: "terminado", periodId: null, handledBy: null })
     const mine = await get(libraryHistory, `/api/v1/library/history?mine=1&period=${PERIOD}`)

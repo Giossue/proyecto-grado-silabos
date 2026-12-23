@@ -15,6 +15,7 @@ import {
   SYLLABUS_JOINS,
   type SyllabusDetailRow,
 } from "./syllabusSql"
+import { approvedSyllabi } from "./approvedSyllabi"
 import { stateFilterSql, visibleStatusScalar } from "./visibleStatus"
 
 export type Executor = Db
@@ -119,6 +120,7 @@ export function createTeacherSyllabusRepository(executor: Db): TeacherSyllabusRe
       const facts = await processFacts(executor, found)
       return { total, items: (await syllabusDetails(executor, found)).map((row) => teacherRow(row, facts.get(row.id)!)) }
     },
+    approved: (filters) => approvedSyllabi(executor, "silabos", Prisma.sql`from silabos`, currentConditions(filters)),
     async convocationOpen(careerId) {
       const [row] = await rowsOf<{ found: boolean }>(
         executor,

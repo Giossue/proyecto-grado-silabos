@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { addFailures, field, fieldFailures, is, nullableField, prohibitedField, requiredField, sometimesField } from "./fields"
+import { addFailures, checkItems, field, fieldFailures, is, itemsAt, nullableField, prohibitedField, requiredField, sometimesField } from "./fields"
 import { isBlank } from "./rules"
 import { COORDINATION_HISTORY_SORTS, COORDINATION_REVIEW_SORTS, sortFields } from "./listSort"
 
@@ -83,6 +83,14 @@ export const submissionSchema = z.object({
 })
 
 export const idempotencySchema = z.object({ idempotency_key: requiredField("identificador de la solicitud", [is.uuid()]) })
+
+export const SYLLABUS_ARCHIVE_LIMIT = 200
+
+export const syllabusArchiveSchema = z
+  .object({ syllabi: requiredField("sílabos", [is.array(), is.min(1), is.max(SYLLABUS_ARCHIVE_LIMIT)]) })
+  .superRefine(async (input, context) => {
+    await checkItems(context, itemsAt(input.syllabi, ["syllabi"]), "sílabo", [is.uuid(), is.distinct()], { required: true })
+  })
 
 export const redoConfirmationSchema = z.object({ confirmar_rehacer: sometimesField("confirmación para rehacer los sílabos", [is.boolean()]) })
 

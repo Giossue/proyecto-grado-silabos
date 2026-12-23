@@ -6,6 +6,7 @@ import { queryParams, requestUrl, type QueryParams } from "../http/request"
 import { jsonError, apiJson, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
 import { libraryReviewFiltersSchema, REVIEW_OUTCOMES, REVIEW_STATES } from "@silabos/shared/schemas/library"
+import type { ApprovedSyllabi } from "../syllabus/approvedSyllabi"
 import { LIBRARY_SORTS, listSortOf, type LibrarySort, type ListSort } from "@silabos/shared/schemas/listSort"
 
 export { REVIEW_OUTCOMES, REVIEW_STATES }
@@ -48,6 +49,7 @@ export type SyllabusSummary = {
 
 export interface LibraryReviewRepository {
   page(filters: ReviewFilters, page: number, perPage: number, sort?: ListSort<LibrarySort>): Promise<{ total: number; items: ReviewRow[] }>
+  approved(filters: ReviewFilters): Promise<ApprovedSyllabi>
   summaries(syllabusIds: string[]): Promise<Map<string, SyllabusSummary>>
   userNames(userIds: string[]): Promise<Map<string, string>>
   faculties(): Promise<{ id: string; name: string }[]>
@@ -111,7 +113,8 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
   const { query } = links
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
   const sort = listSortOf(LIBRARY_SORTS, input.sort, input.dir)
-  const { total, items } = await reviews.page({ state, search, facultyId, period, periodId, handledBy }, currentPage, PER_PAGE, sort)
+  const filters = { state, search, facultyId, period, periodId, handledBy }
+  const { total, items } = await reviews.page(filters, currentPage, PER_PAGE, sort)
   const syllabi = await reviews.summaries([...new Set(items.map((item) => item.syllabusId))])
   const names = await reviews.userNames([...new Set(items.flatMap((item) => (item.responsibleId === null ? [] : [item.responsibleId])))])
   const data = items.map((item) => {
@@ -142,6 +145,7 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
     filters: { q: search === null || search === "" || search === "0" ? null : search, state, faculty: facultyId, period: periodId, mine: handledBy !== null },
     faculties: await reviews.faculties(),
     reviews: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path: links.path, query }),
+    approved: await reviews.approved(filters),
   }
 }
 

@@ -1,7 +1,7 @@
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { fromEpoch, institutionDateSql, jsonText } from "../../prisma/sql"
+import { fromEpoch, institutionDateSql, jsonText, uuidList } from "../../prisma/sql"
 import { phpJsonDecode } from "../configuration/phpValues"
 import type { DraftFieldStore, DraftFieldTx, DraftSyllabus } from "./draftField"
 import type { IdentificationSource } from "./identificationCard"
@@ -10,10 +10,7 @@ import { CAMPUS_FIELD, COREQUISITES_FIELD, documentText, FORMATION_FIELD } from 
 import { answeredDocuments, answersTxOn } from "./teacherAnswersStore"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
-export async function syllabusFacts(executor: Executor, id: string, userId: string): Promise<DraftSyllabus | null> {
-  const [row] = await rowsOf<DraftSyllabus>(
-    executor,
-    Prisma.sql`select silabos.silabo_id as id, silabos.estado_silabo as state, convocatorias_carreras.carrera_id as "careerId",
+const factsOf = (userId: string): Prisma.Sql => Prisma.sql`select silabos.silabo_id as id, silabos.estado_silabo as state, convocatorias_carreras.carrera_id as "careerId",
         convocatorias_carreras.estado_convocatoria_carrera as "convocationState", convocatorias_universidad.estado_convocatoria_universidad as "processState",
         ${institutionDateSql(Prisma.raw("convocatorias_universidad.fecha_entrega"))} as "dueOn",
         ${currentTeacherSql(userId)} as "currentTeacher", ${authoredBySql(userId)} as "writtenByUser",
@@ -24,10 +21,15 @@ export async function syllabusFacts(executor: Executor, id: string, userId: stri
       from silabos
         inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
         inner join convocatorias_universidad on convocatorias_universidad.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id
-        inner join paralelos on paralelos.paralelo_id = silabos.paralelo_id
-      where silabos.silabo_id = ${id}::uuid limit 1`,
-  )
+        inner join paralelos on paralelos.paralelo_id = silabos.paralelo_id`
+
+export async function syllabusFacts(executor: Executor, id: string, userId: string): Promise<DraftSyllabus | null> {
+  const [row] = await rowsOf<DraftSyllabus>(executor, Prisma.sql`${factsOf(userId)} where silabos.silabo_id = ${id}::uuid limit 1`)
   return row ?? null
+}
+
+export async function manySyllabusFacts(executor: Executor, ids: string[], userId: string): Promise<DraftSyllabus[]> {
+  return ids.length === 0 ? [] : rowsOf<DraftSyllabus>(executor, Prisma.sql`${factsOf(userId)} where silabos.silabo_id in (${uuidList(ids)})`)
 }
 
 export async function identificationSource(executor: Executor, syllabusId: string): Promise<IdentificationSource> {

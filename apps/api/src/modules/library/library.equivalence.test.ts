@@ -194,6 +194,7 @@ const repository: LibraryReviewRepository = {
     state.writes.push(`page:${JSON.stringify({ filters, page, perPage, sort })}`)
     return { total: state.rows.length, items: state.rows.slice((page - 1) * perPage, page * perPage) }
   },
+  approved: async () => ({ total: 0, ids: [] }),
   async summaries(ids) {
     state.writes.push(`summaries:${ids.join(",")}`)
     return new Map(ids.flatMap((id) => (state.summaries.has(id) ? [[id, state.summaries.get(id) as SyllabusSummary]] : [])))

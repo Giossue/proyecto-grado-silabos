@@ -30,6 +30,7 @@ const PERIOD = "e0000000-0000-4000-8000-000000000001"
 let world: FakeWorld
 let reviewCalls: unknown[]
 let historyCalls: HistoryFilters[]
+let approvedCalls: HistoryFilters[]
 let reviewRows: ReviewListRow[]
 let historyRows: HistoryRow[]
 let facts: Map<string, SyllabusFacts>
@@ -68,6 +69,10 @@ const repository = (): CoordinationReviewRepository => ({
   async historyPage(filters, page, perPage) {
     historyCalls.push(filters)
     return { total: historyRows.length * page * 0 + historyRows.length, items: perPage === 20 ? historyRows : [] }
+  },
+  async historyApproved(filters) {
+    approvedCalls.push(filters)
+    return { total: 1, ids: [PERIOD] }
   },
   async historyPeriods() {
     return [{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }]
@@ -124,6 +129,7 @@ beforeEach(() => {
   }
   reviewCalls = []
   historyCalls = []
+  approvedCalls = []
   reviewRows = [reviewRow()]
   historyRows = [{ id: SYLLABUS, subject: "Bases de Datos", code: "SW-602", period: "2024-2025", parallel: "B", revisionId: REVISION_1, author: "Ana", approvedAt: "2025-02-01T10:00:00+00:00" }]
   facts = new Map([
@@ -255,13 +261,14 @@ describe("GET /api/v1/coordination/history", () => {
     const { status, text } = await call((request) => coordinationHistory(request, deps()), `/api/v1/coordination/history?q=bases%20de%20d%C3%A1tos&period=${PERIOD}`)
     expect(status).toBe(200)
     expect(historyCalls).toEqual([{ careerId: CAREER, search: "bases de dátos", periodId: PERIOD }])
+    expect(approvedCalls).toEqual(historyCalls)
     const json = JSON.parse(text)
     expect(json.filters).toEqual({ q: "bases de dátos", period: PERIOD })
     expect(json.periods).toEqual([{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }])
     expect(json.syllabi.data).toEqual([
       { id: SYLLABUS, revision_id: REVISION_1, period: "2024-2025", subject: "Bases de Datos", code: "SW-602", parallels: ["B"], author: "Ana", approved_at: "2025-02-01T10:00:00+00:00" },
     ])
-    expect(Object.keys(json)).toEqual(["filters", "periods", "syllabi"])
+    expect(Object.keys(json)).toEqual(["filters", "periods", "syllabi", "approved"])
   })
 
   it("validates the period and the search with their Spanish names", async () => {

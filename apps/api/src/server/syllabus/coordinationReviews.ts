@@ -13,6 +13,7 @@ import { validateSchema } from "../http/schemaValidation"
 import { hasRole, mayView, ROLE_COORDINATOR, type SyllabusFacts } from "./policy"
 import { revisionDiff } from "./revisionDiff"
 import { createCoordinationReviewRepository } from "./coordinationReviewQueries"
+import type { ApprovedSyllabi } from "./approvedSyllabi"
 import { modelNotFound } from "../http/router"
 import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
@@ -52,6 +53,7 @@ export interface CoordinationReviewRepository {
   reviewPage(filters: { careerId: string | null; search: string; mallaId: string | null }, page: number, perPage: number, sort?: ListSort<CoordinationReviewSort>): Promise<{ total: number; items: ReviewListRow[] }>
   teacherNames(syllabusIds: string[]): Promise<Map<string, string[]>>
   historyPage(filters: HistoryFilters, page: number, perPage: number, sort?: ListSort<CoordinationHistorySort>): Promise<{ total: number; items: HistoryRow[] }>
+  historyApproved(filters: HistoryFilters): Promise<ApprovedSyllabi>
   historyPeriods(careerId: string): Promise<{ id: string; code: string; syllabi_count: number }[]>
   periodExists(id: string): Promise<boolean>
   revision(id: string): Promise<RevisionRecord | null>
@@ -151,7 +153,7 @@ export async function coordinationHistoryFor(request: Request, authenticated: Ap
     author: item.author,
     approved_at: item.approvedAt,
   }))
-  return apiJson({ filters: { q: search === "" ? null : search, period: periodId }, periods, syllabi: paginate(request, data, total, page) })
+  return apiJson({ filters: { q: search === "" ? null : search, period: periodId }, periods, syllabi: paginate(request, data, total, page), approved: await deps.reviews.historyApproved({ careerId, search, periodId }) })
 }
 
 export function comparisonBinder(beforeId: string, afterId: string, deps: Pick<CoordinationReviewDeps, "reviews">): Binder<{ before: RevisionRecord; after: RevisionRecord }> {

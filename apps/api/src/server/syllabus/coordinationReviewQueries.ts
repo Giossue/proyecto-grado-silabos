@@ -2,6 +2,7 @@ import { Prisma } from "../../generated/prisma/client"
 import { isoText, uuidList } from "../../prisma/sql"
 import type { CoordinationHistorySort, CoordinationReviewSort, ListSort } from "@silabos/shared/schemas/listSort"
 import { phpJsonDecode } from "../configuration/phpValues"
+import { approvedSyllabi } from "./approvedSyllabi"
 import type { CoordinationReviewRepository, HistoryFilters, HistoryRow, ReviewListRow } from "./coordinationReviews"
 import { syllabusFacts } from "./draftFieldStore"
 import { careerIs, convocationWhere, IN_CURRENT_PERIOD, IN_PAST_PERIOD, PARALLEL_CODE, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_EXISTS } from "./syllabusSql"
@@ -43,6 +44,16 @@ function historyConditions(filters: Pick<HistoryFilters, "careerId">): Prisma.Sq
     ],
     " and ",
   )
+}
+
+function historyWhere(filters: HistoryFilters): Prisma.Sql {
+  const conditions: Prisma.Sql[] = [historyConditions(filters)]
+  if (filters.periodId !== null) {
+    conditions.push(convocationWhere(Prisma.sql`exists (select 1 from convocatorias_universidad proceso_periodo
+          where proceso_periodo.convocatoria_universidad_id = convocatoria_filtro.convocatoria_universidad_id and proceso_periodo.periodo_academico_id = ${filters.periodId}::uuid)`))
+  }
+  if (filters.search !== "") conditions.push(subjectSearch(filters.search))
+  return Prisma.join(conditions, " and ")
 }
 
 const SUBJECT_OF = (column: Prisma.Sql): Prisma.Sql => Prisma.sql`(select ${column} from paralelos paralelo
@@ -188,14 +199,9 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
       return { total, items }
     },
     teacherNames: (ids) => teacherNamesOf(executor, ids),
+    historyApproved: (filters) => approvedSyllabi(executor, "silabos", Prisma.sql`from silabos`, historyWhere(filters)),
     async historyPage(filters, page, perPage, sort = null) {
-      const conditions: Prisma.Sql[] = [historyConditions(filters)]
-      if (filters.periodId !== null) {
-        conditions.push(convocationWhere(Prisma.sql`exists (select 1 from convocatorias_universidad proceso_periodo
-          where proceso_periodo.convocatoria_universidad_id = convocatoria_filtro.convocatoria_universidad_id and proceso_periodo.periodo_academico_id = ${filters.periodId}::uuid)`))
-      }
-      if (filters.search !== "") conditions.push(subjectSearch(filters.search))
-      const where = Prisma.join(conditions, " and ")
+      const where = historyWhere(filters)
       const total = await countSyllabi(executor, where)
       if (total === 0) return { total, items: [] }
       const ids = await pageIds(executor, where, historyOrder(sort), page, perPage)

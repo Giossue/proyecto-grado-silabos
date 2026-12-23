@@ -2,6 +2,7 @@ import { Inject, Injectable } from "@nestjs/common"
 import type { LibrarySort, ListSort } from "@silabos/shared/schemas/listSort"
 import { PrismaService } from "../../prisma/prisma.service"
 import { createLibraryReviewRepository } from "../../server/library/reviewQueries"
+import type { ApprovedSyllabi } from "../../server/syllabus/approvedSyllabi"
 import type { FilterTable, LibraryReviewRepository, ReviewFilters, ReviewRow, SyllabusSummary } from "../../server/library/reviews"
 
 @Injectable()
@@ -14,6 +15,10 @@ export class LibraryReviewsRepository implements LibraryReviewRepository {
 
   page(filters: ReviewFilters, page: number, perPage: number, sort: ListSort<LibrarySort> = null): Promise<{ total: number; items: ReviewRow[] }> {
     return this.reviews.page(filters, page, perPage, sort)
+  }
+
+  approved(filters: ReviewFilters): Promise<ApprovedSyllabi> {
+    return this.reviews.approved(filters)
   }
 
   summaries(ids: string[]): Promise<Map<string, SyllabusSummary>> {

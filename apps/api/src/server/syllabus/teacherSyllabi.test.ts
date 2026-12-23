@@ -10,6 +10,7 @@ const CAREER = "c0000000-0000-4000-8000-000000000001"
 const OTHER_CAREER = "c0000000-0000-4000-8000-000000000002"
 
 let world: FakeWorld
+let approvedCalls: TeacherPageFilters[]
 let pages: { filters: TeacherPageFilters; page: number; perPage: number }[]
 let current: TeacherSyllabusRow[]
 let past: PastSyllabusRow[]
@@ -52,6 +53,10 @@ const repository = (): TeacherSyllabusRepository => ({
     pages.push({ filters, page, perPage })
     return { total: current.length, items: current.slice((page - 1) * perPage, page * perPage) }
   },
+  async approved(filters) {
+    approvedCalls.push(filters)
+    return { total: 1, ids: [CAREER] }
+  },
   async convocationOpen(careerId) {
     return open && careerId === CAREER
   },
@@ -80,6 +85,7 @@ beforeEach(() => {
     assignments: [makeAssignment({ role: "docente", careerId: CAREER })],
   }
   pages = []
+  approvedCalls = []
   current = [row()]
   past = []
   pastCalls = []
@@ -91,6 +97,7 @@ describe("GET /api/v1/teacher/syllabi", () => {
     const { status, text, json } = await list("/api/v1/teacher/syllabi?q=bio")
     expect(status).toBe(200)
     expect(pages).toEqual([{ filters: { userId: golden.userId, careerId: CAREER, search: "bio", state: null }, page: 1, perPage: 20 }])
+    expect(approvedCalls).toEqual([pages[0].filters])
     const syllabi = json?.syllabi as Record<string, unknown>
     expect(syllabi.data).toEqual([
       {
@@ -108,7 +115,7 @@ describe("GET /api/v1/teacher/syllabi", () => {
         guardado_en: null,
       },
     ])
-    expect(Object.keys(json ?? {})).toEqual(["filters", "syllabi", "convocation_open"])
+    expect(Object.keys(json ?? {})).toEqual(["filters", "syllabi", "approved", "convocation_open"])
     expect(json?.filters).toEqual({ q: "bio", state: null })
     expect(json?.convocation_open).toBe(true)
     expect(syllabi.first_page_url).toBe("http://localhost:3000/api/v1/teacher/syllabi?q=bio&page=1")

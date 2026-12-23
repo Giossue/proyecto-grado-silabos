@@ -64,6 +64,7 @@ const store = (): ReviewDetailStore => ({
 
 const libraryReviews = (): LibraryReviewRepository => ({
   page: async () => ({ total: 0, items: [] }),
+  approved: async () => ({ total: 0, ids: [] }),
   summaries: async () => new Map([[SYLLABUS, { subject: "Biología", code: "C2", faculty: "Ciencias", career: "Software", period: "2026-2", parallel: "A", teachers: ["Ana Pérez"] }]]),
   userNames: async () => new Map(),
   faculties: async () => [],
