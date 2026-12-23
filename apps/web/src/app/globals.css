@@ -1086,12 +1086,6 @@
 }
 
 @layer components {
-    .syllabus-editor-header {
-        width: 100%;
-        max-width: 96rem;
-        margin-inline: auto;
-    }
-
     @media (width >= 80rem) {
         .workspace-layout[data-layout='review'] {
             grid-template-columns: minmax(0, 2fr) minmax(var(--layout-review-aside-min-width), 1fr);

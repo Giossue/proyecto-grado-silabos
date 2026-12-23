@@ -247,7 +247,7 @@ export default function CoordinationReviewDetailPage() {
     return (
       <>
         <PageFrame
-          headerClass="syllabus-editor-header"
+          size="document"
           title={data.syllabus.subject}
           description={stateAndHistoryLines({
             status: !data.revision.is_current ? null : data.syllabus.estado_visible,
@@ -303,14 +303,10 @@ export default function CoordinationReviewDetailPage() {
             </>
           }
         >
-          {closedBanner ? <div className="mx-auto w-full max-w-screen-2xl">{closedBanner}</div> : null}
-          {correctionComments ? (
-            <div className="mx-auto w-full max-w-screen-2xl">
-              <ReviewCommentNotice comments={correctionComments} />
-            </div>
-          ) : null}
+          {closedBanner}
+          {correctionComments ? <ReviewCommentNotice comments={correctionComments} /> : null}
 
-          <div className="mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <div role="region" aria-label="Documento del sílabo" data-review-document="">
               <DocumentPdf
                 key={revisionId}
@@ -470,7 +466,7 @@ export default function CoordinationReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} headerClass="syllabus-editor-header" eyebrow={backLink}>
+      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} size="document" eyebrow={backLink}>
         <PreviewLoading />
       </PageFrame>
     )

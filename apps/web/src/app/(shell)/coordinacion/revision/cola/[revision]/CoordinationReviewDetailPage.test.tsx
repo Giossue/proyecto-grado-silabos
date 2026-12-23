@@ -509,6 +509,7 @@ describe("CoordinationReviewDetailPage", () => {
     const { container } = await mountPage()
     await waitFor(() => expect(container.querySelector('[data-testid="pdf-viewer"]')).not.toBeNull())
     expect(container.querySelector('[data-testid="pdf-viewer"]')!.getAttribute("title")).toBe("Documento del sílabo")
+    expect(container.querySelector('[data-testid="pdf-viewer"]')!.closest(".max-w-396")).not.toBeNull()
     expect(container.querySelector('[data-testid="review-pdf"]')).toBeNull()
     expect(container.querySelector(".free-text-table")).toBeNull()
   })

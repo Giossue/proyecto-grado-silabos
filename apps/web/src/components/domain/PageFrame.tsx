@@ -14,7 +14,7 @@ type PageFrameProps = {
   title: string
   /** Una línea, o varias (cada una en su renglón). Una línea puede llevar un chip u otro elemento. */
   description?: ReactNode | ReactNode[]
-  size?: "full" | "wide" | "narrow"
+  size?: "full" | "document" | "wide" | "narrow"
   headerClass?: string
   loading?: boolean
   actionsSkeleton?: string[]
@@ -29,6 +29,7 @@ type PageFrameProps = {
 
 const widthClasses = {
   full: "",
+  document: "mx-auto w-full max-w-396",
   wide: "mx-auto w-full max-w-6xl",
   narrow: "mx-auto w-full max-w-4xl",
 } as const

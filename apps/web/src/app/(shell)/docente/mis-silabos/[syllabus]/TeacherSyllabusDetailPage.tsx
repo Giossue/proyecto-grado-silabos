@@ -713,7 +713,7 @@ export default function TeacherSyllabusDetailPage() {
         description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, events: syllabus.timeline }) : []}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
-        headerClass="syllabus-editor-header"
+        size="document"
         eyebrow={
           <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
             <ArrowLeft aria-hidden="true" />
@@ -800,7 +800,7 @@ export default function TeacherSyllabusDetailPage() {
               </div>
             ) : null}
             {startedOf(syllabus) || pausedEdit ? (
-              <div className={pausedEdit ? "mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-8" : "mx-auto flex w-full max-w-screen-2xl min-w-0 flex-col gap-8 pb-36"}>
+              <div className={pausedEdit ? "flex min-w-0 flex-col gap-8" : "flex min-w-0 flex-col gap-8 pb-36"}>
                 {showBlockReason && editableOf(syllabus) ? (
                   <div className="edit-blocked">
                     <ProcessLockAlert title="Edición no disponible" message={editBlockReason ?? undefined} hideAction />

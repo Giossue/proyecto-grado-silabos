@@ -203,7 +203,7 @@ export default function LibraryReviewDetailPage() {
       <PageFrame
         title={review.subject}
         description={stateAndHistoryLines({ status: stateLabel, availability: review.proceso_disponibilidad, events: review.timeline })}
-        size="wide"
+        size="document"
         eyebrow={backLink}
         actions={
           <>
@@ -404,7 +404,7 @@ export default function LibraryReviewDetailPage() {
 
   if (loading) {
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-28", "w-44", "w-40"]} size="wide" eyebrow={backLink}>
+      <PageFrame title="" description="" loading actionsSkeleton={["w-28", "w-44", "w-40"]} size="document" eyebrow={backLink}>
         <LoadingSkeleton variant="review" reviewStage="library" />
       </PageFrame>
     )

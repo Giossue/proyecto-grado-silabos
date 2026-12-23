@@ -38,8 +38,6 @@ const SHEET_WIDTH = 794
 
 const pageTitle = (teacherView: boolean, formatView: boolean): string => (teacherView ? "Vista previa" : formatView ? "Formato de sílabo" : "Plantilla de sílabo")
 
-const PREVIEW_WIDTH = "mx-auto w-full max-w-screen-2xl"
-
 const HOME_HEADER = "text-center [&>div>div]:justify-center"
 
 const PAGE_OF: Record<TemplateChoice, TemplatePage> = {
@@ -179,7 +177,7 @@ export default function AdminTemplatePage() {
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
   const teacherContent = teacherView ? (
-    <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       {teacherError ? (
         <Alert variant="destructive">
           <AlertDescription>{teacherError}</AlertDescription>
@@ -203,7 +201,7 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "full" : "wide"} className={teacherView ? PREVIEW_WIDTH : undefined} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "document" : "wide"} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading>
           {formatView ? (
             <div className="flex flex-col gap-3">
               <Skeleton className="h-(--control-height) w-60" data-skeleton="template-example-modes" />
@@ -218,10 +216,10 @@ export default function AdminTemplatePage() {
       ) : template ? (
         <PageFrame
           title={editing ? "Plantilla de sílabo" : pageTitle(teacherView, formatView)}
-          size={(teacherView || formatView) && !editing ? "full" : "wide"}
+          size={(teacherView || formatView) && !editing ? "document" : "wide"}
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : teacherView || formatView ? undefined : HOME_HEADER}
-          className={editing ? "max-w-none" : previewing ? PREVIEW_WIDTH : undefined}
+          className={editing ? "max-w-none" : undefined}
           actions={
             previewing || formatView ? (
               <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-template-edit onClick={() => open(previewing ? "formulario" : "documento")}>

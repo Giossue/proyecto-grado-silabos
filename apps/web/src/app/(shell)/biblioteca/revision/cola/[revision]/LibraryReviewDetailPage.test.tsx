@@ -453,6 +453,7 @@ describe("LibraryReviewDetailPage", () => {
     expect(getLibraryReviewPdf).toHaveBeenCalledWith("revision-2")
     expect(document.querySelector('[aria-label="Vista previa del sílabo"]')).not.toBeNull()
     expect(document.querySelector('[aria-label="Bibliografía"]')).toBeNull()
+    expect(document.querySelector('[aria-label="Vista previa del sílabo"]')!.closest(".max-w-396")).not.toBeNull()
     expect(headerButton("Ver PDF")!.getAttribute("aria-pressed")).toBe("true")
 
     fireEvent.click(headerButton("Ver PDF")!)

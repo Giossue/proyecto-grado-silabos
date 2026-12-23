@@ -293,6 +293,7 @@ describe("TeacherSyllabusDetailPage", () => {
 
     expect(documentFrame(page)).toBeNull()
     expect(preview(page)!.textContent).toContain("PROGRAMA")
+    expect(preview(page)!.closest(".max-w-396")).not.toBeNull()
     expect(preview(page)!.textContent).toContain("Texto enviado")
   })
 
