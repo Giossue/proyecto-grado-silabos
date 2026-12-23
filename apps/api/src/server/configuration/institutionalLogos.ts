@@ -12,6 +12,21 @@ const INSTITUTION_PATH = "logos/institucion.png"
 const DEFAULT_INSTITUTION = "images/silabo/logo-universidad.png"
 const DEFAULT_FACULTY = "images/silabo/facultad.jpeg"
 
+export const LOGO_MEMORY_MS = 60_000
+
+const rememberedVersions = new WeakMap<LogoStore, Map<string, { version: string; until: number }>>()
+
+async function rememberedVersion<T extends string | null>(store: LogoStore, key: string, read: () => Promise<T>): Promise<string | T> {
+  const known = rememberedVersions.get(store) ?? new Map<string, { version: string; until: number }>()
+  rememberedVersions.set(store, known)
+  const kept = known.get(key)
+  if (kept !== undefined && kept.until > Date.now()) return kept.version
+  const version = await read()
+  if (version === null) known.delete(key)
+  else known.set(key, { version, until: Date.now() + LOGO_MEMORY_MS })
+  return version
+}
+
 async function existing(disk: string, relative: string): Promise<FileSource | null> {
   const storage = storageWriter()
   return (await storage.stat(disk, relative)) !== null ? storedFile(storage, disk, relative) : null
@@ -52,9 +67,15 @@ export async function institutionUrl(request: Request): Promise<string> {
   return `${requestRoot(request)}/logos/institucion?v=${await fileModifiedAt(await institutionFile())}`
 }
 
+async function facultyVersion(faculty: StoredFaculty): Promise<string | null> {
+  return (await facultyIsConfigured(faculty)) ? fileModifiedAt(await facultyFile(faculty)) : null
+}
+
+const facultyLogoUrl = (request: Request, faculty: StoredFaculty, version: string): string => `${requestRoot(request)}/logos/facultad/${faculty.id}?v=${version}`
+
 export async function configuredFacultyUrl(request: Request, faculty: StoredFaculty | null): Promise<string | null> {
-  if (faculty === null || !(await facultyIsConfigured(faculty))) return null
-  return `${requestRoot(request)}/logos/facultad/${faculty.id}?v=${await fileModifiedAt(await facultyFile(faculty))}`
+  const version = faculty === null ? null : await facultyVersion(faculty)
+  return faculty === null || version === null ? null : facultyLogoUrl(request, faculty, version)
 }
 
 export async function defaultFacultyUrl(request: Request): Promise<string> {
@@ -66,7 +87,13 @@ export async function facultyUrl(request: Request, facultyId: unknown, store: Lo
 }
 
 export async function presentationLogos(request: Request, facultyId: unknown, store: LogoStore): Promise<{ institution: string; faculty: string }> {
-  return { institution: await institutionUrl(request), faculty: await facultyUrl(request, facultyId, store) }
+  const institution = await rememberedVersion(store, INSTITUTION_PATH, async () => fileModifiedAt(await institutionFile()))
+  const faculty = await findFaculty(facultyId, store)
+  const version = faculty === null ? null : await rememberedVersion(store, `${faculty.id}:${faculty.logo?.path ?? ""}`, () => facultyVersion(faculty))
+  return {
+    institution: `${requestRoot(request)}/logos/institucion?v=${institution}`,
+    faculty: faculty === null || version === null ? await defaultFacultyUrl(request) : facultyLogoUrl(request, faculty, version),
+  }
 }
 
 export async function embeddedLogos(facultyId: string | null, store: LogoStore): Promise<{ institution: string; faculty: string }> {

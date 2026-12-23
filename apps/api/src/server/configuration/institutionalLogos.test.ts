@@ -2,8 +2,8 @@
 import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest"
-import { embeddedLogos, facultyUrl, institutionPath, institutionUrl, type LogoStore, type StoredFaculty } from "./institutionalLogos"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { embeddedLogos, facultyUrl, institutionPath, institutionUrl, LOGO_MEMORY_MS, presentationLogos, type LogoStore, type StoredFaculty } from "./institutionalLogos"
 
 const FACULTY = "01a1c5bc-798f-72af-b64b-3cd174a1687b"
 let root: string
@@ -49,6 +49,27 @@ describe("institutional logos", () => {
 
   it("links a configured faculty logo through the logo route with the stored file version", async () => {
     expect(await facultyUrl(request, FACULTY, store)).toBe(`http://localhost:3000/logos/facultad/${FACULTY}?v=1794318825`)
+  })
+
+  it("remembers the version of the logos for a minute, and a new logo file is seen at once", async () => {
+    const links = async () => (await presentationLogos(request, FACULTY, store)).faculty
+    const stored = `storage/app/private/logos/facultades/${FACULTY}/logo.png`
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      expect(await presentationLogos(request, FACULTY, store)).toEqual({ institution: "http://localhost:3000/logos/institucion?v=1789530561", faculty: `http://localhost:3000/logos/facultad/${FACULTY}?v=1794318825` })
+      await file(stored, "faculty", 1794318900)
+      expect(await links()).toMatch(/v=1794318825$/)
+      vi.advanceTimersByTime(LOGO_MEMORY_MS)
+      expect(await links()).toMatch(/v=1794318900$/)
+      await file(`storage/app/private/logos/facultades/${FACULTY}/otro.png`, "nuevo", 1794319000)
+      faculties.set(FACULTY, { id: FACULTY, logo: { disk: "private", path: `logos/facultades/${FACULTY}/otro.png`, classification: "logo_facultad" } })
+      expect(await links()).toMatch(/v=1794319000$/)
+      faculties.set(FACULTY, { id: FACULTY, logo: null })
+      expect(await links()).toBe("http://localhost:3000/images/silabo/facultad.jpeg?v=1789530560")
+    } finally {
+      vi.useRealTimers()
+      await file(stored, "faculty", 1794318825)
+    }
   })
 
   it("falls back to the sample faculty image when the faculty has no usable logo", async () => {
