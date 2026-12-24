@@ -106,23 +106,37 @@ describe("the job that answers the teacher", () => {
   it("stores the answer and what was sent, and no proposals", async () => {
     const id = await ask("Mejore la descripción", read("descripcion", "objetivo_general"), reply("Le sugiero:\n\n**Descripción**\n\nEstudia redes."))
 
-    expect(answerOf(id)).toMatchObject({ state: "completado", errorCode: null, content: { texto: "Le sugiero:\n\n**Descripción**\n\nEstudia redes.", pasos: 2, version_pasarela: "guion", uso: { prompt: 200, completion: 20, cached: 160 } } })
+    expect(answerOf(id)).toMatchObject({ state: "completado", errorCode: null, content: { texto: "Le sugiero:\n\n**Descripción**\n\nEstudia redes.", pasos: 2 } })
     expect(answerOf(id).sentFields.toSorted()).toEqual([idOf("descripcion"), idOf("objetivo_general")].toSorted())
     expect(answerOf(id).content).not.toHaveProperty("propuestas")
     expect(answerOf(id).oldProposals).toEqual([])
   })
 
-  it("stores what the answer cost, and keeps what was spent when the job breaks halfway", async () => {
+  it("stores what the answer consumed outside its text, and keeps it when the job breaks halfway", async () => {
     const id = await ask("Mejore la descripción", read("descripcion"), reply("Listo."))
-    expect(answerOf(id).content.costo_usd).toBe(0.000139)
-    expect(answerOf(id).content).not.toHaveProperty("uso_documentos")
+    expect(world.consumption.get(id)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 200, completion: 20, cached: 160 }, usd: expect.closeTo(0.000139, 6) }])
+    for (const key of ["uso", "uso_documentos", "costo_usd", "version_pasarela"]) expect(answerOf(id).content).not.toHaveProperty(key)
 
     const broken = asks("Otra vez")
     script(read("descripcion"), new Error("se cayó"))
     await expect(answerTeacherAssistant(broken, deps())).rejects.toThrow("se cayó")
     await failTeacherAssistant(broken, deps())
-    expect(answerOf(broken)).toMatchObject({ state: "fallido", content: { texto: "", uso: { prompt: 100, completion: 10, cached: 80 }, costo_usd: 0.00007, version_pasarela: "guion" } })
+    expect(answerOf(broken)).toMatchObject({ state: "fallido", content: { texto: "" } })
+    expect(world.consumption.get(broken)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 100, completion: 10, cached: 80 }, usd: expect.closeTo(0.00007, 6) }])
     expect(answerOf(broken).content).not.toHaveProperty("progreso")
+  })
+
+  it("notes apart the searches on the internet that the provider charged", async () => {
+    script(call("buscar_en_internet", { consulta: "redes" }), call("leer_pagina", { url: "https://scielo.org/a" }), reply("Listo."))
+    const id = asks("Busque")
+    const web = {
+      sites: ["scielo.org", "redalyc.org"],
+      search: async (_query: string, paid?: (requests: number) => void) => (paid?.(2), []),
+      read: async (url: string, paid?: (requests: number) => void) => (paid?.(1), { titulo: "Redes", url, contenido: "Modelo OSI." }),
+    }
+    await answerTeacherAssistant(id, { ...deps(), web: async () => web })
+
+    expect(world.consumption.get(id)).toEqual([expect.objectContaining({ use: "chat" }), { use: "busqueda", model: null, times: 3, usage: { prompt: 0, completion: 0, cached: 0 }, usd: expect.closeTo(0.00225, 9) }])
   })
 
   it("while it works, saves after each tool what it already looked at, so the teacher sees its progress", async () => {

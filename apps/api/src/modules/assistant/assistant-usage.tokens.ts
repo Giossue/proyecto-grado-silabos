@@ -1,1 +1,2 @@
 export const ASSISTANT_USAGE = Symbol("ASSISTANT_USAGE")
+export const ASSISTANT_BALANCE = Symbol("ASSISTANT_BALANCE")

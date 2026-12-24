@@ -6,7 +6,9 @@ export type WebHit = { titulo: string; url: string; resumen: string }
 export type WebPage = { titulo: string; url: string; contenido: string }
 /** A page found or read in one answer; `n` is the number the model cites it with, «[n]». */
 export type WebSource = { n: number; titulo: string; url: string; sitio: string; resumen: string }
-export type WebSearch = { sites: readonly string[]; search(query: string): Promise<WebHit[]>; read(url: string): Promise<WebPage> }
+/** How many requests the provider charged: only the ones that brought something. */
+export type Paid = (requests: number) => void
+export type WebSearch = { sites: readonly string[]; search(query: string, paid?: Paid): Promise<WebHit[]>; read(url: string, paid?: Paid): Promise<WebPage> }
 
 export class WebSearchUnavailable extends Error {}
 export class WebPageRefused extends Error {}
@@ -98,7 +100,7 @@ export function webSearchOn(config: AiConfig, sites: readonly string[], deps: Ht
 
   return {
     sites: trusted,
-    async search(query) {
+    async search(query, paid) {
       const terms = query.trim()
       if (terms === "") return []
       // The Search API finds nothing with «site:a OR site:b», so each page is searched on its own, all at once.
@@ -111,6 +113,7 @@ export function webSearchOn(config: AiConfig, sites: readonly string[], deps: Ht
       )
       const lists = answers.flatMap((answer) => (answer.status === "fulfilled" ? [answer.value] : []))
       if (lists.length === 0) throw (answers[0] as PromiseRejectedResult).reason
+      paid?.(lists.filter((list) => list.length > 0).length)
       const hits: WebHit[] = []
       const seen = new Set<string>()
       const rounds = Math.max(...lists.map((list) => list.length))
@@ -127,11 +130,12 @@ export function webSearchOn(config: AiConfig, sites: readonly string[], deps: Ht
       }
       return hits
     },
-    async read(address) {
+    async read(address, paid) {
       const url = trustedUrl(address)
       if (url === null) throw new WebPageRefused(REFUSED)
       const answer = await post("/v1/tools/fetch", { url: url.href })
       if (typeof answer.content !== "string") throw new WebSearchUnavailable(INVALID_ANSWER)
+      if (answer.content !== "") paid?.(1)
       return { titulo: cut(textOf(answer.title), TITLE_CHARACTERS), url: url.href, contenido: cut(answer.content, CONTENT_CHARACTERS) }
     },
   }

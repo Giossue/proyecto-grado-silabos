@@ -1,3 +1,5 @@
+import type { Consumption } from "../ai/consumption"
+import { addedUsage, costOf, NO_USAGE } from "../ai/cost"
 import { DocumentReaderCut, DocumentReaderUnavailable, READER_INSTRUCTIONS, type DocumentReader } from "../ai/documentReader"
 import { isRecord } from "../configuration/phpValues"
 import { inBatches } from "../shared/batches"
@@ -25,12 +27,13 @@ export type OutlineTable = { titulo: string; desde: number; hasta: number; colum
 export type DocumentOutline = { resumen: string; datos: OutlineFact[]; tablas: OutlineTable[]; secciones: OutlineSection[] }
 
 export type StoredFile = { fileId: string; disk: string; path: string }
-export type OutlineSource = { originalId: string; title: string; indexed: boolean; stored: boolean; pdf: StoredFile }
+export type OutlineSource = { originalId: string; title: string; indexed: boolean; stored: boolean; careerId: string | null; uploadedBy: string; pdf: StoredFile }
 export type MissingOutline = { documentId: string; originalId: string }
 
 export interface SupportDocumentOutlineStore {
   source(documentId: string): Promise<OutlineSource | null>
   saveOutline(documentId: string, originalId: string, outline: DocumentOutline): Promise<boolean>
+  saveConsumption(documentId: string, source: OutlineSource, spent: Consumption): Promise<void>
   missing(): Promise<MissingOutline[]>
 }
 
@@ -41,6 +44,7 @@ export type SupportDocumentOutlineDeps = {
   reader: () => Promise<DocumentReader | null>
   file: (disk: string, path: string) => Promise<Buffer>
   pageCount: (pdf: Buffer) => Promise<number>
+  now: () => number
   warn: Warn
 }
 
@@ -201,8 +205,28 @@ function joined(pieces: DocumentOutline[], dropped: (pages: string) => void): Do
 export async function buildSupportDocumentOutline(documentId: string, originalId: string, deps: SupportDocumentOutlineDeps): Promise<void> {
   const source = await deps.store.source(documentId)
   if (source === null || source.originalId !== originalId || source.indexed) return
-  const reader = await deps.reader()
-  if (reader === null) return
+  const chosen = await deps.reader()
+  if (chosen === null) return
+  const bill: { spent: Consumption | null } = { spent: null }
+  const reader: DocumentReader = {
+    read: (request, paid) =>
+      chosen.read(request, (model, usage) => {
+        bill.spent = { use: "documento", model, times: 1, usage: addedUsage(bill.spent?.usage ?? NO_USAGE, usage), usd: (bill.spent?.usd ?? 0) + costOf(model, usage, deps.now()) }
+        paid?.(model, usage)
+      }),
+  }
+  try {
+    await readCard(documentId, originalId, source, reader, deps)
+  } finally {
+    if (bill.spent !== null) {
+      await deps.store.saveConsumption(documentId, source, bill.spent).catch((error: unknown) =>
+        deps.warn("No se pudo guardar lo que costó leer el documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) }),
+      )
+    }
+  }
+}
+
+async function readCard(documentId: string, originalId: string, source: OutlineSource, reader: DocumentReader, deps: SupportDocumentOutlineDeps): Promise<void> {
   const pdf = await deps.file(source.pdf.disk, source.pdf.path)
   const pages = await deps.pageCount(pdf)
   const documents = [{ number: 1, title: source.title, fileId: source.pdf.fileId, pdf }]

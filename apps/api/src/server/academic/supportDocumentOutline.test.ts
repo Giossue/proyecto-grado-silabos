@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import { DocumentReaderCut, DocumentReaderUnavailable, type ReadRequest } from "../ai/documentReader"
+import type { Consumption } from "../ai/consumption"
 import type { AiUsage } from "../ai/gateway"
 import { buildSupportDocumentOutline, OUTLINE_OUTPUT, passesOf, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
 import { createSupportDocumentOutlineJob } from "./supportDocumentOutlineJob"
@@ -15,7 +16,8 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
   const state = { current: "o-1" }
   const saved: { documentId: string; originalId: string; outline: DocumentOutline }[] = []
   const asked: ReadRequest[] = []
-  const found: OutlineSource | null = source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, stored: false, pdf: { fileId: "v-1", disk: "s3", path: "a/b.pdf" }, ...source }
+  const consumed: Consumption[] = []
+  const found: OutlineSource | null = source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, stored: false, careerId: "c-1", uploadedBy: "u-1", pdf: { fileId: "v-1", disk: "s3", path: "a/b.pdf" }, ...source }
   const deps: SupportDocumentOutlineDeps = {
     store: {
       source: async () => found,
@@ -24,6 +26,7 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
         saved.push({ documentId, originalId, outline })
         return true
       },
+      saveConsumption: async (_documentId, _source, spent) => void consumed.push(spent),
       missing: async () => [],
     },
     reader: vi.fn(async () => ({
@@ -36,9 +39,10 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
     })),
     file: vi.fn(async () => PDF),
     pageCount: async () => 9,
+    now: () => Date.UTC(2026, 11, 24, 15),
     warn: vi.fn(),
   }
-  return { deps, saved, asked, state }
+  return { deps, saved, asked, consumed, state }
 }
 
 const build = (deps: SupportDocumentOutlineDeps) => buildSupportDocumentOutline("d-1", "o-1", deps)
@@ -75,6 +79,28 @@ describe("building the card of a support document", () => {
     expect(asked[0]).toMatchObject({ json: true, output: OUTLINE_OUTPUT })
     expect(asked[0].question).not.toContain("Esta vez pon solo")
     expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", datos: [fact("Nota mínima: 7 sobre 10", 8), fact("Asistencia: 75 %", 2)], tablas: [grid("Rúbrica oral", 4, 5, [["Claridad", "1"], ["Orden", ""]])], secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)] } }])
+  })
+
+  it("notes what each reading cost, also when the card fails or cannot be noted", async () => {
+    const paid = { use: "documento", model: "gemini-helium", times: 1, usage: { prompt: 10_000, cached: 0, completion: 2_000 }, usd: 0.03 }
+    const good = world()
+    await build(good.deps)
+    expect(good.consumed).toEqual([paid])
+
+    const broken = world("{roto")
+    await expect(build(broken.deps)).rejects.toThrow("ficha válida")
+    expect(broken.consumed).toEqual([{ ...paid, usage: { prompt: 20_000, cached: 0, completion: 4_000 }, usd: 0.06 }])
+
+    const deaf = world()
+    deaf.deps.store.saveConsumption = async () => Promise.reject(new Error("sin base"))
+    await build(deaf.deps)
+    expect(deaf.saved).toHaveLength(1)
+    expect(vi.mocked(deaf.deps.warn).mock.calls).toEqual([[expect.stringContaining("No se pudo guardar lo que costó"), { documento_apoyo_id: "d-1", error: "sin base" }]])
+
+    const unpaid = world()
+    unpaid.deps.reader = async () => ({ read: async () => Promise.reject(new DocumentReaderUnavailable("caído")) })
+    await expect(build(unpaid.deps)).rejects.toThrow("caído")
+    expect(unpaid.consumed).toEqual([])
   })
 
   it("drops malformed sections and those outside the document, and keeps at most eighty", async () => {

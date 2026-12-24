@@ -65,7 +65,7 @@
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
-        "content": "Aquí ve cuánto cuesta el asistente de los docentes, en dólares, según el precio de cada modelo.\n\nElija si lo quiere por período, facultad, carrera, docente o modelo. El total cambia con los filtros e incluye los chats de sílabos reiniciados o eliminados. Pulse una fila para ver sus chats."
+        "content": "Aquí ve cuánto cuesta la IA, en dólares. Arriba, el total y el saldo de la cuenta.\n\n• «Por uso» dice en qué se va: el chat, los PDF que abre, las búsquedas en internet y la lectura de los documentos al subirlos.\n• También puede verlo por período, facultad, carrera, persona o modelo; pulse una fila para abrir sus chats.\n\nEl total cambia con los filtros. Nada se borra de esta cuenta."
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",

@@ -13,6 +13,7 @@ import { reviewCommentsOf } from "../syllabus/syllabusDetailQueries"
 import { answeredDocuments, answersTxOn } from "../syllabus/teacherAnswersStore"
 import { assistantInstructionsOn } from "../operations/systemSettings"
 import { aiReadableQuestions } from "./readableFields"
+import { saveAnswerConsumption, type Consumption } from "./consumption"
 import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn } from "./teacherAssistant"
 import type { RequestedCorrection, SyllabusReading } from "./teacherContext"
@@ -53,6 +54,7 @@ export interface TeacherAssistantTx {
   closeConversation(syllabusId: string, userId: string, at: number): Promise<void>
   lockMessage(id: string): Promise<TeacherMessage | null>
   updateAnswer(id: string, change: AnswerChange): Promise<void>
+  saveConsumption(messageId: string, spent: Consumption[]): Promise<void>
 }
 
 export interface TeacherAssistantStore {
@@ -187,6 +189,7 @@ export function teacherAssistantTx(db: Db): TeacherAssistantTx {
           codigo_error = ${change.errorCode}, completado_en = ${change.completedAt === null ? Prisma.sql`null` : fromEpoch(change.completedAt)}
         where mensaje_ia_id = ${id}::uuid and rol = 'asistente'`
     },
+    saveConsumption: (messageId, spent) => saveAnswerConsumption(db, messageId, spent),
   }
 }
 

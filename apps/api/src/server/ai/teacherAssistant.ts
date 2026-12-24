@@ -1,6 +1,6 @@
 import { ANSWER, NOT_ALLOWED, STEP_LIMIT, TEACHER_NOT_ALLOWED, TIME_LIMIT, TOO_MANY_ERRORS } from "./assistantShared"
 import type { AiConfig } from "./config"
-import { addedUsage, costOf, NO_USAGE } from "./cost"
+import { addedUsage, costOf, NO_USAGE, WEB_REQUEST_USD } from "./cost"
 import type { DocumentReader } from "./documentReader"
 import {
   AiContractException,
@@ -47,7 +47,7 @@ export type HistoryTurn = { question: string; answer: string; sentFields: string
 
 export type TraceStep = { paso: number; funcion: string; resultado: string; detalle?: string[] }
 
-export type Expense = { usage: AiUsage; reading: AiUsage & { times: number }; usd: number; gatewayVersion: string }
+export type Expense = { usage: AiUsage; usd: number; reading: { times: number; model: string; usage: AiUsage; usd: number }; web: { times: number; usd: number }; gatewayVersion: string }
 
 export type TeacherOutcome = Expense & {
   status: "completado" | "fallido"
@@ -158,7 +158,7 @@ export async function runTeacherAssistant(
   const web = deps.web ?? null
   const reader = deps.reader ?? null
   const deadline = now() + deps.config.maxSeconds * 1000
-  const expense: Expense = { usage: NO_USAGE, reading: { times: 0, ...NO_USAGE }, usd: 0, gatewayVersion: "" }
+  const expense: Expense = { usage: NO_USAGE, usd: 0, reading: { times: 0, model: "", usage: NO_USAGE, usd: 0 }, web: { times: 0, usd: 0 }, gatewayVersion: "" }
   const session: TeacherToolSession = {
     snapshot,
     read: new Set(),
@@ -168,8 +168,10 @@ export async function runTeacherAssistant(
     sources: [],
     notes: [],
     spent: (model, usage) => {
-      expense.reading = { times: expense.reading.times + 1, ...addedUsage(expense.reading, usage) }
-      expense.usd += costOf(model, usage, now())
+      expense.reading = { times: expense.reading.times + 1, model, usage: addedUsage(expense.reading.usage, usage), usd: expense.reading.usd + costOf(model, usage, now()) }
+    },
+    paidWeb: (requests) => {
+      expense.web = { times: expense.web.times + requests, usd: expense.web.usd + requests * WEB_REQUEST_USD }
     },
   }
   const messages: AiMessage[] = [...historyMessages(turns, snapshot), { role: "user", content: opening(snapshot, request, web, reader) }]

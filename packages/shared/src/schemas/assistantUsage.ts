@@ -3,11 +3,11 @@ import { CHAT_STATES } from "../lib/assistantChatState"
 import { is, nullableField } from "./fields"
 import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS, sortFields } from "./listSort"
 
-export const SPENDING_GROUPS = ["periodo", "facultad", "carrera", "docente", "modelo"] as const
+export const SPENDING_GROUPS = ["uso", "periodo", "facultad", "carrera", "docente", "modelo"] as const
 
 export type SpendingGroup = (typeof SPENDING_GROUPS)[number]
 
-export const DEFAULT_SPENDING_GROUP: SpendingGroup = "carrera"
+export const DEFAULT_SPENDING_GROUP: SpendingGroup = "uso"
 
 const filters = {
   q: nullableField("búsqueda", [is.string(), is.max(120)]),

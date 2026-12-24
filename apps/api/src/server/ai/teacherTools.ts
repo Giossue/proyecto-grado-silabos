@@ -5,7 +5,7 @@ import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from 
 import { curriculumView } from "./teacherCurriculum"
 import { DocumentReaderUnavailable, READER_BYTES, READER_DOCUMENTS, READER_INSTRUCTIONS, type DocumentReader, type Spent } from "./documentReader"
 import type { DocumentCard, DocumentFact, ListedDocument } from "./teacherDocuments"
-import { WebPageRefused, WebSearchUnavailable, type WebSearch, type WebSource } from "./webSearch"
+import { WebPageRefused, WebSearchUnavailable, type Paid, type WebSearch, type WebSource } from "./webSearch"
 
 const FIELD_CHARACTERS = 20000
 const CUT = "\n[texto recortado]"
@@ -27,6 +27,7 @@ export type TeacherToolSession = {
   sources: WebSource[]
   notes: DocumentNote[]
   spent?: Spent
+  paidWeb?: Paid
 }
 
 /** `available` hides a tool from the model (and refuses its calls) when the session lacks what it needs. */
@@ -263,7 +264,7 @@ const searchWeb: TeacherTool = {
     const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
     if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
     try {
-      const hits = await session.web!.search(query)
+      const hits = await session.web!.search(query, session.paidWeb)
       return toolOk({
         resultados: hits.map((hit) => ({ n: numbered(session, hit), ...hit })),
         ...(hits.length === 0 ? { aviso: "No se encontró nada en las páginas confiables. Pruebe con otras palabras." } : {}),
@@ -285,7 +286,7 @@ const readPage: TeacherTool = {
     const url = typeof args.url === "string" ? args.url.trim() : ""
     if (url === "" || url.length > PAGE_URL_CHARACTERS) return toolError("Escriba en «url» la dirección https completa de la página.")
     try {
-      const page = await session.web!.read(url)
+      const page = await session.web!.read(url, session.paidWeb)
       return toolOk({ pagina: { n: numbered(session, { titulo: page.titulo, url: page.url, resumen: pageSummary(page.contenido) }), ...page } }, [page.titulo || siteOf(page.url)])
     } catch (error) {
       if (error instanceof WebPageRefused) return toolError(error.message, [siteOf(url)])

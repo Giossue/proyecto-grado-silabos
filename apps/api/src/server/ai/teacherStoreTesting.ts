@@ -1,5 +1,6 @@
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { answerText, notesOf, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
+import type { Consumption } from "./consumption"
 import type { SyllabusReading } from "./teacherContext"
 import { SUBJECT_ID, teacherWorld, type TeacherWorld } from "./teacherTesting"
 
@@ -12,6 +13,7 @@ export type StoreWorld = TeacherWorld & {
   facts: Omit<DraftSyllabus, "id" | "currentTeacher">
   version: number
   messages: TeacherMessage[]
+  consumption: Map<string, Consumption[]>
   /** Message id → the closed session it belongs to; messages of the open session are absent. */
   closed: Map<string, number>
   deleted: Set<string>
@@ -37,6 +39,7 @@ export function storeWorld(userId: string, allowed: string[] = []): StoreWorld {
     },
     version: 3,
     messages: [],
+    consumption: new Map(),
     closed: new Map(),
     deleted: new Set(),
     clock: 1_800_000_000,
@@ -101,6 +104,13 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
         })
       },
       lockMessage: async (id) => found(world.messages, id),
+      saveConsumption: async (messageId, spent) => {
+        write(() => {
+          const before = world.consumption.get(messageId)
+          world.consumption.set(messageId, copy(spent))
+          return () => void (before === undefined ? world.consumption.delete(messageId) : world.consumption.set(messageId, before))
+        })
+      },
       updateAnswer: async (id, change) => {
         write(() => {
           const before = copy(world.messages.find((message) => message.id === id)!)

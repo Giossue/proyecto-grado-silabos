@@ -1,6 +1,5 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import type { TeacherMessage } from "./teacherAssistantStore"
 import { chatDetail, chatsListing, spendingListing, type AssistantUsageRepository, type ChatRow, type TimedMessage, type UsageFilters } from "./usageListing"
 
 const CHAT = "c0000000-0000-4000-8000-000000000001"
@@ -17,6 +16,7 @@ function repository(overrides: Partial<AssistantUsageRepository> = {}) {
     chats: async (filters, page, _perPage, sort) => (asked.push({ filters, page, sort }), { total: 1, items: [row] }),
     spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25, average: 0.05 }, { id: null, name: null, chats: 1, questions: 2, usd: null, average: null }] }),
     totals: async () => ({ chats: 4, questions: 10, usd: 0.25 }),
+    spendingTotals: async () => ({ chats: 4, questions: 12, usd: 0.31 }),
     options: async (teacherId) => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa Quintanilla" } }),
     chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
     ...overrides,
@@ -24,8 +24,8 @@ function repository(overrides: Partial<AssistantUsageRepository> = {}) {
   return { usage, asked }
 }
 
-const message = (extra: Partial<TeacherMessage> & { seconds?: number | null }): TimedMessage => ({
-  id: "m", syllabusId: "s", userId: "u", role: "asistente", state: "completado", replyTo: null, content: {}, sentFields: [], oldProposals: [], errorCode: null, key: null, createdAt: 1_800_000_000, seconds: 8.4, ...extra,
+const message = (extra: Partial<TimedMessage>): TimedMessage => ({
+  id: "m", syllabusId: "s", userId: "u", role: "asistente", state: "completado", replyTo: null, content: {}, sentFields: [], oldProposals: [], errorCode: null, key: null, createdAt: 1_800_000_000, seconds: 8.4, consumption: [], ...extra,
 })
 
 describe("the chats of the assistant that Administration sees", () => {
@@ -63,7 +63,7 @@ describe("the chats of the assistant that Administration sees", () => {
     expect(detail.messages).toHaveLength(1)
   })
 
-  it("show each answer with what it used and cost: model, time, tokens of the chat and of the documents", async () => {
+  it("show each answer with what it used and cost: model, time, tokens of the chat and of the documents, and the internet", async () => {
     const { usage } = repository({
       chat: async () => ({
         ...row,
@@ -72,12 +72,17 @@ describe("the chats of the assistant that Administration sees", () => {
           message({
             id: "a",
             content: {
-              texto: "El **70 %**.", costo_usd: 0.0345, version_pasarela: "gemini:gemini-helium", pasos: 3,
-              uso: { prompt: 12000, completion: 700, cached: 4000 }, uso_documentos: { veces: 1, prompt: 15000, completion: 900, cached: 0 },
+              texto: "El **70 %**.", pasos: 3,
               traza: [{ paso: 1, funcion: "ver_fichas", resultado: "ok", detalle: ["Reglamento"] }, { paso: 2, funcion: "leer_documentos", resultado: "ok" }, { paso: 3, funcion: "responder", resultado: "ok" }],
             },
+            consumption: [
+              { use: "lectura", model: "gemini-helium", times: 1, input: 15000, cached: 0, output: 900, usd: 0.0216 },
+              { use: "chat", model: "gemini-helium", times: 1, input: 12000, cached: 4000, output: 700, usd: 0.0129 },
+              { use: "busqueda", model: null, times: 4, input: 0, cached: 0, output: 0, usd: 0.003 },
+            ],
           }),
-          message({ id: "old", content: { texto: "De antes.", uso: { prompt: 10, completion: 5, cached: 0 }, version_pasarela: "deepseek:deepseek-flash" }, seconds: -0.6 }),
+          message({ id: "plain", content: { texto: "Corta." }, consumption: [{ use: "chat", model: "deepseek-flash", times: 1, input: 10, cached: 0, output: 5, usd: 0.000005 }], seconds: -0.6 }),
+          message({ id: "old", content: { texto: "De antes." } }),
         ],
       }),
     })
@@ -91,10 +96,11 @@ describe("the chats of the assistant that Administration sees", () => {
       steps: [{ tool: "ver_fichas", ok: true, detail: ["Reglamento"] }, { tool: "leer_documentos", ok: true, detail: [] }],
     })
     expect(detail.messages[1].usage).toEqual({
-      model: "Gemini Helium", seconds: 8, cost_usd: 0.0345,
-      chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 },
+      model: "Gemini Helium", seconds: 8, cost_usd: 0.0375,
+      chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 }, internet: { times: 4 },
     })
-    expect(detail.messages[2].usage).toMatchObject({ model: "DeepSeek Flash", seconds: 0, cost_usd: null, documents: null })
+    expect(detail.messages[2].usage).toMatchObject({ model: "DeepSeek Flash", seconds: 0, cost_usd: 0.000005, documents: null, internet: null })
+    expect(detail.messages[3].usage).toBeNull()
   })
 
   it("answer nothing for a chat that does not exist or an id that is not one", async () => {
@@ -105,16 +111,27 @@ describe("the chats of the assistant that Administration sees", () => {
 })
 
 describe("what the assistant costs, as Administration sees it", () => {
-  it("is grouped by career unless another group is asked for, with the average per question", async () => {
+  it("is grouped by use unless another group is asked for, with its own totals and the average", async () => {
     const { usage, asked } = repository()
 
-    const listed = await spendingListing(usage, links, {})
-    expect(asked[0]).toMatchObject({ group: "carrera", sort: null })
+    expect((await spendingListing(usage, links, {})).group).toBe("uso")
+    const listed = await spendingListing(usage, links, { group: "carrera" })
+    expect(asked.map(({ group }) => group)).toEqual(["uso", "carrera"])
+    expect(listed.totals).toEqual({ chats: 4, questions: 12, cost_usd: 0.31 })
     expect(listed.group).toBe("carrera")
     expect(listed.spending.data).toEqual([
       { id: CAREER, name: "Software", chats: 3, questions: 10, average_usd: 0.05, cost_usd: 0.25 },
-      { id: null, name: "Sin registro", chats: 1, questions: 2, average_usd: null, cost_usd: null },
+      { id: null, name: "Institucional", chats: 1, questions: 2, average_usd: null, cost_usd: null },
     ])
+  })
+
+  it("names each use, and what has no career, period, person or model", async () => {
+    const named = async (group: string, names: (string | null)[]) => {
+      const { usage } = repository({ spending: async () => ({ total: names.length, items: names.map((name) => ({ id: name, name, chats: 1, questions: 1, usd: 0, average: 0 })) }) })
+      return (await spendingListing(usage, links, { group })).spending.data.map(({ name }) => name)
+    }
+    expect(await named("uso", ["chat", "lectura", "busqueda", "documento", "correo"])).toEqual(["Chat", "PDF que abre el chat", "Búsquedas en internet", "Lectura de documentos al subirlos", "correo"])
+    expect(await Promise.all(["periodo", "facultad", "carrera", "docente", "modelo"].map((group) => named(group, [null])))).toEqual([["Sin período"], ["Institucional"], ["Institucional"], ["Cuenta eliminada"], ["Sin modelo (internet)"]])
   })
 
   it("names the models as Administration chooses them", async () => {

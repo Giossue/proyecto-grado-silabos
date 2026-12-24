@@ -93,7 +93,7 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   const open = await tx.openAnswer(auth.syllabus.id, auth.session.user.id)
   if (open === null) return
   if (!isStale(open, deps.now())) refuse(attribute, REQUEST_OPEN)
-  await tx.updateAnswer(open.id, { state: "fallido", content: failedContent(open.content, TEACHER_UNAVAILABLE), sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
+  await tx.updateAnswer(open.id, { state: "fallido", content: failedContent(TEACHER_UNAVAILABLE), sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
 const STEP_TOOLS = ["leer_campos", "leer_malla", "ver_fichas", "ver_tablas", "leer_documentos", "buscar_en_internet", "leer_pagina"]

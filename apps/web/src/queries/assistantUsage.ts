@@ -1,4 +1,4 @@
-import { getAssistantChat, getAssistantChats, getAssistantSpending } from "@/api/assistantUsage"
+import { getAssistantBalance, getAssistantChat, getAssistantChats, getAssistantSpending } from "@/api/assistantUsage"
 import { withSortParams } from "@/composables/useServerSort"
 
 export type AssistantChatFilters = { q: string; period: string; faculty: string; career: string; teacher: string; state: string; sort: string; dir: string }
@@ -8,6 +8,7 @@ export const assistantUsageKeys = {
   chats: (page: number, filters: AssistantChatFilters) => ["assistant-usage", "chats", page, filters] as const,
   spending: (page: number, filters: AssistantSpendingFilters) => ["assistant-usage", "spending", page, filters] as const,
   chat: (id: string) => ["assistant-usage", "chat", id] as const,
+  balance: () => ["assistant-usage", "balance"] as const,
 }
 
 export const assistantChatsQuery = (page: number, filters: AssistantChatFilters) => ({
@@ -18,6 +19,12 @@ export const assistantChatsQuery = (page: number, filters: AssistantChatFilters)
 export const assistantSpendingQuery = (page: number, filters: AssistantSpendingFilters) => ({
   queryKey: assistantUsageKeys.spending(page, filters),
   queryFn: () => getAssistantSpending({ ...withSortParams(filters), page }),
+})
+
+export const assistantBalanceQuery = () => ({
+  queryKey: assistantUsageKeys.balance(),
+  queryFn: () => getAssistantBalance().then(({ balance }) => balance, () => null),
+  staleTime: 60_000,
 })
 
 export const assistantChatQuery = (id: string) => ({

@@ -7,6 +7,7 @@ import { Client } from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
+import { consumptionOfSession, saveAnswerConsumption, saveDocumentConsumption, type Consumption } from "./consumption"
 import { keepChatsOf, markChatsWithoutNewSyllabus } from "./sessionStore"
 import type { UsageFilters } from "./usageListing"
 import { assistantUsageOn } from "./usageQueries"
@@ -64,13 +65,28 @@ describe("the queries of the use of the assistant, against the real tables", () 
       await usage.chats(filters, 1, 20, null)
       await usage.spending("carrera", filters, 1, 20, null)
       await usage.totals(filters)
+      await usage.spendingTotals(filters)
     }
     await usage.options(null)
     await usage.options(ID)
+    await usage.options(null, true)
     expect(await usage.chat(ID)).toBeNull()
 
     expect(statements.length).toBeGreaterThan(70)
     expect(statements.join("\n")).not.toContain("correo_electronico")
+  })
+
+  it("save and read what each answer and each document consumed", async (context) => {
+    if (client === null) return context.skip()
+    const { db, statements } = explaining(client)
+    const spent: Consumption = { use: "chat", model: "deepseek-flash", times: 1, usage: { prompt: 10, cached: 4, completion: 2 }, usd: 0.0001 }
+
+    await saveAnswerConsumption(db, ID, [spent, { ...spent, use: "busqueda", model: null }])
+    await saveAnswerConsumption(db, ID, [])
+    await saveDocumentConsumption(db, { documentId: ID, careerId: null, userId: ID }, { ...spent, use: "documento" })
+    expect(await consumptionOfSession(db, ID)).toEqual(new Map())
+
+    expect(statements.map((text) => text.trim().split(" ").slice(0, 3).join(" "))).toEqual(["delete from consumo_ia", "insert into consumo_ia", "delete from consumo_ia", "insert into consumo_ia", "select gasto.referencia_id::text as"])
   })
 
   it("keep the chats of a syllabus that goes away: they only change, nothing is deleted", async (context) => {

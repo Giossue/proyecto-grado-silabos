@@ -12,7 +12,7 @@ vi.mock("@/api/assistantUsage", () => ({ getAssistantChat: vi.fn() }))
 
 const usage: AssistantAnswerUsage = {
   model: "Gemini Helium", seconds: 8, cost_usd: 0.0345,
-  chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 },
+  chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 }, internet: { times: 4 },
 }
 const message = (extra: Partial<AssistantChatMessage>): AssistantChatMessage => ({ id: "m", role: "asistente", status: "completado", content: "", error: null, created_at: "2026-12-24T15:00:00+00:00", sources: [], usage: null, ...extra })
 const chat = { id: "chat-1", teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: "2026-12-24T15:00:00+00:00", last_at: "2026-12-24T15:20:00+00:00", state: "abierto" as const, state_reason: null, state_at: null }
@@ -32,7 +32,7 @@ describe("un chat del asistente visto por Administración", () => {
         message({ id: "q1", role: "usuario", content: "¿Cuánto pesa el examen?" }),
         message({ id: "a1", content: "El **70 %**, según el reglamento.", usage, steps: [{ tool: "ver_fichas", ok: true, detail: ["Reglamento"] }, { tool: "leer_documentos", ok: true, detail: ["Reglamento"] }] }),
         message({ id: "q2", role: "usuario", content: "¿Y la recuperación?" }),
-        message({ id: "a2", status: "fallido", error: "El asistente está ocupado.", usage: { ...usage, documents: null, cost_usd: null } }),
+        message({ id: "a2", status: "fallido", error: "El asistente está ocupado.", usage: { ...usage, documents: null, internet: null, cost_usd: null } }),
       ],
     })
   })
@@ -76,6 +76,8 @@ describe("un chat del asistente visto por Administración", () => {
     expect([...container.querySelectorAll("[data-answer-steps] li")].map((item) => item.textContent)).toEqual(["Reviso las fichas de los documentos de apoyoReglamento", "Leo los documentos de apoyoReglamento"])
     expect(first!.textContent).toContain("Chat: 12.700 tokens, 4.000 de ellos en caché")
     expect(first!.textContent).toContain("Documentos: 15.900 tokens en 1 lectura")
+    expect(first!.textContent).toContain("Internet: 4 consultas")
+    expect(second!.textContent).not.toContain("Internet:")
     expect(second!.textContent).toContain("Gemini Helium · 8 s · —")
     expect(second!.textContent).not.toContain("Documentos:")
     expect(container.textContent).toContain("El asistente está ocupado")

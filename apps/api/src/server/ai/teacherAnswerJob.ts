@@ -6,7 +6,8 @@ import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit, ROLE_TEACHER } from "../syllabus/policy"
 import { NOT_ALLOWED, TEACHER_NOT_ALLOWED, userTag } from "./assistantShared"
 import { assistantAvailable, type AiConfig } from "./config"
-import { roundedCost } from "./cost"
+import { modelId, type Consumption } from "./consumption"
+import { NO_USAGE } from "./cost"
 import type { DocumentReader } from "./documentReader"
 import type { AiAgentGateway } from "./gateway"
 import type { WebSearch } from "./webSearch"
@@ -57,20 +58,21 @@ async function editableSyllabus(message: TeacherMessage, deps: TeacherAnswerDeps
 
 const isOpen = (message: TeacherMessage | null): message is TeacherMessage => message !== null && message.role === "asistente" && OPEN_ANSWER_STATES.includes(message.state)
 
-const EXPENSE_KEYS = ["uso", "uso_documentos", "costo_usd", "version_pasarela"]
+export const failedContent = (error: string): PhpRecord => ({ texto: "", error })
 
-export const failedContent = (content: PhpRecord, error: string): PhpRecord => ({ ...Object.fromEntries(EXPENSE_KEYS.flatMap((key) => (key in content ? [[key, content[key]]] : []))), texto: "", error })
-
-function expenseContent({ usage, reading, usd, gatewayVersion }: Expense): PhpRecord {
-  const { times: veces, ...tokens } = reading
-  return { uso: usage, ...(veces === 0 ? {} : { uso_documentos: { veces, ...tokens } }), costo_usd: roundedCost(usd), version_pasarela: gatewayVersion }
+function consumptionOf({ usage, usd, reading, web, gatewayVersion }: Expense): Consumption[] {
+  return [
+    ...(gatewayVersion === "" ? [] : [{ use: "chat" as const, model: modelId(gatewayVersion), times: 1, usage, usd }]),
+    ...(reading.times === 0 ? [] : [{ use: "lectura" as const, model: modelId(reading.model), times: reading.times, usage: reading.usage, usd: reading.usd }]),
+    ...(web.times === 0 ? [] : [{ use: "busqueda" as const, model: null, times: web.times, usage: NO_USAGE, usd: web.usd }]),
+  ]
 }
 
 async function close(messageId: string, deps: Pick<TeacherAnswerDeps, "store" | "now">, errorCode: string, error: string): Promise<void> {
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
-    await tx.updateAnswer(messageId, { state: "fallido", content: failedContent(message.content, error), sentFields: [], errorCode, completedAt: deps.now() })
+    await tx.updateAnswer(messageId, { state: "fallido", content: failedContent(error), sentFields: [], errorCode, completedAt: deps.now() })
   })
 }
 
@@ -87,12 +89,12 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
         ...(completed && outcome.notes.length > 0 ? { lecturas: outcome.notes } : {}),
         traza: outcome.trace,
         pasos: outcome.steps,
-        ...expenseContent(outcome),
       },
       sentFields: outcome.sentFields,
       errorCode: outcome.errorCode,
       completedAt: deps.now(),
     })
+    await tx.saveConsumption(messageId, consumptionOf(outcome))
   })
 }
 
@@ -100,7 +102,8 @@ async function saveProgress(messageId: string, trace: TraceStep[], expense: Expe
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
-    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: trace, ...expenseContent(expense) }, sentFields: [], errorCode: null, completedAt: null })
+    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: trace }, sentFields: [], errorCode: null, completedAt: null })
+    await tx.saveConsumption(messageId, consumptionOf(expense))
   })
 }
 

@@ -7,11 +7,12 @@ import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { PageContext, QueryInput, type PageLinks } from "../../common/decorators/query-input.decorator"
 import { Roles } from "../../common/decorators/roles.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
+import type { AssistantBalance } from "../../server/ai/balance"
 import { chatDetail, chatsListing, spendingListing, type AssistantUsageRepository } from "../../server/ai/usageListing"
 import { jsonError } from "../../server/http/responses"
 import { systemNow } from "../../server/shared/clock"
 import { ROLE_ADMINISTRATOR } from "../../server/syllabus/policy"
-import { ASSISTANT_USAGE } from "./assistant-usage.tokens"
+import { ASSISTANT_BALANCE, ASSISTANT_USAGE } from "./assistant-usage.tokens"
 import { AssistantChatFiltersDto, AssistantSpendingFiltersDto } from "./dto/assistant-usage.dto"
 
 const VALIDATION = { description: "Errores por filtro.", type: ValidationErrorDto }
@@ -32,7 +33,10 @@ function FilterQueries(sorts: readonly string[]) {
 @Controller("admin/assistant")
 @ApiForbiddenResponse({ description: "Solo con el rol de Administrador activo.", type: MessageDto })
 export class AssistantUsageController {
-  constructor(@Inject(ASSISTANT_USAGE) private readonly usage: AssistantUsageRepository) {}
+  constructor(
+    @Inject(ASSISTANT_USAGE) private readonly usage: AssistantUsageRepository,
+    @Inject(ASSISTANT_BALANCE) private readonly balanceNow: () => Promise<AssistantBalance | null>,
+  ) {}
 
   @Get("chats")
   @Authenticated({ verified: true, activeRole: "required" })
@@ -48,7 +52,7 @@ export class AssistantUsageController {
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
   @ApiParam({ name: "chat", format: "uuid" })
-  @ApiOkResponse({ description: "Un chat con sus preguntas y respuestas; cada respuesta trae en `usage` el modelo, los segundos, las herramientas, los tokens del chat y de los documentos y su costo." })
+  @ApiOkResponse({ description: "Un chat con sus preguntas y respuestas; cada respuesta trae en `usage` el modelo, los segundos, las herramientas, los tokens del chat y de los documentos, las consultas a internet y su costo." })
   @ApiNotFoundResponse(NOT_FOUND)
   async chat(@Param("chat") id: string) {
     return (await chatDetail(this.usage, id, systemNow())) ?? jsonError(404, NOT_FOUND.description)
@@ -59,9 +63,17 @@ export class AssistantUsageController {
   @Roles(ROLE_ADMINISTRATOR)
   @FilterQueries(ASSISTANT_SPENDING_SORTS)
   @ApiQuery({ name: "group", required: false, enum: SPENDING_GROUPS })
-  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, docente o modelo. No incluye lo que cuesta armar las fichas de los documentos de apoyo." })
+  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, docente o modelo, o por uso: el chat, los PDF que abre, las búsquedas en internet y la lectura de los documentos al subirlos. Por uso, `questions` son las veces y `average_usd`, el costo de cada una; en los demás grupos cuentan solo las preguntas." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   spending(@QueryInput() filters: AssistantSpendingFiltersDto, @PageContext() links: PageLinks) {
     return spendingListing(this.usage, links, filters)
+  }
+
+  @Get("balance")
+  @Authenticated({ verified: true, activeRole: "required" })
+  @Roles(ROLE_ADMINISTRATOR)
+  @ApiOkResponse({ description: "Saldo que queda en la cuenta del proveedor de la IA elegida; `null` si no lo informa o no contesta." })
+  async balance() {
+    return { balance: await this.balanceNow() }
   }
 }

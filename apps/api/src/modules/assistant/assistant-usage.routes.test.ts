@@ -15,7 +15,7 @@ import { AuthModule } from "../auth/auth.module"
 import { AUTH_BRIDGE, RATE_LIMITER } from "../auth/auth.tokens"
 import { FallbackModule } from "../fallback/fallback.module"
 import { AssistantUsageModule } from "./assistant-usage.module"
-import { ASSISTANT_USAGE } from "./assistant-usage.tokens"
+import { ASSISTANT_BALANCE, ASSISTANT_USAGE } from "./assistant-usage.tokens"
 
 const COOKIE = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const BASE = "/api/v1/admin/assistant"
@@ -31,6 +31,7 @@ const usage: AssistantUsageRepository = {
   chats: async (filters) => (asked.push(filters), { total: 1, items: [row] }),
   spending: async (_group, filters) => (asked.push(filters), { total: 0, items: [] }),
   totals: async () => ({ chats: 1, questions: 1, usd: 0.01 }),
+  spendingTotals: async () => ({ chats: 1, questions: 1, usd: 0.02 }),
   options: async (teacherId) => ({ periods: [], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa" } }),
   chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
 }
@@ -61,6 +62,8 @@ beforeAll(async () => {
     .useValue({})
     .overrideProvider(ASSISTANT_USAGE)
     .useValue(usage)
+    .overrideProvider(ASSISTANT_BALANCE)
+    .useValue(async () => ({ provider: "DeepSeek", amount: 4.2, currency: "USD" }))
     .compile()
   app = moduleRef.createNestApplication<NestExpressApplication>(new WebResponseExpressAdapter(), { bodyParser: false })
   configureApi(app)
@@ -81,7 +84,8 @@ describe("the use of the assistant served to Administration", () => {
   it("lists the chats and the spending with the filters of the address, and opens one chat", async () => {
     const chats = await get(`/chats?career=${CAREER}&q=redes`)
     expect([chats.status, chats.body.chats.data[0].teacher, asked[0]]).toEqual([200, "Rosa", { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null, state: null }])
-    expect((await get("/spending?group=docente")).body).toMatchObject({ group: "docente", totals: { questions: 1 } })
+    expect((await get("/spending?group=docente")).body).toMatchObject({ group: "docente", totals: { questions: 1, cost_usd: 0.02 } })
+    expect((await get("/balance")).body).toEqual({ balance: { provider: "DeepSeek", amount: 4.2, currency: "USD" } })
     expect((await get(`/chats/${CHAT}`)).body).toMatchObject({ chat: { id: CHAT }, messages: [] })
   })
 
@@ -98,7 +102,7 @@ describe("the use of the assistant served to Administration", () => {
   it("is only for Administration: nobody else reads the chats of the teachers", async () => {
     for (const role of ["docente", "coordinador", "bibliotecario"]) {
       sessions = signedAs(role)
-      for (const path of ["/chats", "/spending", `/chats/${CHAT}`]) expect((await get(path)).status, `${role} ${path}`).toBe(403)
+      for (const path of ["/chats", "/spending", "/balance", `/chats/${CHAT}`]) expect((await get(path)).status, `${role} ${path}`).toBe(403)
     }
     expect((await get("/chats", false)).status).toBe(401)
     expect(asked).toEqual([])

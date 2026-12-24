@@ -57,9 +57,9 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
   '/admin/asistente/gasto': [
-    step('[data-tour="assistant-group"]', 'Ver por', 'Elija si quiere ver el gasto por período, facultad, carrera, docente o modelo de IA', 'bottom'),
+    step('[data-tour="assistant-group"]', 'Ver por', 'Por uso ve en qué se va el dinero: el chat, los PDF que abre, internet y la lectura de los documentos al subirlos. También puede verlo por período, facultad, carrera, persona o modelo', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad, carrera o estado del chat. El total cambia con los filtros', 'bottom'),
-    step(TABLE, 'Gasto', 'Pulse una fila para ver los chats que suman ese gasto', 'top'),
+    step(TABLE, 'Gasto', 'Al ver por período, facultad, carrera o persona, pulse una fila para abrir los chats de ese gasto', 'top'),
   ],
   '/admin/asistente/chats': [
     step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad, carrera o estado', 'bottom'),

@@ -135,6 +135,7 @@ model carreras {
   asignaciones_rol       asignaciones_rol[]
   asignaturas            asignaturas[]
   facultades             facultades               @relation(fields: [facultad_id], references: [facultad_id], onUpdate: NoAction, map: "carreras_facultad_id_fk")
+  consumo_ia             consumo_ia[]
   convocatorias_carreras convocatorias_carreras[]
   documentos_apoyo       documentos_apoyo[]
   mallas                 mallas[]
@@ -196,6 +197,31 @@ model cuentas_usuario {
 
   @@unique([provider_id, account_id], map: "cuentas_usuario_provider_id_account_id_unica")
   @@index([user_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model consumo_ia {
+  consumo_ia_id        String               @id @db.Uuid
+  uso                  String               @db.VarChar(30)
+  modelo               String?              @db.VarChar(120)
+  veces                Int                  @default(1)
+  tokens_entrada       Int                  @default(0)
+  tokens_cache         Int                  @default(0)
+  tokens_salida        Int                  @default(0)
+  costo_usd            Decimal              @db.Decimal(12, 6)
+  referencia_id        String?              @db.Uuid
+  usuario_id           String?              @db.Uuid
+  carrera_id           String?              @db.Uuid
+  periodo_academico_id String?              @db.Uuid
+  creado_en            DateTime             @default(now()) @db.Timestamptz(6)
+  carreras             carreras?            @relation(fields: [carrera_id], references: [carrera_id], onDelete: Restrict, onUpdate: NoAction, map: "consumo_ia_carrera_id_fk")
+  periodos_academicos  periodos_academicos? @relation(fields: [periodo_academico_id], references: [periodo_academico_id], onUpdate: NoAction, map: "consumo_ia_periodo_academico_id_fk")
+  usuarios             usuarios?            @relation(fields: [usuario_id], references: [usuario_id], onUpdate: NoAction, map: "consumo_ia_usuario_id_fk")
+
+  @@index([carrera_id])
+  @@index([periodo_academico_id])
+  @@index([referencia_id])
+  @@index([usuario_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -451,6 +477,7 @@ model periodos_academicos {
   fecha_fin_periodo         DateTime                   @db.Date
   creado_en                 DateTime                   @default(now()) @db.Timestamptz(6)
   actualizado_en            DateTime                   @default(now()) @db.Timestamptz(6)
+  consumo_ia                consumo_ia[]
   convocatorias_universidad convocatorias_universidad?
   mallas                    mallas[]
   notificaciones            notificaciones[]
@@ -586,6 +613,7 @@ model usuarios {
   aprobaciones_silabo                                                              aprobaciones_silabo[]
   archivos                                                                         archivos[]
   asignaciones_rol                                                                 asignaciones_rol[]
+  consumo_ia                                                                       consumo_ia[]
   cuentas_usuario                                                                  cuentas_usuario[]
   documentos_apoyo                                                                 documentos_apoyo[]
   envios_biblioteca                                                                envios_biblioteca[]

@@ -123,6 +123,19 @@ describe("search", () => {
     ])
   })
 
+  it("says how many searches were charged: one per page that brought results", async () => {
+    const answers: Record<string, () => Response> = {
+      "site:scielo.org": () => json({ results: [hit("https://scielo.org/1")] }),
+      "site:redalyc.org": () => json({ results: [] }),
+      "site:dialnet.unirioja.es": () => json({ error: "caído" }, 500),
+    }
+    const { search } = client((call) => answers[String(bodyOf(call).query).split(" ").at(-1)!]!(), ["scielo.org", "redalyc.org", "dialnet.unirioja.es"])
+    const charged: number[] = []
+
+    await search.search("ética", (requests) => charged.push(requests))
+    expect(charged).toEqual([1])
+  })
+
   it("does not call the provider for an empty query", async () => {
     const { search, calls } = client(() => json({ results: [] }))
 
@@ -144,7 +157,9 @@ describe("read", () => {
   it("reads a listed page with the Fetch API and cuts its content", async () => {
     const { search, calls } = client(() => json({ title: "Ética en la docencia", content: `# Ética\n${"c".repeat(9000)}` }))
 
-    const page = await search.read("https://www.scielo.org/articulo?id=1")
+    const charged: number[] = []
+    const page = await search.read("https://www.scielo.org/articulo?id=1", (requests) => charged.push(requests))
+    expect(charged).toEqual([1])
     expect(calls).toHaveLength(1)
     expect(calls[0].url).toBe("https://api.deepseek.com/v1/tools/fetch")
     expect(bodyOf(calls[0])).toEqual({ url: "https://www.scielo.org/articulo?id=1" })

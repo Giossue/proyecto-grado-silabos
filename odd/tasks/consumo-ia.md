@@ -1,0 +1,27 @@
+# Consumo de la IA en su propia tabla
+
+Objetivo: que «Gasto» diga en qué se va el dinero (chat, documentos, internet) y que ese registro no se pierda al borrar o cambiar un documento.
+
+## Specs
+
+- S1 — Pedido del usuario (2026-12-24), textual: «ok, ahora quisiera mejorar gasto, quisiera saber como podemos mapear cada uso, con chat y con documentos de apoyo sin necesidad de una columna extra, o si es necesario?». Tras la explicación: «ok y si lo guardamos en una tabla aparte o qué?», «otro nombre para la tabla» y «consumo_ia mejor».
+- S2 — Tabla `consumo_ia`: una fila por cada cosa que se paga, con uso, modelo, tokens, costo, persona, carrera, período y a qué respuesta o documento corresponde. Un uso nuevo no pide migración.
+- S3 — El costo sale de los JSON («pero no pongas costo usd en el json»). Lo que el chat ya había gastado se pasa a la tabla sin cambiar el total.
+- S4 — «Gasto» suma solo esa tabla: agrega «Por uso», que es la vista de entrada, y el saldo de la cuenta de DeepSeek.
+- S5 — Las búsquedas en internet también cuentan: 0,75 USD por cada 1000 consultas con resultado.
+
+## Tasks
+
+- [x] T1 (S2, S3) — migración `20261224200000_consumo_ia`, ensayada en una copia y aplicada en local.
+- [x] T2 (S2, S3, S5) — guardar lo de cada respuesta y lo de cada lectura de documento.
+- [x] T3 (S4) — API y pantalla, con el saldo.
+- [ ] T4 — revisión independiente.
+- [ ] T5 — producción, cuando el usuario lo pida: aplicar la migración antes de subir. Una respuesta que se escriba entre la migración y el despliegue deja su costo en el JSON; después del despliegue, buscar `contenido_mensaje ? 'costo_usd'` y pasarla.
+
+## Log
+
+- L1 (2026-12-24) — Por qué una tabla y no una columna en `documentos_apoyo`: reemplazar o borrar el documento borraría lo que costó.
+- L2 (2026-12-24) — Ensayo en una copia de la base local con una respuesta que abrió PDF: 0,043497 USD antes y después. La copia avisó de 4 mensajes de prueba del 2026-12-19 sin su sesión, solo en local y sin costo; no se tocaron.
+- L3 (2026-12-24) — En la copia, con lecturas de carrera, institucional y de una cuenta que ya no existe, los seis grupos suman lo mismo (0,093697 USD) y «Chats» suma solo lo de los chats.
+- L4 (2026-12-24) — Cada búsqueda del asistente consulta una vez por cada página confiable, y cada consulta con resultado se cobra. Con las listas largas, internet puede costar más que la propia respuesta. DeepSeek ofrece desde noviembre la búsqueda dentro del propio modelo sin cobrarla aparte (documentación «Search & Fetch», consultada hoy): queda como mejora posible.
+- L5 (2026-12-24) — Saldo real leído de la API de DeepSeek; la consulta no cuesta.

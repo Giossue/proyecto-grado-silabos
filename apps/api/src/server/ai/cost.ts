@@ -12,6 +12,8 @@ const PEAK_HOURS = [
 ] as const
 const MILLION = 1_000_000
 
+export const WEB_REQUEST_USD = 0.75 / 1000
+
 export const NO_USAGE: AiUsage = { prompt: 0, completion: 0, cached: 0 }
 
 export const addedUsage = (left: AiUsage, right: AiUsage): AiUsage => ({ prompt: left.prompt + right.prompt, completion: left.completion + right.completion, cached: left.cached + right.cached })

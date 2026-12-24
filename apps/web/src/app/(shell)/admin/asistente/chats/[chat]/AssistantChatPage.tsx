@@ -26,7 +26,7 @@ import { ChatStateLine } from "../../ChatStateBadge"
 const joined = (parts: (string | null)[]): string => parts.filter((part) => part !== null && part !== "").join(" · ")
 
 function AnswerUsage({ usage }: { usage: AssistantAnswerUsage }) {
-  const { model, seconds, chat, documents, cost_usd } = usage
+  const { model, seconds, chat, documents, internet, cost_usd } = usage
   return (
     <div className="flex flex-col gap-0.5 border-t pt-2 text-xs text-muted-foreground" data-answer-usage="">
       <p className="font-medium">{joined([model, seconds === null ? null : `${formatCount(seconds)} s`, formatDollars(cost_usd)])}</p>
@@ -38,6 +38,7 @@ function AnswerUsage({ usage }: { usage: AssistantAnswerUsage }) {
           Documentos: {formatCount(documents.input + documents.output)} tokens en {counted(documents.times, "lectura", "lecturas")}
         </p>
       ) : null}
+      {internet ? <p>Internet: {counted(internet.times, "consulta", "consultas")}</p> : null}
     </div>
   )
 }

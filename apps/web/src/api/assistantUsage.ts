@@ -38,6 +38,7 @@ export type AssistantAnswerUsage = {
   seconds: number | null
   chat: Tokens
   documents: (Tokens & { times: number }) | null
+  internet: { times: number } | null
   cost_usd: number | null
 }
 
@@ -53,6 +54,8 @@ export type AssistantSpendingPage = AssistantUsageOptions & {
   totals: AssistantTotals
 }
 
+export type AssistantBalance = { provider: string; amount: number; currency: string }
+
 export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; state?: string; group?: string; sort?: string; dir?: string; page?: number }
 
 const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): string => {
@@ -64,5 +67,7 @@ const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): s
 export const getAssistantChats = (filters: AssistantUsageFilters = {}) => api<AssistantChatsPage>(withQuery("/admin/assistant/chats", filters))
 
 export const getAssistantSpending = (filters: AssistantUsageFilters = {}) => api<AssistantSpendingPage>(withQuery("/admin/assistant/spending", filters))
+
+export const getAssistantBalance = () => api<{ balance: AssistantBalance | null }>("/admin/assistant/balance")
 
 export const getAssistantChat = (id: string) => api<{ chat: AssistantChat; messages: AssistantChatMessage[] }>(`/admin/assistant/chats/${encodeURIComponent(id)}`)

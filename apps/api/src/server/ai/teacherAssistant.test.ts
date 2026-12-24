@@ -300,14 +300,16 @@ describe("reading the support documents", () => {
     expect(everythingSent()).not.toContain("Empatía")
   })
 
-  it("adds what the chat and the documents cost, and keeps what it read for the next questions", async () => {
+  it("keeps apart what the chat and the documents cost, and what it read for the next questions", async () => {
     world.documents = documents()
     script([readingOf([1]), answer("Listo.")])
     const outcome = await run("Hola", [], { reader: reading().reader })
 
     expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
-    expect(outcome.reading).toEqual({ times: 1, prompt: 1000, completion: 100, cached: 0 })
-    expect(outcome.usd).toBeCloseTo((40 * 0.66 + 160 * 0.022 + 20 * 1.98 + 1000 * 0.15 + 100 * 0.6) / 1e6, 12)
+    expect(outcome.reading).toMatchObject({ times: 1, model: "deepseek-flash", usage: { prompt: 1000, completion: 100, cached: 0 } })
+    expect(outcome.usd).toBeCloseTo((40 * 0.66 + 160 * 0.022 + 20 * 1.98) / 1e6, 12)
+    expect(outcome.reading.usd).toBeCloseTo((1000 * 0.15 + 100 * 0.6) / 1e6, 12)
+    expect(outcome.web).toEqual({ times: 0, usd: 0 })
     expect(outcome.notes).toEqual([{ documentos: [{ titulo: "Reglamento de evaluación", archivo: "v-1" }], respuesta: "El 70 % (documento 1, página 2)." }])
   })
 
@@ -316,7 +318,7 @@ describe("reading the support documents", () => {
     script([readingOf([1]), answer("No pude.")])
     const outcome = await run("Hola", [], { reader: reading(new DocumentReaderUnavailable("vacía")).reader })
 
-    expect(outcome.reading).toMatchObject({ times: 1, prompt: 1000 })
+    expect(outcome.reading).toMatchObject({ times: 1, usage: { prompt: 1000 } })
     expect(outcome.notes).toEqual([])
   })
 
