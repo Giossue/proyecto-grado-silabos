@@ -1,4 +1,4 @@
-import { ASSISTANT_MODELS, ASSISTANT_PROVIDER_NAMES, ASSISTANT_PROVIDERS, ASSISTANT_REASONING_NAMES, assistantChoiceFrom, assistantModelFrom, type AssistantChoice, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+import { ASSISTANT_MODELS, ASSISTANT_PROVIDER_NAMES, ASSISTANT_PROVIDERS, ASSISTANT_REASONING_NAMES, assistantChoiceFrom, assistantModelFrom, DEEPSEEK_READER, type AssistantChoice, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
 import type { ReactNode } from "react"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -66,7 +66,9 @@ export function AssistantModelFields({ value: { provider, model, reasoning }, pr
         options={ASSISTANT_MODELS[provider].map(({ id, name }) => ({ value: id, label: name }))}
         error={errors.model}
         onChange={(next) => onChange(assistantChoiceFrom({ provider, model: next, reasoning }))}
-      />
+      >
+        {provider === "deepseek" && model !== DEEPSEEK_READER ? <FieldDescription>Los PDF los lee siempre {assistantModelFrom(provider, DEEPSEEK_READER).name}</FieldDescription> : null}
+      </ChoiceField>
       <ChoiceField
         id="settings-assistant-reasoning"
         label="Razonamiento"

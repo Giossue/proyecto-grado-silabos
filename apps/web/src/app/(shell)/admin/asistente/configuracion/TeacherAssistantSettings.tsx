@@ -29,9 +29,9 @@ const contentOf = ({ enabled, provider, model, trusted_sites, instructions }: Te
     modelo: { title: "Modelo de IA", detail: `${ASSISTANT_PROVIDER_NAMES[provider]} ${assistantModelFrom(provider, model).name}` },
     instrucciones: { title: "Instrucciones", detail: changed === 0 ? "Originales" : counted(changed, "parte cambiada", "partes cambiadas") },
     fuentes: { title: "Fuentes", detail: "Lo que consulta" },
-    silabo: { title: "Sílabo", detail: "Lo ya escrito" },
+    silabo: { title: "Sílabo", detail: "Y sus correcciones" },
     malla: { title: "Malla", detail: "Ciclos y requisitos" },
-    documentos: { title: "Documentos", detail: "De la carrera" },
+    documentos: { title: "Documentos", detail: "De apoyo" },
     internet: { title: "Internet", detail: provider === "gemini" ? "No con Gemini" : trusted_sites.length === 0 ? "Sin páginas" : counted(trusted_sites.length, "página", "páginas"), muted: offline },
   }
 }

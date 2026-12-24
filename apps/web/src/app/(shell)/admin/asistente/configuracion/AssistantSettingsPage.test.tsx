@@ -120,9 +120,13 @@ describe("Asistente IA › Configuración", () => {
     expect(shown()).toEqual(["DeepSeek", "V4 Pro", "Alto"])
     expect(document.body.textContent).not.toContain("Falta la clave")
     expect(dialog()!.textContent).not.toMatch(/URL|https?:/)
+    expect(dialog()!.textContent).toContain("Los PDF los lee siempre Flash")
+    await choose("settings-assistant-model", "Flash")
+    expect(dialog()!.textContent).not.toContain("Los PDF los lee")
 
     await choose("settings-assistant-provider", "Gemini")
     expect(shown()).toEqual(["Gemini", "Helium", "Bajo"])
+    expect(dialog()!.textContent).not.toContain("Los PDF los lee")
     await choose("settings-assistant-model", "Neon")
     await choose("settings-assistant-reasoning", "Alto")
     expect(shown()).toEqual(["Gemini", "Neon", "Alto"])
@@ -182,6 +186,7 @@ describe("Asistente IA › Configuración", () => {
 
     const nodes = [...document.body.querySelectorAll<HTMLElement>("[data-flow-node]")]
     expect(nodes.map((item) => item.dataset.flowNode).sort()).toEqual(["asistente", "documentos", "fuentes", "instrucciones", "internet", "malla", "modelo", "pregunta", "respuesta", "silabo"])
+    expect(nodes.filter((item) => ["silabo", "malla", "documentos"].includes(item.dataset.flowNode!)).map((item) => item.textContent)).toEqual(["SílaboY sus correcciones", "MallaCiclos y requisitos", "DocumentosDe apoyo"])
     expect(nodes.filter((item) => item.tagName === "BUTTON").map((item) => item.dataset.flowNode).sort()).toEqual(["asistente", "instrucciones", "internet", "modelo"])
     expect(document.body.querySelector("[data-assistant-flow]")!.getAttribute("aria-label")).toBe("Cómo trabaja el asistente")
     expect(dialog()).toBeNull()

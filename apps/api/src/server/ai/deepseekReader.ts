@@ -1,3 +1,4 @@
+import { DEEPSEEK_READER } from "@silabos/shared/lib/assistantProviders"
 import { isRecord } from "../configuration/phpValues"
 import { inBatches } from "../shared/batches"
 import type { AiConfig } from "./config"
@@ -12,7 +13,6 @@ type Uploaded = { pdf: string | null; pages: UploadedPage[] }
 export const UPLOAD_SECONDS = 7 * 86400
 export const PICTURES_PER_READING = 96
 
-const DEEPSEEK_READER = "deepseek-flash"
 const THINKING = { thinking: { type: "enabled" }, reasoning_effort: "low" }
 const CACHE_MARGIN_SECONDS = 3600
 const RETRY_SECONDS = 3600

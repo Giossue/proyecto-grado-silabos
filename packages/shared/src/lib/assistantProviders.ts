@@ -29,6 +29,9 @@ export const ASSISTANT_MODELS: Record<AssistantProvider, readonly [AssistantMode
   ],
 }
 
+/** De los modelos de DeepSeek, solo este acepta archivos: lee los PDF aunque se converse con otro. */
+export const DEEPSEEK_READER = "deepseek-flash"
+
 export function assistantProviderFrom(value: unknown): AssistantProvider {
   return ASSISTANT_PROVIDERS.find((provider) => provider === value) ?? DEFAULT_ASSISTANT_PROVIDER
 }
