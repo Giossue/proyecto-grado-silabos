@@ -95,7 +95,11 @@ export function SyllabusSteps({ steps, current, label, lockedHint, onOpen }: Syl
                 )}
               >
                 {step.done && !selected ? <Check /> : number}
-                {step.locked ? <Lock className="absolute -right-1.5 -bottom-1 size-4.5 rounded-full bg-card p-0.5" /> : null}
+                {step.locked ? (
+                  <span data-step-lock="" className="absolute -right-2.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full border bg-muted text-muted-foreground">
+                    <Lock className="size-3" />
+                  </span>
+                ) : null}
               </span>
               <span data-step-name="" aria-hidden="true" className="line-clamp-2 text-sm">
                 {name}
