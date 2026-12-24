@@ -2,7 +2,7 @@ import Link from "next/link"
 import type { ReactNode } from "react"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { rowLinkClass } from "@/lib/rowActivation"
-import { formatIn, moneyUnitFor } from "./spendingDisplay"
+import { decimalsFor, formatIn } from "./spendingDisplay"
 
 export type SpendingBar = { key: string; name: string; usd: number; color: string; note?: string; href?: string | null }
 
@@ -10,7 +10,7 @@ type SpendingBarsProps = { title: string; bars: SpendingBar[]; action?: ReactNod
 
 export function SpendingBars({ title, bars, action, empty, footer, swatches = false, "data-tour": tour }: SpendingBarsProps) {
   const largest = Math.max(0, ...bars.map(({ usd }) => usd))
-  const unit = moneyUnitFor(largest)
+  const decimals = decimalsFor(bars.map(({ usd }) => usd))
   return (
     <Card data-tour={tour}>
       <CardHeader>
@@ -33,7 +33,7 @@ export function SpendingBars({ title, bars, action, empty, footer, swatches = fa
                     <span className="min-w-0 break-words">{name}</span>
                   )}
                 </span>
-                <span className="shrink-0 font-medium tabular-nums">{formatIn(usd, unit)}</span>
+                <span className="shrink-0 font-medium tabular-nums">{formatIn(usd, decimals)}</span>
               </div>
               <span aria-hidden="true" className="h-2.5 min-w-1 rounded-r-sm" style={{ width: `${largest === 0 ? 0 : (usd / largest) * 100}%`, backgroundColor: color }} />
               {note ? <p className="text-sm text-muted-foreground">{note}</p> : null}

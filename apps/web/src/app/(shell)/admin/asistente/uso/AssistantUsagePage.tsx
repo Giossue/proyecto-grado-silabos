@@ -26,7 +26,7 @@ import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivatio
 import { paths } from "@/lib/routes"
 import { mergeUrlParams } from "@/lib/urlFilters"
 import { assistantUsageQuery } from "@/queries/assistantUsage"
-import { CountCell, MoneyCell, shortDate, unitOf } from "./cells"
+import { costDecimalsOf, CountCell, MoneyCell, shortDate } from "./cells"
 import { INSTITUTIONAL, INSTITUTIONAL_NAME } from "./usageRows"
 
 const ALL = "all"
@@ -57,7 +57,7 @@ export default function AssistantUsagePage() {
   const filter = useClientFilter(careers, searchable, FILTERS, true)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}|${period}`, true)
-  const unit = unitOf(careers)
+  const decimals = costDecimalsOf(careers)
 
   const choosePeriod = (value: string): void => {
     const next = value === ALL ? "" : value
@@ -160,7 +160,7 @@ export default function AssistantUsagePage() {
                       <CountCell value={row.teachers} hidden />
                       <CountCell value={row.questions} />
                       <CountCell value={row.documents} hidden />
-                      <MoneyCell usd={row.cost_usd} unit={unit} />
+                      <MoneyCell usd={row.cost_usd} decimals={decimals} />
                       <TableCell data-card-hide="true">{shortDate(row.last_at)}</TableCell>
                     </TableRow>
                   )

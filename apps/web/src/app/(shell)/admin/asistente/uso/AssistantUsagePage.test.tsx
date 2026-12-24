@@ -40,8 +40,8 @@ describe("uso de la IA por carrera", () => {
       ["Institucional", "/admin/asistente/uso/carreras/institucional"],
     ])
     const [software, , institutional] = [...container.querySelectorAll("tbody tr")]
-    expect([...software!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["7", "1.291", "4", "1,12 USD", "24 dic 2026"])
-    expect([...institutional!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["—", "—", "2", "0,02 USD", "22 dic 2026"])
+    expect([...software!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["7", "1.291", "4", "1,1200 USD", "24 dic 2026"])
+    expect([...institutional!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["—", "—", "2", "0,0159 USD", "22 dic 2026"])
     fireEvent.click(software!)
     expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/uso/carreras/sw")
   })

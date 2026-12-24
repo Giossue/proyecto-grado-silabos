@@ -19,7 +19,7 @@ import { useTableSort, type SortColumns, type TableSort } from "@/composables/us
 import { counted } from "@/lib/numberDisplay"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
-import { CountCell, MoneyCell, NoValue, shortDate, unitOf } from "../../cells"
+import { costDecimalsOf, CountCell, MoneyCell, NoValue, shortDate } from "../../cells"
 import { periodsOf, teachersOf, threadKey, type TeacherRow } from "../../usageRows"
 
 const ALL = "all"
@@ -75,7 +75,7 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
   const teachers = useMemo(() => teachersOf(filter.items), [filter.items])
   const sort = useTableSort(teachers, TEACHER_COLUMNS)
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
-  const unit = unitOf(teachers)
+  const decimals = costDecimalsOf(teachers)
 
   return (
     <div className="flex flex-col gap-4">
@@ -106,7 +106,7 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
                 </TableCell>
                 <CountCell value={row.subjects} hidden />
                 <CountCell value={row.questions} />
-                <MoneyCell usd={row.cost_usd} unit={unit} />
+                <MoneyCell usd={row.cost_usd} decimals={decimals} />
                 <TableCell data-card-hide="true">{shortDate(row.last_at)}</TableCell>
               </TableRow>
             )
@@ -133,7 +133,7 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
   const sort = useTableSort(filter.items, SUBJECT_COLUMNS)
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const periods = periodsOf(threads)
-  const unit = unitOf(threads)
+  const decimals = costDecimalsOf(threads)
 
   return (
     <div className="flex flex-col gap-4">
@@ -166,7 +166,7 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
                 </TableCell>
                 <TableCell data-card-hide="true">{row.teacher}</TableCell>
                 <CountCell value={row.questions} />
-                <MoneyCell usd={row.cost_usd} unit={unit} />
+                <MoneyCell usd={row.cost_usd} decimals={decimals} />
                 <TableCell data-card-hide="true">{shortDate(row.last_at)}</TableCell>
               </TableRow>
             )
@@ -194,7 +194,7 @@ export function DocumentsTable({ documents }: { documents: AssistantReadDocument
   const filter = useClientFilter(documents, documentOf, DOCUMENT_FILTERS, true)
   const sort = useTableSort(filter.items, DOCUMENT_COLUMNS)
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
-  const unit = unitOf(documents)
+  const decimals = costDecimalsOf(documents)
 
   return (
     <div className="flex flex-col gap-4">
@@ -218,7 +218,7 @@ export function DocumentsTable({ documents }: { documents: AssistantReadDocument
               </TableCell>
               <TableCell data-card-hide="true">{row.person ?? <NoValue />}</TableCell>
               <TableCell>{shortDate(row.read_at)}</TableCell>
-              <MoneyCell usd={row.cost_usd} unit={unit} />
+              <MoneyCell usd={row.cost_usd} decimals={decimals} />
             </TableRow>
           ))}
           {items.length === 0 ? <TableEmpty colSpan={4}>{filter.active ? "Ningún documento coincide con los filtros" : "La IA todavía no ha leído ningún documento"}</TableEmpty> : null}

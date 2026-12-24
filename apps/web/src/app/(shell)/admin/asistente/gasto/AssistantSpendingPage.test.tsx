@@ -4,7 +4,7 @@ import { getAssistantBalance, getAssistantSpending, getAssistantSpendingSummary,
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 import AssistantSpendingPage from "./AssistantSpendingPage"
-import { colorOf, formatSpent, inChartOrder } from "./spendingDisplay"
+import { colorOf, decimalsFor, formatSpent, inChartOrder } from "./spendingDisplay"
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/assistantUsage", () => ({ getAssistantSpending: vi.fn(), getAssistantSpendingSummary: vi.fn(), getAssistantBalance: vi.fn() }))
@@ -54,10 +54,10 @@ describe("gasto del asistente", () => {
     expect(getAssistantSpendingSummary).toHaveBeenCalledWith("30")
     expect(getAssistantSpending).toHaveBeenCalledWith({ range: "30", group: "carrera", page: 1 })
     expect(tiles(container)).toEqual([
-      ["Gasto", "53,4 centavos", "24 % más que en los 30 días anteriores"],
+      ["Gasto", "0,53 USD", "24 % más que en los 30 días anteriores"],
       ["Saldo en DeepSeek", "9,32 USD", "A este ritmo alcanza para 75 días"],
-      ["Preguntas al asistente", "1.260", "0,37 centavos cada una, en 42 chats"],
-      ["Documentos leídos", "4", "1,56 centavos cada uno"],
+      ["Preguntas al asistente", "1.260", "0,0037 USD cada una, en 42 chats"],
+      ["Documentos leídos", "4", "0,0156 USD cada uno"],
     ])
     expect(container.querySelector('input[type="search"]')).toBeNull()
   })
@@ -83,27 +83,27 @@ describe("gasto del asistente", () => {
 
     expect(within(screen.getByRole("list", { name: "Usos" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Chat", "Lectura de documentos al subirlos"])
     expect(within(screen.getByRole("list", { name: "Gasto de cada día" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "jueves, 24 de diciembre: 3,48 centavos (Chat, 2 centavos; Lectura de documentos al subirlos, 1,48 centavos)",
+      "jueves, 24 de diciembre: 0,0348 USD (Chat, 0,0200 USD; Lectura de documentos al subirlos, 0,0148 USD)",
     ])
   })
 
   it("dice en qué se va el dinero, cuántas veces y cuánto cuesta cada una", async () => {
     await mountPage()
     expect(within(screen.getByRole("list", { name: "En qué se va" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Chat24,7 centavos126 veces · 0,2 centavos cada una",
-      "Lectura de documentos al subirlos6,24 centavos4 veces · 1,56 centavos cada una",
+      "Chat0,2470 USD126 veces · 0,002 USD cada una",
+      "Lectura de documentos al subirlos0,0624 USD4 veces · 0,0156 USD cada una",
     ])
   })
 
-  it("muestra quién gasta más, de donde se abre su uso, y el detalle con las mismas unidades en cada columna", async () => {
+  it("muestra quién gasta más, de donde se abre su uso, y el detalle con los mismos decimales en cada columna", async () => {
     const { container } = await mountPage()
 
     const top = screen.getByRole("list", { name: "Quién gasta más" })
     expect(within(top).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Software", "/admin/asistente/uso/carreras/sw"], ["Institucional", "/admin/asistente/uso/carreras/institucional"]])
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Chats", "Preguntas", "Costo por pregunta", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")]
-    expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "2,51 centavos", "1,25 USD"])
-    expect(cells(rows[1]!)).toEqual(["Institucional", "—", "—", "—", "0,02 USD"])
+    expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "0,0251 USD", "1,2510 USD"])
+    expect(cells(rows[1]!)).toEqual(["Institucional", "—", "—", "—", "0,0200 USD"])
     fireEvent.click(rows[0]!)
     expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/uso/carreras/sw")
   })
@@ -160,8 +160,9 @@ describe("gasto del asistente", () => {
 })
 
 describe("cómo se escribe el dinero y se pinta cada uso", () => {
-  it("usa centavos por debajo de un dólar y nunca dice cero si algo costó", () => {
-    expect([0, 0.00004, 0.0004, 0.01, 0.123, 0.9996, 1, 1234.5].map(formatSpent)).toEqual(["0 centavos", "menos de 0,01 centavos", "0,04 centavos", "1 centavo", "12,3 centavos", "100 centavos", "1,00 USD", "1.234,50 USD"])
+  it("va siempre en dólares, con cuatro decimales si es poco, y nunca dice cero si algo costó", () => {
+    expect([0, 0.00004, 0.0004, 0.01, 0.0186, 0.123, 0.9996, 1, 1234.5].map(formatSpent)).toEqual(["0,00 USD", "menos de 0,0001 USD", "0,0004 USD", "0,01 USD", "0,0186 USD", "0,12 USD", "1,00 USD", "1,00 USD", "1.234,50 USD"])
+    expect([decimalsFor([null, 0, 0.5, 3]), decimalsFor([1.12, 0.0159])]).toEqual([2, 4])
   })
 
   it("cada uso conserva su color y su lugar aunque falten otros, y uno nuevo va al final", () => {

@@ -1,27 +1,30 @@
 import type { AssistantSpendingUse } from "@/api/assistantUsage"
 import { DISPLAY_LOCALE } from "@/lib/dateDisplay"
-import { counted, formatMoney } from "@/lib/numberDisplay"
+import { counted } from "@/lib/numberDisplay"
 import type { SpendingBar } from "./SpendingBars"
 
-export type MoneyUnit = "dolares" | "centavos"
+const SMALLEST_SHOWN = 0.0001
+const SMALL = 0.1
 
-const SMALLEST_CENT = 0.01
-const cents = new Intl.NumberFormat(DISPLAY_LOCALE, { maximumFractionDigits: 2 })
-const wholeCents = new Intl.NumberFormat(DISPLAY_LOCALE, { maximumFractionDigits: 1 })
+type Decimals = 2 | 4
 
-export const moneyUnitFor = (largest: number): MoneyUnit => (largest >= 1 ? "dolares" : "centavos")
+const amounts = {
+  2: new Intl.NumberFormat(DISPLAY_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }),
+  4: new Intl.NumberFormat(DISPLAY_LOCALE, { minimumFractionDigits: 4, maximumFractionDigits: 4, useGrouping: "always" }),
+}
+const small = new Intl.NumberFormat(DISPLAY_LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 4 })
 
-export const inUnit = (usd: number, unit: MoneyUnit): number => (unit === "dolares" ? usd : usd * 100)
-
-export function formatIn(usd: number, unit: MoneyUnit): string {
-  if (unit === "dolares") return formatMoney(usd, "USD")
-  const value = usd * 100
-  if (value > 0 && value < SMALLEST_CENT) return `menos de ${cents.format(SMALLEST_CENT)} centavos`
-  const shown = value >= 10 ? wholeCents.format(value) : cents.format(value)
-  return `${shown} ${shown === "1" ? "centavo" : "centavos"}`
+const written = (usd: number, format: Intl.NumberFormat): string => {
+  if (usd === 0) return `${amounts[2].format(0)} USD`
+  return usd < SMALLEST_SHOWN ? `menos de ${amounts[4].format(SMALLEST_SHOWN)} USD` : `${format.format(usd)} USD`
 }
 
-export const formatSpent = (usd: number): string => formatIn(usd, moneyUnitFor(usd))
+/** Amounts that are read together share their decimals, so that none is rounded to zero and they line up. */
+export const decimalsFor = (amountsShown: readonly (number | null)[]): Decimals => (amountsShown.some((usd) => usd !== null && usd > 0 && usd < SMALL) ? 4 : 2)
+
+export const formatIn = (usd: number, decimals: Decimals): string => written(usd, amounts[decimals])
+
+export const formatSpent = (usd: number): string => written(usd, usd < SMALL ? small : amounts[2])
 
 const COLORS: Record<string, string> = { chat: "var(--chart-1)", documento: "var(--chart-2)", lectura: "var(--chart-3)", busqueda: "var(--chart-4)" }
 const ORDER = Object.keys(COLORS)

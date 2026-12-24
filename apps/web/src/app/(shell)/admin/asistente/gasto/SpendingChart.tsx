@@ -7,7 +7,7 @@ import type { AssistantSpendingSummary } from "@/api/assistantUsage"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { DISPLAY_LOCALE, formatDateDisplay } from "@/lib/dateDisplay"
-import { colorOf, formatIn, inChartOrder, inUnit, moneyUnitFor } from "./spendingDisplay"
+import { colorOf, decimalsFor, formatIn, inChartOrder } from "./spendingDisplay"
 
 type SpendingChartProps = Pick<AssistantSpendingSummary, "unit" | "uses" | "series">
 
@@ -17,9 +17,8 @@ const totalOf = (uses: Record<string, number>): number => Object.values(uses).re
 
 export function SpendingChart({ unit, uses, series }: SpendingChartProps) {
   const shown = inChartOrder(uses)
-  const largest = Math.max(0, ...series.map((point) => totalOf(point.uses)))
-  const money = moneyUnitFor(largest)
-  const data = useMemo(() => series.map((point) => ({ date: point.date, ...Object.fromEntries(Object.entries(point.uses).map(([use, usd]) => [use, inUnit(usd, money)])) })), [series, money])
+  const decimals = decimalsFor(series.flatMap((point) => Object.values(point.uses)))
+  const data = useMemo(() => series.map((point) => ({ date: point.date, ...point.uses })), [series])
   const config = useMemo(() => Object.fromEntries(shown.map(({ use, name }) => [use, { label: name, color: colorOf(use) }])), [shown])
   const tick = (date: string): string => formatDateDisplay(date, unit === "month" ? { month: "short", year: "2-digit" } : { day: "numeric", month: "short" })
   const named = (date: string): string => formatDateDisplay(date, unit === "month" ? { month: "long", year: "numeric" } : { weekday: "long", day: "numeric", month: "long" })
@@ -28,7 +27,7 @@ export function SpendingChart({ unit, uses, series }: SpendingChartProps) {
     <Card data-tour="spending-chart">
       <CardHeader>
         <CardTitle>{unit === "month" ? "Gasto por mes" : "Gasto por día"}</CardTitle>
-        <p className="text-sm text-muted-foreground">{money === "dolares" ? "En dólares" : "En centavos de dólar"}</p>
+        <p className="text-sm text-muted-foreground">En dólares</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {shown.length === 0 ? (
@@ -47,7 +46,7 @@ export function SpendingChart({ unit, uses, series }: SpendingChartProps) {
               <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap="20%" accessibilityLayer={false}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
                 <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} minTickGap={28} tickFormatter={tick} tick={TICK} />
-                <YAxis width="auto" tickLine={false} axisLine={false} tickCount={4} tickFormatter={(value: number) => value.toLocaleString(DISPLAY_LOCALE)} tick={TICK} />
+                <YAxis width="auto" tickLine={false} axisLine={false} tickCount={4} tickFormatter={(value: number) => value.toLocaleString(DISPLAY_LOCALE, { maximumFractionDigits: 6 })} tick={TICK} />
                 <ChartTooltip
                   cursor={{ fill: "var(--accent)" }}
                   isAnimationActive={false}
@@ -61,11 +60,11 @@ export function SpendingChart({ unit, uses, series }: SpendingChartProps) {
                           <p key={use} className="flex items-center gap-2">
                             <span aria-hidden="true" className="size-2.5 shrink-0 rounded-xs" style={{ backgroundColor: colorOf(use) }} />
                             <span className="text-muted-foreground">{name}</span>
-                            <span className="ml-auto pl-4 tabular-nums">{formatIn(point.uses[use] ?? 0, money)}</span>
+                            <span className="ml-auto pl-4 tabular-nums">{formatIn(point.uses[use] ?? 0, decimals)}</span>
                           </p>
                         ))}
                         <p className="flex border-t pt-1.5 font-medium">
-                          Total<span className="ml-auto tabular-nums">{formatIn(totalOf(point.uses), money)}</span>
+                          Total<span className="ml-auto tabular-nums">{formatIn(totalOf(point.uses), decimals)}</span>
                         </p>
                       </div>
                     )
@@ -83,7 +82,7 @@ export function SpendingChart({ unit, uses, series }: SpendingChartProps) {
                 .filter((point) => totalOf(point.uses) > 0)
                 .map((point) => (
                   <li key={point.date}>
-                    {named(point.date)}: {formatIn(totalOf(point.uses), money)} ({shown.filter(({ use }) => (point.uses[use] ?? 0) > 0).map(({ use, name }) => `${name}, ${formatIn(point.uses[use]!, money)}`).join("; ")})
+                    {named(point.date)}: {formatIn(totalOf(point.uses), decimals)} ({shown.filter(({ use }) => (point.uses[use] ?? 0) > 0).map(({ use, name }) => `${name}, ${formatIn(point.uses[use]!, decimals)}`).join("; ")})
                   </li>
                 ))}
             </ul>

@@ -29,7 +29,7 @@ import { INSTITUTIONAL } from "../uso/usageRows"
 import { RangeTabs } from "./RangeTabs"
 import { SpendingBars, type SpendingBar } from "./SpendingBars"
 import { SpendingChart } from "./SpendingChart"
-import { barsOf, formatIn, moneyUnitFor } from "./spendingDisplay"
+import { barsOf, decimalsFor, formatIn } from "./spendingDisplay"
 import { SpendingSkeleton } from "./SpendingSkeleton"
 import { SpendingTiles } from "./SpendingTiles"
 
@@ -53,8 +53,6 @@ function detailOf(item: AssistantSpendingItem, group: SpendingGroup): string | n
   return group === "facultad" ? list({ facultad: item.name }) : null
 }
 
-const largestOf = (values: (number | null)[]): number => Math.max(0, ...values.map((value) => value ?? 0))
-
 type View = { page: number; range: SpendingRange; group: SpendingGroup } & ServerSortState
 
 export default function AssistantSpendingPage() {
@@ -77,8 +75,8 @@ export default function AssistantSpendingPage() {
 
   const topBars: SpendingBar[] = (top?.spending.data ?? []).slice(0, TOP).map((item) => ({ key: `${item.id ?? ""}:${item.name}`, name: item.name, usd: item.cost_usd ?? 0, color: "var(--chart-1)", href: detailOf(item, top!.group) }))
   const others = (top?.spending.total ?? 0) - topBars.length
-  const averageUnit = moneyUnitFor(largestOf((data?.spending.data ?? []).map(({ average_usd }) => average_usd)))
-  const costUnit = moneyUnitFor(largestOf((data?.spending.data ?? []).map(({ cost_usd }) => cost_usd)))
+  const averageDecimals = decimalsFor((data?.spending.data ?? []).map(({ average_usd }) => average_usd))
+  const costDecimals = decimalsFor((data?.spending.data ?? []).map(({ cost_usd }) => cost_usd))
 
   return (
     <PageFrame
@@ -169,8 +167,8 @@ export default function AssistantSpendingPage() {
                         </TableCell>
                         <CountCell value={item.chats} hidden />
                         <CountCell value={item.questions} hidden />
-                        <TableCell className="text-right whitespace-nowrap tabular-nums">{item.average_usd === null ? <NoValue /> : formatIn(item.average_usd, averageUnit)}</TableCell>
-                        <TableCell className="text-right whitespace-nowrap tabular-nums">{formatIn(item.cost_usd ?? 0, costUnit)}</TableCell>
+                        <TableCell className="text-right whitespace-nowrap tabular-nums">{item.average_usd === null ? <NoValue /> : formatIn(item.average_usd, averageDecimals)}</TableCell>
+                        <TableCell className="text-right whitespace-nowrap tabular-nums">{formatIn(item.cost_usd ?? 0, costDecimals)}</TableCell>
                       </TableRow>
                     )
                   })}

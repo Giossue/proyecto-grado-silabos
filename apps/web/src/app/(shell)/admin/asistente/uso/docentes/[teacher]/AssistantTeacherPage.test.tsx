@@ -56,7 +56,7 @@ describe("lo que un docente preguntó al asistente", () => {
     const { container } = await mountPage()
 
     expect(container.querySelector("h1")!.textContent).toBe("Rosa Quintanilla")
-    expect(container.textContent).toContain("6 preguntas en 3 materias · 6,9 centavos")
+    expect(container.textContent).toContain("6 preguntas en 3 materias · 0,069 USD")
     expect(getAssistantConversation).toHaveBeenCalledExactlyOnceWith("t1", "a", "p1")
     expect(screen.getByRole("link", { name: "Volver a la carrera" }).getAttribute("href")).toBe("/admin/asistente/uso/carreras/sw/docentes")
   })
@@ -89,7 +89,7 @@ describe("lo que un docente preguntó al asistente", () => {
     const [first, second] = [...container.querySelectorAll("[data-answer-usage]")]
 
     expect(container.querySelector("strong")!.textContent).toBe("70 %")
-    expect(first!.textContent).toContain("Gemini Helium · 8 s · 3,45 centavos")
+    expect(first!.textContent).toContain("Gemini Helium · 8 s · 0,0345 USD")
     const steps = [...container.querySelectorAll<HTMLButtonElement>("[data-answer-steps] button")]
     expect(steps.map((line) => line.textContent)).toEqual(["Consulto los documentos de apoyo"])
     fireEvent.click(steps[0]!)

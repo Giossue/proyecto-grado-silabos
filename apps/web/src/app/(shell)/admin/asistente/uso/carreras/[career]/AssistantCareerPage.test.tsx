@@ -69,10 +69,10 @@ describe("el uso de una carrera", () => {
     expect(getAssistantCareer).not.toHaveBeenCalled()
     expect(container.querySelector("h1")!.textContent).toBe("Software")
     expect([...container.querySelectorAll("[data-spending-tile]")].map((tile) => [...tile.children].map((line) => line.textContent))).toEqual([
-      ["Gasto", "52,7 centavos", "25 % más que en los 30 días anteriores"],
+      ["Gasto", "0,53 USD", "25 % más que en los 30 días anteriores"],
       ["Docentes que lo usaron", "7", "18 preguntas por docente"],
-      ["Preguntas al asistente", "126", "0,37 centavos cada una, en 42 chats"],
-      ["Documentos leídos", "3", "1,86 centavos cada uno"],
+      ["Preguntas al asistente", "126", "0,0037 USD cada una, en 42 chats"],
+      ["Documentos leídos", "3", "0,0186 USD cada uno"],
     ])
     const people = screen.getByRole("list", { name: "Quién gasta más" })
     expect(within(people).getAllByRole("listitem")).toHaveLength(3)
@@ -96,8 +96,8 @@ describe("el uso de una carrera", () => {
     expect(container.querySelector("h1")!.textContent).toBe("Docentes · Software")
     expect(headers(container)).toEqual(["Docente", "Materias", "Preguntas", "Costo", "Último uso"])
     expect(firstCells(container)).toEqual([
-      ["Rosa Quintanilla", "2", "15", "6 centavos", "24 dic 2026"],
-      ["Ana Torres", "1", "8", "0 centavos", "22 dic 2026"],
+      ["Rosa Quintanilla", "2", "15", "0,0600 USD", "24 dic 2026"],
+      ["Ana Torres", "1", "8", "0,00 USD", "22 dic 2026"],
     ])
     expect(links(container)).toEqual(["/admin/asistente/uso/docentes/t1?carrera=SW", "/admin/asistente/uso/docentes/t2?carrera=SW"])
     fireEvent.click(container.querySelector("tbody tr")!)
@@ -109,8 +109,8 @@ describe("el uso de una carrera", () => {
 
     expect(headers(container)).toEqual(["Materia", "Docente", "Preguntas", "Costo", "Último uso"])
     expect(firstCells(container)).toEqual([
-      ["Redes", "Rosa Quintanilla", "10", "4 centavos", "24 dic 2026"],
-      ["Redes", "Rosa Quintanilla", "5", "2 centavos", "20 dic 2026"],
+      ["Redes", "Rosa Quintanilla", "10", "0,0400 USD", "24 dic 2026"],
+      ["Redes", "Rosa Quintanilla", "5", "0,0200 USD", "20 dic 2026"],
       ["Álgebra", "Ana Torres", "8", "—", "22 dic 2026"],
     ])
     expect(links(container)[1]).toBe("/admin/asistente/uso/docentes/t1?carrera=SW&materia=b.p1")
@@ -125,8 +125,8 @@ describe("el uso de una carrera", () => {
 
     expect(headers(container)).toEqual(["Documento", "Quién lo subió", "Leído", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent)
-    for (const text of ["Reglamento", "Coordinación", "22 dic 2026", "1,48 centavos"]) expect(rows[0]).toContain(text)
-    for (const text of ["Documento que ya no está", "Cuenta eliminada", "—", "2,31 centavos"]) expect(rows[1]).toContain(text)
+    for (const text of ["Reglamento", "Coordinación", "22 dic 2026", "0,0148 USD"]) expect(rows[0]).toContain(text)
+    for (const text of ["Documento que ya no está", "Cuenta eliminada", "—", "0,0231 USD"]) expect(rows[1]).toContain(text)
     expect(container.querySelector("tbody a")).toBeNull()
   })
 
