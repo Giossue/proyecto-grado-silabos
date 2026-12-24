@@ -351,17 +351,17 @@ describe("dashboard", () => {
     expect((await steps())[5]).toMatchObject({ done: false, action: "open_process" })
   })
 
-  it("does not let the process open while a faculty has no logo, and says which ones", async () => {
+  it("does not let the process open while a faculty has no logo, and says how many, without their names", async () => {
     asRole("administrador", null)
     setup.processExists = false
     const body = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { started: boolean; ready: boolean; steps: Record<string, unknown>[] }
     setup.facultiesWithoutLogo = ["Ciencias de la Salud"]
     const one = await body()
     expect(one).toMatchObject({ started: false, ready: false })
-    expect(one.steps[0]).toMatchObject({ key: "faculties", done: false, hint: "Falta el logo de la facultad «Ciencias de la Salud». Súbalo en «Facultades» para abrir el proceso de sílabos." })
+    expect(one.steps[0]).toMatchObject({ key: "faculties", done: false, hint: "Falta el logo de 1 facultad." })
     expect(one.steps[5]).toMatchObject({ key: "process", done: false, action: null })
     setup.facultiesWithoutLogo = ["Agropecuarias", "Educación", "Jurisprudencia"]
-    expect((await body()).steps[0].hint).toBe("Falta el logo de las facultades «Agropecuarias», «Educación» y «Jurisprudencia». Súbalos en «Facultades» para abrir el proceso de sílabos.")
+    expect((await body()).steps[0].hint).toBe("Falta el logo de 3 facultades.")
     setup.facultiesWithoutLogo = []
     const complete = await body()
     expect(complete.ready).toBe(true)
@@ -404,7 +404,7 @@ describe("dashboard", () => {
     expect((await steps()).at(-1)).toMatchObject({ key: "documents", done: true, hint: "3 de 3 obligatorios subidos." })
   })
 
-  it("does not let the process open while a required institutional document is missing, and says which ones", async () => {
+  it("does not let the process open while a required institutional document is missing, and says how many, without their names", async () => {
     asRole("administrador", null)
     setup.processExists = false
     const body = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { ready: boolean; steps: Record<string, unknown>[] }
@@ -414,11 +414,11 @@ describe("dashboard", () => {
     setup.institutionalDocuments = { required: 2, missing: ["Reglamento de evaluación"] }
     const pending = await body()
     expect(pending.ready).toBe(false)
-    expect(await documents()).toMatchObject({ label: "Subir los documentos institucionales", done: false, hint: "Falta el documento «Reglamento de evaluación». Súbalo en «Documentos de apoyo» para abrir el proceso de sílabos." })
+    expect(await documents()).toMatchObject({ label: "Subir los documentos institucionales", done: false, hint: "Falta 1 documento obligatorio." })
     expect(pending.steps.at(-1)).toMatchObject({ key: "process", action: null })
 
     setup.institutionalDocuments = { required: 2, missing: ["Estatuto", "Reglamento de evaluación"] }
-    expect((await documents())?.hint).toBe("Faltan los documentos «Estatuto» y «Reglamento de evaluación». Súbalos en «Documentos de apoyo» para abrir el proceso de sílabos.")
+    expect((await documents())?.hint).toBe("Faltan 2 documentos obligatorios.")
 
     setup.institutionalDocuments = { required: 2, missing: [] }
     const complete = await body()

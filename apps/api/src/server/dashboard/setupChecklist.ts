@@ -71,7 +71,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
   const careersWithoutCoordinator = await setup.activeCareersWithoutCoordinator()
   const careerCount = await setup.activeCareerCount()
   const facultyExists = await setup.activeFacultyExists()
-  const logoProblem = facultyLogoProblem(await setup.facultiesWithoutLogo())
+  const logoProblem = facultyLogoProblem((await setup.facultiesWithoutLogo()).length)
   const documents = await setup.requiredDocuments(null)
   const accountsReady = (await setup.activeUserWithRole("coordinador")) && (await setup.activeUserWithRole("bibliotecario"))
   const template = await templates.template()
@@ -105,7 +105,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
         careerCount > 0 && careersWithoutCoordinator === 0,
       ),
       step("template", "Configurar la plantilla del sílabo", hint, problem === null),
-      ...documentsStep("Subir los documentos institucionales", documents, institutionalDocumentsProblem(documents.missing)),
+      ...documentsStep("Subir los documentos institucionales", documents, institutionalDocumentsProblem(documents.missing.length)),
     ],
     step(
       "process",

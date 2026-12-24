@@ -345,7 +345,7 @@ describe("POST /api/v1/admin/processes", () => {
 
   it("does not open until every faculty has its logo", async () => {
     withoutLogo = ["Ciencias de la Salud", "Educación"]
-    const missing = "Falta el logo de las facultades «Ciencias de la Salud» y «Educación». Súbalos en «Facultades» para abrir el proceso de sílabos."
+    const missing = "Falta el logo de 2 facultades. Revise «Facultades»."
     expect(await store(payload())).toMatchObject({ status: 422, json: { message: missing, errors: { process: [missing] } } })
     expect(created).toEqual([])
     expect(log).toEqual([])
@@ -356,7 +356,7 @@ describe("POST /api/v1/admin/processes", () => {
 
   it("does not open until Administration uploads its required documents", async () => {
     documentsMissing = ["Reglamento de evaluación"]
-    const missing = "Falta el documento «Reglamento de evaluación». Súbalo en «Documentos de apoyo» para abrir el proceso de sílabos."
+    const missing = "Falta 1 documento obligatorio. Revise «Documentos de apoyo»."
     expect(await store(payload())).toMatchObject({ status: 422, json: { message: missing, errors: { process: [missing] } } })
     expect(created).toEqual([])
     expect(log).toEqual([])

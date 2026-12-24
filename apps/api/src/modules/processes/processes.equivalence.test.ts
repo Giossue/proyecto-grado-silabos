@@ -444,7 +444,7 @@ describe("institutional processes served by Nest answer exactly like the route h
       { method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} },
     )
     expect(statuses(answers)).toEqual([422, 200])
-    expect(JSON.parse(answers[0].body).errors.process).toEqual(["Falta el documento «Reglamento». Súbalo en «Documentos de apoyo» para abrir el proceso de sílabos."])
+    expect(JSON.parse(answers[0].body).errors.process).toEqual(["Falta 1 documento obligatorio. Revise «Documentos de apoyo»."])
   })
 
   it("opens only when every faculty has its logo, and still resumes a paused process without them", async () => {
@@ -454,7 +454,7 @@ describe("institutional processes served by Nest answer exactly like the route h
       { method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} },
     )
     expect(statuses(answers)).toEqual([422, 200])
-    expect(JSON.parse(answers[0].body).errors.process).toEqual(["Falta el logo de la facultad «Educación». Súbalo en «Facultades» para abrir el proceso de sílabos."])
+    expect(JSON.parse(answers[0].body).errors.process).toEqual(["Falta el logo de 1 facultad. Revise «Facultades»."])
   })
 
   it("opens and resumes only with the document of the template, answering the same 422", async () => {
