@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react"
+import { act, fireEvent, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import {
@@ -10,6 +10,7 @@ import {
   uploadSupportDocument,
   viewSupportDocument,
   type SupportDocument,
+  type SupportDocumentStage,
 } from "@/api/support-documents"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
 import { buttonWithText, keepClosingDialogs } from "@/components/domain/academic/academicTestUtils"
@@ -25,10 +26,13 @@ vi.mock("@/api/support-documents", () => ({
   downloadSupportDocument: vi.fn(),
 }))
 
-const doc = (id: string, title: string, view: SupportDocument["view"] = "lista"): SupportDocument => ({
+const STAGE_OF_VIEW = { lista: "listo", pendiente: "en_cola", sin_vista: "sin_vista" } as const
+
+const doc = (id: string, title: string, view: SupportDocument["view"] = "lista", stage: SupportDocumentStage = STAGE_OF_VIEW[view]): SupportDocument => ({
   id,
   title,
   view,
+  stage,
   size: 2048,
   uploaded_at: "2026-11-02T15:00:00Z",
 })
@@ -55,6 +59,8 @@ const mountPanel = async (mode: "coordination" | "teacher", uploadOpen = false) 
   renderWithProviders(<Harness mode={mode} uploadOpen={uploadOpen} />)
   await flush()
 }
+const chips = (): Array<string | null> => [...document.body.querySelectorAll("tbody td:nth-child(4)")].map((cell) => cell.textContent)
+const wait = (ms: number): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 const dialogs = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')]
 
 describe("Documentos de apoyo", () => {
@@ -66,7 +72,52 @@ describe("Documentos de apoyo", () => {
     URL.revokeObjectURL = vi.fn()
   })
   afterEach(() => {
+    vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it("«Estado» dice en qué paso va cada documento, gira mientras se trabaja en él y lo explica", async () => {
+    vi.mocked(getCoordinationSupportDocuments).mockResolvedValue({
+      data: [
+        doc("d1", "Guía en Word", "pendiente", "en_cola"),
+        doc("d2", "Reglamento en Word", "pendiente", "preparando_vista"),
+        doc("d3", "Malla", "lista", "en_cola_lectura"),
+        doc("d4", "Proyecto de carrera", "lista", "leyendo"),
+        doc("d5", "Resolución", "lista", "listo"),
+        doc("d6", "Escaneo", "lista", "sin_lectura"),
+        doc("d7", "TIC TAC", "sin_vista", "sin_vista"),
+      ],
+    })
+    await mountPanel("coordination")
+
+    expect(chips()).toEqual(["En cola", "Preparando vista", "En cola", "Leyendo con IA", "Listo", "Sin lectura de IA", "Sin vista previa"])
+    expect([...document.body.querySelectorAll("tbody tr")].map((row) => row.querySelector('[data-slot="spinner"]') !== null)).toEqual([false, true, false, true, false, false, false])
+    fireEvent.focus(screen.getByRole("button", { name: "Leyendo con IA" }))
+    expect((await screen.findByRole("tooltip")).textContent).toContain("Los docentes ya pueden verlo. El asistente lo está leyendo")
+    expect(screen.queryByRole("button", { name: "Listo" })).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Estado" }))
+    expect(chips()).toEqual(["En cola", "En cola", "Leyendo con IA", "Listo", "Preparando vista", "Sin lectura de IA", "Sin vista previa"])
+  })
+
+  it("mientras un documento sigue en proceso la lista se actualiza sola, y al terminar deja de preguntar", async () => {
+    vi.useFakeTimers()
+    const list = vi.mocked(getCoordinationSupportDocuments)
+    list.mockReset().mockResolvedValue({ data: [doc("d1", "Proyecto de carrera", "lista", "en_cola_lectura")] })
+    renderWithProviders(<Harness mode="coordination" />)
+    await wait(0)
+    expect(chips()).toEqual(["En cola"])
+
+    list.mockResolvedValue({ data: [doc("d1", "Proyecto de carrera", "lista", "leyendo")] })
+    await wait(4000)
+    expect(chips()).toEqual(["Leyendo con IA"])
+
+    list.mockResolvedValue({ data: [doc("d1", "Proyecto de carrera")] })
+    await wait(4000)
+    expect(chips()).toEqual(["Listo"])
+
+    const asked = list.mock.calls.length
+    await wait(60_000)
+    expect(list.mock.calls.length).toBe(asked)
   })
 
   it("el docente ve la lista sin subir ni eliminar y abre el documento en una ventana aparte", async () => {
@@ -121,9 +172,9 @@ describe("Documentos de apoyo", () => {
     vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["docx"], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }))
     await mountPanel("teacher")
 
-    expect(document.body.textContent).toContain("No se pudo preparar la vista")
+    expect(chips()).toEqual(["Listo", "Sin vista previa"])
     expect(document.body.textContent).not.toContain("Excel")
-    fireEvent.click(screen.getByText("No se pudo preparar la vista").closest("td")!)
+    fireEvent.click(screen.getByText("Sin vista previa").closest("td")!)
     await flush()
     expect(viewSupportDocument).not.toHaveBeenCalled()
     expect(downloadSupportDocument).not.toHaveBeenCalled()
@@ -162,7 +213,7 @@ describe("Documentos de apoyo", () => {
     await flush()
 
     expect(uploadSupportDocument).toHaveBeenCalledWith("Habilidades blandas", file, null)
-    expect(document.body.textContent).toContain("Preparando vista")
+    expect(chips()).toEqual(["En cola", "Listo", "Sin vista previa"])
   })
 
   it("al abrir un documento no aparece un indicador de carga junto al nombre", async () => {
@@ -277,6 +328,7 @@ describe("Documentos de apoyo", () => {
 
     expect(loading.mock.calls.at(-1)).toEqual([true])
     expect(document.body.querySelectorAll('[data-skeleton="table-row"]')).toHaveLength(4)
+    expect(document.body.querySelectorAll('[data-skeleton="table-badge"]')).toHaveLength(4)
     expect(document.body.querySelector('[data-skeleton="table-pagination"]')).not.toBeNull()
 
     resolve({ data: [doc("1", "Reglamento")] })

@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../../prisma/prisma.service"
 import type { SupportDocumentRecord, SupportDocumentRepository } from "../../../server/academic/supportDocuments"
+import { INDEXED } from "../../../server/academic/supportDocumentOutlineStore"
 import type { ReadableDocument, SupportDocumentTx, SupportDocumentWriteStore } from "../../../server/academic/supportDocumentWrites"
 import { insertStoredObject } from "../../../server/academic/supportDocumentWriteStore"
 import type { Prisma } from "../../../generated/prisma/client"
@@ -10,7 +11,7 @@ import { epochDate } from "./prisma-values"
 
 type Runner = Prisma.TransactionClient
 
-type DocumentRow = { id: string; title: string; size: string; view: string; uploaded_at: string }
+type DocumentRow = { id: string; originalId: string; title: string; size: string; view: string; indexed: boolean; uploaded_at: string }
 
 function writeTx(runner: Runner): SupportDocumentTx {
   return {
@@ -72,14 +73,14 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
   }
 
   async forCareer(careerId: string): Promise<SupportDocumentRecord[]> {
-    const found = await this.prisma.$queryRaw<DocumentRow[]>`select documento.documento_apoyo_id::text as id, documento.titulo_documento as title,
-        archivo.tamano_bytes::text as size, documento.estado_vista as view,
+    const found = await this.prisma.$queryRaw<DocumentRow[]>`select documento.documento_apoyo_id::text as id, documento.archivo_id::text as "originalId", documento.titulo_documento as title,
+        archivo.tamano_bytes::text as size, documento.estado_vista as view, ${INDEXED} as indexed,
         to_char(documento.subido_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') as uploaded_at
       from documentos_apoyo documento
       inner join archivos archivo on archivo.archivo_id = documento.archivo_id
       where documento.carrera_id = ${careerId}::uuid
       order by documento.subido_en desc, documento.titulo_documento asc`
-    return found.map((row) => ({ id: row.id, title: row.title, size: Number(row.size), view: row.view, uploadedAt: row.uploaded_at }))
+    return found.map((row) => ({ id: row.id, originalId: row.originalId, title: row.title, size: Number(row.size), view: row.view, indexed: row.indexed, uploadedAt: row.uploaded_at }))
   }
 
   async documentCareer(id: string): Promise<string | null> {

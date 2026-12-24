@@ -99,6 +99,7 @@ const deps = (): SupportDocumentWriteDeps => ({
   newObjectId: () => `01a1c5bc-0000-7000-8000-00000000000${ids}`,
   dispatchView: async (id) => void dispatched.push(id),
   dispatchOutline: async (id) => void outlined.push(id),
+  stages: async (list) => list.map(({ id, view, indexed }) => (indexed ? "listo" : view === "lista" && outlined.includes(id) ? "en_cola_lectura" : dispatched.includes(id) ? "en_cola" : "sin_lectura")),
   maxPostSize: 32 * 1024 * 1024,
 })
 
@@ -183,7 +184,7 @@ describe("POST /api/v1/coordination/support-documents", () => {
     const id = "00000001-81b0-45fa-b5a4-70f744af0244"
     expect(response).toEqual({
       status: 201,
-      text: `{"message":"Documento subido.","document":{"id":"${id}","title":"Proyecto de carrera","size":${PDF.length},"view":"lista","uploaded_at":"2027-01-15T08:00:00+00:00"}}`,
+      text: `{"message":"Documento subido.","document":{"id":"${id}","title":"Proyecto de carrera","size":${PDF.length},"view":"lista","stage":"en_cola_lectura","uploaded_at":"2027-01-15T08:00:00+00:00"}}`,
     })
     const stored = "documentos-apoyo/ciencias-administrativas/software/proyecto-de-carrera/original.pdf"
     expect(readFileSync(storage.path("private", stored), "latin1")).toBe(PDF)

@@ -3,20 +3,27 @@ import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps } from "../auth/types"
 import { apiJson } from "../http/responses"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
+import type { StagedDocument, SupportDocumentStages } from "./supportDocumentStage"
 
-export type SupportDocumentRecord = { id: string; title: string; size: number; view: string; uploadedAt: string }
+export type SupportDocumentRecord = StagedDocument & { title: string; size: number; uploadedAt: string }
 
 export interface SupportDocumentRepository {
   careerActive(careerId: string): Promise<boolean>
   forCareer(careerId: string): Promise<SupportDocumentRecord[]>
 }
 
-export type SupportDocumentDeps = { bridge: BridgeDeps; documents: SupportDocumentRepository }
+export type SupportDocumentDeps = { bridge: BridgeDeps; documents: SupportDocumentRepository; stages: SupportDocumentStages }
+
+async function withStages(careerId: string, deps: SupportDocumentDeps) {
+  const documents = await deps.documents.forCareer(careerId)
+  return { documents, stages: await deps.stages(documents) }
+}
 
 async function listed(careerId: string, deps: SupportDocumentDeps): Promise<Response> {
-  const documents = await deps.documents.forCareer(careerId)
+  const first = await withStages(careerId, deps)
+  const { documents, stages } = first.stages.includes("sin_lectura") ? await withStages(careerId, deps) : first
   return apiJson({
-    data: documents.map((document) => ({ id: document.id, title: document.title, size: document.size, view: document.view, uploaded_at: document.uploadedAt })),
+    data: documents.map((document, index) => ({ id: document.id, title: document.title, size: document.size, view: document.view, stage: stages[index], uploaded_at: document.uploadedAt })),
   })
 }
 

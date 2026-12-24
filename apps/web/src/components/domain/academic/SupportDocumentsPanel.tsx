@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client"
 import { deleteSupportDocument, uploadSupportDocument, type SupportDocument } from "@/api/support-documents"
 import { SupportDocumentDownloadButton, saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
 import { SupportDocumentEditDialog } from "@/components/domain/academic/SupportDocumentEditDialog"
+import { stageDisplay, stageUnderway } from "@/components/domain/academic/supportDocumentStage"
 import { openSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -14,6 +15,7 @@ import { FileDropzone } from "@/components/domain/FileDropzone"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { StatusBadge } from "@/components/domain/StatusBadge"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { Button } from "@/components/ui/button"
@@ -44,7 +46,7 @@ type SupportDocumentsPanelProps = {
 }
 
 const MAX_BYTES = 20 * 1024 * 1024
-const COLUMNS = 4
+const COLUMNS = 5
 const POLL_MS = 4000
 const EMPTY_UPLOAD = { file: null, title: "" }
 const NO_DOCUMENTS: SupportDocument[] = []
@@ -53,6 +55,7 @@ const sortColumns = {
   title: { label: "Documento", value: (document: SupportDocument) => document.title },
   size: { label: "Tamaño", value: (document: SupportDocument) => document.size },
   uploaded: { label: "Subido", value: (document: SupportDocument) => document.uploaded_at },
+  stage: { label: "Estado", value: (document: SupportDocument) => stageDisplay(document.stage).label },
 } satisfies SortColumns<SupportDocument>
 
 export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, onUploadOpenChange, onLoadingChange }: SupportDocumentsPanelProps) {
@@ -60,7 +63,7 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
   const listQuery: { queryKey: readonly string[]; queryFn: () => Promise<{ data: SupportDocument[] }> } = manages ? coordinationSupportDocumentsQuery(careerId) : teacherSupportDocumentsQuery()
   const query = useQuery({
     ...listQuery,
-    refetchInterval: (current) => ((current.state.data?.data ?? NO_DOCUMENTS).some((document) => document.view === "pendiente") ? POLL_MS : false),
+    refetchInterval: (current) => ((current.state.data?.data ?? NO_DOCUMENTS).some((document) => stageUnderway(document.stage)) ? POLL_MS : false),
   })
   const documents = query.data?.data ?? NO_DOCUMENTS
   const loaded = query.data !== undefined
@@ -160,7 +163,7 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={reload} />
       ) : loading ? (
-        <LoadingSkeleton rows={4} columns={COLUMNS} filters="mobile" numbers={[2]} actions={manages ? 3 : 1} cardLines={0} cardFields={2} />
+        <LoadingSkeleton rows={4} columns={COLUMNS} filters="mobile" numbers={[2]} badges={[4]} actions={manages ? 3 : 1} cardLines={0} cardFields={2} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar por nombre del documento" sort={sort} />
@@ -170,6 +173,7 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
                 <SortableHead sort={sort} column="title">Documento</SortableHead>
                 <SortableHead sort={sort} column="size" className="text-right">Tamaño</SortableHead>
                 <SortableHead sort={sort} column="uploaded">Subido</SortableHead>
+                <SortableHead sort={sort} column="stage">Estado</SortableHead>
                 <TableHead className="text-center">Acciones</TableHead>
               </TableRow>
             </TableHeader>
@@ -191,17 +195,12 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
                       ) : (
                         <button type="button" className={rowButtonClass} onClick={() => void saveSupportDocument(document)}>{document.title}</button>
                       )}
-                      {document.view === "pendiente" ? (
-                        <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                          <Spinner aria-hidden="true" />
-                          Preparando vista
-                        </span>
-                      ) : document.view === "sin_vista" ? (
-                        <span className="block text-xs text-muted-foreground">No se pudo preparar la vista</span>
-                      ) : null}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{supportDocumentSize(document.size)}</TableCell>
                     <TableCell>{uploadedOn(document)}</TableCell>
+                    <TableCell>
+                      <StatusBadge {...stageDisplay(document.stage)} />
+                    </TableCell>
                     <TableCell className="cursor-default text-center" data-card-no-label="true" onClick={(event) => event.stopPropagation()}>
                       <IconTooltip label="Descargar">
                         <SupportDocumentDownloadButton document={document} iconOnly />

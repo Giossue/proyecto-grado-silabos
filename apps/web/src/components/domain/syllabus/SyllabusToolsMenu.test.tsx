@@ -15,6 +15,7 @@ const doc = (id: string, title: string, view: SupportDocument["view"] = "lista")
   id,
   title,
   view,
+  stage: view === "lista" ? "listo" : "en_cola",
   size: 2048,
   uploaded_at: "2026-11-02T15:00:00Z",
 })

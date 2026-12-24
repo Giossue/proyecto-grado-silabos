@@ -4,7 +4,7 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import type { SupportDocumentOutlineStore } from "./supportDocumentOutline"
 import { VIEW_READY } from "./supportDocumentWrites"
 
-const INDEXED = Prisma.raw("(documento.indice_archivo_id is not distinct from documento.archivo_id and documento.indice_documento is not null and jsonb_exists(documento.indice_documento, 'datos'))")
+export const INDEXED = Prisma.raw("(documento.indice_archivo_id is not distinct from documento.archivo_id and documento.indice_documento is not null and jsonb_exists(documento.indice_documento, 'datos'))")
 
 export function createSupportDocumentOutlineStore(prisma: PrismaService): SupportDocumentOutlineStore {
   return {

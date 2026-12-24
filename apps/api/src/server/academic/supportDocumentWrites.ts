@@ -14,6 +14,7 @@ import { Missing, settle } from "../syllabus/reviewDecisions"
 import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
 import { ROLE_ADMINISTRATOR } from "../identity/accountRules"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
+import type { SupportDocumentStages } from "./supportDocumentStage"
 
 export const SUPPORT_DISK = "private"
 export const MAX_KILOBYTES = 20480
@@ -89,6 +90,7 @@ export type SupportDocumentWriteDeps = {
   newObjectId: () => string
   dispatchView: (documentId: string, originalId: string) => Promise<unknown>
   dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
+  stages: SupportDocumentStages
   maxPostSize: number
 }
 
@@ -104,6 +106,7 @@ export function defaultSupportDocumentWriteDeps(
   store: SupportDocumentWriteStore,
   dispatchView: SupportDocumentWriteDeps["dispatchView"],
   dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"],
+  stages: SupportDocumentStages,
 ): SupportDocumentWriteDeps {
   return {
     bridge: defaultBridgeDeps(),
@@ -115,6 +118,7 @@ export function defaultSupportDocumentWriteDeps(
     newObjectId: uuid7,
     dispatchView,
     dispatchOutline,
+    stages,
     maxPostSize: postMaxSize(),
   }
 }
@@ -318,13 +322,14 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   const id = deps.newDocumentId()
   const path = `${await documentFolder(deps, careerId, title as string, null)}/original.${extension}`
   const isPdf = extension === "pdf"
+  const view = isPdf ? VIEW_READY : VIEW_PENDING
   await deps.storage.put(SUPPORT_DISK, path, content)
   const now = deps.now()
   const objectId = deps.newObjectId()
   try {
     await deps.store.transaction(async (tx) => {
       await tx.insertObject(storedOriginal(upload, objectId, path, session.user.id, now))
-      await tx.insertDocument({ id, careerId, title: title as string, objectId, previewId: isPdf ? objectId : null, view: isPdf ? VIEW_READY : VIEW_PENDING, uploadedBy: session.user.id, uploadedAt: now })
+      await tx.insertDocument({ id, careerId, title: title as string, objectId, previewId: isPdf ? objectId : null, view, uploadedBy: session.user.id, uploadedAt: now })
     })
   } catch (error) {
     await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
@@ -332,12 +337,8 @@ export async function storeSupportDocument(request: Request, deps: SupportDocume
   }
   if (!isPdf) await deps.dispatchView(id, objectId)
   if (isPdf) await queueSupportDocumentOutline(deps.dispatchOutline, id, objectId)
-  return finish(
-    apiJson(
-      { message: "Documento subido.", document: { id, title, size: content.length, view: isPdf ? VIEW_READY : VIEW_PENDING, uploaded_at: iso8601(now) } },
-      201,
-    ),
-  )
+  const [stage] = await deps.stages([{ id, originalId: objectId, view, indexed: false }])
+  return finish(apiJson({ message: "Documento subido.", document: { id, title, size: content.length, view, stage, uploaded_at: iso8601(now) } }, 201))
 }
 
 export async function updateSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {

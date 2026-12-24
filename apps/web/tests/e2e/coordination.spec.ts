@@ -256,7 +256,7 @@ test.describe.serial("coordination", () => {
       await expect(async () => {
         await page.reload()
         await expect(row).toBeVisible({ timeout: 2_000 })
-        await expect(row).not.toContainText("Preparando vista", { timeout: 2_000 })
+        await expect(row).toContainText(/Listo|Leyendo con IA|Sin lectura de IA/, { timeout: 2_000 })
       }).toPass({ timeout: 90_000 })
       const popup = page.waitForEvent("popup")
       await row.getByRole("button", { name: title, exact: true }).click()

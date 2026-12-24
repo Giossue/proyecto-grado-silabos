@@ -20,7 +20,7 @@ const PAGE_TITLE = "Documentos de apoyo"
 export function AdminCareerDocumentsPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
     <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-43.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="documents" />}>
-      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton rows={4} columns={4} filters="mobile" numbers={[2]} actions={3} cardLines={0} cardFields={2} />}
+      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton rows={4} columns={5} filters="mobile" numbers={[2]} badges={[4]} actions={3} cardLines={0} cardFields={2} />}
     </PageFrame>
   )
 }

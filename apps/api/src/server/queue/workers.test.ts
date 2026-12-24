@@ -3,7 +3,7 @@ import { Queue, type Worker } from "bullmq"
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest"
 import { clearPrefix, testRedis, testRedisUrl } from "../redis/testing"
 import type { QueueName } from "./config"
-import { createDispatcher } from "./dispatch"
+import { createDispatcher, jobTurn } from "./dispatch"
 import { defineJob } from "./job"
 import { createWorkers } from "./workers"
 
@@ -58,6 +58,40 @@ describe.skipIf(testRedisUrl() === null)("createWorkers", () => {
     await new Promise((resolve) => setTimeout(resolve, 100))
     expect(handled).toEqual(["smoke:1"])
     expect(await queueFor("critica").getJobCounts("completed", "failed", "active")).toEqual({ completed: 0, failed: 0, active: 0 })
+  })
+
+  it("says whether a job waits, runs or is gone, also between two attempts", async () => {
+    let finish = (): void => {}
+    const attempts: number[] = []
+    const job = defineJob<{ id: string }>({
+      name: "Card",
+      queue: "fichas",
+      tries: 2,
+      backoff: 60,
+      uniqueId: (data) => data.id,
+      handle: async (data, context) => {
+        attempts.push(context.attempt)
+        await new Promise<void>((resolve) => (finish = resolve))
+        if (data.id === "d-1:fails") throw new Error("the reader is down")
+      },
+    })
+    const turn = (id: string) => jobTurn(job, { id }, queueFor)
+
+    expect(await turn("d-1:o-1")).toBe("gone")
+    await dispatcher.dispatch(job, { id: "d-1:o-1" })
+    expect(await turn("d-1:o-1")).toBe("waiting")
+    start([job])
+    await until(() => attempts.length === 1)
+    expect(await turn("d-1:o-1")).toBe("running")
+    expect(await turn("d-1:other")).toBe("gone")
+    finish()
+    await until(async () => (await turn("d-1:o-1")) === "gone")
+
+    await dispatcher.dispatch(job, { id: "d-1:fails" })
+    await until(() => attempts.length === 2)
+    finish()
+    await until(async () => (await turn("d-1:fails")) !== "running")
+    expect(await turn("d-1:fails")).toBe("waiting")
   })
 
   it("retries up to tries, then calls failed() once and keeps no failed job", async () => {

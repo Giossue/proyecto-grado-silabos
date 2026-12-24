@@ -2,7 +2,7 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { convertFile, converterEnabled, converterSettings } from "../documents/pdfConverter"
 import { storageWriter } from "../http/storageWriter"
 import { uuid7 } from "../http/uuid7"
-import { dispatch } from "../queue/dispatch"
+import { dispatch, jobTurn, type JobTurn } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { dispatchSupportDocumentOutline } from "./supportDocumentOutlineJob"
 import { failSupportDocumentView, prepareSupportDocumentView, type SupportDocumentViewDeps } from "./supportDocumentView"
@@ -47,4 +47,8 @@ const dispatchedViewJob = createSupportDocumentViewJob(() => {
 
 export function dispatchSupportDocumentView(documentId: string, originalId: string): Promise<string> {
   return dispatch(dispatchedViewJob, { documentId, originalId })
+}
+
+export function supportDocumentViewTurn(documentId: string, originalId: string): Promise<JobTurn> {
+  return jobTurn(dispatchedViewJob, { documentId, originalId })
 }

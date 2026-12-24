@@ -19,7 +19,7 @@ export class SupportDocumentsController {
   constructor(@Inject(AcademicDeps) private readonly deps: AcademicDeps) {}
 
   @Get("coordination/support-documents")
-  @ApiOperation({ summary: "Documentos de apoyo de la carrera." })
+  @ApiOperation({ summary: "Documentos de apoyo de la carrera, con el paso en que va cada uno (stage)." })
   list(@Req() request: ApiRequest): Promise<WebReply> {
     return handled(request, (web) => coordinationSupportDocuments(web, this.deps.supportDocuments()))
   }

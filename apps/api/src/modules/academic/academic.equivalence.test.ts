@@ -198,6 +198,7 @@ const fakes = {
   supportDocuments: () => ({
     bridge,
     documents: { careerActive, forCareer: async () => [{ id: "d-1", title: "Reglamento", size: 2048, view: "lista", uploadedAt: "2026-11-20T10:00:00+00:00" }] },
+    stages: async () => ["leyendo"],
   }),
   supportDocumentWrites: () => ({
     bridge,

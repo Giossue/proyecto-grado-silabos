@@ -1,10 +1,13 @@
 import { api, apiBlob } from '@/api/client';
 
+export type SupportDocumentStage = 'en_cola' | 'preparando_vista' | 'sin_vista' | 'en_cola_lectura' | 'leyendo' | 'sin_lectura' | 'listo';
+
 export type SupportDocument = {
   id: string;
   title: string;
   size: number;
   view: 'pendiente' | 'lista' | 'sin_vista';
+  stage: SupportDocumentStage;
   uploaded_at: string;
 };
 

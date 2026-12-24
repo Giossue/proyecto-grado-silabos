@@ -2,7 +2,7 @@ import { PDFDocument } from "pdf-lib"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { assistantDocumentReaderOn } from "../ai/assistantProvider"
 import { storageWriter } from "../http/storageWriter"
-import { dispatch } from "../queue/dispatch"
+import { dispatch, jobTurn, type JobTurn } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { buildSupportDocumentOutline, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
 import { createSupportDocumentOutlineStore } from "./supportDocumentOutlineStore"
@@ -44,4 +44,8 @@ const dispatchedOutlineJob = createSupportDocumentOutlineJob(() => {
 
 export function dispatchSupportDocumentOutline(documentId: string, originalId: string): Promise<string> {
   return dispatch(dispatchedOutlineJob, { documentId, originalId })
+}
+
+export function supportDocumentOutlineTurn(documentId: string, originalId: string): Promise<JobTurn> {
+  return jobTurn(dispatchedOutlineJob, { documentId, originalId })
 }

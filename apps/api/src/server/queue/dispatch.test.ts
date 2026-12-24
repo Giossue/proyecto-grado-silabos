@@ -1,9 +1,10 @@
 // @vitest-environment node
+import type { Queue as AnyQueue } from "bullmq"
 import { Queue } from "bullmq"
 import { afterAll, beforeEach, describe, expect, it } from "vitest"
 import { clearPrefix, testRedis, testRedisUrl } from "../redis/testing"
 import type { QueueName } from "./config"
-import { createDispatcher, withAfterCommit } from "./dispatch"
+import { createDispatcher, jobTurn, withAfterCommit } from "./dispatch"
 import { defineJob } from "./job"
 
 const PREFIX = "t11a-test:dispatch"
@@ -53,6 +54,24 @@ describe("withAfterCommit", () => {
       ),
     ).rejects.toThrow("conflict")
     expect(log).toEqual(["begin", "rollback"])
+  })
+})
+
+describe("jobTurn", () => {
+  const answering = (getJobState: () => Promise<string>) => () => ({ getJobState }) as unknown as AnyQueue
+
+  it("takes the job as waiting when the queue does not answer, fails or is not configured", async () => {
+    expect(await jobTurn(exportJob, { id: "e-1" }, answering(() => new Promise(() => {})), 20)).toBe("waiting")
+    expect(await jobTurn(exportJob, { id: "e-1" }, answering(async () => Promise.reject(new Error("Redis is down"))))).toBe("waiting")
+    expect(
+      await jobTurn(exportJob, { id: "e-1" }, () => {
+        throw new Error("REDIS_URL is not configured.")
+      }),
+    ).toBe("waiting")
+  })
+
+  it("cannot follow a job without its own id", async () => {
+    expect(await jobTurn(plainJob, { id: "m-1" }, answering(async () => "active"))).toBe("gone")
   })
 })
 

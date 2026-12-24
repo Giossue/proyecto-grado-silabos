@@ -49,7 +49,7 @@ describe("TeacherSyllabiPage", () => {
   })
 
   it("deja «Documentos de apoyo» para el sílabo y el historial para el menú lateral", async () => {
-    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [{ id: "d1", title: "Proyecto de carrera", size: 2048, view: "lista", uploaded_at: "2026-11-02T15:00:00Z" }] })
+    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [{ id: "d1", title: "Proyecto de carrera", size: 2048, view: "lista", stage: "listo", uploaded_at: "2026-11-02T15:00:00Z" }] })
     const { container } = await mountPage()
 
     expect(container.querySelector('[aria-label="Documentos de apoyo"]')).toBeNull()

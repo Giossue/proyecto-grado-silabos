@@ -415,6 +415,7 @@ function deps() {
           careerActive: async () => true,
           forCareer: async () => [{ id: "d-1", title: "Reglamento", size: 1024, view: "/ver/d-1", uploadedAt: "2026-11-01T10:00:00+00:00" }],
         } as never,
+        stages: async () => ["leyendo"],
       }),
     catalogSearch: (web) => searchCatalog(web, { bridge, limiter: state.limiter, settings: async () => ({}) as never, fetch: (async () => new Response("{}")) as never }),
   }

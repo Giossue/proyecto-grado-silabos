@@ -37,7 +37,7 @@
     },
     "/admin/facultades-y-carreras/carreras/:career/documentos-apoyo": {
         "title": "Documentos de la carrera",
-        "content": "Aquí están los archivos de esta carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• El asistente del docente también los lee."
+        "content": "Aquí están los archivos de esta carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• El asistente del docente también los lee: «Estado» dice si uno sigue en cola, si lo está leyendo o si ya está listo."
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",
@@ -113,7 +113,7 @@
     },
     "/coordinacion/proyecto-carrera/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Aquí están los archivos de su carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• El asistente del docente también los lee."
+        "content": "Aquí están los archivos de su carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• El asistente del docente también los lee: «Estado» dice si uno sigue en cola, si lo está leyendo o si ya está listo."
     },
     "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",
