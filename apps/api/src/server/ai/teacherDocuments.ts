@@ -1,6 +1,5 @@
 import type { Db } from "../../prisma/db"
 import { record } from "../configuration/phpValues"
-import { VIEW_READY } from "../academic/supportDocumentWrites"
 import { storageWriter, type StorageWriter } from "../http/storageWriter"
 
 export type ListedDocument = { title: string; summary: string; bytes: number; fileId: string }
@@ -35,16 +34,17 @@ function outlineOf(stored: string | null): DocumentCard & { summary: string } {
 }
 
 export async function supportDocumentsOn(db: Db, syllabusId: string, storage: () => Pick<StorageWriter, "get"> = storageWriter): Promise<SupportDocuments | null> {
-  const rows = await db.$queryRaw<Row[]>`select documento.titulo_documento as title, vista.archivo_id::text as file, vista.disco as disk,
-      vista.ruta_archivo as path, vista.tamano_bytes::float8 as bytes,
+  const rows = await db.$queryRaw<Row[]>`select tipo.nombre_tipo as title, archivo.archivo_id::text as file, archivo.disco as disk,
+      archivo.ruta_archivo as path, archivo.tamano_bytes::float8 as bytes,
       case when documento.indice_archivo_id = documento.archivo_id then documento.indice_documento::text end as outline
     from silabos silabo
       inner join paralelos paralelo on paralelo.paralelo_id = silabo.paralelo_id
       inner join asignaturas asignatura on asignatura.asignatura_id = paralelo.asignatura_id
-      inner join documentos_apoyo documento on documento.carrera_id = asignatura.carrera_id and documento.estado_vista = ${VIEW_READY}
-      inner join archivos vista on vista.archivo_id = documento.archivo_vista_id
+      inner join documentos_apoyo documento on documento.carrera_id = asignatura.carrera_id or documento.carrera_id is null
+      inner join tipos_documento_apoyo tipo on tipo.tipo_documento_apoyo_id = documento.tipo_documento_apoyo_id
+      inner join archivos archivo on archivo.archivo_id = documento.archivo_id
     where silabo.silabo_id = ${syllabusId}::uuid
-    order by documento.titulo_documento asc, documento.documento_apoyo_id asc`
+    order by tipo.creado_en asc, tipo.tipo_documento_apoyo_id asc`
   if (rows.length === 0) return null
   const outlines = rows.map((row) => outlineOf(row.outline))
   return {

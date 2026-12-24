@@ -21,7 +21,7 @@ export type OutlineFact = { dato: string; pagina: number; asignaturas?: string[]
 export type DocumentOutline = { resumen: string; datos: OutlineFact[]; secciones: OutlineSection[]; costo_usd?: number }
 
 export type StoredFile = { fileId: string; disk: string; path: string }
-export type OutlineSource = { originalId: string; title: string; indexed: boolean; pdf: StoredFile | null }
+export type OutlineSource = { originalId: string; title: string; indexed: boolean; pdf: StoredFile }
 export type MissingOutline = { documentId: string; originalId: string }
 
 export interface SupportDocumentOutlineStore {
@@ -126,7 +126,7 @@ function joined(pieces: DocumentOutline[]): DocumentOutline {
 
 export async function buildSupportDocumentOutline(documentId: string, originalId: string, deps: SupportDocumentOutlineDeps): Promise<void> {
   const source = await deps.store.source(documentId)
-  if (source === null || source.originalId !== originalId || source.indexed || source.pdf === null) return
+  if (source === null || source.originalId !== originalId || source.indexed) return
   const reader = await deps.reader()
   if (reader === null) return
   const pdf = await deps.file(source.pdf.disk, source.pdf.path)

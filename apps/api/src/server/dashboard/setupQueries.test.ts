@@ -39,6 +39,16 @@ describe("career readiness across mallas", () => {
   })
 })
 
+describe("required support documents", () => {
+  it.each([["a career", CAREER, false], ["the institution", null, true]] as const)("counts the ones of %s", async (_name, careerId, institutional) => {
+    const asked: unknown[][] = []
+    const db = { $queryRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => (asked.push(values), [{ required: 3, uploaded: 1 }]) } as unknown as Db
+    expect(await setupRepositoryOn(db).requiredDocuments(careerId)).toEqual({ required: 3, uploaded: 1 })
+    expect(await new PrismaSetupRepository(db as unknown as PrismaService).requiredDocuments(careerId)).toEqual({ required: 3, uploaded: 1 })
+    expect(asked).toEqual([[careerId, institutional], [careerId, institutional]])
+  })
+})
+
 describe("syllabus counts of the process", () => {
   it("splits what is not approved by who has to act, with the same visible status every role sees", async () => {
     const rows = [

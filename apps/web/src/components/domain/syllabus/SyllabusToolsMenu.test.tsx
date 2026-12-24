@@ -1,21 +1,18 @@
 import { act, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { downloadSupportDocument, getTeacherSupportDocuments, viewSupportDocument, type SupportDocument } from "@/api/support-documents"
+import { getTeacherSupportDocuments, viewSupportDocument, type SupportDocument } from "@/api/support-documents"
 import { SyllabusToolsMenu } from "@/components/domain/syllabus/SyllabusToolsMenu"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/support-documents", () => ({
   getTeacherSupportDocuments: vi.fn(),
   viewSupportDocument: vi.fn(),
-  downloadSupportDocument: vi.fn(),
 }))
 vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
-const doc = (id: string, title: string, view: SupportDocument["view"] = "lista"): SupportDocument => ({
+const doc = (id: string, title: string): SupportDocument => ({
   id,
   title,
-  view,
-  stage: view === "lista" ? "listo" : "en_cola",
   size: 2048,
   uploaded_at: "2026-11-02T15:00:00Z",
 })
@@ -91,37 +88,6 @@ describe("Menú de tres puntos del sílabo del docente", () => {
     expect(window.open).toHaveBeenCalledWith("", "silabos-pdf", expect.stringContaining("popup=yes"))
     expect(tab.location.href).toBe("/visor-pdf?archivo=blob%3Avista")
     expect(dialog()).toBeNull()
-  })
-
-  it("un documento sin vista dice por qué y se descarga el original desde su nombre, sin botón «Descargar»", async () => {
-    const { toast } = await import("@/lib/toast")
-    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
-    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Malla", "pendiente"), doc("d2", "Horario", "sin_vista")] })
-    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["doc"], { type: "application/msword" }))
-    await mountButton()
-    await openList()
-
-    expect(dialog()?.textContent).toContain("Preparando vista")
-    expect(dialog()?.textContent).toContain("No se pudo preparar la vista")
-    expect(dialog()!.querySelector('[aria-label="Abrir Horario"]')).toBeNull()
-
-    expect(screen.queryByRole("button", { name: /Descargar/ })).toBeNull()
-    const download = screen.getByText("Horario").closest("button")!
-    fireEvent.click(download)
-    await flush()
-    expect(downloadSupportDocument).toHaveBeenCalledWith("d2")
-    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("Horario.doc")
-    expect(viewSupportDocument).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByText("Malla").closest("button")!)
-    await flush()
-    expect(downloadSupportDocument).toHaveBeenLastCalledWith("d1")
-    expect(viewSupportDocument).not.toHaveBeenCalled()
-
-    vi.mocked(downloadSupportDocument).mockRejectedValue(new Error("sin red"))
-    fireEvent.click(download)
-    await flush()
-    expect(toast.error).toHaveBeenCalledWith("No se pudo descargar el documento")
   })
 
   it("si el documento no se puede abrir, cierra la ventana y lo avisa", async () => {

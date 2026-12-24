@@ -3,6 +3,10 @@
         "title": "Configuración",
         "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, corríjalos en Usuarios) y puede pedir un enlace por correo para crear otra contraseña; al cambiarla, se cierra la sesión en todos los dispositivos.\n\nAquí se configuran el resumen diario por correo y el asistente del docente.\n\n«Asistente del docente» muestra en un dibujo cómo trabaja la ayuda con IA del sílabo. Pulse un recuadro con lápiz para cambiarlo y luego «Guardar»:\n\n- «Asistente»: lo activa o lo apaga; empieza apagado.\n- «Modelo de IA»: con qué IA y modelo responde, y cuánto razona antes.\n- «Instrucciones»: lo que la IA sigue al responder, por partes; una parte vacía no se envía.\n- «Internet»: las «Páginas confiables» donde puede buscar (por ejemplo scielo.org); sin páginas, no busca.\n\nLo que puede leer del sílabo se elige en cada sección de la plantilla."
     },
+    "/admin/documentos-apoyo": {
+        "title": "Documentos de apoyo",
+        "content": "Aquí decide qué PDF se piden para los docentes y su asistente.\n\n• En «Agregar documento» elige quién lo sube: cada carrera, o Administración uno solo para todas.\n• El asterisco marca los obligatorios; si falta uno, sale en los pendientes de quien lo sube.\n• Los institucionales los sube usted aquí. Coordinación los ve, pero no los cambia.\n• «Quitar de la lista» elimina también sus archivos."
+    },
     "/admin/periodos": {
         "title": "Periodos académicos",
         "content": "Aquí abre y controla el tiempo en que los docentes hacen sus sílabos. Solo puede haber un proceso de sílabos a la vez, en curso o pausado.\n\nEl proceso en curso o pausado sale arriba, con su plazo, su avance y los botones para pausar, reanudar o prorrogar; «Finalizar» está en los tres puntos. Si no hay ninguno, ahí sale el último que finalizó, con cómo quedaron sus sílabos y «Reabrir» mientras dure el período. Los demás periodos van debajo y al pulsar uno se abren sus opciones: abrir o reabrir el proceso, o eliminar el periodo si nunca lo abrió. Al abrirlo se abre en todas las carreras activas, y también en las que se creen o reactiven mientras no finalice.\n\nEl plazo se puede prorrogar las veces que haga falta, pero nunca después del último día de clases del período.\n\nFinalizar pide confirmación y deja los sílabos solo para consulta. Si no lo finaliza, el sistema lo hace solo al terminar el período académico. Un proceso de sílabos finalizado se vuelve a abrir con «Reabrir» y una nueva fecha, mientras dure el período, si no hay otro en curso o pausado y la plantilla está lista para usar. Mientras esté finalizado, los cambios de malla, proyecto de carrera, paralelos, docentes o coordinador no tocan sus sílabos; se aplican al reabrirlo.\n\nMientras el proceso de sílabos esté en curso, la plantilla del sílabo no se puede modificar; para corregirla, pause el proceso.\n\nEl botón de la lista, arriba junto a la campana, abre «Antes de empezar»; lleva un punto rojo mientras falta algo: lo pendiente (facultades y sus logos, carreras, cuentas, coordinadores y plantilla); al pulsar uno le muestra en el menú dónde se hace. El de la plantilla queda pendiente mientras no se pueda usar y dice qué le falta. Para usar «Nuevo periodo académico» se exige el logo de cada facultad activa, la plantilla completa y que no haya otro en curso o pausado."
@@ -37,7 +41,7 @@
     },
     "/admin/facultades-y-carreras/carreras/:career/documentos-apoyo": {
         "title": "Documentos de la carrera",
-        "content": "Aquí están los archivos de esta carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• El asistente del docente también los lee: «Estado» dice si uno sigue en cola, si lo está leyendo o si ya está listo."
+        "content": "Aquí están los PDF de esta carrera para sus docentes.\n\n• Puede subirlos o cambiarlos en lugar de Coordinación.\n• Qué documentos se piden, y los institucionales, se cambian en «Documentos de apoyo», en el menú.\n• El asistente del docente también los lee: en cada uno ve si sigue en cola, si lo está leyendo o si ya está listo."
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",
@@ -113,7 +117,7 @@
     },
     "/coordinacion/proyecto-carrera/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Aquí están los archivos de su carrera para sus docentes.\n\n• «Subir documento» agrega uno.\n• Pulse un archivo para verlo o descargarlo.\n• El asistente del docente también los lee: «Estado» dice si uno sigue en cola, si lo está leyendo o si ya está listo."
+        "content": "Aquí sube los PDF de su carrera que pide Administración.\n\n• El asterisco marca los obligatorios; si falta uno de los suyos, sale en sus pendientes.\n• Los institucionales los sube Administración: usted los ve, pero no los cambia.\n• El asistente del docente también los lee: en cada uno ve si sigue en cola, si lo está leyendo o si ya está listo."
     },
     "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",

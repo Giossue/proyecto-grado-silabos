@@ -10,10 +10,11 @@ async function main(prisma: PrismaService): Promise<void> {
   const bucket = s3Bucket(s3Client(settings), settings.bucket)
   const files = await prisma.$queryRaw<StoredFileRow[]>`select archivo_id::text as id, disco as disk, ruta_archivo as path from archivos`
   const documents = await prisma.$queryRaw<(Omit<SupportDocumentRow, "fileIds"> & { fileIds: (string | null)[] })[]>`
-    select documento.titulo_documento as title, coalesce(facultad.nombre_facultad, '') as faculty, carrera.nombre_carrera as career,
-      array[documento.archivo_id::text, documento.archivo_vista_id::text, documento.indice_archivo_id::text] as "fileIds"
+    select tipo.nombre_tipo as title, coalesce(facultad.nombre_facultad, '') as faculty, carrera.nombre_carrera as career,
+      array[documento.archivo_id::text, documento.indice_archivo_id::text] as "fileIds"
     from documentos_apoyo documento
-      inner join carreras carrera on carrera.carrera_id = documento.carrera_id
+      inner join tipos_documento_apoyo tipo on tipo.tipo_documento_apoyo_id = documento.tipo_documento_apoyo_id
+      left join carreras carrera on carrera.carrera_id = documento.carrera_id
       left join facultades facultad on facultad.facultad_id = carrera.facultad_id
     order by documento.subido_en, documento.documento_apoyo_id`
   const exports = await prisma.$queryRaw<{ fileId: string; revisionNumber: number; context: unknown }[]>`

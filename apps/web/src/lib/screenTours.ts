@@ -80,6 +80,10 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-section-aside]', 'Agregar', 'Cada sección abierta termina con «Agregar», para una pregunta más. A la derecha de lo que elija salen los botones para agregar una pregunta o una sección debajo', 'left'),
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
   ],
+  '/admin/documentos-apoyo': [
+    step(ACTIONS, 'Agregar documento', 'Póngale nombre, diga qué archivo se debe subir y elija quién lo sube: cada carrera, o Administración uno solo para todas', 'left'),
+    step('[data-tour="support-document-types"]', 'Documentos que se piden', 'El asterisco marca los obligatorios. En los de cada carrera ve cuántas ya lo subieron; los institucionales los sube usted aquí mismo', 'top'),
+  ],
   '/admin/configuracion': [
     ...settingsTour.slice(0, 2),
     step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
@@ -112,8 +116,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con el lápiz cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
   ],
   '/coordinacion/proyecto-carrera/documentos-apoyo': [
-    step(ACTIONS, 'Subir documento', 'Suba un archivo para sus docentes', 'left'),
-    step('table[aria-label="Documentos de apoyo"]', 'Documentos de apoyo', 'Pulse un archivo para verlo o descargarlo. El asistente del docente también los lee: en «Estado» ve si uno sigue en cola, si lo está leyendo o si ya está listo', 'top'),
+    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF que se pide en cada uno; el asterisco marca los obligatorios. Los institucionales los sube Administración. El asistente del docente también los lee: ahí mismo ve si uno sigue en cola o ya está listo', 'top'),
   ],
   '/coordinacion/revision/seguimiento': [
     step(FILTERS, 'Buscar', 'Arriba elija una malla; aquí busque una materia o filtre por estado', 'bottom'),

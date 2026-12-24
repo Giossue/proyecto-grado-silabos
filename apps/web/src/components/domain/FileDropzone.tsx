@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent 
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Attachment, AttachmentAction, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from "@/components/ui/attachment"
 import { Button } from "@/components/ui/button"
+import { useFieldControl } from "@/components/ui/field-context"
 
-export type FileKind = "pdf" | "png" | "image" | "xlsx" | "document" | "certificate"
+export type FileKind = "pdf" | "png" | "image" | "xlsx" | "certificate"
 
 type FileDropzoneProps = {
   value: File | null
@@ -14,6 +15,7 @@ type FileDropzoneProps = {
   onValidationError?: (message: string | null) => void
   onFilesSelected?: (files: File[]) => void
   inputId: string
+  name?: string
   disabled?: boolean
   invalid?: boolean
   required?: boolean
@@ -36,19 +38,6 @@ const formatLimit = (bytes: number): string => {
 }
 
 const copyFor = (kind: FileKind, maxBytes: number) => {
-  if (kind === "document") {
-    return {
-      accept:
-        ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      label: "Documento",
-      invalid: "Seleccione un PDF o un Word",
-      maxError: `Cada archivo puede pesar hasta ${formatLimit(maxBytes)}`,
-      emptyTitle: "Arrastre su PDF o Word aquí",
-      chooseLabel: "Cargar documento PDF o Word",
-      removeLabel: "Quitar documento",
-      dropAnnouncement: "Suelte los documentos para adjuntarlos",
-    }
-  }
   if (kind === "certificate") {
     return {
       accept: ".p12,.pfx,application/x-pkcs12",
@@ -111,7 +100,6 @@ const copyFor = (kind: FileKind, maxBytes: number) => {
 
 const isAcceptedFile = (kind: FileKind, file: File): boolean => {
   const name = file.name.toLowerCase()
-  if (kind === "document") return [".pdf", ".doc", ".docx", ".xlsx", ".xls"].some((extension) => name.endsWith(extension))
   if (kind === "certificate") return [".p12", ".pfx"].some((extension) => name.endsWith(extension))
   if (kind === "image") return [".png", ".jpg", ".jpeg", ".webp"].some((extension) => name.endsWith(extension)) || ["image/png", "image/jpeg", "image/webp"].includes(file.type)
   if (kind === "png") return name.endsWith(".png") || file.type === "image/png"
@@ -125,6 +113,7 @@ export function FileDropzone({
   onValidationError,
   onFilesSelected,
   inputId,
+  name,
   disabled = false,
   invalid = false,
   required = false,
@@ -140,6 +129,7 @@ export function FileDropzone({
   const [dragDepth, setDragDepth] = useState(0)
   const isDragging = dragDepth > 0
   const copy = copyFor(kind, maxBytes)
+  const control = useFieldControl(hint ? `${inputId}-hint` : undefined)
   const showsImage = kind === "png" || kind === "image"
   const previewUrl = useMemo(
     () => (value !== null && showsImage && typeof URL.createObjectURL === "function" ? URL.createObjectURL(value) : null),
@@ -235,8 +225,9 @@ export function FileDropzone({
             data-dragging={isDragging}
             aria-invalid={invalid}
             disabled={disabled}
-            aria-label={copy.chooseLabel}
+            aria-label={name ? `${copy.chooseLabel} de ${name}` : copy.chooseLabel}
             aria-describedby={hint ? `${inputId}-hint` : undefined}
+            {...control}
             onClick={chooseFile}
             onDragEnter={handleDragEnter}
             onDragOver={(event) => event.preventDefault()}

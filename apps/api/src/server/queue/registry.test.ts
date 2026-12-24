@@ -19,7 +19,6 @@ describe("the jobs the worker processes", () => {
       "PlatformSmokeJob",
       "SendQueuedMailable",
       "GenerateSyllabusExportJob",
-      "PrepareSupportDocumentViewJob",
       "BuildSupportDocumentOutlineJob",
       "AnswerTeacherAssistantJob",
     ])

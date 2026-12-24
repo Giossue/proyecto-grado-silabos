@@ -37,7 +37,7 @@ Los estados del sílabo son Sin iniciar, Borrador, En revisión, Corrección sol
 ### Funciones complementarias
 
 - **Asistentes de IA.** El asistente de Administración facilita el diseño de la plantilla. El del docente solo consulta información autorizada y propone textos que el docente decide si incorpora. La asistencia se puede desactivar.
-- **Documentos de apoyo.** Coordinación comparte archivos con los docentes de su carrera.
+- **Documentos de apoyo.** Administración define qué documentos se piden. Cada carrera sube los suyos en PDF y los institucionales se suben una sola vez para todas.
 - **Notificaciones.** El sistema publica avisos internos y envía por correo un resumen diario de tareas pendientes.
 - **Ayuda y accesibilidad.** Cada pantalla incluye una guía. La interfaz permite ajustar el tamaño del texto, activar el alto contraste, desactivar las animaciones y habilitar el modo para dislexia.
 

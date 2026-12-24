@@ -108,7 +108,7 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
     },
     async cards({ facultyId, careerId }) {
       const [row] = await db.$queryRaw<{ documents: number; usd: number }[]>`select count(*)::int as documents, coalesce(sum((documento.indice_documento ->> 'costo_usd')::numeric), 0)::float8 as usd
-        from documentos_apoyo documento inner join carreras carrera on carrera.carrera_id = documento.carrera_id
+        from documentos_apoyo documento left join carreras carrera on carrera.carrera_id = documento.carrera_id
         where jsonb_exists(documento.indice_documento, 'costo_usd') and ${conditions({ search: null, periodId: null, facultyId, careerId, teacherId: null, state: null })}`
       return row ?? { documents: 0, usd: 0 }
     },

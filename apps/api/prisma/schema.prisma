@@ -51,8 +51,7 @@ model archivos {
   subido_por                                                   String?               @db.Uuid
   almacenado_en                                                DateTime              @db.Timestamptz(0)
   usuarios                                                     usuarios?             @relation(fields: [subido_por], references: [usuario_id], onDelete: Restrict, onUpdate: NoAction, map: "archivos_subido_por_fk")
-  documentos_apoyo_documentos_apoyo_archivo_idToarchivos       documentos_apoyo?     @relation("documentos_apoyo_archivo_idToarchivos")
-  documentos_apoyo_documentos_apoyo_archivo_vista_idToarchivos documentos_apoyo[]    @relation("documentos_apoyo_archivo_vista_idToarchivos")
+  documentos_apoyo                                             documentos_apoyo?
   exportaciones_silabo                                         exportaciones_silabo?
   facultades                                                   facultades[]
   plantilla_silabo                                             plantilla_silabo[]
@@ -202,25 +201,34 @@ model cuentas_usuario {
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 model documentos_apoyo {
-  documento_apoyo_id                                   String    @id @db.Uuid
-  carrera_id                                           String    @db.Uuid
-  titulo_documento                                     String    @db.VarChar(180)
-  archivo_id                                           String    @unique(map: "documentos_apoyo_archivo_id_unica") @db.Uuid
-  archivo_vista_id                                     String?   @db.Uuid
-  estado_vista                                         String    @default("pendiente") @db.VarChar(20)
-  indice_documento                                     Json?
-  indice_archivo_id                                    String?   @db.Uuid
-  subido_por                                           String    @db.Uuid
-  subido_en                                            DateTime  @default(now()) @db.Timestamptz(0)
-  actualizado_en                                       DateTime  @default(now()) @db.Timestamptz(6)
-  archivos_documentos_apoyo_archivo_idToarchivos       archivos  @relation("documentos_apoyo_archivo_idToarchivos", fields: [archivo_id], references: [archivo_id], onUpdate: NoAction, map: "documentos_apoyo_archivo_id_fk")
-  archivos_documentos_apoyo_archivo_vista_idToarchivos archivos? @relation("documentos_apoyo_archivo_vista_idToarchivos", fields: [archivo_vista_id], references: [archivo_id], onDelete: Restrict, onUpdate: NoAction, map: "documentos_apoyo_archivo_vista_id_fk")
-  carreras                                             carreras  @relation(fields: [carrera_id], references: [carrera_id], onUpdate: NoAction, map: "documentos_apoyo_carrera_id_fk")
-  usuarios                                             usuarios  @relation(fields: [subido_por], references: [usuario_id], onUpdate: NoAction, map: "documentos_apoyo_subido_por_fk")
+  documento_apoyo_id      String                @id @db.Uuid
+  carrera_id              String?               @db.Uuid
+  archivo_id              String                @unique(map: "documentos_apoyo_archivo_id_unica") @db.Uuid
+  indice_documento        Json?
+  indice_archivo_id       String?               @db.Uuid
+  subido_por              String                @db.Uuid
+  subido_en               DateTime              @default(now()) @db.Timestamptz(0)
+  actualizado_en          DateTime              @default(now()) @db.Timestamptz(6)
+  tipo_documento_apoyo_id String                @db.Uuid
+  archivos                archivos              @relation(fields: [archivo_id], references: [archivo_id], onUpdate: NoAction, map: "documentos_apoyo_archivo_id_fk")
+  carreras                carreras?             @relation(fields: [carrera_id], references: [carrera_id], onDelete: Restrict, onUpdate: NoAction, map: "documentos_apoyo_carrera_id_fk")
+  tipos_documento_apoyo   tipos_documento_apoyo @relation(fields: [tipo_documento_apoyo_id], references: [tipo_documento_apoyo_id], onUpdate: NoAction, map: "documentos_apoyo_tipo_documento_apoyo_id_fk")
+  usuarios                usuarios              @relation(fields: [subido_por], references: [usuario_id], onUpdate: NoAction, map: "documentos_apoyo_subido_por_fk")
 
-  @@index([archivo_vista_id])
+  @@unique([tipo_documento_apoyo_id, carrera_id], map: "documentos_apoyo_tipo_documento_apoyo_id_carrera_id_unica")
   @@index([carrera_id, subido_en])
   @@index([subido_por])
+}
+
+model tipos_documento_apoyo {
+  tipo_documento_apoyo_id String             @id @db.Uuid
+  nombre_tipo             String             @db.VarChar(120)
+  indicacion_tipo         String?            @db.VarChar(300)
+  tipo_obligatorio        Boolean            @default(true)
+  tipo_institucional      Boolean            @default(false)
+  creado_en               DateTime           @default(now()) @db.Timestamptz(6)
+  actualizado_en          DateTime           @default(now()) @db.Timestamptz(6)
+  documentos_apoyo        documentos_apoyo[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.

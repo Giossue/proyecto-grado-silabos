@@ -16,6 +16,8 @@ export type CareerReadinessFacts = {
   parallelsWithTeacher: number
 }
 
+export type RequiredDocuments = { required: number; uploaded: number }
+
 export type CoordinatorReadiness = {
   process: ProcessRecord | null
   convocation: ConvocationRecord | null
@@ -39,6 +41,7 @@ export interface SetupRepository {
   processSyllabusCounts(processId: string): Promise<ProcessSyllabusCounts>
   careerReadiness(careerId: string): Promise<CareerReadinessFacts | null>
   careerHasActiveTeacher(careerId: string): Promise<boolean>
+  requiredDocuments(careerId: string | null): Promise<RequiredDocuments>
 }
 
 
@@ -53,6 +56,10 @@ function build(title: string, intro: string, steps: SetupStep[], start: SetupSte
   const ready = steps.every((item) => item.done || warnings.includes(item.key))
   if (start !== null) all.push(startAction === null ? start : { ...start, action: !start.done && ready ? startAction : null })
   return { title, intro, done: all.filter((item) => item.done).length, total: all.length, started: start?.done === true, ready, steps: all }
+}
+
+function documentsStep(label: string, consequence: string, { required, uploaded }: RequiredDocuments): SetupStep[] {
+  return required === 0 ? [] : [step("documents", label, `${uploaded} de ${required} obligatorios subidos. ${consequence}`, uploaded === required)]
 }
 
 async function templateStepProblem(template: SyllabusTemplate | null, setup: SetupRepository): Promise<string | null> {
@@ -97,6 +104,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
         careerCount > 0 && careersWithoutCoordinator === 0,
       ),
       step("template", "Armar la plantilla del sílabo", hint, problem === null),
+      ...documentsStep("Subir los documentos institucionales", "No impide abrir.", await setup.requiredDocuments(null)),
     ],
     step(
       "process",
@@ -105,7 +113,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
       await setup.processExists(),
     ),
     "open_process",
-    [...(logoProblem === null ? ["faculties"] : []), "careers", "accounts", "coordinators"],
+    [...(logoProblem === null ? ["faculties"] : []), "careers", "accounts", "coordinators", "documents"],
   )
 }
 
@@ -166,6 +174,7 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
             : `${parallelsWithTeacher} de ${parallelTotal} paralelos tienen un docente vigente.${warning}`,
         scheduledTotal > 0 && scheduledWithParallels === scheduledTotal && parallelTotal > 0 && parallelsWithTeacher === parallelTotal,
       ),
+      ...documentsStep("Subir los documentos de la carrera", "No impide empezar.", await setup.requiredDocuments(careerId)),
     ],
   )
   return { ...checklist, started }

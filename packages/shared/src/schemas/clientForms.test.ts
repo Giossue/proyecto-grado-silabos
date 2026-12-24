@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { schemaErrors } from "./issues"
-import { NEW_PARALLELS_INCOMPLETE, newParallelsSchema, supportDocumentFormSchema } from "./academic"
+import { NEW_PARALLELS_INCOMPLETE, newParallelsSchema, supportDocumentTypeSchema, SUPPORT_TYPE_HINT_MAX, SUPPORT_TYPE_NAME_MAX } from "./academic"
 import { signingFormSchema } from "./signature"
 import { CONDITION_OPTIONS_REQUIRED, RESPONSE_OPTIONS_REQUIRED, conditionChoiceSchema, responseToolSchema } from "./template"
 
@@ -15,12 +15,13 @@ describe("client form schemas", () => {
     expect(await schemaErrors(signingFormSchema, { certificate: new File(["x"], "firma.p12"), password: "clave" })).toEqual({})
   })
 
-  it("ask for the support document file and a trimmed name of up to 180 characters", async () => {
-    expect(await schemaErrors(supportDocumentFormSchema, { file: null, title: "   " })).toEqual({
-      file: ["Elija el archivo."],
-      title: ["Escriba el nombre del documento."],
-    })
-    expect(await schemaErrors(supportDocumentFormSchema, { file: new File(["x"], "guia.pdf"), title: "a".repeat(181) })).toEqual({ title: ["El nombre no puede pasar de 180 caracteres."] })
+  it("ask for the name of a support document, who uploads it and whether it is required", async () => {
+    const valid = { name: "Proyecto de carrera", hint: "", required: true, institutional: false }
+    expect(await schemaErrors(supportDocumentTypeSchema(), valid)).toEqual({})
+    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { ...valid, name: "   " }))).toEqual(["name"])
+    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { ...valid, name: "a".repeat(SUPPORT_TYPE_NAME_MAX + 1), hint: "b".repeat(SUPPORT_TYPE_HINT_MAX + 1) }))).toEqual(["name", "hint"])
+    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { name: "Guía" }))).toEqual(["required", "institutional"])
+    expect(await schemaErrors(supportDocumentTypeSchema({ nameAvailable: async () => false }), valid)).toEqual({ name: ["Ya hay un documento con ese nombre."] })
   })
 
   it("require the shift and the teacher of new parallels", async () => {

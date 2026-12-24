@@ -13,12 +13,14 @@ describe("planBucketReorganization", () => {
         { id: "doc", disk: "private", path: "documentos-apoyo/c1/d1/original.docx" },
         { id: "view", disk: "private", path: "documentos-apoyo/c1/d1/vista.pdf" },
         { id: "same", disk: "private", path: "documentos-apoyo/c1/d2/o9/original.pdf" },
+        { id: "rules", disk: "private", path: "documentos-apoyo/c1/d3/original.pdf" },
         { id: "logo", disk: "private", path: "logos/facultades/ciencias/logo-1.png" },
         { id: "pdf", disk: "private", path: "silabos/enero-mayo-2027/sw/biologia-a-revision-1-2026-12-18.pdf" },
       ],
       supportDocuments: [
         { title: "Reglamento", faculty: "Ciencias Administrativas", career: "Software", fileIds: ["doc", "view"] },
         { title: "Reglamento", faculty: "Ciencias Administrativas", career: "Software", fileIds: ["same"] },
+        { title: "Reglamento", faculty: "", career: null, fileIds: ["rules"] },
       ],
       exports: [{ fileId: "pdf", revisionNumber: 1, context: CONTEXT, fallback: FALLBACK }],
       bucketKeys: [
@@ -40,6 +42,7 @@ describe("planBucketReorganization", () => {
       { id: "doc", from: "documentos-apoyo/c1/d1/original.docx", to: "documentos-apoyo/ciencias-administrativas/software/reglamento/original.docx" },
       { id: "view", from: "documentos-apoyo/c1/d1/vista.pdf", to: "documentos-apoyo/ciencias-administrativas/software/reglamento/vista.pdf" },
       { id: "same", from: "documentos-apoyo/c1/d2/o9/original.pdf", to: "documentos-apoyo/ciencias-administrativas/software/reglamento-2/original.pdf" },
+      { id: "rules", from: "documentos-apoyo/c1/d3/original.pdf", to: "documentos-apoyo/institucional/reglamento/original.pdf" },
       { id: "pdf", from: "silabos/enero-mayo-2027/sw/biologia-a-revision-1-2026-12-18.pdf", to: "silabos/enero-mayo-2027/ciencias-administrativas/software/biologia-a.pdf" },
       { id: "word", from: "plantillas/plantilla-2026-12-13-20-31-48.docx", to: "formato-silabo/plantilla-2026-12-13-20-31-48.docx" },
     ])

@@ -1,15 +1,13 @@
 "use client"
 
-import { Plus } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { AdminCareerBackLink, AdminCareerSwitcher, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
-import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { SupportDocumentsLoadingSkeleton } from "@/components/domain/loading/SupportDocumentsLoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { Button } from "@/components/ui/button"
 import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
 import { paths } from "@/lib/routes"
 import { coordinatorCareerQuery } from "@/queries/careerAcademics"
@@ -19,8 +17,8 @@ const PAGE_TITLE = "Documentos de apoyo"
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerDocumentsPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-43.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="documents" />}>
-      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton rows={4} columns={5} filters="mobile" numbers={[2]} badges={[4]} actions={3} cardLines={0} cardFields={2} />}
+    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="documents" />}>
+      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <SupportDocumentsLoadingSkeleton />}
     </PageFrame>
   )
 }
@@ -29,7 +27,6 @@ export default function CoordinationSupportDocumentsPage({ adminCareer = null }:
   const router = useRouter()
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
-  const [uploadOpen, setUploadOpen] = useState(false)
   const scope = useQuery(coordinatorCareerQuery(careerId))
 
   useEffect(() => {
@@ -42,14 +39,8 @@ export default function CoordinationSupportDocumentsPage({ adminCareer = null }:
       eyebrow={adminCareer ? <AdminCareerBackLink /> : null}
       switcher={adminCareer ? <AdminCareerSwitcher careerCode={adminCareer.code} current="documents" /> : undefined}
       size="wide"
-      actions={
-        <Button type="button" onClick={() => setUploadOpen(true)}>
-          <Plus data-icon="inline-start" aria-hidden="true" />
-          Subir documento
-        </Button>
-      }
     >
-      <SupportDocumentsPanel manages careerId={careerId} uploadOpen={uploadOpen} onUploadOpenChange={setUploadOpen} />
+      <SupportDocumentsPanel careerId={careerId} />
     </PageFrame>
   )
 }

@@ -1,6 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
-import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "../../server/dashboard/setupChecklist"
+import type { CareerReadinessFacts, ProcessSyllabusCounts, RequiredDocuments, SetupRepository } from "../../server/dashboard/setupChecklist"
 import { setupRepositoryOn } from "../../server/dashboard/setupQueries"
 
 @Injectable()
@@ -51,5 +51,9 @@ export class PrismaSetupRepository implements SetupRepository {
       select: { asignacion_rol_id: true },
     })
     return teacher !== null
+  }
+
+  requiredDocuments(careerId: string | null): Promise<RequiredDocuments> {
+    return setupRepositoryOn(this.prisma).requiredDocuments(careerId)
   }
 }

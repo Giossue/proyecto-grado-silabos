@@ -4,7 +4,6 @@ import { FileText } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { type SupportDocument } from "@/api/support-documents"
-import { saveSupportDocument } from "@/components/domain/academic/SupportDocumentDownloadButton"
 import { openSupportDocument } from "@/components/domain/academic/supportDocumentViewer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -24,10 +23,6 @@ export function SupportDocumentsDialog({ documents, open, onOpenChange }: Suppor
 
   const view = async (document: SupportDocument): Promise<void> => {
     if (busyId) return
-    if (document.view !== "lista") {
-      await saveSupportDocument(document)
-      return
-    }
     setBusyId(document.id)
     const opening = openSupportDocument(document)
     onOpenChange(false)
@@ -46,7 +41,7 @@ export function SupportDocumentsDialog({ documents, open, onOpenChange }: Suppor
             <DialogDescription>Documentación de apoyo para la elaboración del sílabo</DialogDescription>
           </DialogHeader>
           {documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Coordinación ya no tiene documentos compartidos</p>
+            <p className="text-sm text-muted-foreground">Ya no hay documentos compartidos</p>
           ) : (
             <ul className="flex flex-col divide-y rounded-md border">
               {documents.map((document) => (
@@ -55,20 +50,14 @@ export function SupportDocumentsDialog({ documents, open, onOpenChange }: Suppor
                     type="button"
                     variant="ghost"
                     className="h-auto min-w-0 flex-1 justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal"
-                    aria-label={document.view === "lista" ? `Abrir ${document.title}` : undefined}
+                    aria-label={`Abrir ${document.title}`}
                     disabled={busyId !== null}
                     onClick={() => void view(document)}
                   >
                     {busyId === document.id ? <Spinner className="size-4 shrink-0" /> : <FileText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="truncate text-sm font-medium">{document.title}</span>
-                      {document.view === "pendiente" ? (
-                        <span className="text-xs text-muted-foreground">Preparando vista</span>
-                      ) : document.view === "sin_vista" ? (
-                        <span className="text-xs text-muted-foreground">No se pudo preparar la vista</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">Actualizado el {formatDateDisplay(document.uploaded_at)}</span>
-                      )}
+                      <span className="text-xs text-muted-foreground">Actualizado el {formatDateDisplay(document.uploaded_at)}</span>
                     </span>
                   </Button>
                 </li>

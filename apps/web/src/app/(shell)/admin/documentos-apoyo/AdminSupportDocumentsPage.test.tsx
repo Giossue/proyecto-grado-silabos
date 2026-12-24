@@ -1,0 +1,146 @@
+import { fireEvent, screen, within } from "@testing-library/react"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "@/api/client"
+import {
+  createSupportDocumentType,
+  deleteSupportDocumentType,
+  getSupportDocumentTypes,
+  updateSupportDocumentType,
+  uploadSupportDocument,
+  type SupportDocumentType,
+} from "@/api/support-documents"
+import { toast } from "@/lib/toast"
+import { flush, renderWithProviders } from "@/test/render"
+import AdminSupportDocumentsPage from "./AdminSupportDocumentsPage"
+
+vi.mock("@/api/support-documents", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/support-documents")>()),
+  getSupportDocumentTypes: vi.fn(),
+  createSupportDocumentType: vi.fn(),
+  updateSupportDocumentType: vi.fn(),
+  deleteSupportDocumentType: vi.fn(),
+  uploadSupportDocument: vi.fn(),
+}))
+vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
+
+const type = (id: string, name: string, over: Partial<SupportDocumentType> = {}): SupportDocumentType => ({ id, name, hint: null, required: true, institutional: false, document: null, careers: 0, files: 0, ...over })
+const PROJECT = type("t1", "Proyecto de carrera", { hint: "El vigente.", careers: 3, files: 4 })
+const RULES = type("t2", "Reglamento", { institutional: true })
+
+const mount = async () => {
+  renderWithProviders(<AdminSupportDocumentsPage />)
+  await flush()
+}
+const row = (name: string): HTMLElement => screen.getByText(name, { selector: "label" }).closest("li")!
+const field = (id: string) => document.querySelector<HTMLInputElement>(`#support-type-${id}`)!
+const write = (id: string, value: string): void => void fireEvent.change(field(id), { target: { value } })
+const save = async (): Promise<void> => {
+  fireEvent.submit(screen.getByTestId("support-document-type-form"))
+  await flush()
+}
+
+describe("Documentos de apoyo de Administración", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.mocked(getSupportDocumentTypes).mockReset().mockResolvedValue({ data: [PROJECT, RULES], careers: 12 })
+  })
+
+  it("muestra cada documento, quién lo sube y cuántas carreras ya lo subieron", async () => {
+    await mount()
+
+    expect(row("Proyecto de carrera").textContent).toContain("El vigente")
+    expect(row("Proyecto de carrera").textContent).toContain("Lo sube cada carrera. Ya lo subieron 3 de 12 carreras. Hay 1 archivo de carreras inactivas")
+    expect(row("Proyecto de carrera").querySelector('input[type="file"]')).toBeNull()
+    expect(row("Proyecto de carrera").textContent).not.toContain("Falta")
+    expect(row("Reglamento").textContent).toContain("Falta")
+    expect(row("Reglamento").textContent).toContain("Institucional")
+    expect(row("Reglamento").querySelector('input[type="file"]')).not.toBeNull()
+  })
+
+  it("Administración sube ahí mismo el archivo institucional, uno para todas las carreras", async () => {
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: { id: "d1", title: "Reglamento", file_name: "reglamento.pdf", size: 1024, stage: "en_cola", uploaded_at: "2026-11-02T15:00:00Z" } })
+    await mount()
+    const file = new File(["%PDF"], "reglamento.pdf", { type: "application/pdf" })
+    fireEvent.change(row("Reglamento").querySelector('input[type="file"]')!, { target: { files: [file] } })
+    await flush()
+
+    expect(uploadSupportDocument).toHaveBeenCalledWith("/admin/support-document-types/t2/document", file)
+    expect(row("Reglamento").textContent).toContain("reglamento.pdf")
+    expect(row("Reglamento").textContent).toContain("En cola")
+  })
+
+  it("agrega un documento con su nombre, su indicación, quién lo sube y si es obligatorio", async () => {
+    vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado." })
+    await mount()
+    fireEvent.click(screen.getByRole("button", { name: "Agregar documento" }))
+
+    await save()
+    expect(createSupportDocumentType).not.toHaveBeenCalled()
+    expect(field("name").getAttribute("aria-invalid")).toBe("true")
+
+    write("name", "TIC y TAC")
+    write("hint", "Las herramientas de cada materia")
+    expect(screen.getByRole("dialog").textContent).toContain("Coordinación sube el de su carrera")
+    fireEvent.click(screen.getByRole("radio", { name: "Administración" }))
+    expect(screen.getByRole("dialog").textContent).toContain("Coordinación lo ve, pero no lo cambia")
+    fireEvent.click(screen.getByRole("switch", { name: "Obligatorio" }))
+    await save()
+
+    expect(createSupportDocumentType).toHaveBeenCalledWith({ name: "TIC y TAC", hint: "Las herramientas de cada materia", required: false, institutional: true })
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(getSupportDocumentTypes).toHaveBeenCalledTimes(2)
+    expect(toast.success).toHaveBeenCalledWith("Documento agregado")
+  })
+
+  it("al editar trae lo guardado, y si ya hay archivos explica por qué no cambia quién lo sube", async () => {
+    vi.mocked(updateSupportDocumentType).mockRejectedValueOnce(new ApiError("x", 422, { institutional: ["Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."] })).mockResolvedValue({ message: "Documento actualizado." })
+    await mount()
+    fireEvent.click(screen.getByRole("button", { name: "Editar Proyecto de carrera" }))
+    expect([field("name").value, field("hint").value]).toEqual(["Proyecto de carrera", "El vigente."])
+
+    fireEvent.click(screen.getByRole("radio", { name: "Administración" }))
+    await save()
+    expect(screen.getByRole("dialog").textContent).toContain("Ya hay archivos subidos")
+
+    fireEvent.click(screen.getByRole("radio", { name: "Cada carrera" }))
+    write("hint", " ")
+    await save()
+    expect(updateSupportDocumentType).toHaveBeenLastCalledWith("t1", { name: "Proyecto de carrera", hint: null, required: true, institutional: false })
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("al quitar uno avisa de los archivos que se eliminan con él", async () => {
+    vi.mocked(deleteSupportDocumentType).mockResolvedValue({ message: "Documento eliminado de la lista." })
+    await mount()
+    fireEvent.click(screen.getByRole("button", { name: "Quitar de la lista Proyecto de carrera" }))
+    const dialog = screen.getByRole("dialog")
+    expect(dialog.textContent).toContain("Quitar «Proyecto de carrera» de la lista")
+    expect(dialog.textContent).toContain("También se eliminan los archivos de 4 carreras")
+
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [RULES], careers: 12 })
+    fireEvent.click(within(dialog).getByRole("button", { name: "Quitar" }))
+    await flush()
+    expect(deleteSupportDocumentType).toHaveBeenCalledWith("t1")
+    expect(screen.queryByText("Proyecto de carrera", { selector: "label" })).toBeNull()
+  })
+
+  it("al pedir quitarlo vuelve a contar los archivos, también los de carreras inactivas", async () => {
+    vi.mocked(getSupportDocumentTypes).mockResolvedValueOnce({ data: [type("t3", "Guía")], careers: 12 }).mockResolvedValue({ data: [type("t3", "Guía", { files: 1 })], careers: 12 })
+    await mount()
+    expect(row("Guía").textContent).toContain("Todavía no hay archivos")
+    fireEvent.click(screen.getByRole("button", { name: "Quitar de la lista Guía" }))
+    await flush()
+    expect(screen.getByRole("dialog").textContent).toContain("También se eliminan los archivos de 1 carrera")
+    expect(row("Guía").textContent).toContain("Lo sube cada carrera. Hay 1 archivo de carreras inactivas")
+  })
+
+  it("mientras carga guarda su sitio, y sin documentos lo dice", async () => {
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [], careers: 12 })
+    renderWithProviders(<AdminSupportDocumentsPage />)
+    expect(document.querySelector('[data-tour="page-header"] h1')?.textContent).toBe("Documentos de apoyo")
+    expect(screen.getByRole("button", { name: "Agregar documento" })).toBeTruthy()
+    expect(document.querySelector('[data-skeleton="support-document-types"]')).not.toBeNull()
+    await flush()
+    expect(document.body.textContent).toContain("Todavía no se pide ningún documento")
+  })
+})

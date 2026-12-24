@@ -1,43 +1,55 @@
 import { api, apiBlob } from '@/api/client';
 
-export type SupportDocumentStage = 'en_cola' | 'preparando_vista' | 'sin_vista' | 'en_cola_lectura' | 'leyendo' | 'sin_lectura' | 'listo';
+export type SupportDocumentStage = 'en_cola' | 'leyendo' | 'sin_lectura' | 'listo';
 
-export type SupportDocument = {
-  id: string;
-  title: string;
-  size: number;
-  view: 'pendiente' | 'lista' | 'sin_vista';
-  stage: SupportDocumentStage;
-  uploaded_at: string;
-};
+export type SupportDocument = { id: string; title: string; size: number; uploaded_at: string };
 
-const managedPath = (careerId: string | null): string =>
+export type StoredSupportDocument = SupportDocument & { file_name: string; stage: SupportDocumentStage };
+
+export type SupportDocumentTypeInput = { name: string; hint: string | null; required: boolean; institutional: boolean };
+
+export type SupportDocumentEntry = SupportDocumentTypeInput & { id: string; document: StoredSupportDocument | null };
+
+export type CareerSupportDocuments = { data: SupportDocumentEntry[]; career: string };
+
+export type SupportDocumentType = SupportDocumentEntry & { careers: number; files: number };
+
+export type SupportDocumentTypes = { data: SupportDocumentType[]; careers: number };
+
+const TYPES = '/admin/support-document-types';
+
+const careerPath = (careerId: string | null): string =>
   careerId ? `/admin/careers/${encodeURIComponent(careerId)}/support-documents` : '/coordination/support-documents';
 
+export const careerFilePath = (careerId: string | null, shownCareer: string, typeId: string): string =>
+  `${careerPath(careerId)}/${typeId}${careerId ? '' : `?career=${encodeURIComponent(shownCareer)}`}`;
+
+export const institutionalFilePath = (typeId: string): string => `${TYPES}/${typeId}/document`;
+
 export const getCoordinationSupportDocuments = (careerId: string | null = null) =>
-  api<{ data: SupportDocument[] }>(managedPath(careerId));
+  api<CareerSupportDocuments>(careerPath(careerId));
 
 export const getTeacherSupportDocuments = () =>
   api<{ data: SupportDocument[] }>('/teacher/support-documents');
 
-export const uploadSupportDocument = (title: string, file: File, careerId: string | null = null) => {
+export const uploadSupportDocument = (filePath: string, file: File) => {
   const body = new FormData();
-  body.append('title', title);
   body.append('file', file);
 
-  return api<{ message: string; document: SupportDocument }>(managedPath(careerId), { method: 'POST', body });
+  return api<{ message: string; document: StoredSupportDocument }>(filePath, { method: 'POST', body });
 };
 
-export const updateSupportDocument = (id: string, title: string, file: File | null, careerId: string | null = null) => {
-  const body = new FormData();
-  body.append('title', title);
-  if (file !== null) body.append('file', file);
+export const deleteSupportDocument = (filePath: string) => api<{ message: string }>(filePath, { method: 'DELETE' });
 
-  return api<{ message: string }>(`${managedPath(careerId)}/${id}`, { method: 'POST', body });
-};
+export const getSupportDocumentTypes = () => api<SupportDocumentTypes>(TYPES);
 
-export const deleteSupportDocument = (id: string, careerId: string | null = null) =>
-  api<{ message: string }>(`${managedPath(careerId)}/${id}`, { method: 'DELETE' });
+export const createSupportDocumentType = (input: SupportDocumentTypeInput) =>
+  api<{ message: string }>(TYPES, { method: 'POST', body: JSON.stringify(input) });
+
+export const updateSupportDocumentType = (id: string, input: SupportDocumentTypeInput) =>
+  api<{ message: string }>(`${TYPES}/${id}`, { method: 'PUT', body: JSON.stringify(input) });
+
+export const deleteSupportDocumentType = (id: string) => api<{ message: string }>(`${TYPES}/${id}`, { method: 'DELETE' });
 
 export const viewSupportDocument = (id: string) => apiBlob(`/support-documents/${id}/view`);
 

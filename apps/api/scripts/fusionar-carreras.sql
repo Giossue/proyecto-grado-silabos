@@ -16,7 +16,8 @@
 --      is folded into that one (paralelo assignments and sessions repointed, duplicate deleted);
 --      an active coordination of a different user is moved inactive when the kept career already
 --      has an active coordination (trigger comprobar_coordinacion_activa_unica); the rest move.
---   4. documentos_apoyo move to the kept career.
+--   4. documentos_apoyo move to the kept career. If both have a file of the same type, the kept career's
+--      stays and the absorbed one is deleted (its file stays in storage).
 --   5. The absorbed career is deleted.
 -- It aborts (nothing changes) when a code does not exist or both codes are the same.
 
@@ -41,6 +42,7 @@ DECLARE
     v_absorb_code text := current_setting('fusion.absorb');
     v_keep uuid;
     v_absorb uuid;
+    v_files uuid[];
     r record;
 BEGIN
     IF v_keep_code = v_absorb_code THEN
@@ -144,6 +146,14 @@ BEGIN
     UPDATE asignaciones_rol SET carrera_id = v_keep WHERE carrera_id = v_absorb;
 
     -- 4. Support documents.
+    WITH repetidos AS (
+      DELETE FROM documentos_apoyo d
+      WHERE d.carrera_id = v_absorb
+        AND EXISTS (SELECT 1 FROM documentos_apoyo k WHERE k.carrera_id = v_keep AND k.tipo_documento_apoyo_id = d.tipo_documento_apoyo_id)
+      RETURNING d.archivo_id
+    )
+    SELECT coalesce(array_agg(archivo_id), '{}') INTO v_files FROM repetidos;
+    DELETE FROM archivos WHERE archivo_id = ANY (v_files);
     UPDATE documentos_apoyo SET carrera_id = v_keep WHERE carrera_id = v_absorb;
 
     -- 5. The absorbed career.

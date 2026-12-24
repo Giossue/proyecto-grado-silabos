@@ -37,7 +37,7 @@ vi.mock("@/components/domain/PageFrame", async (importOriginal) => {
 })
 vi.mock("@/api/support-documents", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  getTeacherSupportDocuments: vi.fn(async () => ({ data: [{ id: "doc-1", title: "Guía", size: 10, view: "lista", uploaded_at: "2026-09-10T00:00:00Z" }] })),
+  getTeacherSupportDocuments: vi.fn(async () => ({ data: [{ id: "doc-1", title: "Guía", size: 10, uploaded_at: "2026-09-10T00:00:00Z" }] })),
 }))
 vi.mock("@/api/syllabi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/syllabi")>()),

@@ -1,45 +1,39 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import type { JobTurn } from "../queue/dispatch"
-import { supportDocumentStages, type StagedDocument, type SupportDocumentStage } from "./supportDocumentStage"
+import { supportDocumentStages, type SupportDocumentStage } from "./supportDocumentStage"
 
-const document = (over: Partial<StagedDocument> = {}): StagedDocument => ({ id: "d-1", originalId: "o-1", view: "lista", indexed: false, ...over })
+const document = (id = "d-1", indexed = false) => ({ id, originalId: `o-${id}`, indexed })
 
-function stagesWith({ view = "gone", outline = "gone", reader = true }: { view?: JobTurn; outline?: JobTurn; reader?: boolean } = {}) {
-  const deps = { viewTurn: vi.fn(async () => view), outlineTurn: vi.fn(async () => outline), readerReady: vi.fn(async () => reader) }
+function stagesWith(outline: JobTurn, reader = true) {
+  const deps = { outlineTurn: vi.fn(async () => outline), readerReady: vi.fn(async () => reader) }
   return { deps, stages: supportDocumentStages(deps) }
 }
 
 describe("supportDocumentStages", () => {
-  it.each<[string, Partial<StagedDocument>, Parameters<typeof stagesWith>[0], SupportDocumentStage]>([
-    ["a Word waiting for its view", { view: "pendiente" }, { view: "waiting" }, "en_cola"],
-    ["a Word being turned into PDF", { view: "pendiente" }, { view: "running" }, "preparando_vista"],
-    ["a Word whose job is about to be queued", { view: "pendiente" }, { view: "gone" }, "en_cola"],
-    ["a Word that could not be turned into PDF", { view: "sin_vista" }, {}, "sin_vista"],
-    ["a PDF waiting for the assistant", {}, { outline: "waiting" }, "en_cola_lectura"],
-    ["a PDF the assistant is reading", {}, { outline: "running" }, "leyendo"],
-    ["a PDF whose card failed", {}, { outline: "gone" }, "sin_lectura"],
-    ["a PDF with its card", { indexed: true }, { outline: "running" }, "listo"],
-    ["a PDF without an AI that can read it", {}, { outline: "gone", reader: false }, "listo"],
-  ])("tells the step of %s", async (_case, over, turns, expected) => {
-    expect(await stagesWith(turns).stages([document(over)])).toEqual([expected])
+  it.each<[string, boolean, JobTurn, boolean, SupportDocumentStage]>([
+    ["waits for the assistant", false, "waiting", true, "en_cola"],
+    ["is being read", false, "running", true, "leyendo"],
+    ["could not be read", false, "gone", true, "sin_lectura"],
+    ["has its card", true, "running", true, "listo"],
+    ["has no AI that can read it", false, "gone", false, "listo"],
+  ])("tells when a document %s", async (_case, indexed, turn, reader, expected) => {
+    expect(await stagesWith(turn, reader).stages([document("d-1", indexed)])).toEqual([expected])
   })
 
   it("asks the queue by document and file, and only for what is still underway", async () => {
-    const { deps, stages } = stagesWith({ view: "waiting", outline: "running" })
+    const { deps, stages } = stagesWith("running")
 
-    expect(await stages([document({ indexed: true }), document({ id: "d-2", originalId: "o-2", view: "pendiente" }), document({ id: "d-3", originalId: "o-3" }), document({ id: "d-4", view: "sin_vista" })])).toEqual(["listo", "en_cola", "leyendo", "sin_vista"])
-    expect(deps.viewTurn.mock.calls).toEqual([["d-2", "o-2"]])
-    expect(deps.outlineTurn.mock.calls).toEqual([["d-3", "o-3"]])
+    expect(await stages([document("d-1", true), document("d-2"), document("d-3")])).toEqual(["listo", "leyendo", "leyendo"])
+    expect(deps.outlineTurn.mock.calls).toEqual([["d-2", "o-d-2"], ["d-3", "o-d-3"]])
     expect(deps.readerReady).toHaveBeenCalledTimes(1)
   })
 
   it("asks nothing when every document is done", async () => {
-    const { deps, stages } = stagesWith()
+    const { deps, stages } = stagesWith("gone")
 
-    expect(await stages([document({ indexed: true }), document({ view: "sin_vista" })])).toEqual(["listo", "sin_vista"])
+    expect(await stages([document("d-1", true)])).toEqual(["listo"])
     expect(await stages([])).toEqual([])
-    expect(deps.viewTurn).not.toHaveBeenCalled()
     expect(deps.outlineTurn).not.toHaveBeenCalled()
     expect(deps.readerReady).not.toHaveBeenCalled()
   })

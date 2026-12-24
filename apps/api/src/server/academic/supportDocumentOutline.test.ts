@@ -200,7 +200,7 @@ describe("building the card of a support document", () => {
     await build(off.deps)
     expect(off.deps.file).not.toHaveBeenCalled()
 
-    for (const source of [null, { originalId: "o-2" }, { indexed: true }, { pdf: null }]) {
+    for (const source of [null, { originalId: "o-2" }, { indexed: true }]) {
       const { deps, asked, saved } = world(undefined, source)
       await build(deps)
       expect(asked).toEqual([])

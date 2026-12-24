@@ -20,7 +20,7 @@ function dbAnswering(answer: unknown[]) {
 }
 
 describe("the support documents the assistant reads", () => {
-  it("lists the documents of the career whose PDF is ready, with their size and the summary of their index", async () => {
+  it("lists the documents of the career and the institutional ones, with their size and the summary of their card", async () => {
     const { db, queries } = dbAnswering(rows)
     const documents = (await supportDocumentsOn(db, "s-1"))!
 
@@ -28,8 +28,8 @@ describe("the support documents the assistant reads", () => {
       { title: "Perfil de egreso", summary: "", bytes: 2000, fileId: "v-1" },
       { title: "Reglamento", summary: "Cómo se califica.", bytes: 5000, fileId: "v-2" },
     ])
-    expect(queries[0].values).toEqual(["lista", "s-1"])
-    expect(queries[0].sql).toContain("documento.carrera_id = asignatura.carrera_id")
+    expect(queries[0].values).toEqual(["s-1"])
+    expect(queries[0].sql).toContain("documento.carrera_id = asignatura.carrera_id or documento.carrera_id is null")
     expect(queries[0].sql).toContain("documento.indice_archivo_id = documento.archivo_id")
   })
 

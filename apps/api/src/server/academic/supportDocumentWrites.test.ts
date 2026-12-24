@@ -4,138 +4,54 @@ import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import golden from "../http/__fixtures__/laravel-golden.json"
 import { fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { createRateLimiter } from "../http/throttle"
+import golden from "../http/__fixtures__/laravel-golden.json"
 import { createStorageWriter, type StorageWriter } from "../http/storageWriter"
-import { failSupportDocumentView, prepareSupportDocumentView, type SupportDocumentViewDeps, type SupportDocumentViewStore } from "./supportDocumentView"
+import { createRateLimiter } from "../http/throttle"
+import { fakeSupportStore, type FakeSupportDocuments } from "./supportDocumentTesting"
 import {
-  destroySupportDocument,
+  destroyCareerDocument,
+  destroyInstitutionalDocument,
   downloadSupportDocument,
-  storeSupportDocument,
-  updateSupportDocument,
+  uploadCareerDocument,
+  uploadInstitutionalDocument,
   viewSupportDocument,
-  type StoredObjectInput,
-  type SupportDocumentInput,
   type SupportDocumentWriteDeps,
-  type SupportDocumentWriteStore,
 } from "./supportDocumentWrites"
 
 const PDF = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
 const CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c699"
 const OTHER_CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c6aa"
+const PROJECT = "a0000000-0000-4000-8000-000000000001"
+const SKILLS = "a0000000-0000-4000-8000-000000000002"
+const RULES = "a0000000-0000-4000-8000-000000000003"
+const UNKNOWN = "a0000000-0000-4000-8000-00000000000f"
+const FIRST = "00000001-81b0-45fa-b5a4-70f744af0244"
+const FOLDER = "documentos-apoyo/ciencias-administrativas/software/proyecto-de-carrera"
+const STAMP = "2027-01-15-03-00-00"
+const EMPTY_FORBIDDEN = { status: 403, text: '{"message":""}' }
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const fixture = (name: string) => readFileSync(path.join(__dirname, "..", "files", "__fixtures__", "files", name))
 
 let world: FakeWorld
+let data: FakeSupportDocuments
 let root: string
 let storage: StorageWriter
-let documents: Map<string, SupportDocumentInput>
-let objects: Map<string, StoredObjectInput>
-let dispatched: string[]
-let outlined: string[]
+let outlined: [string, string][]
 let ids: number
-let converted: { filename: string; content: Buffer }[]
-let converterEnabled: boolean
 
-const store = (): SupportDocumentWriteStore => ({
-  careerActive: async (id) => [CAREER, OTHER_CAREER].includes(id),
-  documentCareer: async (id) => documents.get(id)?.careerId ?? null,
-  careerNames: async (id) => ({ faculty: "Ciencias Administrativas", career: id === CAREER ? "Software" : "Turismo" }),
-  documentFolder: async (id) => {
-    const stored = objects.get(documents.get(id)?.objectId ?? "")?.path
-    return stored === undefined ? null : path.dirname(stored)
-  },
-  storedPaths: async (prefix) => [...objects.values()].map((object) => object.path).filter((stored) => stored.startsWith(prefix)),
-  async readable(id) {
-    const document = documents.get(id)
-    if (!document) return null
-    const preview = document.previewId === null ? null : (objects.get(document.previewId) ?? null)
-    const original = objects.get(document.objectId) ?? null
-    return {
-      id,
-      careerId: document.careerId,
-      title: document.title,
-      view: document.view,
-      preview: preview && { disk: preview.disk, path: preview.path },
-      original: original && { disk: original.disk, path: original.path, name: original.name, mime: original.mime },
-    }
-  },
-  async transaction(work) {
-    const after: (() => unknown)[] = []
-    const staged = { documents: new Map(documents), objects: new Map(objects) }
-    const result = await work(
-      {
-        insertObject: async (row) => void staged.objects.set(row.id, row),
-        insertDocument: async (row) => void staged.documents.set(row.id, row),
-        async lockDocument(id) {
-          const document = staged.documents.get(id)
-          return document ? { id, careerId: document.careerId, objectId: document.objectId, previewId: document.previewId } : null
-        },
-        updateDocument: async (id, changes) => {
-          const { file, ...rest } = changes
-          staged.documents.set(id, { ...(staged.documents.get(id) as SupportDocumentInput), ...rest, ...(file ?? {}) })
-        },
-        objects: async (list) => list.flatMap((id) => (staged.objects.has(id) ? [{ disk: staged.objects.get(id)!.disk, path: staged.objects.get(id)!.path }] : [])),
-        deleteDocument: async (id) => void staged.documents.delete(id),
-        deleteObjects: async (list) => list.forEach((id) => staged.objects.delete(id)),
-      },
-      (callback) => void after.push(callback),
-    )
-    documents = staged.documents
-    objects = staged.objects
-    for (const callback of after) await callback()
-    return result
-  },
-})
-
-const deps = (): SupportDocumentWriteDeps => ({
+const deps = (over: Partial<SupportDocumentWriteDeps> = {}): SupportDocumentWriteDeps => ({
   bridge: fakeDeps(world),
-  store: store(),
+  store: fakeSupportStore(data),
   storage,
   limiter: createRateLimiter(),
   now: () => NOW,
-  newDocumentId: () => `0000000${++ids}-81b0-45fa-b5a4-70f744af0244`,
-  newObjectId: () => `01a1c5bc-0000-7000-8000-00000000000${ids}`,
-  dispatchView: async (id) => void dispatched.push(id),
-  dispatchOutline: async (id) => void outlined.push(id),
-  stages: async (list) => list.map(({ id, view, indexed }) => (indexed ? "listo" : view === "lista" && outlined.includes(id) ? "en_cola_lectura" : dispatched.includes(id) ? "en_cola" : "sin_lectura")),
+  newDocumentId: () => `0000000${ids}-81b0-45fa-b5a4-70f744af0244`,
+  newObjectId: () => `01a1c5bc-0000-7000-8000-00000000000${++ids}`,
+  dispatchOutline: async (id, objectId) => void outlined.push([id, objectId]),
+  stages: async (documents) => documents.map(({ indexed }) => (indexed ? "listo" : "en_cola")),
   maxPostSize: 32 * 1024 * 1024,
-})
-
-const viewStore = (): SupportDocumentViewStore => ({
-  async pending(id) {
-    const document = documents.get(id)
-    if (!document || document.view !== "pendiente") return null
-    const original = objects.get(document.objectId) as StoredObjectInput
-    return { objectId: original.id, disk: original.disk, path: original.path, name: original.name, ownerId: original.ownerId }
-  },
-  async markWithoutView(id, originalId) {
-    const document = documents.get(id)
-    if (originalId !== undefined && document?.objectId !== originalId) return
-    if (document?.view === "pendiente") documents.set(id, { ...document, view: "sin_vista" })
-  },
-  async transaction(work) {
-    return work({
-      lockPending: async (id, originalId) => documents.get(id)?.view === "pendiente" && documents.get(id)?.objectId === originalId,
-      insertObject: async (row) => void objects.set(row.id, row),
-      markReady: async (id, previewId) => void documents.set(id, { ...(documents.get(id) as SupportDocumentInput), previewId, view: "lista" }),
-    })
-  },
-})
-
-const viewDeps = (): SupportDocumentViewDeps => ({
-  store: viewStore(),
-  storage,
-  converterEnabled: () => converterEnabled,
-  convertFile: async (content, filename) => {
-    converted.push({ content, filename })
-    return Buffer.from(PDF)
-  },
-  newObjectId: () => "01a1c5bc-0000-7000-8000-0000000000ff",
-  dispatchOutline: async (id) => void outlined.push(id),
-  now: () => NOW,
-  warn: () => undefined,
+  ...over,
 })
 
 function asRole(role: string, careerId: string | null = CAREER) {
@@ -143,58 +59,66 @@ function asRole(role: string, careerId: string | null = CAREER) {
 }
 
 function request(method: string, url: string, body?: BodyInit, headers: Record<string, string> = {}): Request {
-  return new Request(`http://localhost:3000${url}`, {
-    method,
-    body,
-    headers: { accept: "application/json", referer: "http://localhost:3000/coordinacion", cookie, "x-csrf-token": golden.csrfToken, ...headers },
-  })
+  return new Request(`http://localhost:3000${url}`, { method, body, headers: { accept: "application/json", referer: "http://localhost:3000/coordinacion", cookie, "x-csrf-token": golden.csrfToken, ...headers } })
 }
 
-function upload(title: string | null, file: { name: string; content: Buffer | string } | null, extra: Record<string, string> = {}): Request {
-  const form = new FormData()
-  if (title !== null) form.append("title", title)
-  if (file !== null) form.append("file", new File([typeof file.content === "string" ? file.content : new Uint8Array(file.content)], file.name))
-  for (const [name, value] of Object.entries(extra)) form.append(name, value)
-  return request("POST", "/api/v1/coordination/support-documents", form)
+type SentFile = { name: string; content: Buffer | string }
+
+function form(file: SentFile | null): FormData {
+  const body = new FormData()
+  if (file !== null) body.append("file", new File([typeof file.content === "string" ? file.content : new Uint8Array(file.content)], file.name))
+  return body
 }
 
-async function read(response: Response): Promise<{ status: number; text: string }> {
-  return { status: response.status, text: await response.text() }
-}
+const own = (type: string, career = world.assignments[0]?.careerId ?? CAREER) => `/api/v1/coordination/support-documents/${type}?career=${career}`
+const ofCareer = (career: string, type: string) => `/api/v1/admin/careers/${career}/support-documents/${type}`
+const ofAll = (type: string) => `/api/v1/admin/support-document-types/${type}/document`
+
+const pdf = (content = PDF, name = "proyecto.pdf"): SentFile => ({ name, content })
+const upload = (type = PROJECT, file: SentFile | null = pdf(), over: Partial<SupportDocumentWriteDeps> = {}) => uploadCareerDocument(request("POST", own(type), form(file)), type, deps(over))
+const uploadToAll = (type = RULES, file: SentFile | null = pdf(PDF, "reglamento.pdf")) => uploadInstitutionalDocument(request("POST", ofAll(type), form(file)), type, deps())
+const view = (id: string) => viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps())
+const download = (id: string) => downloadSupportDocument(request("GET", `/api/v1/support-documents/${id}/download`), id, deps())
+const read = async (response: Response) => ({ status: response.status, text: await response.text() })
+const stored = (id: string) => data.objects.get(data.documents.get(id)!.objectId)!
+const exists = (relative: string) => storage.exists("private", relative)
 
 beforeEach(() => {
   world = { sessions: new Map([[golden.sessionId, { payload: sessionPayload(loggedInAttributes()), lastActivity: NOW - 60 }]]), users: [makeUser()], assignments: [] }
   root = mkdtempSync(path.join(tmpdir(), "silabos-apoyo-"))
   storage = createStorageWriter(root)
-  documents = new Map()
-  objects = new Map()
-  dispatched = []
+  data = {
+    careers: [CAREER, OTHER_CAREER],
+    types: new Map([
+      [PROJECT, { id: PROJECT, name: "Proyecto de carrera", hint: null, required: true, institutional: false }],
+      [SKILLS, { id: SKILLS, name: "Habilidades blandas", hint: null, required: true, institutional: false }],
+      [RULES, { id: RULES, name: "Reglamento de evaluación", hint: null, required: true, institutional: true }],
+    ]),
+    documents: new Map(),
+    objects: new Map(),
+  }
   outlined = []
   ids = 0
-  converted = []
-  converterEnabled = true
 })
 
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
-describe("POST /api/v1/coordination/support-documents", () => {
-  it("lets the coordinator upload a PDF that teachers of the career view", async () => {
+describe("uploading the document of a career", () => {
+  it("stores the PDF of the coordinator under the name of its type and queues its reading", async () => {
     asRole("coordinador")
-    const response = await read(await storeSupportDocument(upload("  Proyecto   de carrera ", { name: "proyecto.pdf", content: PDF }), deps()))
-    const id = "00000001-81b0-45fa-b5a4-70f744af0244"
-    expect(response).toEqual({
+    expect(await read(await upload())).toEqual({
       status: 201,
-      text: `{"message":"Documento subido.","document":{"id":"${id}","title":"Proyecto de carrera","size":${PDF.length},"view":"lista","stage":"en_cola_lectura","uploaded_at":"2027-01-15T08:00:00+00:00"}}`,
+      text: `{"message":"Documento subido.","document":{"id":"${FIRST}","title":"Proyecto de carrera","file_name":"proyecto.pdf","size":${PDF.length},"stage":"en_cola","uploaded_at":"2027-01-15T08:00:00+00:00"}}`,
     })
-    const stored = "documentos-apoyo/ciencias-administrativas/software/proyecto-de-carrera/original.pdf"
-    expect(readFileSync(storage.path("private", stored), "latin1")).toBe(PDF)
-    expect(statSync(storage.path("private", stored)).mode & 0o777).toBe(0o600)
-    expect(statSync(path.dirname(storage.path("private", stored))).mode & 0o777).toBe(0o700)
-    expect([...objects.values()]).toEqual([
+    const file = `${FOLDER}/${STAMP}-000001.pdf`
+    expect(readFileSync(storage.path("private", file), "latin1")).toBe(PDF)
+    expect(statSync(storage.path("private", file)).mode & 0o777).toBe(0o600)
+    expect(statSync(path.dirname(storage.path("private", file))).mode & 0o777).toBe(0o700)
+    expect([...data.objects.values()]).toEqual([
       {
         id: "01a1c5bc-0000-7000-8000-000000000001",
         disk: "private",
-        path: stored,
+        path: file,
         name: "proyecto.pdf",
         mime: "application/pdf",
         size: PDF.length,
@@ -204,388 +128,267 @@ describe("POST /api/v1/coordination/support-documents", () => {
         storedAt: NOW,
       },
     ])
-    expect(documents.get(id)).toMatchObject({ careerId: CAREER, title: "Proyecto de carrera", previewId: "01a1c5bc-0000-7000-8000-000000000001", view: "lista", uploadedBy: golden.userId })
-    expect(dispatched).toEqual([])
-    expect(outlined).toEqual([id])
-
-    asRole("docente")
-    const view = await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps())
-    expect(view.status).toBe(200)
-    expect(view.headers.get("content-type")).toBe("application/pdf")
-    expect(view.headers.get("content-disposition")).toBe("inline; filename=proyecto-de-carrera.pdf")
-    expect(view.headers.get("cache-control")).toBe("no-store, private")
-    expect(Buffer.from(await view.arrayBuffer()).toString("latin1")).toBe(PDF)
+    expect([...data.documents.values()]).toEqual([{ id: FIRST, typeId: PROJECT, careerId: CAREER, objectId: "01a1c5bc-0000-7000-8000-000000000001", uploadedBy: golden.userId, uploadedAt: NOW }])
+    expect(outlined).toEqual([[FIRST, "01a1c5bc-0000-7000-8000-000000000001"]])
   })
 
-  it("guarda cada documento en una carpeta con el nombre de su facultad, su carrera y su título; si el título se repite, la segunda lleva -2", async () => {
+  it("replaces the file when the career already has one: a single document, without the old file", async () => {
     asRole("coordinador")
-    await storeSupportDocument(upload("Reglamento", { name: "a.pdf", content: PDF }), deps())
-    ids++
-    await storeSupportDocument(upload("Reglamento", { name: "b.pdf", content: PDF }), deps())
+    await upload()
+    const before = stored(FIRST)
+    const answer = await read(await upload(PROJECT, pdf(`${PDF}\n%nuevo`, "nuevo.pdf")))
 
-    expect([...objects.values()].map((object) => object.path)).toEqual([
-      "documentos-apoyo/ciencias-administrativas/software/reglamento/original.pdf",
-      "documentos-apoyo/ciencias-administrativas/software/reglamento-2/original.pdf",
+    expect(answer.status).toBe(200)
+    expect(JSON.parse(answer.text)).toMatchObject({ message: "Documento actualizado.", document: { id: FIRST, file_name: "nuevo.pdf", stage: "en_cola" } })
+    expect(data.documents.size).toBe(1)
+    expect([...data.objects.values()].map(({ name }) => name)).toEqual(["nuevo.pdf"])
+    expect(await exists(before.path)).toBe(false)
+    expect(readFileSync(storage.path("private", stored(FIRST).path), "latin1")).toBe(`${PDF}\n%nuevo`)
+    expect(outlined.map(([id]) => id)).toEqual([FIRST, FIRST])
+    expect(outlined[0][1]).not.toBe(outlined[1][1])
+  })
+
+  it("keeps a file per type and per career", async () => {
+    asRole("coordinador")
+    await upload(PROJECT)
+    await upload(SKILLS)
+    asRole("coordinador", OTHER_CAREER)
+    await upload(PROJECT)
+
+    expect([...data.objects.values()].map((object) => object.path)).toEqual([
+      `${FOLDER}/${STAMP}-000001.pdf`,
+      `documentos-apoyo/ciencias-administrativas/software/habilidades-blandas/${STAMP}-000002.pdf`,
+      `documentos-apoyo/ciencias-administrativas/turismo/proyecto-de-carrera/${STAMP}-000003.pdf`,
     ])
   })
 
-  it("converts Word documents to PDF for the view", async () => {
+  it("only takes a PDF of up to 20 MB", async () => {
     asRole("coordinador")
-    const created = JSON.parse((await read(await storeSupportDocument(upload("Habilidades blandas", { name: "habilidades.docx", content: fixture("habilidades.docx") }), deps()))).text)
-    const id = created.document.id as string
-    expect(created.document.view).toBe("pendiente")
-    expect(dispatched).toEqual([id])
-    expect(outlined).toEqual([])
-    expect(objects.get("01a1c5bc-0000-7000-8000-000000000001")?.mime).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-
-    await prepareSupportDocumentView(id, viewDeps())
-    expect(converted.map((call) => call.filename)).toEqual(["documento.docx"])
-    const document = documents.get(id) as SupportDocumentInput
-    expect(document.view).toBe("lista")
-    const preview = objects.get(document.previewId as string) as StoredObjectInput
-    expect(preview).toMatchObject({ classification: "documento_apoyo_vista", name: "habilidades.pdf", mime: "application/pdf", path: "documentos-apoyo/ciencias-administrativas/software/habilidades-blandas/vista.pdf" })
-    expect(readFileSync(storage.path("private", preview.path), "latin1")).toBe(PDF)
-    expect(outlined).toEqual([id])
-    expect((await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps())).status).toBe(200)
-  })
-
-  it("still saves a PDF when its index cannot be queued", async () => {
-    asRole("coordinador")
-    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
-    const failing = { ...deps(), dispatchOutline: async () => Promise.reject(new Error("cola caída")) }
-    const response = await storeSupportDocument(upload("Proyecto", { name: "proyecto.pdf", content: PDF }), failing)
-    expect(response.status).toBe(201)
-    expect(documents.size).toBe(1)
-    expect(warned).toHaveBeenCalledWith("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: "00000001-81b0-45fa-b5a4-70f744af0244", error: "cola caída" })
-    warned.mockRestore()
-  })
-
-  it("leaves the document without a view when there is no converter", async () => {
-    converterEnabled = false
-    asRole("coordinador")
-    const id = JSON.parse((await read(await storeSupportDocument(upload("Habilidades", { name: "habilidades.docx", content: fixture("habilidades.docx") }), deps()))).text).document.id as string
-    await prepareSupportDocumentView(id, viewDeps())
-    expect(documents.get(id)?.view).toBe("sin_vista")
-    expect(await read(await viewSupportDocument(request("GET", `/api/v1/support-documents/${id}/view`), id, deps()))).toEqual({ status: 404, text: '{"message":""}' })
-  })
-
-  it("marks the view as missing when the job fails for good", async () => {
-    asRole("coordinador")
-    const id = JSON.parse((await read(await storeSupportDocument(upload("Plan", { name: "plan.docx", content: fixture("habilidades.docx") }), deps()))).text).document.id as string
-    await failSupportDocumentView(id, new Error("caído"), viewDeps())
-    expect(documents.get(id)?.view).toBe("sin_vista")
+    const refused = async (file: SentFile | null) => {
+      const answer = await read(await upload(PROJECT, file))
+      return [answer.status, JSON.parse(answer.text).errors]
+    }
+    expect(await refused(null)).toEqual([422, { file: ["Elija el archivo."] }])
+    for (const name of ["habilidades.docx", "workbook.xlsx"]) expect(await refused({ name, content: fixture(name) })).toEqual([422, { file: ["Suba un PDF."] }])
+    expect(await refused({ name: "disfrazado.pdf", content: fixture("habilidades.docx") })).toEqual([422, { file: ["Suba un PDF."] }])
+    expect(await refused({ name: "proyecto.docx", content: PDF })).toEqual([422, { file: ["Suba un PDF."] }])
+    expect(await refused({ name: "enorme.pdf", content: Buffer.concat([Buffer.from(PDF), Buffer.alloc(20 * 1024 * 1024)]) })).toEqual([422, { file: ["El archivo no puede superar los 20 MB."] }])
+    expect(data.documents.size + data.objects.size + outlined.length).toBe(0)
   })
 
   it("answers in Spanish when the request is above the server limit", async () => {
     asRole("coordinador")
-    const response = await storeSupportDocument(request("POST", "/api/v1/coordination/support-documents", "x", { "content-length": String(33 * 1024 * 1024) }), deps())
+    const response = await uploadCareerDocument(request("POST", own(PROJECT), "x", { "content-length": String(33 * 1024 * 1024) }), PROJECT, deps())
     expect(await read(response)).toEqual({ status: 413, text: '{"message":"El archivo es demasiado grande."}' })
   })
 
-  it("rejects other formats and requires a title", async () => {
+  it("answers 404 for a type that Administration removed", async () => {
     asRole("coordinador")
-    expect(await read(await storeSupportDocument(upload("", { name: "notas.txt", content: "texto" }), deps()))).toEqual({
-      status: 422,
-      text: '{"message":"Escriba el nombre del documento. (y 1 error más)","errors":{"title":["Escriba el nombre del documento."],"file":["Use un PDF o un Word."]}}',
-    })
-    for (const name of ["workbook.xlsx", "workbook.xls"]) {
-      expect(JSON.parse((await read(await storeSupportDocument(upload("Malla", { name, content: fixture(name) }), deps()))).text).errors.file).toEqual(["Use un PDF o un Word."])
-    }
-    expect(await read(await storeSupportDocument(upload("Disfrazado", { name: "notas.pdf", content: "texto" }), deps()))).toMatchObject({ status: 422 })
-    expect(await read(await storeSupportDocument(upload("Sin archivo", null), deps()))).toEqual({
-      status: 422,
-      text: '{"message":"Elija el archivo.","errors":{"file":["Elija el archivo."]}}',
-    })
-    expect(await read(await storeSupportDocument(upload("Texto", null, { file: "no es archivo" }), deps()))).toEqual({
-      status: 422,
-      text: '{"message":"El campo archivo debe ser un archivo. (y 1 error más)","errors":{"file":["El campo archivo debe ser un archivo.","Use un PDF o un Word."]}}',
-    })
-    expect(await read(await storeSupportDocument(upload("x".repeat(181), { name: "a.pdf", content: PDF }), deps()))).toEqual({
-      status: 422,
-      text: '{"message":"El nombre no puede pasar de 180 caracteres.","errors":{"title":["El nombre no puede pasar de 180 caracteres."]}}',
-    })
-    expect(documents.size).toBe(0)
-    expect(objects.size).toBe(0)
+    expect(await read(await upload(UNKNOWN))).toEqual({ status: 404, text: '{"message":"No se encontró el registro."}' })
+    expect(data.objects.size).toBe(0)
   })
 
-  it("lets only the career coordinator manage, and hides documents of other careers", async () => {
-    asRole("docente")
-    expect(await read(await storeSupportDocument(upload("Intento", { name: "a.pdf", content: PDF }), deps()))).toEqual({ status: 403, text: '{"message":""}' })
-    expect(await read(await storeSupportDocument(upload("Datos", { name: "datos.docx", content: fixture("habilidades.docx") }), deps()))).toEqual({ status: 403, text: '{"message":""}' })
-
-    asRole("coordinador", OTHER_CAREER)
-    const other = JSON.parse((await read(await storeSupportDocument(upload("Ajeno", { name: "ajeno.pdf", content: PDF }), deps()))).text).document.id as string
-    asRole("docente")
-    expect(await read(await viewSupportDocument(request("GET", `/api/v1/support-documents/${other}/view`), other, deps()))).toEqual({ status: 404, text: '{"message":""}' })
-    asRole("bibliotecario", null)
-    expect(await read(await viewSupportDocument(request("GET", `/api/v1/support-documents/${other}/view`), other, deps()))).toEqual({ status: 403, text: '{"message":""}' })
+  it("leaves no file behind when the type disappears while it uploads", async () => {
     asRole("coordinador")
-    expect(await read(await destroySupportDocument(request("DELETE", `/api/v1/coordination/support-documents/${other}`), other, deps()))).toEqual({ status: 404, text: '{"message":""}' })
-    expect(documents.has(other)).toBe(true)
+    const store = fakeSupportStore(data)
+    const answer = await upload(PROJECT, pdf(), { store: { ...store, transaction: (work) => store.transaction((tx, after) => work({ ...tx, lockType: async () => null }, after)) } })
+    expect(answer.status).toBe(404)
+    expect(data.documents.size + data.objects.size).toBe(0)
+    expect(await exists(`${FOLDER}/${STAMP}-000001.pdf`)).toBe(false)
   })
 
-  it("refuses an upload sent from another origin", async () => {
+  it("never deletes the file of someone who uploaded the same document at the same moment", async () => {
     asRole("coordinador")
-    const form = new FormData()
-    form.append("title", "Desde otro sitio")
-    form.append("file", new File([PDF], "a.pdf"))
-    expect((await storeSupportDocument(request("POST", "/api/v1/coordination/support-documents", form, { origin: "https://evil.example" }), deps())).status).toBe(401)
-    expect((await storeSupportDocument(upload("Desde la aplicación", { name: "a.pdf", content: PDF }), deps())).status).toBe(201)
-  })
-})
+    const store = fakeSupportStore(data)
+    const late = { ...store, transaction: async () => {
+      await upload(PROJECT, pdf(`${PDF}\n%primero`))
+      throw new Error("conflicto")
+    } }
+    const failed = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    expect((await upload(PROJECT, pdf(`${PDF}\n%segundo`), { store: late })).status).toBe(500)
+    failed.mockRestore()
 
-describe("/api/v1/admin/careers/{career}/support-documents", () => {
-  const base = (career: string) => `/api/v1/admin/careers/${career}/support-documents`
-  const form = (career: string) => {
-    const body = new FormData()
-    body.append("title", "Reglamento")
-    body.append("file", new File([PDF], "a.pdf"))
-    return request("POST", base(career), body)
-  }
-  const add = async () => {
-    asRole("administrador", null)
-    return JSON.parse((await read(await storeSupportDocument(form(OTHER_CAREER), deps(), OTHER_CAREER))).text).document.id as string
-  }
-
-  it("lets the administrator upload, rename and remove a document of the career in the address", async () => {
-    const id = await add()
-    expect(documents.get(id)?.careerId).toBe(OTHER_CAREER)
-
-    const body = new FormData()
-    body.append("title", "Reglamento nuevo")
-    expect((await updateSupportDocument(request("POST", `${base(OTHER_CAREER)}/${id}`, body), id, deps(), OTHER_CAREER)).status).toBe(200)
-    expect(documents.get(id)?.title).toBe("Reglamento nuevo")
-
-    expect((await destroySupportDocument(request("DELETE", `${base(OTHER_CAREER)}/${id}`), id, deps(), OTHER_CAREER)).status).toBe(200)
-    expect(documents.has(id)).toBe(false)
+    const [first] = [...data.documents.keys()]
+    expect(readFileSync(storage.path("private", stored(first).path), "latin1")).toBe(`${PDF}\n%primero`)
+    expect(await exists(`${FOLDER}/${STAMP}-000001.pdf`)).toBe(false)
   })
 
-  it("does not touch a document through the address of another career", async () => {
-    const id = await add()
-    expect((await destroySupportDocument(request("DELETE", `${base(CAREER)}/${id}`), id, deps(), CAREER)).status).toBe(404)
-    expect(documents.has(id)).toBe(true)
-  })
-
-  it.each(["coordinador", "docente"])("answers 403 to a %s on the administration routes", async (role) => {
-    const id = await add()
-    asRole(role)
-    expect((await storeSupportDocument(form(CAREER), deps(), CAREER)).status).toBe(403)
-    expect((await storeSupportDocument(form(OTHER_CAREER), deps(), OTHER_CAREER)).status).toBe(403)
-    expect((await destroySupportDocument(request("DELETE", `${base(OTHER_CAREER)}/${id}`), id, deps(), OTHER_CAREER)).status).toBe(403)
-    expect(documents.size).toBe(1)
-  })
-
-  it("keeps the administrator out of the coordination routes", async () => {
-    asRole("administrador", null)
-    expect((await storeSupportDocument(upload("Sin carrera", { name: "a.pdf", content: PDF }), deps())).status).toBe(403)
-    expect(documents.size).toBe(0)
-  })
-})
-
-describe("DELETE /api/v1/coordination/support-documents/{document}", () => {
-  it("removes the document, its files and its folder from the server", async () => {
+  it("still saves the PDF when its reading cannot be queued or the old file cannot be deleted", async () => {
     asRole("coordinador")
-    const id = JSON.parse((await read(await storeSupportDocument(upload("Para borrar", { name: "b.docx", content: fixture("habilidades.docx") }), deps()))).text).document.id as string
-    await prepareSupportDocumentView(id, viewDeps())
-    const document = documents.get(id) as SupportDocumentInput
-    const paths = [objects.get(document.objectId)?.path, objects.get(document.previewId as string)?.path] as string[]
-    for (const file of paths) expect(await storage.exists("private", file)).toBe(true)
-
-    expect(await read(await destroySupportDocument(request("DELETE", `/api/v1/coordination/support-documents/${id}`), id, deps()))).toEqual({ status: 200, text: '{"message":"Documento eliminado."}' })
-
-    expect(documents.has(id)).toBe(false)
-    expect(objects.size).toBe(0)
-    for (const file of paths) expect(await storage.exists("private", file)).toBe(false)
-    expect(await storage.exists("private", path.posix.dirname(paths[0]))).toBe(false)
-  })
-
-  it("answers the router 404 for a malformed id and Laravel's model 404 for an unknown document", async () => {
-    asRole("coordinador")
-    expect((await destroySupportDocument(request("DELETE", "/api/v1/coordination/support-documents/x"), "x", deps())).status).toBe(404)
-    const missing = "01a1c5bc-79ca-7331-8f0f-000000000000"
-    expect(await read(await destroySupportDocument(request("DELETE", `/api/v1/coordination/support-documents/${missing}`), missing, deps()))).toEqual({
-      status: 404,
-      text: '{"message":"No se encontró el registro."}',
-    })
-  })
-})
-
-describe("POST /api/v1/coordination/support-documents/{document}", () => {
-  const ID = "00000001-81b0-45fa-b5a4-70f744af0244"
-  const URL = `/api/v1/coordination/support-documents/${ID}`
-  const base = "documentos-apoyo/ciencias-administrativas/software/guia"
-
-  function change(title: string, file: { name: string; content: Buffer | string } | null = null): Request {
-    const form = new FormData()
-    form.append("title", title)
-    if (file !== null) form.append("file", new File([typeof file.content === "string" ? file.content : new Uint8Array(file.content)], file.name))
-    return request("POST", URL, form)
-  }
-  const update = async (body: Request) => {
-    ids++
-    return read(await updateSupportDocument(body, ID, deps()))
-  }
-  const exists = (stored: string) => {
-    try {
-      statSync(storage.path("private", stored))
-      return true
-    } catch {
-      return false
-    }
-  }
-  const current = () => documents.get(ID) as SupportDocumentInput
-  const currentPath = () => objects.get(current().objectId)!.path
-
-  beforeEach(async () => {
-    asRole("coordinador")
-    await storeSupportDocument(upload("Guía", { name: "guia.pdf", content: PDF }), deps())
-  })
-
-  it("cambia solo el nombre y conserva el archivo", async () => {
-    const before = current().objectId
-    expect(await update(change("  Guía   nueva "))).toEqual({ status: 200, text: '{"message":"Documento actualizado."}' })
-    expect(current()).toMatchObject({ title: "Guía nueva", objectId: before, view: "lista", uploadedAt: NOW })
-    expect(exists(`${base}/original.pdf`)).toBe(true)
-  })
-
-  it("reemplaza el archivo, borra el anterior y no repite el documento", async () => {
-    const before = current().objectId
-    const replaced = `${PDF}\n%nuevo`
-    expect((await update(change("Guía", { name: "nuevo.pdf", content: replaced }))).status).toBe(200)
-    expect(documents.size).toBe(1)
-    expect(current().objectId).not.toBe(before)
-    expect(objects.has(before)).toBe(false)
-    expect(objects.size).toBe(1)
-    expect(readFileSync(storage.path("private", currentPath()), "latin1")).toBe(replaced)
-    expect(exists(`${base}/original.pdf`)).toBe(false)
-    expect((await read(await destroySupportDocument(request("DELETE", URL), ID, deps()))).status).toBe(200)
-    expect(objects.size).toBe(0)
-    expect(exists(base)).toBe(false)
-  })
-
-  it("al subir un Word vuelve a preparar la vista, y la tarea del archivo anterior no la pisa", async () => {
-    await update(change("Guía", { name: "primero.docx", content: fixture("habilidades.docx") }))
-    const first = current().objectId
-    const stale = dispatched.length
-    await update(change("Guía", { name: "segundo.docx", content: fixture("habilidades.docx") }))
-    expect(dispatched.length).toBe(stale + 1)
-    expect(current()).toMatchObject({ view: "pendiente", previewId: null })
-    await prepareSupportDocumentView(ID, viewDeps(), first)
-    await failSupportDocumentView(ID, new Error("archivo borrado"), viewDeps(), first)
-    expect(current().view).toBe("pendiente")
-    expect(converted).toEqual([])
-    await prepareSupportDocumentView(ID, viewDeps(), current().objectId)
-    expect(current().view).toBe("lista")
-  })
-
-  it("encola la vista nueva y conserva el archivo nuevo aunque falle el borrado del anterior", async () => {
-    await update(change("Guía", { name: "primero.docx", content: fixture("habilidades.docx") }))
-    const previousPath = currentPath()
-    dispatched = []
-    const working = storage
-    storage = {
-      ...working,
-      delete: async () => {
-        throw new Error("disco ocupado")
-      },
-    }
     const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
-    ids++
-    const response = await read(await updateSupportDocument(change("Guía", { name: "segundo.docx", content: fixture("habilidades.docx") }), ID, deps()))
-    expect(response.status).toBe(200)
-    expect(dispatched).toEqual([ID])
-    expect(currentPath()).not.toBe(previousPath)
-    expect(exists(currentPath())).toBe(true)
-    expect(warned).toHaveBeenCalledWith("No se pudo borrar el archivo anterior de un documento de apoyo.", { documento_apoyo_id: ID, error: "disco ocupado" })
+    expect((await upload(PROJECT, pdf(), { dispatchOutline: async () => Promise.reject(new Error("cola caída")) })).status).toBe(201)
+    expect(warned).toHaveBeenLastCalledWith("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: FIRST, error: "cola caída" })
+
+    const busy = { ...storage, delete: async () => Promise.reject(new Error("disco ocupado")) }
+    expect((await upload(PROJECT, pdf(PDF, "nuevo.pdf"), { storage: busy })).status).toBe(200)
+    expect(warned).toHaveBeenLastCalledWith("No se pudo borrar un archivo de documentos de apoyo.", { ruta_archivo: `${FOLDER}/${STAMP}-000001.pdf`, error: "disco ocupado" })
+    expect(outlined).toHaveLength(1)
+    expect(await exists(stored(FIRST).path)).toBe(true)
     warned.mockRestore()
   })
 
-  it("no borra el archivo ya guardado si falla un paso posterior a la confirmación", async () => {
-    ids++
-    const failing = { ...deps(), dispatchView: async () => Promise.reject(new Error("cola caída")) }
-    expect((await updateSupportDocument(change("Guía", { name: "nuevo.docx", content: fixture("habilidades.docx") }), ID, failing)).status).toBe(500)
-    expect(current().view).toBe("pendiente")
-    expect(exists(currentPath())).toBe(true)
-  })
-
-  it("rechaza un nombre vacío o un archivo no permitido sin cambiar nada", async () => {
-    const before = { ...current() }
-    expect((await update(change("   "))).status).toBe(422)
-    expect((await update(change("Guía", { name: "malo.txt", content: "hola" }))).status).toBe(422)
-    expect(current()).toEqual(before)
-  })
-
-  it("solo la coordinación de esa carrera puede actualizarlo", async () => {
-    const before = { ...current() }
+  it("refuses teachers and requests sent from another site", async () => {
     asRole("docente")
-    expect((await update(change("Otro"))).status).toBe(403)
+    expect(await read(await upload())).toEqual(EMPTY_FORBIDDEN)
+    asRole("coordinador")
+    expect((await uploadCareerDocument(request("POST", own(PROJECT), form(pdf()), { origin: "https://evil.example" }), PROJECT, deps())).status).toBe(401)
+    expect(data.documents.size).toBe(0)
+  })
+
+  it("changes nothing when the screen shows a career that is no longer the active one", async () => {
     asRole("coordinador", OTHER_CAREER)
-    expect((await update(change("Otro"))).status).toBe(404)
-    expect(current()).toEqual(before)
+    await upload()
+    const stale = { status: 409, text: '{"message":"Cambió de carrera en otra pestaña. Recargue la pantalla."}' }
+    for (const address of [own(PROJECT, CAREER), "/api/v1/coordination/support-documents/" + PROJECT]) {
+      expect(await read(await uploadCareerDocument(request("POST", address, form(pdf(PDF, "ajeno.pdf"))), PROJECT, deps()))).toEqual(stale)
+      expect(await read(await destroyCareerDocument(request("DELETE", address), PROJECT, deps()))).toEqual(stale)
+    }
+    expect([...data.objects.values()].map(({ name }) => name)).toEqual(["proyecto.pdf"])
+  })
+
+  it("limits a person to 20 uploads per minute", async () => {
+    asRole("coordinador")
+    const limiter = createRateLimiter()
+    const statuses = []
+    for (let time = 0; time < 21; time++) statuses.push((await upload(PROJECT, null, { limiter })).status)
+    expect(statuses.slice(0, 20)).toEqual(Array(20).fill(422))
+    expect(statuses[20]).toBe(429)
   })
 })
 
-describe("GET /api/v1/support-documents/{document}/download", () => {
-  const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  const download = (id: string) => downloadSupportDocument(request("GET", `/api/v1/support-documents/${id}/download`), id, deps())
-  const uploaded = async (title: string, name: string): Promise<string> =>
-    JSON.parse((await read(await storeSupportDocument(upload(title, { name, content: fixture("habilidades.docx") }), deps()))).text).document.id as string
+describe("the documents of a career managed by the administrator", () => {
+  it("uploads and deletes through the address of the career", async () => {
+    asRole("administrador", null)
+    expect((await uploadCareerDocument(request("POST", ofCareer(OTHER_CAREER, PROJECT), form(pdf())), PROJECT, deps(), OTHER_CAREER)).status).toBe(201)
+    expect(data.documents.get(FIRST)?.careerId).toBe(OTHER_CAREER)
+    expect((await destroyCareerDocument(request("DELETE", ofCareer(CAREER, PROJECT)), PROJECT, deps(), CAREER)).status).toBe(404)
+    expect((await destroyCareerDocument(request("DELETE", ofCareer(OTHER_CAREER, PROJECT)), PROJECT, deps(), OTHER_CAREER)).status).toBe(200)
+    expect(data.documents.size).toBe(0)
+  })
 
-  it("gives the career teacher and coordinator the original file of a document without a view, with its own name", async () => {
-    converterEnabled = false
+  it("keeps other roles out of it, and the administrator out of the coordination address", async () => {
+    for (const role of ["coordinador", "docente"]) {
+      asRole(role)
+      expect((await uploadCareerDocument(request("POST", ofCareer(CAREER, PROJECT), form(pdf())), PROJECT, deps(), CAREER)).status).toBe(403)
+    }
+    asRole("administrador", null)
+    expect((await upload()).status).toBe(403)
+    expect(data.documents.size).toBe(0)
+  })
+})
+
+describe("an institutional document", () => {
+  it("is uploaded once by the administrator and read by every career", async () => {
+    asRole("administrador", null)
+    expect((await uploadToAll()).status).toBe(201)
+    expect(data.documents.get(FIRST)).toMatchObject({ typeId: RULES, careerId: null })
+    expect(stored(FIRST).path).toBe(`documentos-apoyo/institucional/reglamento-de-evaluacion/${STAMP}-000001.pdf`)
+    expect((await view(FIRST)).status).toBe(200)
+
+    for (const [role, career] of [["docente", CAREER], ["coordinador", CAREER], ["docente", OTHER_CAREER]] as const) {
+      asRole(role, career)
+      expect((await view(FIRST)).status).toBe(200)
+      expect((await download(FIRST)).status).toBe(200)
+    }
+    asRole("bibliotecario", null)
+    expect(await read(await view(FIRST))).toEqual(EMPTY_FORBIDDEN)
+    asRole("docente", "01a1c5bc-79ca-7331-8f0f-66d63f61cfff")
+    expect(await read(await view(FIRST))).toEqual(EMPTY_FORBIDDEN)
+  })
+
+  it("cannot be changed by the coordination, not even through its own address", async () => {
+    asRole("administrador", null)
+    await uploadToAll()
     asRole("coordinador")
-    const id = await uploaded("Malla", "Malla ñandú (2026).docx")
-    await prepareSupportDocumentView(id, viewDeps())
-    expect(documents.get(id)?.view).toBe("sin_vista")
+    const refused = { status: 403, text: '{"message":"Este documento lo sube Administración."}' }
+    expect(await read(await upload(RULES))).toEqual(refused)
+    expect(await read(await destroyCareerDocument(request("DELETE", own(RULES)), RULES, deps()))).toEqual(refused)
+    expect((await uploadToAll()).status).toBe(403)
+    expect((await destroyInstitutionalDocument(request("DELETE", ofAll(RULES)), RULES, deps())).status).toBe(403)
+    expect(stored(FIRST).name).toBe("reglamento.pdf")
+    expect(data.objects.size).toBe(1)
+  })
 
+  it("does not take the file of a type that each career uploads", async () => {
+    asRole("administrador", null)
+    expect(await read(await uploadToAll(PROJECT))).toEqual({ status: 403, text: '{"message":"Este documento lo sube cada carrera."}' })
+    expect(data.documents.size).toBe(0)
+  })
+
+  it("is replaced and deleted by the administrator", async () => {
+    asRole("administrador", null)
+    await uploadToAll()
+    expect((await uploadToAll(RULES, pdf(PDF, "reglamento-2027.pdf"))).status).toBe(200)
+    expect(data.documents.size).toBe(1)
+    const { path: file } = stored(FIRST)
+    expect((await destroyInstitutionalDocument(request("DELETE", ofAll(RULES)), RULES, deps())).status).toBe(200)
+    expect(data.documents.size + data.objects.size).toBe(0)
+    expect(await exists(file)).toBe(false)
+  })
+})
+
+describe("deleting the document of a career", () => {
+  it("removes the document and its file, and keeps its type", async () => {
+    asRole("coordinador")
+    await upload()
+    const { path: file } = stored(FIRST)
+    expect(await read(await destroyCareerDocument(request("DELETE", own(PROJECT)), PROJECT, deps()))).toEqual({ status: 200, text: '{"message":"Documento eliminado."}' })
+    expect(data.documents.size + data.objects.size).toBe(0)
+    expect(await exists(file)).toBe(false)
+    expect(data.types.has(PROJECT)).toBe(true)
+  })
+
+  it("answers 404 when the career has none, without touching the one of another career", async () => {
+    asRole("coordinador", OTHER_CAREER)
+    await upload()
+    asRole("coordinador")
+    expect(await read(await destroyCareerDocument(request("DELETE", own(PROJECT)), PROJECT, deps()))).toEqual({ status: 404, text: '{"message":"No se encontró el registro."}' })
+    expect((await destroyCareerDocument(request("DELETE", own("x")), "x", deps())).status).toBe(404)
+    expect(data.documents.size).toBe(1)
+  })
+})
+
+describe("reading a document", () => {
+  it("shows the PDF with the name of its type and downloads it with its own name", async () => {
+    asRole("coordinador")
+    await upload(PROJECT, pdf(PDF, "Proyecto ñandú (2026).pdf"))
     for (const role of ["docente", "coordinador"]) {
       asRole(role)
-      const response = await download(id)
-      expect(response.status).toBe(200)
-      expect(response.headers.get("content-type")).toBe(DOCX)
-      expect(response.headers.get("content-disposition")).toBe(`attachment; filename="malla-nandu-2026.docx"; filename*=UTF-8''Malla%20%C3%B1and%C3%BA%20%282026%29.docx`)
-      expect(response.headers.get("cache-control")).toBe("no-store, private")
-      expect(response.headers.get("x-content-type-options")).toBe("nosniff")
-      expect(Buffer.from(await response.arrayBuffer()).equals(fixture("habilidades.docx"))).toBe(true)
+      const shown = await view(FIRST)
+      expect(shown.status).toBe(200)
+      expect(shown.headers.get("content-type")).toBe("application/pdf")
+      expect(shown.headers.get("content-disposition")).toBe("inline; filename=proyecto-de-carrera.pdf")
+      expect(shown.headers.get("cache-control")).toBe("no-store, private")
+      expect(Buffer.from(await shown.arrayBuffer()).toString("latin1")).toBe(PDF)
+
+      const saved = await download(FIRST)
+      expect(saved.headers.get("content-disposition")).toBe(`attachment; filename="proyecto-nandu-2026.pdf"; filename*=UTF-8''Proyecto%20%C3%B1and%C3%BA%20%282026%29.pdf`)
+      expect(saved.headers.get("x-content-type-options")).toBe("nosniff")
+      expect(Buffer.from(await saved.arrayBuffer()).toString("latin1")).toBe(PDF)
     }
   })
 
-  it("also gives the original while the view is still pending", async () => {
-    asRole("coordinador")
-    const id = await uploaded("Horario", "horario.docx")
-    expect(documents.get(id)?.view).toBe("pendiente")
-    asRole("docente")
-    expect((await download(id)).status).toBe(200)
-  })
-
-  it("hides documents of other careers and refuses roles without career documents", async () => {
+  it("hides the documents of other careers, except to the administrator", async () => {
     asRole("coordinador", OTHER_CAREER)
-    const id = await uploaded("Ajeno", "ajeno.docx")
-    asRole("docente")
-    expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":""}' })
-    asRole("coordinador")
-    expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":""}' })
+    await upload()
+    for (const role of ["docente", "coordinador"]) {
+      asRole(role)
+      for (const answer of [await view(FIRST), await download(FIRST)]) expect(await read(answer)).toEqual({ status: 404, text: '{"message":""}' })
+    }
     asRole("bibliotecario", null)
-    expect(await read(await download(id))).toEqual({ status: 403, text: '{"message":""}' })
-  })
-
-  it("lets the administrator download a document of any career", async () => {
-    asRole("coordinador", OTHER_CAREER)
-    const id = await uploaded("Ajeno", "ajeno.docx")
+    expect(await read(await download(FIRST))).toEqual(EMPTY_FORBIDDEN)
     asRole("administrador", null)
-    expect((await download(id)).status).toBe(200)
+    expect((await download(FIRST)).status).toBe(200)
   })
 
   it("answers 404 in Spanish for an unknown document or a file missing from storage", async () => {
     asRole("docente")
-    const missing = "01a1c5bc-79ca-7331-8f0f-000000000000"
-    expect(await read(await download(missing))).toEqual({ status: 404, text: '{"message":"No se encontró el registro."}' })
+    expect(await read(await download(UNKNOWN))).toEqual({ status: 404, text: '{"message":"No se encontró el registro."}' })
     expect((await downloadSupportDocument(request("GET", "/api/v1/support-documents/x/download"), "x", deps())).status).toBe(404)
 
     asRole("coordinador")
-    const id = await uploaded("Borrado", "borrado.docx")
-    await storage.delete("private", objects.get(documents.get(id)!.objectId)!.path)
-    asRole("docente")
-    expect(await read(await download(id))).toEqual({ status: 404, text: '{"message":"No se encontró el archivo."}' })
+    await upload()
+    await storage.delete("private", stored(FIRST).path)
+    expect(await read(await download(FIRST))).toEqual({ status: 404, text: '{"message":"No se encontró el archivo."}' })
   })
 })

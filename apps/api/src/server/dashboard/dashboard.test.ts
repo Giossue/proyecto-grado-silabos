@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { dashboardDeadline, dashboardIndex, type ConvocationRecord, type DashboardRepository, type ProcessRecord, type TeacherSyllabus } from "./dashboard"
-import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "./setupChecklist"
+import type { CareerReadinessFacts, ProcessSyllabusCounts, RequiredDocuments, SetupRepository } from "./setupChecklist"
 import { fakeTemplateStore, goldenTemplate } from "../configuration/testing"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 
@@ -40,6 +40,8 @@ type SetupWorld = {
   counts: ProcessSyllabusCounts
   readiness: CareerReadinessFacts | null
   activeTeacher: boolean
+  careerDocuments: RequiredDocuments
+  institutionalDocuments: RequiredDocuments
 }
 
 const SUBJECTS = ["30000000-0000-4000-8000-000000000001", "30000000-0000-4000-8000-000000000002"]
@@ -67,6 +69,7 @@ const setupRepository = (): SetupRepository => ({
     return setup.readiness
   },
   careerHasActiveTeacher: async () => setup.activeTeacher,
+  requiredDocuments: async (careerId) => (careerId === null ? setup.institutionalDocuments : setup.careerDocuments),
 })
 
 const process = (overrides: Partial<ProcessRecord> = {}): ProcessRecord => ({
@@ -164,6 +167,8 @@ beforeEach(() => {
       parallelsWithTeacher: 1,
     },
     activeTeacher: true,
+    careerDocuments: { required: 0, uploaded: 0 },
+    institutionalDocuments: { required: 0, uploaded: 0 },
   }
 })
 
@@ -387,6 +392,24 @@ describe("dashboard", () => {
     expect(body.coordination_convocation).toEqual({ process_id: PROCESS, period: "2026-2", convocation_id: null, state: null, process_open: true })
     expect(calls).toContain("readiness:c-1")
     expect(calls).toContain(`convocation:c-1:${PROCESS}`)
+  })
+
+  it("reminds each role of the required support documents it still has to upload, without stopping anything", async () => {
+    const steps = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { ready: boolean; steps: Record<string, unknown>[] }
+    setup.careerDocuments = { required: 3, uploaded: 1 }
+    asRole("coordinador")
+    expect((await steps()).steps.at(-1)).toMatchObject({ key: "documents", label: "Subir los documentos de la carrera", done: false, hint: "1 de 3 obligatorios subidos. No impide empezar." })
+    setup.careerDocuments = { required: 3, uploaded: 3 }
+    expect((await steps()).steps.at(-1)).toMatchObject({ key: "documents", done: true })
+
+    asRole("administrador", null)
+    setup.processExists = false
+    expect((await steps()).steps.map((item) => item.key)).not.toContain("documents")
+    setup.institutionalDocuments = { required: 1, uploaded: 0 }
+    const pending = await steps()
+    expect(pending.ready).toBe(true)
+    expect(pending.steps.find((item) => item.key === "documents")).toMatchObject({ label: "Subir los documentos institucionales", done: false, hint: "0 de 1 obligatorios subidos. No impide abrir." })
+    expect(pending.steps.at(-1)).toMatchObject({ key: "process", action: "open_process" })
   })
 
   it("no longer lists completing the career project among Coordination's pending steps", async () => {

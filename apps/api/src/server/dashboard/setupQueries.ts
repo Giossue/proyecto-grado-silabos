@@ -92,5 +92,12 @@ export function setupRepositoryOn(db: Db): SetupRepository {
           inner join usuarios on usuarios.usuario_id = asignaciones_rol.usuario_id
           where ${activeTeacher(careerId)} limit 1`,
       ),
+    async requiredDocuments(careerId) {
+      const [row] = await db.$queryRaw<{ required: number; uploaded: number }[]>`select count(*)::int as required, count(documento.documento_apoyo_id)::int as uploaded
+        from tipos_documento_apoyo tipo
+          left join documentos_apoyo documento on documento.tipo_documento_apoyo_id = tipo.tipo_documento_apoyo_id and documento.carrera_id is not distinct from ${careerId}::uuid
+        where tipo.tipo_obligatorio and tipo.tipo_institucional = ${careerId === null}`
+      return row ?? { required: 0, uploaded: 0 }
+    },
   }
 }

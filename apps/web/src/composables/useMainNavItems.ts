@@ -36,6 +36,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
                   },
                   { title: 'Usuarios y roles', href: paths.admin.users, icon: UsersRound },
                   { title: 'Plantilla de sílabo', href: paths.admin.template, icon: FileStack },
+                  { title: 'Documentos de apoyo', href: paths.admin.supportDocuments, icon: FileText },
                   { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },
                   {
                       title: 'Asistente IA',

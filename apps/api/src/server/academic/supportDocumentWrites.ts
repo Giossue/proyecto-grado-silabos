@@ -1,27 +1,38 @@
-import { MODELS } from "../http/models"
 import { createHash, randomUUID } from "node:crypto"
 import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
-import type { BridgeDeps, AppSession } from "../auth/types"
-import { pathName, strSlug } from "../documents/slug"
-import { clientExtension, requestBody, postMaxSize, postTooLarge, type UploadedFile } from "../files/uploads"
-import { detectMimeType, guessExtension } from "../files/mimeType"
-import { isPhpArray, type PhpArray, type PhpValue } from "../http/input"
-import { jsonError, apiJson, validationError } from "../http/responses"
-import { phpDirname, storageWriter, type StorageWriter } from "../http/storageWriter"
+import type { AppSession, BridgeDeps } from "../auth/types"
+import { pathName, stampOf, strSlug } from "../documents/slug"
+import { supportDocumentsFolder } from "../documents/supportDocumentsFolder"
+import { detectMimeType } from "../files/mimeType"
+import { clientExtension, postMaxSize, postTooLarge, requestBody, type UploadedFile } from "../files/uploads"
+import { Missing } from "../http/failures"
+import { MODELS } from "../http/models"
+import { apiJson, forbidden, jsonError, validationError } from "../http/responses"
+import { modelNotFound, routeAllows, unmatchedRoute } from "../http/router"
+import { storageWriter, type StorageWriter } from "../http/storageWriter"
 import { sharedRateLimiter, throttle, type RateLimiter, type Throttle } from "../http/throttle"
 import { uuid7 } from "../http/uuid7"
-import { Missing, settle } from "../syllabus/reviewDecisions"
-import { unmatchedRoute, modelNotFound, routeAllows } from "../http/router"
-import { ROLE_ADMINISTRATOR } from "../identity/accountRules"
+import { ROLE_ADMINISTRATOR, ROLE_COORDINATOR, ROLE_TEACHER } from "../identity/accountRules"
+import { Rejected, settle } from "../syllabus/reviewDecisions"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
+import { presentedDocument, type SupportDocumentType } from "./supportDocuments"
 import type { SupportDocumentStages } from "./supportDocumentStage"
 
 export const SUPPORT_DISK = "private"
 export const MAX_KILOBYTES = 20480
-export const EXTENSIONS = ["pdf", "doc", "docx"]
-export const VIEW_PENDING = "pendiente"
-export const VIEW_READY = "lista"
-export const VIEW_NONE = "sin_vista"
+
+const UPLOADS_PER_MINUTE = 20
+const FILE_NAME_CHARACTERS = 250
+const PDF = "application/pdf"
+
+const MESSAGES = {
+  fileRequired: "Elija el archivo.",
+  fileType: "Suba un PDF.",
+  fileMax: "El archivo no puede superar los 20 MB.",
+  institutional: "Este documento lo sube Administración.",
+  career: "Este documento lo sube cada carrera.",
+  otherCareer: "Cambió de carrera en otra pestaña. Recargue la pantalla.",
+}
 
 export type StoredObjectInput = {
   id: string
@@ -36,46 +47,34 @@ export type StoredObjectInput = {
   storedAt: number
 }
 
-export type SupportDocumentInput = {
-  id: string
-  careerId: string
-  title: string
-  objectId: string
-  previewId: string | null
-  view: string
-  uploadedBy: string
-  uploadedAt: number
-}
-
 export type StoredFile = { disk: string; path: string }
 
-export type SupportDocumentChanges = {
-  title: string
-  uploadedBy: string
-  uploadedAt: number
-  file?: { objectId: string; previewId: string | null; view: string }
-}
+export type SupportDocumentUpload = { objectId: string; uploadedBy: string; uploadedAt: number }
+export type SupportDocumentInput = SupportDocumentUpload & { id: string; typeId: string; careerId: string | null }
 
-export type OriginalFile = StoredFile & { name: string; mime: string }
+export type ReadableDocument = { id: string; careerId: string | null; title: string; file: StoredFile & { name: string; mime: string } }
 
-export type ReadableDocument = { id: string; careerId: string; title: string; view: string; preview: StoredFile | null; original: OriginalFile | null }
+type LockedDocument = { id: string; objectId: string }
 
 export interface SupportDocumentTx {
+  lockType(id: string): Promise<SupportDocumentType | null>
+  insertType(type: SupportDocumentType): Promise<void>
+  updateType(type: SupportDocumentType): Promise<void>
+  deleteType(id: string): Promise<void>
+  typeDocuments(typeId: string): Promise<LockedDocument[]>
+  lockDocument(typeId: string, careerId: string | null): Promise<LockedDocument | null>
   insertObject(row: StoredObjectInput): Promise<void>
   insertDocument(row: SupportDocumentInput): Promise<void>
-  lockDocument(id: string): Promise<{ id: string; careerId: string; objectId: string; previewId: string | null } | null>
+  replaceFile(id: string, upload: SupportDocumentUpload): Promise<void>
+  deleteDocuments(ids: string[]): Promise<void>
   objects(ids: string[]): Promise<StoredFile[]>
-  updateDocument(id: string, changes: SupportDocumentChanges): Promise<void>
-  deleteDocument(id: string): Promise<void>
   deleteObjects(ids: string[]): Promise<void>
 }
 
 export interface SupportDocumentWriteStore {
   careerActive(careerId: string): Promise<boolean>
-  documentCareer(id: string): Promise<string | null>
   careerNames(careerId: string): Promise<{ faculty: string; career: string }>
-  documentFolder(id: string): Promise<string | null>
-  storedPaths(prefix: string): Promise<string[]>
+  type(id: string): Promise<SupportDocumentType | null>
   readable(id: string): Promise<ReadableDocument | null>
   transaction<T>(work: (tx: SupportDocumentTx, afterCommit: (callback: () => unknown) => void) => Promise<T>): Promise<T>
 }
@@ -88,26 +87,12 @@ export type SupportDocumentWriteDeps = {
   now: () => number
   newDocumentId: () => string
   newObjectId: () => string
-  dispatchView: (documentId: string, originalId: string) => Promise<unknown>
   dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
   stages: SupportDocumentStages
   maxPostSize: number
 }
 
-export async function queueSupportDocumentOutline(dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"], documentId: string, originalId: string): Promise<void> {
-  try {
-    await dispatchOutline(documentId, originalId)
-  } catch (error) {
-    console.warn("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: documentId, error: error instanceof Error ? error.message : String(error) })
-  }
-}
-
-export function defaultSupportDocumentWriteDeps(
-  store: SupportDocumentWriteStore,
-  dispatchView: SupportDocumentWriteDeps["dispatchView"],
-  dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"],
-  stages: SupportDocumentStages,
-): SupportDocumentWriteDeps {
+export function defaultSupportDocumentWriteDeps(store: SupportDocumentWriteStore, dispatchOutline: SupportDocumentWriteDeps["dispatchOutline"], stages: SupportDocumentStages): SupportDocumentWriteDeps {
   return {
     bridge: defaultBridgeDeps(),
     store,
@@ -116,333 +101,182 @@ export function defaultSupportDocumentWriteDeps(
     now: () => Math.floor(Date.now() / 1000),
     newDocumentId: randomUUID,
     newObjectId: uuid7,
-    dispatchView,
     dispatchOutline,
     stages,
     maxPostSize: postMaxSize(),
   }
 }
 
-const MESSAGES = {
-  titleRequired: "Escriba el nombre del documento.",
-  titleString: "El campo nombre debe ser una cadena de texto.",
-  titleMax: "El nombre no puede pasar de 180 caracteres.",
-  fileRequired: "Elija el archivo.",
-  fileFile: "El campo archivo debe ser un archivo.",
-  fileType: "Use un PDF o un Word.",
-  fileMax: "El archivo no puede superar los 20 MB.",
-}
+const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-const PHP_EXTENSIONS = ["php", "php3", "php4", "php5", "php7", "php8", "phtml", "phar"]
-
-const WIDE_RANGES: [number, number][] = [
-  [0x1100, 0x115f],
-  [0x2e80, 0x303e],
-  [0x3041, 0x33ff],
-  [0x3400, 0x4dbf],
-  [0x4e00, 0x9fff],
-  [0xa000, 0xa4cf],
-  [0xac00, 0xd7a3],
-  [0xf900, 0xfaff],
-  [0xfe30, 0xfe4f],
-  [0xff00, 0xff60],
-  [0xffe0, 0xffe6],
-  [0x20000, 0x2fffd],
-  [0x30000, 0x3fffd],
-]
-
-function charWidth(character: string): number {
-  const code = character.codePointAt(0) ?? 0
-  return WIDE_RANGES.some(([from, to]) => code >= from && code <= to) ? 2 : 1
-}
-
-export function strLimit(value: string, limit: number): string {
-  const characters = [...value]
-  if (characters.reduce((sum, character) => sum + charWidth(character), 0) <= limit) return value
-  let width = 0
-  let result = ""
-  for (const character of characters) {
-    const next = charWidth(character)
-    if (width + next > limit) break
-    width += next
-    result += character
-  }
-  return result.replace(/[ \t\n\r\0\x0B]+$/, "")
-}
-
-function isUploadedFile(value: PhpValue | UploadedFile | undefined): value is UploadedFile {
-  return typeof value === "object" && value !== null && "bytes" in value && Buffer.isBuffer((value as UploadedFile).bytes)
-}
-
-function phpFilled(value: PhpValue | UploadedFile | undefined): boolean {
-  if (value === undefined || value === null) return false
-  if (typeof value === "string") return value.trim() !== ""
-  if (isUploadedFile(value)) return value.originalName !== "" || value.bytes.length > 0
-  if (isPhpArray(value)) return Object.keys(value).length > 0
-  return true
-}
-
-function stringLength(value: PhpValue): number {
-  if (typeof value === "string") return [...value].length
-  if (isPhpArray(value)) return Object.keys(value).length
-  return [...String(value === true ? "1" : value === false ? "" : value)].length
-}
-
-function add(errors: Record<string, string[]>, key: string, message: string): void {
-  errors[key] ??= []
-  if (!errors[key].includes(message)) errors[key].push(message)
-}
-
-function normalizedTitle(value: PhpValue | undefined): PhpValue | undefined {
-  return typeof value === "string" ? value.replace(/[\t\n\x0B\f\r\x85\u180E\p{Z}]+/gu, " ").replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "") : value
-}
-
-function validateTitle(title: PhpValue | undefined, errors: Record<string, string[]>): void {
-  if (!phpFilled(title)) return add(errors, "title", MESSAGES.titleRequired)
-  if (typeof title !== "string") add(errors, "title", MESSAGES.titleString)
-  if (stringLength(title as PhpValue) > 180) add(errors, "title", MESSAGES.titleMax)
-}
-
-export function validateFile(file: PhpValue | UploadedFile | undefined, errors: Record<string, string[]>): UploadedFile | null {
-  if (!phpFilled(file)) {
-    add(errors, "file", MESSAGES.fileRequired)
-    return null
-  }
-  if (!isUploadedFile(file)) {
-    add(errors, "file", MESSAGES.fileFile)
-    add(errors, "file", MESSAGES.fileType)
-    add(errors, "file", MESSAGES.fileType)
-    if (stringLength(file as PhpValue) > MAX_KILOBYTES) add(errors, "file", MESSAGES.fileMax)
-    return null
-  }
-  const extension = clientExtension(file.originalName).toLowerCase()
-  if (!EXTENSIONS.includes(extension)) add(errors, "file", MESSAGES.fileType)
-  const guessed = guessExtension(detectMimeType(file.bytes))
-  if (PHP_EXTENSIONS.includes(extension) || guessed === null || !EXTENSIONS.includes(guessed)) add(errors, "file", MESSAGES.fileType)
-  if (file.bytes.length / 1024 > MAX_KILOBYTES) add(errors, "file", MESSAGES.fileMax)
-  return file
-}
-
-function readBody(request: Request): Promise<{ input: PhpArray; files: Record<string, UploadedFile | null> }> {
-  return requestBody(request)
-}
-
-function managedCareer(session: AppSession, deps: SupportDocumentWriteDeps, requestedCareerId: string | null): Promise<string | Response> {
-  return resolveCareerScope(session, requestedCareerId, activeCareerId((id) => deps.store.careerActive(id)), () => jsonError(403, ""))
-}
-
-async function readableCareer(session: AppSession, deps: SupportDocumentWriteDeps, documentCareer: string): Promise<string | null> {
-  const role = session.activeRole
-  if (role === null) return null
-  if (role.role === ROLE_ADMINISTRATOR) return session.user.active && (await deps.store.careerActive(documentCareer)) ? documentCareer : null
-  if (!["coordinador", "docente"].includes(role.role) || role.careerId === null || !(await deps.store.careerActive(role.careerId))) return null
-  return role.careerId
-}
-
-function iso8601(seconds: number): string {
-  return `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
-}
-
-function throttled(deps: SupportDocumentWriteDeps, limit: number | null): { gate: () => Throttle | null; requirements: Parameters<typeof requireSession>[1] } {
-  let gate: Throttle | null = null
-  return {
-    gate: () => gate,
-    requirements: {
-      verified: true,
-      activeRole: "required",
-      afterAuthentication:
-        limit === null
-          ? undefined
-          : async (user) => {
-              gate = throttle(deps.limiter, { key: `throttle:${limit},1:${user.id}`, maxAttempts: limit, decaySeconds: 60 }, deps.bridge.now)
-              return gate.hit()
-            },
-    },
-  }
-}
-
-function storedOriginal(upload: UploadedFile, objectId: string, path: string, ownerId: string, now: number): StoredObjectInput {
-  return {
-    id: objectId,
-    disk: SUPPORT_DISK,
-    path,
-    name: strLimit(upload.originalName, 250),
-    mime: detectMimeType(upload.bytes),
-    size: upload.bytes.length,
-    sha256: createHash("sha256").update(upload.bytes).digest("hex"),
-    classification: "documento_apoyo",
-    ownerId,
-    storedAt: now,
-  }
-}
-
-async function documentFolder(deps: SupportDocumentWriteDeps, careerId: string, title: string, own: string | null): Promise<string> {
-  const names = await deps.store.careerNames(careerId)
-  const parent = `documentos-apoyo/${pathName(names.faculty, "facultad")}/${pathName(names.career, "carrera")}`
-  const taken = new Set((await deps.store.storedPaths(`${parent}/`)).map((stored) => stored.slice(parent.length + 1).split("/")[0]))
-  const base = pathName(title, "documento")
-  for (let copy = 1; ; copy++) {
-    const name = copy === 1 ? base : `${base}-${copy}`
-    if (!taken.has(name) || `${parent}/${name}` === own) return `${parent}/${name}`
-  }
-}
-
-async function freeOriginal(deps: SupportDocumentWriteDeps, folder: string, extension: string): Promise<string> {
-  const taken = new Set(await deps.store.storedPaths(`${folder}/`))
-  for (let copy = 1; ; copy++) {
-    const candidate = `${folder}/${copy === 1 ? "original" : `original-${copy}`}.${extension}`
-    if (!taken.has(candidate)) return candidate
-  }
-}
-
-export async function storeSupportDocument(request: Request, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
-  const tooLarge = postTooLarge(request, deps.maxPostSize)
-  if (tooLarge !== null) return tooLarge
-  const body = await readBody(request.clone())
-  const { gate, requirements } = throttled(deps, 20)
-  const finish = (response: Response) => gate()?.decorate(response) ?? response
-  const session = await requireSession(request, requirements, deps.bridge)
-  if (session instanceof Response) return finish(session)
-
-  const title = normalizedTitle(body.input.title)
-  const errors: Record<string, string[]> = {}
-  validateTitle(title, errors)
-  const file = validateFile(body.files.file !== undefined ? body.files.file : body.input.file, errors)
-  if (errors.file === undefined && file !== null) {
-    const allowed = await managedCareer(session, deps, requestedCareerId)
-    if (allowed instanceof Response) return finish(allowed)
-  }
-  if (Object.keys(errors).length > 0) return finish(validationError(errors))
-  const upload = file as UploadedFile
-  const careerId = await managedCareer(session, deps, requestedCareerId)
-  if (careerId instanceof Response) return finish(careerId)
-
-  const content = upload.bytes
-  const extension = clientExtension(upload.originalName).toLowerCase()
-  const id = deps.newDocumentId()
-  const path = `${await documentFolder(deps, careerId, title as string, null)}/original.${extension}`
-  const isPdf = extension === "pdf"
-  const view = isPdf ? VIEW_READY : VIEW_PENDING
-  await deps.storage.put(SUPPORT_DISK, path, content)
-  const now = deps.now()
-  const objectId = deps.newObjectId()
+async function queueOutline(deps: SupportDocumentWriteDeps, documentId: string, originalId: string): Promise<void> {
   try {
-    await deps.store.transaction(async (tx) => {
-      await tx.insertObject(storedOriginal(upload, objectId, path, session.user.id, now))
-      await tx.insertDocument({ id, careerId, title: title as string, objectId, previewId: isPdf ? objectId : null, view, uploadedBy: session.user.id, uploadedAt: now })
-    })
+    await deps.dispatchOutline(documentId, originalId)
   } catch (error) {
-    await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
-    throw error
+    console.warn("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: documentId, error: reasonOf(error) })
   }
-  if (!isPdf) await deps.dispatchView(id, objectId)
-  if (isPdf) await queueSupportDocumentOutline(deps.dispatchOutline, id, objectId)
-  const [stage] = await deps.stages([{ id, originalId: objectId, view, indexed: false }])
-  return finish(apiJson({ message: "Documento subido.", document: { id, title, size: content.length, view, stage, uploaded_at: iso8601(now) } }, 201))
 }
 
-export async function updateSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
+export async function removeStoredFiles(storage: Pick<StorageWriter, "delete">, files: readonly StoredFile[]): Promise<void> {
+  for (const { disk, path } of files) {
+    try {
+      await storage.delete(disk, path)
+    } catch (error) {
+      console.warn("No se pudo borrar un archivo de documentos de apoyo.", { ruta_archivo: path, error: reasonOf(error) })
+    }
+  }
+}
+
+function pdfOf(sent: unknown): UploadedFile | string {
+  const file = typeof sent === "object" && sent !== null && Buffer.isBuffer((sent as UploadedFile).bytes) ? (sent as UploadedFile) : null
+  if (file === null || (file.originalName === "" && file.bytes.length === 0)) return MESSAGES.fileRequired
+  if (clientExtension(file.originalName).toLowerCase() !== "pdf" || detectMimeType(file.bytes) !== PDF) return MESSAGES.fileType
+  return file.bytes.length / 1024 > MAX_KILOBYTES ? MESSAGES.fileMax : file
+}
+
+const iso8601 = (seconds: number): string => `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
+
+type Owner = (session: AppSession, deps: SupportDocumentWriteDeps) => Promise<string | null | Response>
+
+const careerOwner =
+  (request: Request, requestedCareerId: string | null): Owner =>
+  async (session, deps) => {
+    const careerId = await resolveCareerScope(session, requestedCareerId, activeCareerId((id) => deps.store.careerActive(id)), () => jsonError(403, ""))
+    if (careerId instanceof Response || requestedCareerId !== null) return careerId
+    return new URL(request.url).searchParams.get("career") === careerId ? careerId : jsonError(409, MESSAGES.otherCareer)
+  }
+
+const institutionOwner: Owner = async (session) => (session.user.active && session.activeRole?.role === ROLE_ADMINISTRATOR ? null : forbidden())
+
+const refusedOwner = (type: SupportDocumentType, careerId: string | null): Response | null =>
+  type.institutional === (careerId === null) ? null : jsonError(403, type.institutional ? MESSAGES.institutional : MESSAGES.career)
+
+async function ownedType(session: AppSession, typeId: string, deps: SupportDocumentWriteDeps, owner: Owner): Promise<{ careerId: string | null; type: SupportDocumentType } | Response> {
+  const careerId = await owner(session, deps)
+  if (careerId instanceof Response) return careerId
+  const type = await deps.store.type(typeId)
+  if (type === null) return modelNotFound(MODELS.supportDocumentType, typeId)
+  return refusedOwner(type, careerId) ?? { careerId, type }
+}
+
+async function upload(request: Request, typeId: string, deps: SupportDocumentWriteDeps, owner: Owner): Promise<Response> {
   const tooLarge = postTooLarge(request, deps.maxPostSize)
   if (tooLarge !== null) return tooLarge
   if (!routeAllows(request)) return unmatchedRoute(request)
-  const body = await readBody(request.clone())
   const original = request.clone()
-  const { gate, requirements } = throttled(deps, 20)
-  const finish = (response: Response) => gate()?.decorate(response) ?? response
-  const session = await requireSession(request, requirements, deps.bridge)
+  const sent = request.clone()
+  let gate: Throttle | null = null
+  const finish = (response: Response) => gate?.decorate(response) ?? response
+  const session = await requireSession(
+    request,
+    {
+      verified: true,
+      activeRole: "required",
+      afterAuthentication: async (user) => {
+        gate = throttle(deps.limiter, { key: `throttle:${UPLOADS_PER_MINUTE},1:${user.id}`, maxAttempts: UPLOADS_PER_MINUTE, decaySeconds: 60 }, deps.bridge.now)
+        return gate.hit()
+      },
+    },
+    deps.bridge,
+  )
   if (session instanceof Response) return finish(session)
-  const documentCareer = await deps.store.documentCareer(documentId)
-  if (documentCareer === null) return finish(modelNotFound(MODELS.supportDocument, documentId))
-  const careerId = await managedCareer(session, deps, requestedCareerId)
-  if (careerId instanceof Response) return finish(careerId)
-  if (careerId !== documentCareer) return finish(jsonError(404, ""))
-
-  const title = normalizedTitle(body.input.title)
-  const errors: Record<string, string[]> = {}
-  validateTitle(title, errors)
-  const sent = body.files.file !== undefined ? body.files.file : body.input.file
-  const upload = phpFilled(sent) ? validateFile(sent, errors) : null
-  if (Object.keys(errors).length > 0) return finish(validationError(errors))
+  const owned = await ownedType(session, typeId, deps, owner)
+  if (owned instanceof Response) return finish(owned)
+  const { careerId, type } = owned
+  const file = pdfOf((await requestBody(sent)).files.file)
+  if (typeof file === "string") return finish(validationError({ file: [file] }))
 
   const now = deps.now()
-  const extension = upload === null ? "" : clientExtension(upload.originalName).toLowerCase()
-  const isPdf = extension === "pdf"
-  const objectId = upload === null ? null : deps.newObjectId()
-  const own = upload === null ? null : await deps.store.documentFolder(documentId)
-  const directory = upload === null ? null : await documentFolder(deps, careerId, title as string, own)
-  const path = upload === null || directory === null ? null : await freeOriginal(deps, directory, extension)
-  if (upload !== null) await deps.storage.put(SUPPORT_DISK, path as string, upload.bytes)
-  const discard = async () => {
-    if (path === null) return
-    if (directory === own) await deps.storage.delete(SUPPORT_DISK, path)
-    else await deps.storage.deleteDirectory(SUPPORT_DISK, phpDirname(path))
-  }
-
+  const objectId = deps.newObjectId()
+  const folder = supportDocumentsFolder(careerId === null ? null : await deps.store.careerNames(careerId))
+  const path = `${folder}/${pathName(type.name, "documento")}/${stampOf(now)}-${objectId.slice(-6)}.pdf`
+  const name = [...file.originalName].slice(0, FILE_NAME_CHARACTERS).join("")
+  const size = file.bytes.length
+  await deps.storage.put(SUPPORT_DISK, path, file.bytes)
   let committed = false
 
   return finish(
     await settle(original, deps, async () => {
+      let saved: { id: string; created: boolean }
       try {
-        await deps.store.transaction(async (tx, afterCommit) => {
-          const locked = await tx.lockDocument(documentId)
-          if (locked === null) throw new Missing(MODELS.supportDocument, documentId)
-          const changes: SupportDocumentChanges = { title: title as string, uploadedBy: session.user.id, uploadedAt: now }
-          if (upload === null || objectId === null) return tx.updateDocument(locked.id, changes)
-          const replaced = [...new Set([locked.objectId, locked.previewId].filter((value): value is string => value !== null && value !== ""))]
-          const objects = await tx.objects(replaced)
-          await tx.insertObject(storedOriginal(upload, objectId, path as string, session.user.id, now))
-          await tx.updateDocument(locked.id, { ...changes, file: { objectId, previewId: isPdf ? objectId : null, view: isPdf ? VIEW_READY : VIEW_PENDING } })
-          await tx.deleteObjects(replaced)
+        saved = await deps.store.transaction(async (tx, afterCommit) => {
+          const locked = await tx.lockType(typeId)
+          if (locked === null) throw new Missing(MODELS.supportDocumentType, typeId)
+          const refused = refusedOwner(locked, careerId)
+          if (refused !== null) throw new Rejected(refused)
+          const current = await tx.lockDocument(typeId, careerId)
+          const replaced = current === null ? [] : await tx.objects([current.objectId])
+          const uploaded = { objectId, uploadedBy: session.user.id, uploadedAt: now }
+          const id = current?.id ?? deps.newDocumentId()
+          await tx.insertObject({
+            id: objectId,
+            disk: SUPPORT_DISK,
+            path,
+            name,
+            mime: PDF,
+            size,
+            sha256: createHash("sha256").update(file.bytes).digest("hex"),
+            classification: "documento_apoyo",
+            ownerId: session.user.id,
+            storedAt: now,
+          })
+          if (current === null) await tx.insertDocument({ id, typeId, careerId, ...uploaded })
+          else {
+            await tx.replaceFile(id, uploaded)
+            await tx.deleteObjects([current.objectId])
+          }
           afterCommit(async () => {
             committed = true
-            for (const object of objects) {
-              try {
-                await deps.storage.delete(object.disk, object.path)
-                if (phpDirname(object.path) !== directory) await deps.storage.deleteDirectory(object.disk, phpDirname(object.path))
-              } catch (error) {
-                console.warn("No se pudo borrar el archivo anterior de un documento de apoyo.", { documento_apoyo_id: locked.id, error: error instanceof Error ? error.message : String(error) })
-              }
-            }
-            if (!isPdf) await deps.dispatchView(locked.id, objectId)
-            if (isPdf) await queueSupportDocumentOutline(deps.dispatchOutline, locked.id, objectId)
+            await removeStoredFiles(deps.storage, replaced)
+            await queueOutline(deps, id, objectId)
           })
+          return { id, created: current === null }
         })
       } catch (error) {
-        if (!committed) await discard()
+        if (!committed) await removeStoredFiles(deps.storage, [{ disk: SUPPORT_DISK, path }])
         throw error
       }
-      return apiJson({ message: "Documento actualizado." })
+      const document = { id: saved.id, originalId: objectId, indexed: false, fileName: name, size, uploadedAt: iso8601(now) }
+      const [stage] = await deps.stages([document])
+      return apiJson({ message: saved.created ? "Documento subido." : "Documento actualizado.", document: presentedDocument(type, document, stage) }, saved.created ? 201 : 200)
     }),
   )
 }
 
-export async function destroySupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
-  const original = request.clone()
+export function uploadCareerDocument(request: Request, typeId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
+  return upload(request, typeId, deps, careerOwner(request, requestedCareerId))
+}
+
+export function uploadInstitutionalDocument(request: Request, typeId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+  return upload(request, typeId, deps, institutionOwner)
+}
+
+async function destroy(request: Request, typeId: string, deps: SupportDocumentWriteDeps, owner: Owner): Promise<Response> {
   if (!routeAllows(request)) return unmatchedRoute(request)
+  const original = request.clone()
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
-  const documentCareer = await deps.store.documentCareer(documentId)
-  if (documentCareer === null) return modelNotFound(MODELS.supportDocument, documentId)
-  const careerId = await managedCareer(session, deps, requestedCareerId)
-  if (careerId instanceof Response) return careerId
-  if (careerId !== documentCareer) return jsonError(404, "")
+  const owned = await ownedType(session, typeId, deps, owner)
+  if (owned instanceof Response) return owned
   return settle(original, deps, async () => {
     await deps.store.transaction(async (tx, afterCommit) => {
-      const locked = await tx.lockDocument(documentId)
-      if (locked === null) throw new Missing(MODELS.supportDocument, documentId)
-      const objectIds = [...new Set([locked.objectId, locked.previewId].filter((value): value is string => value !== null && value !== ""))]
-      const objects = await tx.objects(objectIds)
-      await tx.deleteDocument(locked.id)
-      await tx.deleteObjects(objectIds)
-      afterCommit(async () => {
-        for (const object of objects) {
-          await deps.storage.delete(object.disk, object.path)
-          await deps.storage.deleteDirectory(object.disk, phpDirname(object.path))
-        }
-      })
+      const locked = await tx.lockDocument(typeId, owned.careerId)
+      if (locked === null) throw new Missing(MODELS.supportDocument, typeId)
+      const files = await tx.objects([locked.objectId])
+      await tx.deleteDocuments([locked.id])
+      await tx.deleteObjects([locked.objectId])
+      afterCommit(() => removeStoredFiles(deps.storage, files))
     })
     return apiJson({ message: "Documento eliminado." })
   })
+}
+
+export function destroyCareerDocument(request: Request, typeId: string, deps: SupportDocumentWriteDeps, requestedCareerId: string | null = null): Promise<Response> {
+  return destroy(request, typeId, deps, careerOwner(request, requestedCareerId))
+}
+
+export function destroyInstitutionalDocument(request: Request, typeId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+  return destroy(request, typeId, deps, institutionOwner)
 }
 
 const VIEW_HEADERS: Record<string, string> = {
@@ -455,16 +289,22 @@ const VIEW_HEADERS: Record<string, string> = {
   "Cross-Origin-Resource-Policy": "same-origin",
 }
 
-async function readableDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<ReadableDocument | Response> {
+async function refusedReader({ user, activeRole: role }: AppSession, deps: SupportDocumentWriteDeps, careerId: string | null): Promise<Response | null> {
+  if (role?.role === ROLE_ADMINISTRATOR) return user.active && (careerId === null || (await deps.store.careerActive(careerId))) ? null : jsonError(403, "")
+  if (role === null || ![ROLE_COORDINATOR, ROLE_TEACHER].includes(role.role) || role.careerId === null || !(await deps.store.careerActive(role.careerId))) return jsonError(403, "")
+  return careerId === null || careerId === role.careerId ? null : jsonError(404, "")
+}
+
+async function readableFile(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<{ document: ReadableDocument; bytes: Buffer } | Response> {
   if (!routeAllows(request)) return unmatchedRoute(request)
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
   const document = await deps.store.readable(documentId)
   if (document === null) return modelNotFound(MODELS.supportDocument, documentId)
-  const careerId = await readableCareer(session, deps, document.careerId)
-  if (careerId === null) return jsonError(403, "")
-  if (careerId !== document.careerId) return jsonError(404, "")
-  return document
+  const refused = await refusedReader(session, deps, document.careerId)
+  if (refused !== null) return refused
+  const { disk, path } = document.file
+  return (await deps.storage.exists(disk, path)) ? { document, bytes: await deps.storage.get(disk, path) } : jsonError(404, "No se encontró el archivo.")
 }
 
 function attachment(name: string): string {
@@ -475,36 +315,15 @@ function attachment(name: string): string {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`
 }
 
+const fileResponse = (bytes: Buffer, mime: string, disposition: string): Response =>
+  new Response(new Uint8Array(bytes), { status: 200, headers: { ...VIEW_HEADERS, "Content-Type": mime, "Content-Length": String(bytes.length), "Content-Disposition": disposition } })
+
 export async function downloadSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
-  const document = await readableDocument(request, documentId, deps)
-  if (document instanceof Response) return document
-  const original = document.original
-  if (original === null || !(await deps.storage.exists(original.disk, original.path))) return jsonError(404, "No se encontró el archivo.")
-  const bytes = await deps.storage.get(original.disk, original.path)
-  return new Response(new Uint8Array(bytes), {
-    status: 200,
-    headers: {
-      ...VIEW_HEADERS,
-      "Content-Type": original.mime || "application/octet-stream",
-      "Content-Length": String(bytes.length),
-      "Content-Disposition": attachment(original.name),
-    },
-  })
+  const found = await readableFile(request, documentId, deps)
+  return found instanceof Response ? found : fileResponse(found.bytes, found.document.file.mime || "application/octet-stream", attachment(found.document.file.name))
 }
 
 export async function viewSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
-  const document = await readableDocument(request, documentId, deps)
-  if (document instanceof Response) return document
-  const preview = document.view === VIEW_READY ? document.preview : null
-  if (preview === null || !(await deps.storage.exists(preview.disk, preview.path))) return jsonError(404, "")
-  const bytes = await deps.storage.get(preview.disk, preview.path)
-  return new Response(new Uint8Array(bytes), {
-    status: 200,
-    headers: {
-      ...VIEW_HEADERS,
-      "Content-Type": "application/pdf",
-      "Content-Length": String(bytes.length),
-      "Content-Disposition": `inline; filename=${strSlug(document.title) || "documento"}.pdf`,
-    },
-  })
+  const found = await readableFile(request, documentId, deps)
+  return found instanceof Response ? found : fileResponse(found.bytes, PDF, `inline; filename=${strSlug(found.document.title) || "documento"}.pdf`)
 }

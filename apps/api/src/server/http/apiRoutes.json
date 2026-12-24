@@ -813,32 +813,24 @@
     "methods": [
       "POST"
     ],
-    "uri": "api/v1/coordination/support-documents",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/coordination/support-documents/{document}",
+    "uri": "api/v1/coordination/support-documents/{type}",
     "wheres": {
-      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
     "bindings": {
-      "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
     }
   },
   {
     "methods": [
       "DELETE"
     ],
-    "uri": "api/v1/coordination/support-documents/{document}",
+    "uri": "api/v1/coordination/support-documents/{type}",
     "wheres": {
-      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
     "bindings": {
-      "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
     }
   },
   {
@@ -902,6 +894,71 @@
     },
     "bindings": {
       "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/support-document-types",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/support-document-types",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "PUT"
+    ],
+    "uri": "api/v1/admin/support-document-types/{type}",
+    "wheres": {
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
+    }
+  },
+  {
+    "methods": [
+      "DELETE"
+    ],
+    "uri": "api/v1/admin/support-document-types/{type}",
+    "wheres": {
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/admin/support-document-types/{type}/document",
+    "wheres": {
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
+    }
+  },
+  {
+    "methods": [
+      "DELETE"
+    ],
+    "uri": "api/v1/admin/support-document-types/{type}/document",
+    "wheres": {
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
     }
   },
   {
@@ -1108,38 +1165,28 @@
     "methods": [
       "POST"
     ],
-    "uri": "api/v1/admin/careers/{career}/support-documents",
-    "wheres": {
-      "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
-    },
-    "bindings": {
-      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
-    }
-  },
-  {
-    "methods": [
-      "POST"
-    ],
-    "uri": "api/v1/admin/careers/{career}/support-documents/{document}",
+    "uri": "api/v1/admin/careers/{career}/support-documents/{type}",
     "wheres": {
       "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
-      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
     "bindings": {
-      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career",
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
     }
   },
   {
     "methods": [
       "DELETE"
     ],
-    "uri": "api/v1/admin/careers/{career}/support-documents/{document}",
+    "uri": "api/v1/admin/careers/{career}/support-documents/{type}",
     "wheres": {
       "career": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}",
-      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+      "type": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
     },
     "bindings": {
-      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career"
+      "career": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\Career",
+      "type": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocumentType"
     }
   },
   {

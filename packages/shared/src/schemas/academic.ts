@@ -180,16 +180,14 @@ export function newParallelsSchema() {
   return z.object({ shift: shape.shift, user_id: shape.user_id })
 }
 
-export const SUPPORT_DOCUMENT_TITLE_MAX = 180
+export const SUPPORT_TYPE_NAME_MAX = 120
+export const SUPPORT_TYPE_HINT_MAX = 300
 
-const isFile = (value: unknown): value is File => typeof File !== "undefined" && value instanceof File
-
-export const supportDocumentEditSchema = z.object({
-  file: z.custom<File | null>((value) => value === null || isFile(value), "Elija el archivo."),
-  title: z.string().trim().min(1, "Escriba el nombre del documento.").max(SUPPORT_DOCUMENT_TITLE_MAX, "El nombre no puede pasar de 180 caracteres."),
-})
-
-export const supportDocumentFormSchema = z.object({
-  file: z.custom<File | null>(isFile, "Elija el archivo."),
-  title: z.string().trim().min(1, "Escriba el nombre del documento.").max(SUPPORT_DOCUMENT_TITLE_MAX, "El nombre no puede pasar de 180 caracteres."),
-})
+export function supportDocumentTypeSchema({ nameAvailable }: { nameAvailable?: Exists } = {}) {
+  return z.object({
+    name: requiredField<string>("nombre", [is.string(), is.max(SUPPORT_TYPE_NAME_MAX), ...(nameAvailable ? [is.unique(nameAvailable, "Ya hay un documento con ese nombre.")] : [])]),
+    hint: nullableField<string>("indicación", [is.string(), is.max(SUPPORT_TYPE_HINT_MAX)]),
+    required: requiredField<boolean>("obligatorio", [is.boolean()]),
+    institutional: requiredField<boolean>("quién lo sube", [is.boolean()]),
+  })
+}

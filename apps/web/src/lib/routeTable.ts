@@ -52,6 +52,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/convocatorias', meta: {}, redirect: '/admin/periodos' },
   { path: '/admin/plantilla-silabo', meta: { ...admin, title: 'Plantilla' } },
   { path: '/admin/plantilla-silabo/:section', screen: '/admin/plantilla-silabo', meta: { ...admin, title: 'Plantilla' } },
+  { path: '/admin/documentos-apoyo', meta: { ...admin, title: 'Documentos de apoyo' } },
   { path: '/admin/configuracion', meta: { ...admin, title: 'Configuración' } },
   { path: '/admin/notificaciones', meta: { ...admin, title: 'Notificaciones' } },
   { path: '/admin/asistente/gasto', meta: { ...admin, title: 'Gasto del asistente' } },

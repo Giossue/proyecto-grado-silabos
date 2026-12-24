@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "./support/fixtures"
-import { writeDocx, writePdf } from "./support/files"
+import { writePdf } from "./support/files"
 import { storageStateOf } from "./support/accounts"
 import { expireInvitation, query } from "./support/db"
 import { chooseFirstOption, chooseOption, lettersOnly, dragBetween, rowNamed, toast, uniqueCedula, uniqueSuffix } from "./support/ui"
@@ -237,39 +237,32 @@ test.describe.serial("coordination", () => {
     issues.expectClean()
   })
 
-  test("coordinator uploads support documents, opens the prepared view and deletes them", async ({ page, issues }, testInfo) => {
-    const pdf = writePdf(testInfo.outputDir, "guia.pdf", "Guia de practicas E2E")
-    const docx = await writeDocx(testInfo.outputDir, "rubrica.docx", "Rubrica de evaluacion E2E")
+  test("coordinator uploads a required support document, replaces it, opens it and deletes it, without touching the institutional ones", async ({ page, issues }, testInfo) => {
+    const first = writePdf(testInfo.outputDir, "guia.pdf", "Guia de habilidades E2E")
+    const second = writePdf(testInfo.outputDir, "guia-nueva.pdf", "Guia nueva E2E")
     await page.goto("/coordinacion/proyecto-carrera/documentos-apoyo")
-    const table = page.getByRole("table", { name: "Documentos de apoyo" })
-    for (const [file, title] of [[pdf, `Guía E2E ${suffix}`], [docx, `Rúbrica E2E ${suffix}`]]) {
-      await page.getByRole("button", { name: "Subir documento" }).click()
-      const dialog = page.getByRole("dialog", { name: "Subir documento" })
-      await dialog.locator("#support-document-file").setInputFiles(file)
-      await dialog.locator("#support-document-title").fill(title)
-      await dialog.getByRole("button", { name: "Subir", exact: true }).click()
-      await expect(dialog).toBeHidden()
-      await expect(table).toContainText(title)
-    }
-    for (const title of [`Guía E2E ${suffix}`, `Rúbrica E2E ${suffix}`]) {
-      const row = rowNamed(table, title, "button")
-      await expect(async () => {
-        await page.reload()
-        await expect(row).toBeVisible({ timeout: 2_000 })
-        await expect(row).toContainText(/Listo|Leyendo con IA|Sin lectura de IA/, { timeout: 2_000 })
-      }).toPass({ timeout: 90_000 })
-      const popup = page.waitForEvent("popup")
-      await row.getByRole("button", { name: title, exact: true }).click()
-      await expect.poll(async () => (await popup).url()).toMatch(/^blob:|\/view|\.pdf/)
-      await (await popup).close()
-    }
-    for (const title of [`Guía E2E ${suffix}`, `Rúbrica E2E ${suffix}`]) {
-      await page.getByRole("button", { name: `Eliminar ${title}` }).click()
-      const dialog = page.getByRole("dialog", { name: `Eliminar ${title}` })
-      await dialog.getByRole("button", { name: "Eliminar", exact: true }).click()
-      await expect(dialog).toBeHidden()
-      await expect(table).not.toContainText(title)
-    }
+    const list = page.getByRole("list", { name: "Documentos de apoyo" })
+    const entry = list.getByRole("listitem").filter({ hasText: "Habilidades blandas" })
+    await entry.locator('input[type="file"]').setInputFiles(first)
+    await expect(entry).toContainText("guia.pdf")
+    await entry.getByRole("button", { name: "Actualizar Habilidades blandas" }).click()
+    await entry.locator('input[type="file"]').setInputFiles(second)
+    await expect(entry).toContainText("guia-nueva.pdf")
+
+    const popup = page.waitForEvent("popup")
+    await entry.getByRole("button", { name: "Ver Habilidades blandas" }).click()
+    await expect.poll(async () => (await popup).url()).toMatch(/visor-pdf/)
+    await (await popup).close()
+
+    const institutional = list.getByRole("listitem").filter({ hasText: "Institucional" })
+    await expect(institutional.getByRole("button", { name: /^(Actualizar|Eliminar)/ })).toHaveCount(0)
+    await expect(institutional.locator('input[type="file"]')).toHaveCount(0)
+
+    await entry.getByRole("button", { name: "Eliminar Habilidades blandas" }).click()
+    const dialog = page.getByRole("dialog", { name: "Eliminar el archivo de «Habilidades blandas»" })
+    await dialog.getByRole("button", { name: "Eliminar", exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect(entry).toContainText("Falta")
     issues.expectClean()
   })
 })

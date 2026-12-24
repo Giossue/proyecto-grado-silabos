@@ -1,73 +1,62 @@
-import { act, fireEvent, screen } from "@testing-library/react"
-import { useState } from "react"
+import { act, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "@/api/client"
 import {
   deleteSupportDocument,
   downloadSupportDocument,
   getCoordinationSupportDocuments,
-  getTeacherSupportDocuments,
-  updateSupportDocument,
   uploadSupportDocument,
   viewSupportDocument,
-  type SupportDocument,
+  type CareerSupportDocuments,
+  type StoredSupportDocument,
+  type SupportDocumentEntry,
   type SupportDocumentStage,
 } from "@/api/support-documents"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
-import { buttonWithText, keepClosingDialogs } from "@/components/domain/academic/academicTestUtils"
+import { toast } from "@/lib/toast"
 import { flush, renderWithProviders } from "@/test/render"
 
-vi.mock("@/api/support-documents", () => ({
+vi.mock("@/api/support-documents", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/api/support-documents")>()),
   getCoordinationSupportDocuments: vi.fn(),
-  getTeacherSupportDocuments: vi.fn(),
   uploadSupportDocument: vi.fn(),
-  updateSupportDocument: vi.fn(),
   deleteSupportDocument: vi.fn(),
   viewSupportDocument: vi.fn(),
   downloadSupportDocument: vi.fn(),
 }))
+vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
-const STAGE_OF_VIEW = { lista: "listo", pendiente: "en_cola", sin_vista: "sin_vista" } as const
+const stored = (id: string, title: string, stage: SupportDocumentStage = "listo"): StoredSupportDocument => ({ id, title, file_name: `${id}.pdf`, size: 2048, stage, uploaded_at: "2026-11-02T15:00:00Z" })
+const entry = (id: string, name: string, over: Partial<SupportDocumentEntry> = {}): SupportDocumentEntry => ({ id, name, hint: null, required: true, institutional: false, document: null, ...over })
+const PROJECT = entry("t1", "Proyecto de carrera", { hint: "El proyecto vigente.", document: stored("d1", "Proyecto de carrera") })
+const SKILLS = entry("t2", "Habilidades blandas")
+const TOOLS = entry("t3", "TIC y TAC", { required: false })
+const RULES = entry("t4", "Reglamento de evaluación", { institutional: true, document: stored("d4", "Reglamento de evaluación") })
 
-const doc = (id: string, title: string, view: SupportDocument["view"] = "lista", stage: SupportDocumentStage = STAGE_OF_VIEW[view]): SupportDocument => ({
-  id,
-  title,
-  view,
-  stage,
-  size: 2048,
-  uploaded_at: "2026-11-02T15:00:00Z",
-})
+const career = (data: SupportDocumentEntry[]): CareerSupportDocuments => ({ data, career: "c-1" })
 
-const loading = vi.fn()
-
-function Harness({ mode, uploadOpen = false }: { mode: "coordination" | "teacher"; uploadOpen?: boolean }) {
-  const [open, setOpen] = useState(uploadOpen)
-
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)}>
-        Abrir subida
-      </button>
-      <button type="button" onClick={() => setOpen(false)}>
-        Cerrar subida
-      </button>
-      <SupportDocumentsPanel manages={mode === "coordination"} uploadOpen={open} onUploadOpenChange={setOpen} onLoadingChange={loading} />
-    </>
-  )
+const list = vi.mocked(getCoordinationSupportDocuments)
+const mount = async (careerId: string | null = null) => {
+  const view = renderWithProviders(<SupportDocumentsPanel careerId={careerId} />)
+  await flush()
+  return view
 }
-
-const mountPanel = async (mode: "coordination" | "teacher", uploadOpen = false) => {
-  renderWithProviders(<Harness mode={mode} uploadOpen={uploadOpen} />)
+const row = (name: string): HTMLElement => screen.getByText(name, { selector: "label" }).closest("li")!
+const chips = (name: string): Array<string | null> => [...row(name).querySelectorAll("[data-document-status] > *")].map((chip) => chip.textContent)
+const actions = (name: string): Array<string | undefined> => [...row(name).querySelectorAll<HTMLButtonElement>("button:not([data-document-status] *)")].map((button) => button.textContent?.trim())
+const problem = (name: string): string | null | undefined => row(name).querySelector('[data-slot="field-error"]')?.textContent
+const input = (name: string): HTMLInputElement => row(name).querySelector<HTMLInputElement>('input[type="file"]')!
+const pick = async (name: string, file: File): Promise<void> => {
+  fireEvent.change(input(name), { target: { files: [file] } })
   await flush()
 }
-const chips = (): Array<string | null> => [...document.body.querySelectorAll("tbody td:nth-child(4)")].map((cell) => cell.textContent)
+const pdf = (name = "nuevo.pdf"): File => new File(["%PDF"], name, { type: "application/pdf" })
 const wait = (ms: number): Promise<void> => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
-const dialogs = (): HTMLElement[] => [...document.body.querySelectorAll<HTMLElement>('[role="dialog"]')]
 
-describe("Documentos de apoyo", () => {
+describe("Documentos de apoyo de la carrera", () => {
   beforeEach(() => {
-    loading.mockReset()
-    vi.mocked(getCoordinationSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera"), doc("d2", "TIC TAC", "sin_vista")] })
-    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera")] })
+    vi.clearAllMocks()
+    list.mockReset().mockResolvedValue(career([PROJECT, SKILLS, TOOLS, RULES]))
     URL.createObjectURL = vi.fn(() => "blob:vista")
     URL.revokeObjectURL = vi.fn()
   })
@@ -76,272 +65,225 @@ describe("Documentos de apoyo", () => {
     vi.restoreAllMocks()
   })
 
-  it("«Estado» dice en qué paso va cada documento, gira mientras se trabaja en él y lo explica", async () => {
-    vi.mocked(getCoordinationSupportDocuments).mockResolvedValue({
-      data: [
-        doc("d1", "Guía en Word", "pendiente", "en_cola"),
-        doc("d2", "Reglamento en Word", "pendiente", "preparando_vista"),
-        doc("d3", "Malla", "lista", "en_cola_lectura"),
-        doc("d4", "Proyecto de carrera", "lista", "leyendo"),
-        doc("d5", "Resolución", "lista", "listo"),
-        doc("d6", "Escaneo", "lista", "sin_lectura"),
-        doc("d7", "TIC TAC", "sin_vista", "sin_vista"),
-      ],
-    })
-    await mountPanel("coordination")
+  it("es un formulario con una entrada por cada documento que pide Administración", async () => {
+    await mount()
 
-    expect(chips()).toEqual(["En cola", "Preparando vista", "En cola", "Leyendo con IA", "Listo", "Sin lectura de IA", "Sin vista previa"])
-    expect([...document.body.querySelectorAll("tbody tr")].map((row) => row.querySelector('[data-slot="spinner"]') !== null)).toEqual([false, true, false, true, false, false, false])
-    fireEvent.focus(screen.getByRole("button", { name: "Leyendo con IA" }))
-    expect((await screen.findByRole("tooltip")).textContent).toContain("Los docentes ya pueden verlo. El asistente lo está leyendo")
-    expect(screen.queryByRole("button", { name: "Listo" })).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Estado" }))
-    expect(chips()).toEqual(["En cola", "En cola", "Leyendo con IA", "Listo", "Preparando vista", "Sin lectura de IA", "Sin vista previa"])
+    expect([...document.querySelectorAll("li label")].map((label) => label.firstChild?.textContent)).toEqual(["Proyecto de carrera", "Habilidades blandas", "TIC y TAC", "Reglamento de evaluación"])
+    expect(row("Proyecto de carrera").textContent).toContain("El proyecto vigente")
+    expect(row("Proyecto de carrera").textContent).toContain("d1.pdf")
+    expect(row("Proyecto de carrera").textContent).toMatch(/2 KB · Subido el .*2026/)
+    expect([chips("Proyecto de carrera"), chips("Habilidades blandas"), chips("TIC y TAC"), chips("Reglamento de evaluación")]).toEqual([["Listo"], ["Falta"], [], ["Listo", "Institucional"]])
+    expect(row("Habilidades blandas").querySelector("label")!.textContent).toContain("(obligatorio)")
+    expect(row("TIC y TAC").querySelector("label")!.textContent).not.toContain("(obligatorio)")
+    expect(input("Habilidades blandas").accept).toBe("application/pdf,.pdf")
+    expect(input("Habilidades blandas").id).toBe(row("Habilidades blandas").querySelector("label")!.htmlFor)
   })
 
-  it("mientras un documento sigue en proceso la lista se actualiza sola, y al terminar deja de preguntar", async () => {
+  it("lo institucional se ve y se descarga, pero no se cambia", async () => {
+    list.mockResolvedValue(career([PROJECT, RULES, entry("t5", "Código de ética", { institutional: true })]))
+    await mount()
+
+    expect(actions("Proyecto de carrera")).toEqual(["Ver", "Descargar", "Actualizar", "Eliminar"])
+    expect(actions("Reglamento de evaluación")).toEqual(["Ver", "Descargar"])
+    expect(actions("Código de ética")).toEqual([])
+    expect(row("Código de ética").textContent).toContain("Administración todavía no lo sube")
+    expect(chips("Código de ética")).toEqual(["Institucional"])
+    expect(document.querySelector('input[type="file"]')).toBeNull()
+  })
+
+  it("al elegir un PDF se sube enseguida y la entrada pasa a mostrarlo", async () => {
+    let finish: (value: { message: string; document: StoredSupportDocument }) => void = () => {}
+    vi.mocked(uploadSupportDocument).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    await mount()
+
+    const file = pdf("guia.pdf")
+    await pick("Habilidades blandas", file)
+    expect(uploadSupportDocument).toHaveBeenCalledWith("/coordination/support-documents/t2?career=c-1", file)
+    expect(row("Habilidades blandas").querySelector('[data-slot="attachment"]')!.getAttribute("data-state")).toBe("uploading")
+    expect(input("Habilidades blandas").disabled).toBe(true)
+
+    finish({ message: "Documento subido.", document: stored("d2", "Habilidades blandas", "en_cola") })
+    await flush()
+    expect(chips("Habilidades blandas")).toEqual(["En cola"])
+    expect(row("Habilidades blandas").textContent).toContain("d2.pdf")
+    expect(toast.success).toHaveBeenCalledWith("Documento subido")
+  })
+
+  it("solo admite PDF, y si el servidor lo rechaza dice por qué y deja intentar otra vez", async () => {
+    vi.mocked(uploadSupportDocument).mockRejectedValue(new ApiError("Suba un PDF.", 422, { file: ["Suba un PDF."] }))
+    await mount()
+
+    await pick("Habilidades blandas", new File(["x"], "guia.docx"))
+    expect(uploadSupportDocument).not.toHaveBeenCalled()
+    expect(problem("Habilidades blandas")).toBe("Seleccione un archivo PDF")
+
+    await pick("Habilidades blandas", pdf())
+    expect(problem("Habilidades blandas")).toBe("Suba un PDF")
+    expect(input("Habilidades blandas").disabled).toBe(false)
+    expect(chips("Habilidades blandas")).toEqual(["Falta"])
+  })
+
+  it("«Actualizar» pide otro PDF en su lugar, y «Cancelar» deja el que estaba", async () => {
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento actualizado.", document: { ...stored("d1", "Proyecto de carrera", "leyendo"), file_name: "nuevo.pdf" } })
+    await mount()
+
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar Proyecto de carrera" }))
+    expect(input("Proyecto de carrera")).not.toBeNull()
+    fireEvent.click(within(row("Proyecto de carrera")).getByRole("button", { name: "Cancelar" }))
+    expect(row("Proyecto de carrera").textContent).toContain("d1.pdf")
+
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar Proyecto de carrera" }))
+    await pick("Proyecto de carrera", pdf())
+    expect(row("Proyecto de carrera").textContent).toContain("nuevo.pdf")
+    expect(chips("Proyecto de carrera")).toEqual(["Leyendo con IA"])
+    expect(row("Proyecto de carrera").querySelector('[data-slot="spinner"]')).not.toBeNull()
+  })
+
+  it("se elimina tras confirmar, y vuelve a salir «Falta»", async () => {
+    vi.mocked(deleteSupportDocument).mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({ message: "Documento eliminado." })
+    await mount()
+
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar Proyecto de carrera" }))
+    const dialog = screen.getByRole("dialog")
+    expect(dialog.textContent).toContain("Eliminar el archivo de «Proyecto de carrera»")
+    fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }))
+    await flush()
+    expect(screen.getByRole("dialog").textContent).toContain("No se pudo eliminar el documento")
+
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" }))
+    await flush()
+    expect(deleteSupportDocument).toHaveBeenLastCalledWith("/coordination/support-documents/t1?career=c-1")
+    expect(chips("Proyecto de carrera")).toEqual(["Falta"])
+    expect(input("Proyecto de carrera")).not.toBeNull()
+  })
+
+  it("se abre en el visor de la app y se descarga con el nombre del documento", async () => {
+    const tab = { location: { href: "" }, close: vi.fn(), focus: vi.fn() }
+    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window)
+    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
+    vi.mocked(viewSupportDocument).mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" }))
+    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" }))
+    await mount()
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver Reglamento de evaluación" }))
+    await flush()
+    expect(viewSupportDocument).toHaveBeenCalledWith("d4")
+    expect(tab.location.href).toBe("/visor-pdf?archivo=blob%3Avista")
+
+    fireEvent.click(screen.getByRole("button", { name: "Descargar Reglamento de evaluación" }))
+    await flush()
+    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("Reglamento de evaluación.pdf")
+  })
+
+  it("mientras la IA lee un documento la pantalla se actualiza sola, y al terminar deja de preguntar", async () => {
     vi.useFakeTimers()
-    const list = vi.mocked(getCoordinationSupportDocuments)
-    list.mockReset().mockResolvedValue({ data: [doc("d1", "Proyecto de carrera", "lista", "en_cola_lectura")] })
-    renderWithProviders(<Harness mode="coordination" />)
+    const reading = (stage: SupportDocumentStage) => career([{ ...PROJECT, document: stored("d1", "Proyecto de carrera", stage) }])
+    list.mockResolvedValue(reading("en_cola"))
+    renderWithProviders(<SupportDocumentsPanel />)
     await wait(0)
-    expect(chips()).toEqual(["En cola"])
+    expect(chips("Proyecto de carrera")).toEqual(["En cola"])
 
-    list.mockResolvedValue({ data: [doc("d1", "Proyecto de carrera", "lista", "leyendo")] })
+    list.mockResolvedValue(reading("leyendo"))
     await wait(4000)
-    expect(chips()).toEqual(["Leyendo con IA"])
+    expect(chips("Proyecto de carrera")).toEqual(["Leyendo con IA"])
 
-    list.mockResolvedValue({ data: [doc("d1", "Proyecto de carrera")] })
+    list.mockResolvedValue(reading("listo"))
     await wait(4000)
-    expect(chips()).toEqual(["Listo"])
+    expect(chips("Proyecto de carrera")).toEqual(["Listo"])
 
     const asked = list.mock.calls.length
     await wait(60_000)
     expect(list.mock.calls.length).toBe(asked)
   })
 
-  it("el docente ve la lista sin subir ni eliminar y abre el documento en una ventana aparte", async () => {
-    const tab = { location: { href: "" }, close: vi.fn(), focus: vi.fn() }
-    vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window)
-    vi.mocked(viewSupportDocument).mockResolvedValue(new Blob(["%PDF-1.4"], { type: "application/pdf" }))
-    await mountPanel("teacher")
+  it("explica por qué un documento quedó sin lectura de la IA", async () => {
+    list.mockResolvedValue(career([{ ...PROJECT, document: stored("d1", "Proyecto de carrera", "sin_lectura") }, { ...RULES, document: stored("d4", "Reglamento de evaluación", "sin_lectura") }]))
+    await mount()
 
-    expect(document.body.textContent).toContain("Proyecto de carrera")
-    expect(document.body.textContent).not.toContain("PDF")
-    expect(document.body.querySelector('[aria-label^="Eliminar "]')).toBeNull()
-    expect(document.body.querySelector('[data-testid="support-document-form"]')).toBeNull()
-    expect(screen.queryAllByRole("switch")).toHaveLength(0)
-    expect(getCoordinationSupportDocuments).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole("button", { name: "Proyecto de carrera" }))
-    await flush()
-    expect(viewSupportDocument).toHaveBeenCalledWith("d1")
-    expect(window.open).toHaveBeenCalledWith("", "silabos-pdf", expect.stringContaining("popup=yes"))
-    expect(tab.location.href).toBe("/visor-pdf?archivo=blob%3Avista")
-    expect(tab.focus).toHaveBeenCalled()
+    const [own, institutional] = screen.getAllByRole("button", { name: "Sin lectura de IA" })
+    fireEvent.focus(own!)
+    expect((await screen.findByRole("tooltip")).textContent).toContain("suba otra vez el archivo con «Actualizar»")
+    fireEvent.blur(own!)
+    fireEvent.focus(institutional!)
+    expect((await screen.findByRole("tooltip")).textContent).toContain("lo leerá cuando le pregunten")
+    expect(screen.getByRole("tooltip").textContent).not.toContain("Actualizar")
   })
 
-  it("el tamaño y la fecha van en sus propias columnas, y las tres se ordenan al pulsar el encabezado", async () => {
-    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({
-      data: [
-        { ...doc("d1", "Proyecto de carrera"), size: 4096, uploaded_at: "2026-11-02T15:00:00Z" },
-        { ...doc("d2", "Reglamento"), size: 1024, uploaded_at: "2026-10-01T15:00:00Z" },
-        { ...doc("d3", "Guía"), size: 20480, uploaded_at: "2026-11-20T15:00:00Z" },
-      ],
-    })
-    await mountPanel("teacher")
-    const titles = () => [...document.body.querySelectorAll("tbody tr td:first-child button")].map((button) => button.textContent)
+  it("con el teclado, el foco sigue en la entrada al actualizar, al subir y al fallar, y el botón dice de qué documento es", async () => {
+    vi.mocked(uploadSupportDocument).mockRejectedValueOnce(new ApiError("Cambió de carrera en otra pestaña. Recargue la pantalla.", 409)).mockResolvedValue({ message: "Documento actualizado.", document: stored("d1", "Proyecto de carrera") })
+    await mount()
+    const update = screen.getByRole("button", { name: "Actualizar Proyecto de carrera" })
+    update.focus()
+    fireEvent.click(update)
+    const dropzone = (): HTMLElement => screen.getByRole("button", { name: "Cargar archivo PDF de Proyecto de carrera" })
+    expect(document.activeElement).toBe(dropzone())
 
-    expect(screen.getByRole("columnheader", { name: "Tamaño" })).toBeTruthy()
-    expect(screen.getByRole("columnheader", { name: "Subido" })).toBeTruthy()
-    expect(document.querySelector("tbody tr td:first-child")!.textContent).not.toContain("4 KB")
-    expect(document.querySelector("tbody tr td:nth-child(2)")!.textContent).toBe("4 KB")
-    expect(titles()).toEqual(["Proyecto de carrera", "Reglamento", "Guía"])
-    fireEvent.click(screen.getByRole("button", { name: "Documento" }))
-    expect(titles()).toEqual(["Guía", "Proyecto de carrera", "Reglamento"])
-    expect(screen.getByRole("columnheader", { name: "Documento" }).getAttribute("aria-sort")).toBe("ascending")
-    fireEvent.click(screen.getByRole("button", { name: "Tamaño" }))
-    expect(titles()).toEqual(["Reglamento", "Proyecto de carrera", "Guía"])
-    fireEvent.click(screen.getByRole("button", { name: "Subido" }))
-    expect(titles()).toEqual(["Reglamento", "Proyecto de carrera", "Guía"])
+    await pick("Proyecto de carrera", pdf())
+    expect(document.activeElement).toBe(dropzone())
+    const alert = within(row("Proyecto de carrera")).getByRole("alert")
+    expect(alert.textContent).toBe("Cambió de carrera en otra pestaña. Recargue la pantalla")
+    expect(dropzone().getAttribute("aria-describedby")!.split(" ")).toContain(alert.id)
+
+    await pick("Proyecto de carrera", pdf())
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Ver Proyecto de carrera" }))
   })
 
-  it("un documento sin vista previa no se abre al pulsar la fila, y su nombre y «Descargar» bajan el original", async () => {
-    const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
-    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto de carrera"), doc("d2", "TIC TAC", "sin_vista")] })
-    vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["docx"], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }))
-    await mountPanel("teacher")
+  it("no mueve el foco si la persona ya pasó a otra entrada mientras se subía", async () => {
+    let finish: (value: { message: string; document: StoredSupportDocument }) => void = () => {}
+    vi.mocked(uploadSupportDocument).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    await mount()
+    await pick("Habilidades blandas", pdf())
+    const elsewhere = screen.getByRole("button", { name: "Ver Reglamento de evaluación" })
+    elsewhere.focus()
 
-    expect(chips()).toEqual(["Listo", "Sin vista previa"])
-    expect(document.body.textContent).not.toContain("Excel")
-    fireEvent.click(screen.getByText("Sin vista previa").closest("td")!)
+    finish({ message: "Documento subido.", document: stored("d2", "Habilidades blandas") })
     await flush()
-    expect(viewSupportDocument).not.toHaveBeenCalled()
-    expect(downloadSupportDocument).not.toHaveBeenCalled()
-
-    fireEvent.click(screen.getByRole("button", { name: "Descargar TIC TAC" }))
-    await flush()
-    expect(downloadSupportDocument).toHaveBeenCalledWith("d2")
-    expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("TIC TAC.docx")
-
-    fireEvent.click(screen.getByRole("button", { name: "TIC TAC" }))
-    await flush()
-    expect(downloadSupportDocument).toHaveBeenCalledTimes(2)
-    expect(viewSupportDocument).not.toHaveBeenCalled()
-    expect(screen.getByRole("button", { name: "Descargar Proyecto de carrera" })).toBeTruthy()
+    expect(chips("Habilidades blandas")).toEqual(["Listo"])
+    expect(document.activeElement).toBe(elsewhere)
   })
 
-  it("Coordinación sube un documento con el nombre que escribe y Subir queda deshabilitado hasta completar ambos", async () => {
-    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: doc("d3", "Habilidades blandas", "pendiente") })
-    await mountPanel("coordination", true)
+  it("una consulta que salió antes de subir no borra de la pantalla lo recién subido", async () => {
+    vi.useFakeTimers()
+    const before = career([{ ...PROJECT, document: stored("d1", "Proyecto de carrera", "leyendo") }, SKILLS])
+    list.mockResolvedValue(before)
+    renderWithProviders(<SupportDocumentsPanel />)
+    await wait(0)
 
-    const form = document.body.querySelector<HTMLFormElement>('[data-testid="support-document-form"]')!
-    const submit = buttonWithText("Subir", form)!
-    expect(submit.disabled).toBe(true)
-
-    const file = new File(["contenido"], "habilidades_blandas.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })
-    fireEvent.change(form.querySelector<HTMLInputElement>("#support-document-file")!, { target: { files: [file] } })
-    await flush()
-
-    const title = form.querySelector<HTMLInputElement>("#support-document-title")!
-    expect(title.value).toBe("")
-    expect(submit.disabled).toBe(true)
-    fireEvent.change(title, { target: { value: "Habilidades blandas" } })
-    await flush()
-    expect(submit.disabled).toBe(false)
-    fireEvent.submit(form)
-    await flush()
-
-    expect(uploadSupportDocument).toHaveBeenCalledWith("Habilidades blandas", file, null)
-    expect(chips()).toEqual(["En cola", "Listo", "Sin vista previa"])
+    let late: (value: CareerSupportDocuments) => void = () => {}
+    list.mockReturnValueOnce(new Promise((resolve) => (late = resolve)))
+    await wait(4000)
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: stored("d2", "Habilidades blandas", "en_cola") })
+    fireEvent.change(input("Habilidades blandas"), { target: { files: [pdf()] } })
+    await wait(0)
+    expect(chips("Habilidades blandas")).toEqual(["En cola"])
+    late(before)
+    await wait(0)
+    expect(chips("Habilidades blandas")).toEqual(["En cola"])
   })
 
-  it("al abrir un documento no aparece un indicador de carga junto al nombre", async () => {
-    vi.spyOn(window, "open").mockReturnValue({ location: { href: "" }, close: vi.fn(), focus: vi.fn() } as unknown as Window)
-    vi.mocked(viewSupportDocument).mockReturnValue(new Promise(() => {}))
-    await mountPanel("teacher")
+  it("Administración sube los de una carrera en la dirección de esa carrera", async () => {
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: stored("d2", "Habilidades blandas") })
+    await mount("c-9")
+    await pick("Habilidades blandas", pdf())
 
-    fireEvent.click(screen.getByRole("button", { name: "Proyecto de carrera" }))
-    await flush()
-
-    expect(viewSupportDocument).toHaveBeenCalledWith("d1")
-    expect(document.body.querySelector('[aria-label="Abriendo"]')).toBeNull()
+    expect(list).toHaveBeenCalledWith("c-9")
+    expect(vi.mocked(uploadSupportDocument).mock.calls[0][0]).toBe("/admin/careers/c-9/support-documents/t2")
   })
 
-  it("Coordinación actualiza un documento: cambia el nombre y conserva el archivo", async () => {
-    vi.mocked(updateSupportDocument).mockResolvedValue({ message: "Documento actualizado." })
-    await mountPanel("coordination")
+  it("mientras carga guarda el sitio de las entradas, y sin documentos definidos lo dice", async () => {
+    let resolve: (value: CareerSupportDocuments) => void = () => {}
+    list.mockReturnValue(new Promise((done) => (resolve = done)))
+    await mount()
+    expect(document.querySelectorAll('[data-skeleton="support-document"]')).toHaveLength(4)
 
-    fireEvent.click(screen.getByRole("button", { name: "Actualizar Proyecto de carrera" }))
+    resolve(career([]))
     await flush()
-    const form = document.body.querySelector<HTMLFormElement>('[data-testid="support-document-edit-form"]')!
-    const title = form.querySelector<HTMLInputElement>("#support-document-edit-title")!
-    expect(title.value).toBe("Proyecto de carrera")
-    fireEvent.change(title, { target: { value: "Proyecto actualizado" } })
-    await flush()
-    vi.mocked(getCoordinationSupportDocuments).mockResolvedValue({ data: [doc("d1", "Proyecto actualizado")] })
-    fireEvent.submit(form)
-    await flush()
-
-    expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto actualizado", null, null)
-    expect(viewSupportDocument).not.toHaveBeenCalled()
-    expect(document.body.querySelector("tbody")?.textContent).toContain("Proyecto actualizado")
-    expect(document.body.querySelector('[role="dialog"]')).toBeNull()
+    expect(document.body.textContent).toContain("Administración todavía no define qué documentos se piden")
   })
 
-  it("al actualizar puede subir otro archivo, y sin nombre no guarda y lo explica", async () => {
-    vi.mocked(updateSupportDocument).mockReset().mockResolvedValue({ message: "Documento actualizado." })
-    await mountPanel("coordination")
-    fireEvent.click(screen.getByRole("button", { name: "Actualizar Proyecto de carrera" }))
-    await flush()
-    const form = document.body.querySelector<HTMLFormElement>('[data-testid="support-document-edit-form"]')!
-    const title = form.querySelector<HTMLInputElement>("#support-document-edit-title")!
-    fireEvent.change(title, { target: { value: "  " } })
-    fireEvent.submit(form)
-    await flush()
-    expect(updateSupportDocument).not.toHaveBeenCalled()
-    expect(form.textContent).toContain("Escriba el nombre del documento")
-
-    const file = new File(["contenido"], "nuevo.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" })
-    fireEvent.change(form.querySelector<HTMLInputElement>("#support-document-edit-file")!, { target: { files: [file] } })
-    fireEvent.change(title, { target: { value: "Proyecto de carrera" } })
-    await flush()
-    fireEvent.submit(form)
-    await flush()
-    expect(updateSupportDocument).toHaveBeenCalledWith("d1", "Proyecto de carrera", file, null)
-  })
-
-  it("Coordinación elimina un documento tras confirmar", async () => {
-    vi.mocked(deleteSupportDocument).mockResolvedValue({ message: "Documento eliminado." })
-    await mountPanel("coordination")
-
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar Proyecto de carrera" }))
-    await flush()
-    expect(viewSupportDocument).not.toHaveBeenCalled()
-
-    fireEvent.click(buttonWithText("Eliminar", screen.getByRole("dialog"))!)
-    await flush()
-
-    expect(deleteSupportDocument).toHaveBeenCalledWith("d1", null)
-    expect(document.body.querySelector("tbody")?.textContent).not.toContain("Proyecto de carrera")
-  })
-
-  it("al eliminar, el modal conserva el nombre del documento mientras se cierra", async () => {
-    keepClosingDialogs()
-    vi.mocked(deleteSupportDocument).mockResolvedValue({ message: "Documento eliminado." })
-    await mountPanel("coordination")
-
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar Proyecto de carrera" }))
-    await flush()
-    fireEvent.click(buttonWithText("Eliminar", dialogs().find((dialog) => dialog.getAttribute("data-state") === "open")!)!)
-    await flush()
-
-    expect(deleteSupportDocument).toHaveBeenCalledWith("d1", null)
-    const closing = dialogs().find((dialog) => dialog.getAttribute("data-state") === "closed")!
-    expect(closing.textContent).toContain("Eliminar Proyecto de carrera")
-  })
-
-  it("el formulario de subida se limpia al volver a abrirlo, no mientras se cierra", async () => {
-    keepClosingDialogs()
-    await mountPanel("coordination", true)
-    const title = (): HTMLInputElement => document.body.querySelector<HTMLInputElement>("#support-document-title")!
-    fireEvent.change(title(), { target: { value: "Borrador" } })
-    await flush()
-
-    fireEvent.click(screen.getByText("Cerrar subida"))
-    await flush()
-    expect(title().value).toBe("Borrador")
-
-    fireEvent.click(screen.getByText("Abrir subida"))
-    await flush()
-    expect(title().value).toBe("")
-  })
-
-  it("avisa a la página mientras hace la primera carga", async () => {
-    let resolve: (value: { data: SupportDocument[] }) => void = () => {}
-    vi.mocked(getTeacherSupportDocuments).mockReturnValue(
-      new Promise((done) => {
-        resolve = done
-      }) as never,
-    )
-    renderWithProviders(<Harness mode="teacher" />)
-
-    expect(loading.mock.calls.at(-1)).toEqual([true])
-    expect(document.body.querySelectorAll('[data-skeleton="table-row"]')).toHaveLength(4)
-    expect(document.body.querySelectorAll('[data-skeleton="table-badge"]')).toHaveLength(4)
-    expect(document.body.querySelector('[data-skeleton="table-pagination"]')).not.toBeNull()
-
-    resolve({ data: [doc("1", "Reglamento")] })
-    await flush()
-    expect(loading.mock.calls.at(-1)).toEqual([false])
-  })
-
-  it("pulsar en la celda de las acciones, entre los iconos, no abre el documento", async () => {
-    await mountPanel("coordination")
-
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar Proyecto de carrera" }).closest("td")!)
-    await flush()
-
-    expect(viewSupportDocument).not.toHaveBeenCalled()
+  it("si la lista no carga, deja intentarlo otra vez", async () => {
+    list.mockRejectedValue(new Error("sin red"))
+    await mount()
+    expect(document.body.textContent).toContain("No se pudieron cargar los documentos")
   })
 })

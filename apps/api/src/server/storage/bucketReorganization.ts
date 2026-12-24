@@ -1,9 +1,10 @@
 import { INSTITUTION_LOGO_PATH } from "../configuration/templateLogo"
 import { PREVIEW_ROOT, previewOwnerOf, syllabusFile, type PreviewOwner } from "../documents/pdfCache"
 import { pathName } from "../documents/slug"
+import { supportDocumentsFolder } from "../documents/supportDocumentsFolder"
 
 export type StoredFileRow = { id: string; disk: string; path: string }
-export type SupportDocumentRow = { title: string; faculty: string; career: string; fileIds: string[] }
+export type SupportDocumentRow = { title: string; faculty: string; career: string | null; fileIds: string[] }
 export type ExportRow = { fileId: string; revisionNumber: number; context: unknown; fallback: PreviewOwner }
 
 export type FileMove = { id: string; from: string; to: string }
@@ -33,7 +34,7 @@ export function planBucketReorganization(input: ReorganizationInput): BucketPlan
 
   const supportFolders = new Set<string>()
   for (const document of input.supportDocuments) {
-    const parent = `documentos-apoyo/${pathName(document.faculty, "facultad")}/${pathName(document.career, "carrera")}`
+    const parent = supportDocumentsFolder(document.career === null ? null : { faculty: document.faculty, career: document.career })
     const folder = freeName(`${parent}/${pathName(document.title, "documento")}`, supportFolders)
     supportFolders.add(folder)
     const inFolder = new Set<string>()

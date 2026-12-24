@@ -8,11 +8,13 @@ export const setupRoutes: Record<string, Record<string, string>> = {
         accounts: paths.admin.users,
         coordinators: paths.admin.careers,
         template: paths.admin.template,
+        documents: paths.admin.supportDocuments,
     },
     coordinador: {
         curriculum: paths.coordination.curriculum,
         scheduled_subjects: paths.coordination.scheduledSubjects,
         teachers: paths.coordination.teachers,
         parallels: paths.coordination.scheduledSubjects,
+        documents: paths.coordination.supportDocuments,
     },
 };

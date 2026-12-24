@@ -14,15 +14,16 @@ import { createMallaDeps } from "../../server/academic/mallaWriteStore"
 import type { StructureImportDeps } from "../../server/academic/structureImports"
 import { createStructureImportTransactions } from "../../server/academic/structureImportStore"
 import type { SupportDocumentDeps } from "../../server/academic/supportDocuments"
+import type { SupportDocumentTypeDeps } from "../../server/academic/supportDocumentTypes"
 import { dispatchSupportDocumentOutline, supportDocumentOutlineTurn } from "../../server/academic/supportDocumentOutlineJob"
 import { supportDocumentStages, type SupportDocumentStages } from "../../server/academic/supportDocumentStage"
-import { dispatchSupportDocumentView, supportDocumentViewTurn } from "../../server/academic/supportDocumentViewJob"
 import { defaultSupportDocumentWriteDeps, type SupportDocumentWriteDeps } from "../../server/academic/supportDocumentWrites"
 import { assistantReadsDocumentsOn } from "../../server/ai/assistantProvider"
 import type { BridgeDeps } from "../../server/auth/types"
 import { careerProfileBlock } from "../../server/configuration/subjectProfile"
 import { institutionToday } from "../../server/shared/clock"
 import { createTemplateStore } from "../../server/shared/templateStore"
+import { storageWriter } from "../../server/http/storageWriter"
 import type { RateLimiter } from "../../server/http/throttle"
 import type { IdentityWriteDeps } from "../../server/identity/accountWrites"
 import type { IdentityImportDeps } from "../../server/identity/imports"
@@ -99,11 +100,15 @@ export class AcademicDeps {
   }
 
   supportDocumentWrites(): SupportDocumentWriteDeps {
-    return { ...defaultSupportDocumentWriteDeps(this.supportDocumentsRepository, dispatchSupportDocumentView, dispatchSupportDocumentOutline, this.documentStages()), bridge: this.bridge, limiter: this.limiter }
+    return { ...defaultSupportDocumentWriteDeps(this.supportDocumentsRepository, dispatchSupportDocumentOutline, this.documentStages()), bridge: this.bridge, limiter: this.limiter }
+  }
+
+  supportDocumentTypes(): SupportDocumentTypeDeps {
+    return { bridge: this.bridge, store: this.supportDocumentsRepository, storage: storageWriter() }
   }
 
   private documentStages(): SupportDocumentStages {
-    return supportDocumentStages({ viewTurn: supportDocumentViewTurn, outlineTurn: supportDocumentOutlineTurn, readerReady: () => assistantReadsDocumentsOn(this.prisma) })
+    return supportDocumentStages({ outlineTurn: supportDocumentOutlineTurn, readerReady: () => assistantReadsDocumentsOn(this.prisma) })
   }
 
   careerTeachers(): IdentityWriteDeps {

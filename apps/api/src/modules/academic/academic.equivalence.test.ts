@@ -22,8 +22,9 @@ import { scheduledSubjects } from "../../server/academic/scheduledSubjects"
 import { createMalla, listMallas, updateMalla } from "../../server/academic/mallas"
 import { curriculumBuilder, teacherAssignments } from "../../server/academic/structure"
 import { careerImportTemplate, curriculumImportTemplate, importCareers, importCurriculum } from "../../server/academic/structureImports"
-import { coordinationSupportDocuments } from "../../server/academic/supportDocuments"
-import { destroySupportDocument, storeSupportDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
+import { coordinationSupportDocuments, supportDocumentTypes } from "../../server/academic/supportDocuments"
+import { destroySupportDocumentType, storeSupportDocumentType, updateSupportDocumentType } from "../../server/academic/supportDocumentTypes"
+import { destroyCareerDocument, destroyInstitutionalDocument, uploadCareerDocument, uploadInstitutionalDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
 import { destroyCareerTeacher, reactivateCareerTeacher, resendCareerTeacherActivation, storeCareerTeacher } from "../../server/identity/careerTeachers"
 import { importTeachers, teacherImportTemplate } from "../../server/identity/imports"
 import { configureApi } from "../../bootstrap"
@@ -197,20 +198,24 @@ const fakes = {
   curriculum: () => ({ bridge, careerActive, transaction: rejectTransaction }),
   supportDocuments: () => ({
     bridge,
-    documents: { careerActive, forCareer: async () => [{ id: "d-1", title: "Reglamento", size: 2048, view: "lista", uploadedAt: "2026-11-20T10:00:00+00:00" }] },
+    documents: {
+      careerActive,
+      entries: async () => [{ type: { id: "t-1", name: "Reglamento", hint: null, required: true, institutional: true }, document: { id: "d-1", originalId: "o-1", fileName: "reglamento.pdf", size: 2048, indexed: true, uploadedAt: "2026-11-20T10:00:00+00:00" } }],
+      filesByType: async () => ({ careers: 2, uploaded: new Map() }),
+    },
     stages: async () => ["leyendo"],
   }),
   supportDocumentWrites: () => ({
     bridge,
     limiter,
-    store: { careerActive, documentCareer: async () => null, careerNames: async () => ({ faculty: "", career: "" }), documentFolder: async () => null, storedPaths: async () => [], readable: async () => null, transaction: rejectTransaction },
+    store: { careerActive, type: async (id: string) => (id === MISSING ? null : { id, name: "Guía", hint: null, required: true, institutional: false }), careerNames: async () => ({ faculty: "", career: "" }), readable: async () => null, transaction: rejectTransaction },
     storage: { put: rejectTransaction, delete: rejectTransaction },
     now: () => NOW,
     newDocumentId: () => "d-2",
     newObjectId: () => "o-2",
-    dispatchView: rejectTransaction,
     maxPostSize: 8 * 1024 * 1024,
   }),
+  supportDocumentTypes: () => ({ bridge, store: { typeNameTaken: async () => false, transaction: rejectTransaction }, storage: { delete: rejectTransaction } }),
   careerTeachers: () => ({ bridge, limiter }),
   teacherImports: () => ({ bridge, limiter, now: () => NOW }),
 }
@@ -267,8 +272,14 @@ const ORACLE: Record<string, Oracle> = {
   "api/v1/coordination/academic/teachers/[user]/reactivate:POST": (web, params) => reactivateCareerTeacher(web, p(params, "user"), academic.careerTeachers()),
   "api/v1/coordination/academic/teachers/[user]/resend-activation:POST": (web, params) => resendCareerTeacherActivation(web, p(params, "user"), academic.careerTeachers()),
   "api/v1/coordination/support-documents:GET": (web) => coordinationSupportDocuments(web, academic.supportDocuments()),
-  "api/v1/coordination/support-documents:POST": (web) => storeSupportDocument(web, academic.supportDocumentWrites()),
-  "api/v1/coordination/support-documents/[document]:DELETE": (web, params) => destroySupportDocument(web, p(params, "document"), academic.supportDocumentWrites()),
+  "api/v1/coordination/support-documents/[type]:POST": (web, params) => uploadCareerDocument(web, p(params, "type"), academic.supportDocumentWrites()),
+  "api/v1/coordination/support-documents/[type]:DELETE": (web, params) => destroyCareerDocument(web, p(params, "type"), academic.supportDocumentWrites()),
+  "api/v1/admin/support-document-types:GET": (web) => supportDocumentTypes(web, academic.supportDocuments()),
+  "api/v1/admin/support-document-types:POST": (web) => storeSupportDocumentType(web, academic.supportDocumentTypes()),
+  "api/v1/admin/support-document-types/[type]:PUT": (web, params) => updateSupportDocumentType(web, p(params, "type"), academic.supportDocumentTypes()),
+  "api/v1/admin/support-document-types/[type]:DELETE": (web, params) => destroySupportDocumentType(web, p(params, "type"), academic.supportDocumentTypes()),
+  "api/v1/admin/support-document-types/[type]/document:POST": (web, params) => uploadInstitutionalDocument(web, p(params, "type"), academic.supportDocumentWrites()),
+  "api/v1/admin/support-document-types/[type]/document:DELETE": (web, params) => destroyInstitutionalDocument(web, p(params, "type"), academic.supportDocumentWrites()),
   "api/v1/support-documents/[document]/view:GET": (web, params) => viewSupportDocument(web, p(params, "document"), academic.supportDocumentWrites()),
   "api/v1/admin/careers/[career]/academic/curriculum/[curriculum]:GET": (web, params) => curriculumBuilder(web, p(params, "curriculum"), academic.structure(), p(params, "career")),
   "api/v1/admin/careers/[career]/academic/curriculum/[curriculum]/configuration:PATCH": (web, params) =>
@@ -502,7 +513,7 @@ describe("academic structure served by Nest answers exactly like the route handl
     activeRole = COORDINATOR
     const [curriculum, upload] = await expectSame(
       { method: "POST", path: "/api/v1/coordination/academic/curriculum-import", body: {} },
-      { method: "POST", path: "/api/v1/coordination/support-documents", body: {} },
+      { method: "POST", path: `/api/v1/coordination/support-documents/${PARALLEL}?career=${CAREER}`, body: {} },
     )
     expect([curriculum.status, upload.status]).toEqual([422, 422])
     expect(upload.headers["x-ratelimit-remaining"]).toBe("19")
@@ -519,6 +530,22 @@ describe("academic structure served by Nest answers exactly like the route handl
       { method: "GET", path: "/api/v1/admin/academic" },
     )
     expect(answers.map((answer) => answer.status)).toEqual([200, 404, 200, 200, 200, 200, 403])
+  })
+
+  it("serves the types of support documents to the administrator only, the same way", async () => {
+    const TYPES = "/api/v1/admin/support-document-types"
+    const calls = [
+      { method: "GET", path: TYPES },
+      { method: "POST", path: TYPES, body: {} },
+      { method: "PUT", path: `${TYPES}/${PARALLEL}`, body: { name: "" } },
+      { method: "DELETE", path: `${TYPES}/x` },
+      { method: "POST", path: `${TYPES}/${PARALLEL}/document`, body: {} },
+      { method: "DELETE", path: `${TYPES}/${MISSING}/document` },
+    ]
+    activeRole = ADMIN
+    expect((await expectSame(...calls)).map((answer) => answer.status)).toEqual([200, 422, 422, 404, 403, 404])
+    activeRole = COORDINATOR
+    expect((await expectSame(...calls)).map((answer) => answer.status)).toEqual([403, 403, 403, 404, 403, 403])
   })
 
   it("shows any career's screens to the administrator through the career routes and keeps coordinators out of them", async () => {
@@ -547,7 +574,7 @@ describe("academic structure served by Nest answers exactly like the route handl
       { method: "DELETE", path: `/api/v1/coordination/academic/parallels/${MISSING}` },
       { method: "DELETE", path: `/api/v1/coordination/academic/asignacion_docente/${MISSING}` },
       { method: "DELETE", path: `/api/v1/coordination/academic/asignatura/${MISSING}` },
-      { method: "DELETE", path: `/api/v1/coordination/support-documents/${MISSING}` },
+      { method: "DELETE", path: `/api/v1/coordination/support-documents/${MISSING}?career=${CAREER}` },
       { method: "GET", path: `/api/v1/support-documents/${MISSING}/view` },
     )
     expect(answers.map((answer) => answer.status)).toEqual([200, 404, 404, 405, 404, 404])
