@@ -10,7 +10,7 @@ import { openCurriculum } from "./syllabusSql"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const FINALIZED_MODE = "convocatoria_finalizada"
-export const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este"
+export const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo antes de reabrir este"
 export const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
 const REOPEN_PATHS = ["parallel.code", "parallel.shift", "scheduled_subject.period"]
 

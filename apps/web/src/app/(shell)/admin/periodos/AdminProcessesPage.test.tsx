@@ -145,7 +145,7 @@ describe("AdminProcessesPage", () => {
     fireEvent.keyDown(getByRole("button", { name: "Más acciones del proceso" }), { key: "Enter" })
     await flush()
     const options = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    expect(options.map((option) => option.querySelector("span")!.firstChild!.textContent)).toEqual(["Finalizar", "Eliminar"])
+    expect(options.map((option) => option.querySelector("span")!.firstChild!.textContent)).toEqual(["Finalizar"])
     fireEvent.click(options[0]!)
     await flush()
     expect(document.body.textContent).toContain("¿Finalizar el proceso de sílabos?")

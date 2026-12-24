@@ -185,7 +185,7 @@ describe("GET /api/v1/admin/processes", () => {
     expect(await reasons({ dueOn: "2027-03-20" })).toBe("El plazo ya llega al último día de clases (20/03/2027).")
     rows = [process({ state: "cerrado" }), process({ id: CLOSED, state: "pausado" })]
     const blocked = JSON.parse((await send((request) => syllabusProcesses(request, deps()), "/api/v1/admin/processes")).text)
-    expect(blocked.processes[0].extension_block_reason).toBe("Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este")
+    expect(blocked.processes[0].extension_block_reason).toBe("Hay otro proceso de sílabos en curso; finalícelo antes de reabrir este")
     expect(blocked.active_process).toEqual({ name: "2026-2", period: "2026-2", state: "pausado" })
     templates.template = { ...goldenTemplate(), sections: [] }
     expect(await reasons({ state: "cerrado" })).toBe("La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta.")
@@ -353,7 +353,7 @@ describe("POST /api/v1/admin/processes", () => {
   it("keeps a single process in progress and one process per period", async () => {
     inProgress = { id: PROCESS, period: "2026-2" }
     expect((await store(payload())).json?.errors).toEqual({
-      process: ["El proceso de sílabos «2026-2» sigue vigente. Finalícelo o elimínelo antes de abrir otro."],
+      process: ["El proceso de sílabos «2026-2» sigue vigente. Finalícelo antes de abrir otro."],
     })
     inProgress = null
     periodsWithProcess.add(PERIOD)

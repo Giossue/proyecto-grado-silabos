@@ -18,7 +18,6 @@ const EFFECTS: Record<string, string> = {
   prorrogar: "Mueve la fecha de entrega hacia adelante",
   reabrir: "Fije una nueva fecha de entrega y se vuelve a editar",
   cerrar: "Los sílabos quedan solo para consulta; se puede reabrir mientras dure el periodo",
-  eliminar: "Borra todos los sílabos de este periodo",
 }
 
 export const actionsFor = (row: ConvocationRow): DialogAction[] => {
@@ -42,7 +41,6 @@ export const actionsFor = (row: ConvocationRow): DialogAction[] => {
     ...(process.state === "pausado" ? [{ key: "reanudar", label: "Reanudar", icon: Play }] : []),
     { key: "prorrogar", label: "Prorrogar plazo", icon: CalendarClock, ...extension },
     { key: "cerrar", label: "Finalizar", icon: Lock, destructive: true },
-    { key: "eliminar", label: "Eliminar", icon: Trash2, destructive: true, disabled: !process.deletable, disabledReason: process.delete_block_reason ?? undefined },
   ]
 }
 

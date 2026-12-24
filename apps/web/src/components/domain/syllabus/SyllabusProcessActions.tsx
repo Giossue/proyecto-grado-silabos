@@ -1,9 +1,9 @@
 "use client"
 
-import { CalendarClock, Lock, Pause, Play, RefreshCcw, Trash2 } from "lucide-react"
+import { CalendarClock, Lock, Pause, Play, RefreshCcw } from "lucide-react"
 import { useImperativeHandle, useState, type ReactNode, type Ref } from "react"
 import { ApiError } from "@/api/client"
-import { deleteProcess, transitionProcess, type SyllabusProcess } from "@/api/processes"
+import { transitionProcess, type SyllabusProcess } from "@/api/processes"
 import type { TemplateDraftImpact } from "@/api/template"
 import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
 import { DeadlineExtensionDialog } from "@/components/domain/syllabus/DeadlineExtensionDialog"
@@ -17,9 +17,9 @@ import { withoutFinalPeriod } from "@/lib/utils"
 
 type Transition = "pausar" | "reanudar" | "cerrar"
 
-export type ProcessActionKey = Transition | "prorrogar" | "reabrir" | "eliminar"
+export type ProcessActionKey = Transition | "prorrogar" | "reabrir"
 
-type Asked = "pausar" | "cerrar" | "eliminar"
+type Asked = "pausar" | "cerrar"
 
 const QUESTIONS: Record<Asked, { title: string; description: string; label: string; icon: typeof Lock }> = {
   pausar: {
@@ -33,12 +33,6 @@ const QUESTIONS: Record<Asked, { title: string; description: string; label: stri
     description: "Los sílabos quedan solo para consulta: nadie edita, envía ni revisa. Puede reabrirlo con una nueva fecha mientras dure el periodo académico",
     label: "Finalizar",
     icon: Lock,
-  },
-  eliminar: {
-    title: "¿Eliminar el proceso de sílabos?",
-    description: "Se borran el proceso y los sílabos de este periodo, que ningún docente empezó todavía. No se puede deshacer",
-    label: "Eliminar",
-    icon: Trash2,
   },
 }
 
@@ -80,19 +74,6 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
     }
   }
 
-  const remove = async (): Promise<void> => {
-    if (processing) return
-    setProcessing(true)
-    try {
-      const response = await deleteProcess(process.id)
-      onCompleted?.(response.message)
-    } catch (cause) {
-      toast.error(cause instanceof ApiError ? (cause.errors.process?.[0] ?? cause.message) : "No se pudo eliminar el proceso de sílabos")
-    } finally {
-      setProcessing(false)
-    }
-  }
-
   const extended = async (message: string): Promise<void> => {
     await afterDialogExit()
     onCompleted?.(message)
@@ -100,15 +81,14 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
 
   const run = (key: ProcessActionKey): void => {
     if (key === "prorrogar" || key === "reabrir") setDeadlineOpen(true)
-    else if (key === "pausar" || key === "cerrar" || key === "eliminar") setAsking(key)
+    else if (key === "pausar" || key === "cerrar") setAsking(key)
     else void begin(key)
   }
 
   const confirmAsked = (): void => {
     const chosen = asking
     setAsking(null)
-    if (chosen === "eliminar") void remove()
-    else if (chosen !== null) void begin(chosen)
+    if (chosen !== null) void begin(chosen)
   }
   const shown = useShownWhileClosing(asking)
   const question = shown ? QUESTIONS[shown] : null
@@ -144,15 +124,6 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
             <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => setAsking("cerrar")}>
               <Lock aria-hidden="true" />
               Finalizar
-            </DropdownMenuItem>
-          ) : null}
-          {process.state !== "cerrado" ? (
-            <DropdownMenuItem variant="destructive" disabled={processing || !process.deletable} onSelect={() => setAsking("eliminar")}>
-              <Trash2 aria-hidden="true" />
-              <span className="flex flex-col">
-                Eliminar
-                {process.delete_block_reason ? <span className="text-xs text-muted-foreground">{withoutFinalPeriod(process.delete_block_reason)}</span> : null}
-              </span>
             </DropdownMenuItem>
           ) : null}
         </TableActionsMenu>

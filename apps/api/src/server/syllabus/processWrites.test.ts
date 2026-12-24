@@ -454,7 +454,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
 
     it("refuses while another process is in progress", async () => {
       otherInProgress = true
-      expect((await extend({ due_at: "2026-12-20" })).json?.errors).toEqual({ process: ["Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este"] })
+      expect((await extend({ due_at: "2026-12-20" })).json?.errors).toEqual({ process: ["Hay otro proceso de sílabos en curso; finalícelo antes de reabrir este"] })
       otherInProgress = false
       problem = "La sección «Datos» de la plantilla está vacía."
       expect((await extend({ due_at: "2026-12-20" })).json?.errors).toEqual({

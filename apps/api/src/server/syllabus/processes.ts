@@ -55,7 +55,7 @@ export type ProcessDeps = { bridge: BridgeDeps; processes: ProcessRepository; te
 
 export type ProcessCoreDeps = Omit<ProcessDeps, "bridge">
 
-const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo o elimínelo antes de reabrir este"
+const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo antes de reabrir este"
 const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
 export const TEMPLATE_WITHOUT_QUESTIONS = "La plantilla todavía no tiene preguntas. Agréguelas en «Formulario»."
 export const TEMPLATE_WITHOUT_DOCUMENT = "Guarde primero el documento de la plantilla."
@@ -323,7 +323,7 @@ export async function createProcessFor(session: AppSession, input: PhpArray, dep
       const active = await tx.lockInProgress()
       if (active !== null) {
         throw new CreateRejected({
-          process: [`El proceso de sílabos «${active.period ?? ""}» sigue vigente. Finalícelo o elimínelo antes de abrir otro.`],
+          process: [`El proceso de sílabos «${active.period ?? ""}» sigue vigente. Finalícelo antes de abrir otro.`],
         })
       }
       if (await tx.periodHasProcess(periodId)) throw new CreateRejected({ period_id: ["Este proceso de sílabos ya se abrió."] })

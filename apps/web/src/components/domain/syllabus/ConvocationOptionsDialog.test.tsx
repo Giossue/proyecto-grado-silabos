@@ -64,27 +64,18 @@ const labels = (view: Mounted): string[] => options(view).map(optionLabel)
 const option = (view: Mounted, label: string) => options(view).find((item) => optionLabel(item) === label)
 
 describe("ConvocationOptionsDialog", () => {
-  it("lista cada opción con lo que hace; Finalizar y Eliminar van al final, separadas y en rojo; el pie solo tiene Cancelar", () => {
+  it("lista cada opción con lo que hace; Finalizar va al final, separada y en rojo, y no se ofrece eliminar el proceso; el pie solo tiene Cancelar", () => {
     const view = mountDialog("en_curso")
 
-    expect(labels(view)).toEqual(["Pausar", "Prorrogar plazo", "Finalizar", "Eliminar"])
+    expect(labels(view)).toEqual(["Pausar", "Prorrogar plazo", "Finalizar"])
     expect(option(view, "Pausar")!.textContent).toContain("Nadie edita, envía ni revisa hasta que lo reanude")
-    expect(option(view, "Eliminar")!.className).toContain("text-destructive")
+    expect(option(view, "Finalizar")!.className).toContain("text-destructive")
     expect(option(view, "Pausar")!.className).not.toContain("text-destructive")
     expect(footerButtons(view).map((item) => item.textContent)).toEqual(["Cancelar"])
 
-    fireEvent.click(option(view, "Eliminar")!)
-    expect(view.onAction.mock.calls).toEqual([["eliminar"]])
+    fireEvent.click(option(view, "Finalizar")!)
+    expect(view.onAction.mock.calls).toEqual([["cerrar"]])
     expect(view.onOpenChange.mock.calls).toEqual([[false]])
-  })
-
-  it("ofrece eliminar con el periodo académico abierto o pausado", () => {
-    expect(labels(mountDialog("en_curso"))).toContain("Eliminar")
-    expect(labels(mountDialog("pausado"))).toContain("Eliminar")
-  })
-
-  it("un periodo académico cerrado no ofrece eliminar", () => {
-    expect(labels(mountDialog("cerrado"))).not.toContain("Eliminar")
   })
 
   it("la acción manual se llama Finalizar, abierta o pausada, y el botón del pie dice Cancelar", () => {
@@ -106,22 +97,6 @@ describe("ConvocationOptionsDialog", () => {
     expect(view.container.querySelector("#option-effect-prorrogar")!.textContent).toBe("El plazo ya llega al último día de clases (01/03/2027)")
   })
 
-  it("con sílabos empezados desactiva eliminar y dice por qué", () => {
-    const view = render(
-      <ConvocationOptionsDialog
-        open
-        row={{
-          id: "period-1", code: "Octubre-Enero 2026-2027", starts_on: "2026-10-01", ends_on: "2027-03-01",
-          status: "proximo", status_label: "Próximo", institutional_process: null, lock_reason: null,
-          process: { ...process("en_curso", null), deletable: false, delete_block_reason: "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo" },
-        }}
-      />,
-    )
-    const remove = [...view.baseElement.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.includes("Eliminar"))
-    expect(remove!.disabled).toBe(true)
-    expect(document.body.querySelector("#option-effect-eliminar")!.textContent).toBe("Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo")
-  })
-
   it("un periodo académico cerrado no ofrece finalizar", () => {
     expect(labels(mountDialog("cerrado"))).not.toContain("Finalizar")
   })
@@ -137,9 +112,9 @@ describe("ConvocationOptionsDialog", () => {
   })
 
   it("un periodo académico finalizado que no se puede reabrir desactiva reabrir y muestra el motivo", () => {
-    const view = mountDialog("cerrado", "Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este.")
+    const view = mountDialog("cerrado", "Hay otro periodo académico en curso; finalícelo antes de reabrir este.")
 
     expect(option(view, "Reabrir")!.disabled).toBe(true)
-    expect(view.container.querySelector("#option-effect-reabrir")!.textContent).toBe("Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este")
+    expect(view.container.querySelector("#option-effect-reabrir")!.textContent).toBe("Hay otro periodo académico en curso; finalícelo antes de reabrir este")
   })
 })

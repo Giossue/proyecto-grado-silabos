@@ -2,7 +2,7 @@ import { act, fireEvent, render } from "@testing-library/react"
 import { createRef, type ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { deleteProcess, transitionProcess, type SyllabusProcess } from "@/api/processes"
+import { transitionProcess, type SyllabusProcess } from "@/api/processes"
 import { SyllabusProcessActions, type SyllabusProcessActionsHandle } from "@/components/domain/syllabus/SyllabusProcessActions"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { toast } from "@/lib/toast"
@@ -15,7 +15,6 @@ const stubs = vi.hoisted(() => ({
 }))
 
 vi.mock("@/api/processes", () => ({
-  deleteProcess: vi.fn(),
   transitionProcess: vi.fn(),
 }))
 
@@ -84,54 +83,7 @@ describe("SyllabusProcessActions", () => {
   })
 
   beforeEach(() => {
-    vi.mocked(deleteProcess).mockReset().mockResolvedValue({ message: "Periodo académico eliminado." })
     vi.mocked(transitionProcess).mockReset()
-  })
-
-  it("eliminar pide confirmación y solo borra al confirmar", async () => {
-    const view = mountActions(openProcess())
-
-    fireEvent.click(menuItem(view, "Eliminar")!)
-    await flush()
-    const dialog = document.body.querySelector('[role="alertdialog"]')
-    expect(dialog?.textContent).toContain("¿Eliminar el proceso de sílabos?")
-    expect(deleteProcess).not.toHaveBeenCalled()
-
-    fireEvent.click(confirmButton("Eliminar")!)
-    await flush()
-    expect(deleteProcess).toHaveBeenCalledWith("process-1")
-    expect(view.onCompleted.mock.calls).toEqual([["Periodo académico eliminado."]])
-  })
-
-  it("al cancelar la confirmación no elimina", async () => {
-    const view = mountActions(openProcess())
-
-    view.run("eliminar")
-    await flush()
-    fireEvent.click(confirmButton("Cancelar")!)
-    await flush()
-    expect(deleteProcess).not.toHaveBeenCalled()
-  })
-
-  it("con sílabos empezados no deja eliminar y dice por qué", () => {
-    const view = mountActions({ ...openProcess(), deletable: false, delete_block_reason: "Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo" })
-    const remove = menuItem(view, "Eliminar")
-
-    expect(remove?.disabled).toBe(true)
-    expect(remove?.textContent).toContain("Hay sílabos con contenido: finalice el proceso en lugar de eliminarlo")
-  })
-
-  it("si el servidor rechaza eliminar lo avisa", async () => {
-    vi.mocked(deleteProcess).mockRejectedValueOnce(new ApiError("Datos inválidos.", 422, { process: ["Un periodo académico cerrado no se elimina: queda como historial."] }))
-    const view = mountActions(pausedProcess())
-
-    view.run("eliminar")
-    await flush()
-    fireEvent.click(confirmButton("Eliminar")!)
-    await flush()
-
-    expect(toast.error).toHaveBeenCalledWith("Un periodo académico cerrado no se elimina: queda como historial")
-    expect(view.onCompleted).not.toHaveBeenCalled()
   })
 
   it.each(["menú", "botón de la tarjeta"])("pausar desde el %s pide confirmación y solo pausa al confirmar", async (from) => {
@@ -200,6 +152,10 @@ describe("SyllabusProcessActions", () => {
     expect(menuItems(view).some((item) => item.textContent?.includes("Finalizar"))).toBe(true)
   })
 
+  it.each([["en curso", openProcess], ["pausado", pausedProcess]])("no ofrece eliminar un proceso %s", (_state, value) => {
+    expect(menuItems(mountActions(value())).some((item) => item.textContent?.includes("Eliminar"))).toBe(false)
+  })
+
   it("un periodo académico cerrado no ofrece finalizar ni eliminar", () => {
     const view = mountActions()
     expect(menuItems(view).some((item) => item.textContent?.includes("Finalizar"))).toBe(false)
@@ -218,11 +174,11 @@ describe("SyllabusProcessActions", () => {
   })
 
   it("un periodo académico finalizado que no se puede reabrir desactiva reabrir y dice por qué", () => {
-    const view = mountActions({ ...process(), extension_block_reason: "Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este." })
+    const view = mountActions({ ...process(), extension_block_reason: "Hay otro periodo académico en curso; finalícelo antes de reabrir este." })
     const extend = menuItem(view, "Reabrir")
 
     expect(extend?.disabled).toBe(true)
-    expect(extend?.textContent).toContain("Hay otro periodo académico en curso; finalícelo o elimínelo antes de reabrir este")
+    expect(extend?.textContent).toContain("Hay otro periodo académico en curso; finalícelo antes de reabrir este")
     expect(extend?.textContent).not.toContain("reabrir esta.")
   })
 
@@ -253,13 +209,6 @@ describe("SyllabusProcessActions", () => {
     const view = mountActions({ ...openProcess(), extensions_used: 5 })
 
     expect(menuItem(view, "Prorrogar plazo")?.disabled).toBe(false)
-  })
-
-  it("un periodo académico en curso ofrece eliminar aunque tenga sílabos enviados", () => {
-    const view = mountActions(openProcess())
-
-    expect(menuItems(view).some((item) => item.textContent?.includes("Eliminar"))).toBe(true)
-    expect(view.container.textContent).not.toContain("No se puede eliminar")
   })
 
   const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 2, back_to_draft: 1 }] }

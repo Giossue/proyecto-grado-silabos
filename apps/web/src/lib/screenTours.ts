@@ -37,7 +37,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(METRICS, 'Resumen', 'El proceso de sílabos en curso o pausado, con su avance y su plazo; aquí mismo se prorroga, pausa o finaliza. Si no hay ninguno, muestra cómo terminó el último', 'bottom'),
     step(ACTIONS, 'Nuevo periodo académico', 'Ponga las fechas de clases y, dentro de ellas, las de elaboración. Se abre en todas las carreras. Si faltan pasos, abre «Antes de empezar»', 'left'),
     step(FILTERS, 'Buscar', 'Busque un período o filtre por estado', 'bottom'),
-    step(TABLE, 'Períodos', 'Pulse un período para ver qué puede hacer: abrir, reabrir o eliminar', 'top'),
+    step(TABLE, 'Períodos', 'Pulse un período para ver qué puede hacer: abrirlo, reabrirlo o eliminarlo si nunca lo abrió', 'top'),
     checklist,
     ...basics,
   ],
