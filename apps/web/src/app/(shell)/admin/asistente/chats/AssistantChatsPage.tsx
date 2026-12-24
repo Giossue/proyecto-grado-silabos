@@ -36,8 +36,8 @@ export default function AssistantChatsPage() {
   const query = useQuery({ ...assistantChatsQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const error = queryErrorMessage(query, "No se pudieron cargar los chats del asistente")
-  const { q, period, faculty, career } = applied.filters
-  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career }, applied.page)
+  const { q, period, faculty, career, teacher } = applied.filters
+  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, teacher }, applied.page)
   const sort = useServerSort({ columns: SORT_COLUMNS, value: filters, total: data?.chats.total, onSort: sortBy, onChoose: write })
 
   return (

@@ -1,7 +1,7 @@
 import { getAssistantChat, getAssistantChats, getAssistantSpending } from "@/api/assistantUsage"
 import { withSortParams } from "@/composables/useServerSort"
 
-export type AssistantChatFilters = { q: string; period: string; faculty: string; career: string; sort: string; dir: string }
+export type AssistantChatFilters = { q: string; period: string; faculty: string; career: string; teacher: string; sort: string; dir: string }
 export type AssistantSpendingFilters = AssistantChatFilters & { group: string }
 
 export const assistantUsageKeys = {

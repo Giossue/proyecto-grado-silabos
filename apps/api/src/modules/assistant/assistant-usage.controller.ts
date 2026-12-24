@@ -19,7 +19,7 @@ const NOT_FOUND = { description: "El chat no existe.", type: MessageDto }
 function FilterQueries(sorts: readonly string[]) {
   return (target: object, key: string | symbol, descriptor: PropertyDescriptor) => {
     ApiQuery({ name: "q", required: false, type: String, description: "Nombre del docente o de la asignatura." })(target, key, descriptor)
-    for (const name of ["period", "faculty", "career"]) ApiQuery({ name, required: false, format: "uuid", type: String })(target, key, descriptor)
+    for (const name of ["period", "faculty", "career", "teacher"]) ApiQuery({ name, required: false, format: "uuid", type: String })(target, key, descriptor)
     ApiQuery({ name: "sort", required: false, enum: sorts })(target, key, descriptor)
     ApiQuery({ name: "dir", required: false, enum: SORT_DIRECTIONS })(target, key, descriptor)
     ApiQuery({ name: "page", required: false, type: Number })(target, key, descriptor)

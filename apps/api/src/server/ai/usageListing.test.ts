@@ -18,7 +18,7 @@ function repository(overrides: Partial<AssistantUsageRepository> = {}) {
     spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25, average: 0.05 }, { id: null, name: null, chats: 1, questions: 2, usd: null, average: null }] }),
     totals: async () => ({ chats: 4, questions: 10, usd: 0.25 }),
     cards: async () => ({ documents: 3, usd: 0.206 }),
-    options: async () => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [] }),
+    options: async (teacherId) => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa Quintanilla" } }),
     chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
     ...overrides,
   }
@@ -35,13 +35,21 @@ describe("the chats of the assistant that Administration sees", () => {
 
     const listed = await chatsListing(usage, links, { q: "  redes ", career: CAREER, sort: "cost", dir: "desc" })
 
-    expect(asked).toEqual([{ filters: { search: "redes", periodId: null, facultyId: null, careerId: CAREER }, page: 1, sort: { column: "cost", direction: "desc" } }])
+    expect(asked).toEqual([{ filters: { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null }, page: 1, sort: { column: "cost", direction: "desc" } }])
     expect(listed.chats).toMatchObject({ total: 1, per_page: 20, current_page: 1 })
     expect(listed.chats.data).toEqual([
       { id: CHAT, teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: row.startedAt, last_at: row.lastAt, closed: false },
     ])
     expect(listed.totals).toEqual({ chats: 4, questions: 10, cost_usd: 0.25 })
     expect(listed.periods).toEqual([{ id: "p", code: "2026-2027" }])
+  })
+
+  it("can be those of one teacher, who is named so the screen can say it", async () => {
+    const { usage, asked } = repository()
+
+    expect((await chatsListing(usage, links, { teacher: CHAT })).teacher).toEqual({ id: CHAT, name: "Rosa Quintanilla" })
+    expect(asked[0]).toMatchObject({ filters: { teacherId: CHAT, search: null } })
+    expect((await chatsListing(usage, links, {})).teacher).toBeNull()
   })
 
   it("show each answer with what it used and cost: model, time, tokens of the chat and of the documents", async () => {

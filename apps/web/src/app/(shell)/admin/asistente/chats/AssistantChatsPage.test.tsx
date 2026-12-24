@@ -12,6 +12,7 @@ const chats = (): Payload => ({
   periods: [{ id: "p1", code: "2026-2027" }],
   faculties: [{ id: "f1", name: "Ciencias Administrativas" }],
   careers: [{ id: "c1", name: "Software" }],
+  teacher: null,
   totals: { chats: 1, questions: 4, cost_usd: 0.0712 },
   chats: {
     data: [{ id: "chat-1", teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 4, cost_usd: 0.0712, started_at: "2026-12-24T15:00:00+00:00", last_at: "2026-12-24T15:20:00+00:00", closed: false }],
@@ -34,7 +35,7 @@ describe("chats del asistente", () => {
   it("lista cada chat con su docente, materia, carrera, período, preguntas, costo y último uso", async () => {
     const { container } = await mountPage()
 
-    expect(getAssistantChats).toHaveBeenCalledWith({ q: "", period: "all", faculty: "all", career: "c1", page: 1 })
+    expect(getAssistantChats).toHaveBeenCalledWith({ q: "", period: "all", faculty: "all", career: "c1", teacher: "all", page: 1 })
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Docente", "Asignatura", "Carrera", "Período", "Preguntas", "Costo", "Último uso"])
     const row = container.querySelector("tbody tr")!
     for (const text of ["Rosa Quintanilla", "Redes", "Paralelo A", "Software", "2026-2027", "0,071 USD", "24 dic 2026"]) expect(row.textContent).toContain(text)
@@ -59,13 +60,26 @@ describe("chats del asistente", () => {
     expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats/chat-1")
   })
 
+  it("muestra solo los de un docente cuando se llega desde su gasto, y deja quitar ese filtro", async () => {
+    navigation.reset("/admin/asistente/chats?teacher=t1")
+    vi.mocked(getAssistantChats).mockResolvedValue({ ...chats(), teacher: { id: "t1", name: "Rosa Quintanilla" } })
+    const { getByRole } = await mountPage()
+
+    expect(getAssistantChats).toHaveBeenCalledWith(expect.objectContaining({ teacher: "t1" }))
+    fireEvent.click(getByRole("button", { name: "Quitar filtro Docente: Rosa Quintanilla" }))
+    await flush()
+
+    expect(getAssistantChats).toHaveBeenLastCalledWith(expect.objectContaining({ teacher: "all" }))
+    expect(navigation.fullPath).toBe("/admin/asistente/chats")
+  })
+
   it("al quitar los filtros vuelve a todos los chats", async () => {
     const { getByRole } = await mountPage()
 
     fireEvent.click(getByRole("button", { name: "Quitar filtros" }))
     await flush()
 
-    expect(getAssistantChats).toHaveBeenLastCalledWith({ q: "", period: "all", faculty: "all", career: "all", page: 1 })
+    expect(getAssistantChats).toHaveBeenLastCalledWith({ q: "", period: "all", faculty: "all", career: "all", teacher: "all", page: 1 })
     expect(navigation.fullPath).toBe("/admin/asistente/chats")
   })
 })

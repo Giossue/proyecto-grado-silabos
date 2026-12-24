@@ -62,12 +62,13 @@ const SPENDING_ORDER: Record<AssistantSpendingSort, Prisma.Sql> = {
   cost: Prisma.raw("usd"),
 }
 
-function conditions({ search, periodId, facultyId, careerId }: UsageFilters): Prisma.Sql {
+function conditions({ search, periodId, facultyId, careerId, teacherId }: UsageFilters): Prisma.Sql {
   const where = [
     ...(search === null ? [] : [Prisma.sql`(${accentMatches(Prisma.raw("usuario.nombre_usuario"), search)} or ${accentMatches(Prisma.sql`(${SUBJECT})`, search)})`]),
     ...(periodId === null ? [] : [Prisma.sql`periodo.periodo_academico_id = ${periodId}::uuid`]),
     ...(facultyId === null ? [] : [Prisma.sql`carrera.facultad_id = ${facultyId}::uuid`]),
     ...(careerId === null ? [] : [Prisma.sql`carrera.carrera_id = ${careerId}::uuid`]),
+    ...(teacherId === null ? [] : [Prisma.sql`usuario.usuario_id = ${teacherId}::uuid`]),
   ]
   return where.length === 0 ? Prisma.sql`true` : Prisma.join(where, " and ")
 }
@@ -105,10 +106,11 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
     async cards({ facultyId, careerId }) {
       const [row] = await db.$queryRaw<{ documents: number; usd: number }[]>`select count(*)::int as documents, coalesce(sum((documento.indice_documento ->> 'costo_usd')::numeric), 0)::float8 as usd
         from documentos_apoyo documento inner join carreras carrera on carrera.carrera_id = documento.carrera_id
-        where jsonb_exists(documento.indice_documento, 'costo_usd') and ${conditions({ search: null, periodId: null, facultyId, careerId })}`
+        where jsonb_exists(documento.indice_documento, 'costo_usd') and ${conditions({ search: null, periodId: null, facultyId, careerId, teacherId: null })}`
       return row ?? { documents: 0, usd: 0 }
     },
-    async options() {
+    async options(teacherId) {
+      const [teacher] = teacherId === null ? [] : await db.$queryRaw<{ id: string; name: string }[]>`select usuario_id::text as id, nombre_usuario as name from usuarios where usuario_id = ${teacherId}::uuid`
       const rows = await db.$queryRaw<OptionRow[]>`select distinct periodo.periodo_academico_id::text as period, periodo.codigo_periodo_academico as code, periodo.fecha_fin_periodo,
           facultad.facultad_id::text as faculty, facultad.nombre_facultad as "facultyName", carrera.carrera_id::text as career, ${CAREER} as "careerName"
         ${CHATS} order by periodo.fecha_fin_periodo desc`
@@ -116,6 +118,7 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
         periods: distinct(rows, ({ period }) => period, ({ period: id, code }) => ({ id, code })),
         faculties: distinct(rows, ({ faculty }) => faculty, ({ faculty, facultyName }) => ({ id: faculty ?? "", name: facultyName ?? "" })).toSorted(byName),
         careers: distinct(rows, ({ career }) => career, ({ career: id, careerName: name }) => ({ id, name })).toSorted(byName),
+        teacher: teacher ?? null,
       }
     },
     async chat(id) {

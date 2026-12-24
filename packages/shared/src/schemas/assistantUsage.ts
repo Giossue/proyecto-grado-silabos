@@ -13,6 +13,7 @@ const filters = {
   period: nullableField("período", [is.uuid()]),
   faculty: nullableField("facultad", [is.uuid()]),
   career: nullableField("carrera", [is.uuid()]),
+  teacher: nullableField("docente", [is.uuid()]),
 }
 
 export const assistantChatFiltersSchema = z.object({ ...filters, ...sortFields(ASSISTANT_CHAT_SORTS) })

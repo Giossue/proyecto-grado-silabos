@@ -11,8 +11,8 @@ import type { UsageFilters } from "./usageListing"
 import { assistantUsageOn } from "./usageQueries"
 
 const ID = "a0000000-0000-4000-8000-000000000001"
-const NO_FILTERS: UsageFilters = { search: null, periodId: null, facultyId: null, careerId: null }
-const ALL_FILTERS: UsageFilters = { search: "Redes 50 %", periodId: ID, facultyId: ID, careerId: ID }
+const NO_FILTERS: UsageFilters = { search: null, periodId: null, facultyId: null, careerId: null, teacherId: null }
+const ALL_FILTERS: UsageFilters = { search: "Redes 50 %", periodId: ID, facultyId: ID, careerId: ID, teacherId: ID }
 
 function connectionString(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL
@@ -66,7 +66,8 @@ describe("the queries of the use of the assistant, against the real tables", () 
       await usage.totals(filters)
       await usage.cards(filters)
     }
-    await usage.options()
+    await usage.options(null)
+    await usage.options(ID)
     expect(await usage.chat(ID)).toBeNull()
 
     expect(statements.length).toBeGreaterThan(70)

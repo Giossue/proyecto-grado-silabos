@@ -9,6 +9,7 @@ export type AssistantUsageOptions = {
   periods: Array<{ id: string; code: string }>
   faculties: Array<{ id: string; name: string }>
   careers: Array<{ id: string; name: string }>
+  teacher: { id: string; name: string } | null
 }
 
 export type AssistantChat = {
@@ -51,7 +52,7 @@ export type AssistantSpendingPage = AssistantUsageOptions & {
   cards: { documents: number; cost_usd: number }
 }
 
-export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; group?: string; sort?: string; dir?: string; page?: number }
+export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; group?: string; sort?: string; dir?: string; page?: number }
 
 const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): string => {
   const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]) && entry[1] !== "all"))

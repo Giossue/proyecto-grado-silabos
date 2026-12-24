@@ -9,7 +9,7 @@ import { ANSWER } from "./assistantShared"
 import { messageView } from "./teacherAssistantRoutes"
 import type { TeacherMessage } from "./teacherAssistantStore"
 
-export type UsageFilters = { search: string | null; periodId: string | null; facultyId: string | null; careerId: string | null }
+export type UsageFilters = { search: string | null; periodId: string | null; facultyId: string | null; careerId: string | null; teacherId: string | null }
 
 export type ChatRow = {
   id: string
@@ -30,19 +30,20 @@ export type ChatRow = {
 export type TimedMessage = TeacherMessage & { seconds: number | null }
 export type SpendingRow = { id: string | null; name: string | null; chats: number; questions: number; usd: number | null; average: number | null }
 export type UsageTotals = { chats: number; questions: number; usd: number | null }
-export type UsageOptions = { periods: { id: string; code: string }[]; faculties: { id: string; name: string }[]; careers: { id: string; name: string }[] }
+type Named = { id: string; name: string }
+export type UsageOptions = { periods: { id: string; code: string }[]; faculties: Named[]; careers: Named[]; teacher: Named | null }
 
 export interface AssistantUsageRepository {
   chats(filters: UsageFilters, page: number, perPage: number, sort: ListSort<AssistantChatSort>): Promise<{ total: number; items: ChatRow[] }>
   spending(group: SpendingGroup, filters: UsageFilters, page: number, perPage: number, sort: ListSort<AssistantSpendingSort>): Promise<{ total: number; items: SpendingRow[] }>
   totals(filters: UsageFilters): Promise<UsageTotals>
   cards(filters: UsageFilters): Promise<{ documents: number; usd: number }>
-  options(): Promise<UsageOptions>
+  options(teacherId: string | null): Promise<UsageOptions>
   chat(id: string): Promise<(ChatRow & { messages: TimedMessage[] }) | null>
 }
 
 type Links = { path: string; query: QueryParams }
-type Input = Partial<Record<"q" | "period" | "faculty" | "career" | "group" | "sort" | "dir", unknown>>
+type Input = Partial<Record<"q" | "period" | "faculty" | "career" | "teacher" | "group" | "sort" | "dir", unknown>>
 
 const PER_PAGE = 20
 
@@ -51,7 +52,7 @@ const textOrNull = (value: unknown): string | null => {
   return text === "" ? null : text
 }
 
-const filtersOf = (input: Input): UsageFilters => ({ search: textOrNull(input.q), periodId: textOrNull(input.period), facultyId: textOrNull(input.faculty), careerId: textOrNull(input.career) })
+const filtersOf = (input: Input): UsageFilters => ({ search: textOrNull(input.q), periodId: textOrNull(input.period), facultyId: textOrNull(input.faculty), careerId: textOrNull(input.career), teacherId: textOrNull(input.teacher) })
 
 const chatView = ({ usd, startedAt, lastAt, ...row }: ChatRow) => ({ ...row, cost_usd: usd, started_at: startedAt, last_at: lastAt })
 const totalsView = ({ usd, ...totals }: UsageTotals) => ({ ...totals, cost_usd: usd })
@@ -59,7 +60,7 @@ const totalsView = ({ usd, ...totals }: UsageTotals) => ({ ...totals, cost_usd: 
 export async function chatsListing(usage: AssistantUsageRepository, { path, query }: Links, input: Input) {
   const filters = filtersOf(input)
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
-  const [{ total, items }, totals, options] = await Promise.all([usage.chats(filters, currentPage, PER_PAGE, listSortOf(ASSISTANT_CHAT_SORTS, input.sort, input.dir)), usage.totals(filters), usage.options()])
+  const [{ total, items }, totals, options] = await Promise.all([usage.chats(filters, currentPage, PER_PAGE, listSortOf(ASSISTANT_CHAT_SORTS, input.sort, input.dir)), usage.totals(filters), usage.options(filters.teacherId)])
   return { chats: lengthAwarePaginator({ items: items.map(chatView), total, perPage: PER_PAGE, currentPage, path, query }), totals: totalsView(totals), ...options }
 }
 
@@ -73,7 +74,7 @@ export async function spendingListing(usage: AssistantUsageRepository, { path, q
     usage.spending(group, filters, currentPage, PER_PAGE, listSortOf(ASSISTANT_SPENDING_SORTS, input.sort, input.dir)),
     usage.totals(filters),
     usage.cards(filters),
-    usage.options(),
+    usage.options(filters.teacherId),
   ])
   const data = items.map(({ id, name, chats, questions, usd, average }) => ({ id, name: nameOf(group, name), chats, questions, average_usd: average, cost_usd: usd }))
   return {

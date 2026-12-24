@@ -24,7 +24,7 @@ import { CostCell, UsageToolbar, UsageTotals } from "../UsageToolbar"
 import { useFiltersInAddress, useUsageFilters } from "../useUsageFilters"
 
 const GROUP_LABELS: Record<SpendingGroup, string> = { periodo: "Período", facultad: "Facultad", carrera: "Carrera", docente: "Docente", modelo: "Modelo" }
-const GROUP_FILTERS: Partial<Record<SpendingGroup, string>> = { periodo: "period", facultad: "faculty", carrera: "career" }
+const GROUP_FILTERS: Partial<Record<SpendingGroup, string>> = { periodo: "period", facultad: "faculty", carrera: "career", docente: "teacher" }
 
 const SORT_COLUMNS = {
   name: { label: "Nombre" },
@@ -39,16 +39,15 @@ export default function AssistantSpendingPage() {
   const query = useQuery({ ...assistantSpendingQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const error = queryErrorMessage(query, "No se pudo cargar el gasto del asistente")
-  const { q, period, faculty, career, group } = applied.filters
-  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, group: group === "carrera" ? "" : group }, applied.page)
+  const { q, period, faculty, career, teacher, group } = applied.filters
+  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, teacher, group: group === "carrera" ? "" : group }, applied.page)
   const sort = useServerSort({ columns: SORT_COLUMNS, value: filters, total: data?.spending.total, onSort: sortBy, onChoose: write })
 
   const chatsOf = (item: AssistantSpendingItem): string | null => {
-    if (!data || item.id === null || data.group === "modelo") return null
-    const next = new URLSearchParams(Object.entries({ q, period, faculty, career }).filter(([, value]) => value !== "" && value !== "all"))
-    const key = GROUP_FILTERS[data.group]
-    if (key) next.set(key, item.id)
-    else next.set("q", item.name)
+    const key = data ? GROUP_FILTERS[data.group] : undefined
+    if (!key || item.id === null) return null
+    const next = new URLSearchParams(Object.entries({ q, period, faculty, career, teacher }).filter(([, value]) => value !== "" && value !== "all"))
+    next.set(key, item.id)
     return `${paths.admin.assistantChats}?${next}`
   }
 

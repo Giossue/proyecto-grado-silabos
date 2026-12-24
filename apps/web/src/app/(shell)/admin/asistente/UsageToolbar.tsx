@@ -12,12 +12,11 @@ import { TableCell } from "@/components/ui/table"
 import type { TableSort } from "@/composables/useTableSort"
 import { counted, formatDollars } from "@/lib/numberDisplay"
 import { cn } from "@/lib/utils"
-import type { UsageFilters } from "./useUsageFilters"
+import type { UsageFilterKey, UsageFilters } from "./useUsageFilters"
 
 type Choice = { value: string; label: string }
-type FilterKey = "period" | "faculty" | "career"
 
-const FILTERS: { key: FilterKey; label: string; all: string }[] = [
+const FILTERS: { key: UsageFilterKey; label: string; all: string }[] = [
   { key: "period", label: "Período", all: "Todos los períodos" },
   { key: "faculty", label: "Facultad", all: "Todas las facultades" },
   { key: "career", label: "Carrera", all: "Todas las carreras" },
@@ -32,13 +31,18 @@ type UsageToolbarProps = {
   actions?: ReactNode
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onWrite: (next: Partial<UsageFilters>) => void
-  onRemove: (key: FilterKey) => void
+  onRemove: (key: UsageFilterKey) => void
   onClear: () => void
 }
 
 export function UsageToolbar({ id, filters, options, active, sort, actions, onSubmit, onWrite, onRemove, onClear }: UsageToolbarProps) {
   const named = (items: { id: string; name: string }[]): Choice[] => items.map((item) => ({ value: item.id, label: item.name }))
-  const choices: Record<FilterKey, Choice[]> = { period: options.periods.map((period) => ({ value: period.id, label: period.code })), faculty: named(options.faculties), career: named(options.careers) }
+  const choices: Record<UsageFilterKey, Choice[]> = {
+    period: options.periods.map((period) => ({ value: period.id, label: period.code })),
+    faculty: named(options.faculties),
+    career: named(options.careers),
+    teacher: named(options.teacher ? [options.teacher] : []),
+  }
 
   return (
     <form onSubmit={onSubmit}>
@@ -46,7 +50,7 @@ export function UsageToolbar({ id, filters, options, active, sort, actions, onSu
         active={active}
         onClear={onClear}
         actions={actions}
-        applied={FILTERS.flatMap(({ key, label }) => appliedFilter(filters[key], choices[key], () => onRemove(key), label))}
+        applied={[...FILTERS, { key: "teacher" as const, label: "Docente" }].flatMap(({ key, label }) => appliedFilter(filters[key], choices[key], () => onRemove(key), label))}
         search={
           <Field>
             <FieldLabel htmlFor={`${id}-search`} className="sr-only">
