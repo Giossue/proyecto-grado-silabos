@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { AdminCareerBackLink, AdminCareerTabs } from "@/components/domain/academic/AdminCareerNavigation"
 import { facultyWindowToOpen, rememberCareerOrigin } from "@/lib/facultyWindow"
@@ -45,5 +46,36 @@ describe("navegación de una carrera en Administración", () => {
     mount("/admin/facultades-y-carreras/carreras/sw/datos")
 
     expect(screen.getByRole("link", { name: "Volver a carreras" }).getAttribute("href")).toBe("/admin/facultades-y-carreras/carreras")
+  })
+
+  it.each([
+    ["la centra si queda fuera de la vista", { left: 700, width: 150 }, 580],
+    ["no se mueve si ya se ve entera", { left: 20, width: 100 }, 0],
+  ])("si las pestañas no caben, como en tableta, se deslizan de lado; la abierta: %s", (_case, tab, moved) => {
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      const { left, width } = this.hasAttribute("data-career-strip") ? { left: 0, width: 390 } : tab
+      return { left, width, right: left + width } as DOMRect
+    })
+    mount("/admin/facultades-y-carreras/carreras/sw/datos")
+    const strip = document.querySelector<HTMLElement>("[data-career-strip]")!
+
+    expect(strip).toHaveClass("overflow-x-auto")
+    expect(strip.scrollLeft).toBe(moved)
+    rect.mockRestore()
+  })
+
+  it("en celular son un desplegable con la pantalla abierta, que lleva a la que se elija", async () => {
+    const media = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("width < 40rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList)
+    const user = userEvent.setup()
+    mount("/admin/facultades-y-carreras/carreras/sw/datos")
+
+    expect(screen.queryByRole("tablist")).toBeNull()
+    const picker = screen.getByRole("combobox", { name: "Trabajo de la carrera" })
+    expect(picker).toHaveTextContent("Datos")
+    await user.click(picker)
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Datos", "Malla", "Materias y paralelos", "Docentes", "Banco de opciones", "Documentos de apoyo"])
+    await user.click(screen.getByRole("option", { name: "Docentes" }))
+    expect(navigation.push).toHaveBeenLastCalledWith("/admin/facultades-y-carreras/carreras/sw/docentes")
+    media.mockRestore()
   })
 })
