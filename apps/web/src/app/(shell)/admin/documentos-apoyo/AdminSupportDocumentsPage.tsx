@@ -2,7 +2,7 @@
 
 import { FileText, ListX, Pencil, Plus } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { deleteSupportDocumentType, institutionalFilePath, type StoredSupportDocument, type SupportDocumentType, type SupportDocumentTypes } from "@/api/support-documents"
 import { SupportDocumentFile } from "@/components/domain/academic/SupportDocumentFile"
@@ -10,6 +10,7 @@ import { pollWhileReading } from "@/components/domain/academic/supportDocumentSt
 import { SupportDocumentTitle } from "@/components/domain/academic/SupportDocumentTitle"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { SupportDocumentTypesSkeleton } from "@/components/domain/loading/SupportDocumentsLoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -18,6 +19,7 @@ import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
+import { restoreFocus } from "@/lib/focusReturn"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -27,13 +29,8 @@ import { SupportDocumentTypeDialog } from "./SupportDocumentTypeDialog"
 const careersText = (count: number): string => `${count} ${count === 1 ? "carrera" : "carreras"}`
 
 const uploadedText = ({ careers, files }: SupportDocumentType, total: number): string => {
-  if (files === 0) return "Lo sube cada carrera. Todavía no hay archivos"
   const inactive = files - careers
-  return [
-    "Lo sube cada carrera",
-    ...(careers === 0 ? [] : [`Ya lo ${careers === 1 ? "subió" : "subieron"} ${careers} de ${careersText(total)}`]),
-    ...(inactive === 0 ? [] : [`Hay ${inactive} ${inactive === 1 ? "archivo" : "archivos"} de carreras inactivas`]),
-  ].join(". ")
+  return `Subido en ${careers} de ${careersText(total)}${inactive > 0 ? ` y en ${inactive} ${inactive === 1 ? "inactiva" : "inactivas"}` : ""}`
 }
 
 const removalText = ({ institutional, document, files }: SupportDocumentType): string => {
@@ -53,6 +50,7 @@ export default function AdminSupportDocumentsPage() {
   const types = query.data?.data
   const removing = types?.find((type) => type.id === removingId) ?? null
   const shown = useShownWhileClosing(removing)
+  const pencil = useRef<HTMLButtonElement>(null)
 
   const edit = (type: SupportDocumentType | null): void => {
     setEditing(type)
@@ -65,9 +63,15 @@ export default function AdminSupportDocumentsPage() {
   }
 
   const askRemoval = (type: SupportDocumentType): void => {
+    setFormOpen(false)
     setRemoveError(null)
     setRemovingId(type.id)
     void query.refetch()
+  }
+
+  const closeRemoval = (): void => {
+    setRemovingId(null)
+    restoreFocus(pencil.current)
   }
 
   const remove = async (): Promise<void> => {
@@ -77,7 +81,7 @@ export default function AdminSupportDocumentsPage() {
     try {
       const { message } = await deleteSupportDocumentType(removing.id)
       await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
-      setRemovingId(null)
+      closeRemoval()
       toast.success(withoutFinalPeriod(message))
     } catch (reason) {
       setRemoveError(reason instanceof ApiError ? reason.message : "No se pudo quitar el documento")
@@ -107,35 +111,34 @@ export default function AdminSupportDocumentsPage() {
         <EmptyState icon={FileText} title="Todavía no se pide ningún documento" />
       ) : (
         <Card data-tour="support-document-types" className="gap-0 px-(--card-spacing) py-2">
-          <ul aria-label="Documentos que se piden" className="divide-y">
+          <ul aria-label="Documentos que se piden" className="@container divide-y">
             {types.map((type) => {
               const inputId = `support-type-${type.id}`
               return (
-                <li key={type.id} className="flex flex-col gap-3 py-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <SupportDocumentTitle entry={type} editable={type.institutional} inputId={type.institutional ? inputId : undefined} />
-                    <div className="flex flex-wrap gap-2">
-                      <Button type="button" variant="outline" size="sm" aria-label={`Editar ${type.name}`} onClick={() => edit(type)}>
-                        <Pencil data-icon="inline-start" aria-hidden="true" />
-                        Editar
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="destructive-outline"
-                        size="sm"
-                        aria-label={`Quitar de la lista ${type.name}`}
-                        onClick={() => askRemoval(type)}
-                      >
-                        <ListX data-icon="inline-start" aria-hidden="true" />
-                        Quitar de la lista
-                      </Button>
-                    </div>
+                <li key={type.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] @2xl:gap-x-6">
+                  <SupportDocumentTitle entry={type} editable={type.institutional} inputId={type.institutional ? inputId : undefined} />
+                  <div className="col-span-2 row-start-2 min-w-0 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
+                    {type.institutional ? (
+                      <SupportDocumentFile entry={type} filePath={institutionalFilePath(type.id)} inputId={inputId} onChange={(document) => change(type.id, document)} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground">{uploadedText(type, query.data?.careers ?? 0)}</p>
+                    )}
                   </div>
-                  {type.institutional ? (
-                    <SupportDocumentFile entry={type} filePath={institutionalFilePath(type.id)} inputId={inputId} onChange={(document) => change(type.id, document)} />
-                  ) : (
-                    <p className="text-sm text-muted-foreground">{uploadedText(type, query.data?.careers ?? 0)}</p>
-                  )}
+                  <IconTooltip label="Editar">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon-sm"
+                      className="col-start-2 row-start-1 self-start @2xl:col-start-3 @2xl:self-center"
+                      aria-label={`Editar ${type.name}`}
+                      onClick={(event) => {
+                        pencil.current = event.currentTarget
+                        edit(type)
+                      }}
+                    >
+                      <Pencil aria-hidden="true" />
+                    </Button>
+                  </IconTooltip>
                 </li>
               )
             })}
@@ -143,12 +146,12 @@ export default function AdminSupportDocumentsPage() {
         </Card>
       )}
 
-      <SupportDocumentTypeDialog type={editing} open={formOpen} onOpenChange={setFormOpen} />
+      <SupportDocumentTypeDialog type={editing} open={formOpen} onOpenChange={setFormOpen} onRemove={askRemoval} />
 
       <Dialog
         open={removing !== null}
         onOpenChange={(open) => {
-          if (!open) setRemovingId(null)
+          if (!open) closeRemoval()
         }}
       >
         <DialogContent>

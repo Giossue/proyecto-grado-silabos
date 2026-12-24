@@ -1,21 +1,25 @@
 "use client"
 
-import { Eye, FileText, RefreshCw, Trash2, X } from "lucide-react"
+import { Download, Eye, FileText, RefreshCw, Trash2, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { deleteSupportDocument, uploadSupportDocument, type StoredSupportDocument, type SupportDocumentEntry } from "@/api/support-documents"
-import { SupportDocumentDownloadButton } from "@/components/domain/academic/SupportDocumentDownloadButton"
-import { openSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
+import { stageDisplay } from "@/components/domain/academic/supportDocumentStage"
+import { openSupportDocument, saveSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
-import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from "@/components/ui/attachment"
+import { StatusBadge } from "@/components/domain/StatusBadge"
+import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
+import { Attachment, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle, AttachmentTrigger } from "@/components/ui/attachment"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Field, FieldError } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { formatDateDisplay } from "@/lib/dateDisplay"
+import { highlightBoxClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
-import { withoutFinalPeriod } from "@/lib/utils"
+import { cn, withoutFinalPeriod } from "@/lib/utils"
 
 const MAX_BYTES = 20 * 1024 * 1024
 
@@ -31,6 +35,7 @@ type SupportDocumentFileProps = {
 
 const DROPZONE = "[data-file-dropzone]"
 const VIEW = "[data-document-view]"
+const MENU = "[data-table-actions]"
 
 export function SupportDocumentFile({ entry, filePath, inputId, onChange }: SupportDocumentFileProps) {
   const { document, name, institutional } = entry
@@ -40,7 +45,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
   const [asking, setAsking] = useState(false)
   const [removing, setRemoving] = useState(false)
   const [removeError, setRemoveError] = useState<string | null>(null)
-  const [opening, setOpening] = useState(false)
+  const [fetching, setFetching] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const nextFocus = useRef<string | null>(null)
 
@@ -57,7 +62,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
   }
 
   const toggleReplacing = (value: boolean): void => {
-    keepFocusOn(value ? DROPZONE : VIEW)
+    nextFocus.current = value ? DROPZONE : MENU
     setReplacing(value)
     setError(null)
   }
@@ -96,13 +101,13 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
     }
   }
 
-  const view = async (): Promise<void> => {
-    if (document === null) return
-    setOpening(true)
+  const fetchFile = async (deliver: (document: StoredSupportDocument) => Promise<void>): Promise<void> => {
+    if (document === null || fetching) return
+    setFetching(true)
     try {
-      await openSupportDocument(document)
+      await deliver(document)
     } finally {
-      setOpening(false)
+      setFetching(false)
     }
   }
 
@@ -110,9 +115,8 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
     <Dialog open={asking} onOpenChange={setAsking}>
       <DialogContent
         onCloseAutoFocus={(event) => {
-          if (document !== null) return
           event.preventDefault()
-          box.current?.querySelector<HTMLElement>(DROPZONE)?.focus()
+          box.current?.querySelector<HTMLElement>(document === null ? DROPZONE : MENU)?.focus()
         }}
       >
         <DialogHeader>
@@ -153,12 +157,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
         {error ? <FieldError role="alert" errors={[error]} /> : null}
         {replacing && sending === null ? (
           <div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => toggleReplacing(false)}
-            >
+            <Button type="button" variant="outline" size="sm" onClick={() => toggleReplacing(false)}>
               <X data-icon="inline-start" aria-hidden="true" />
               Cancelar
             </Button>
@@ -172,44 +171,48 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
   if (document === null) return <p className="text-muted-foreground">Administración todavía no lo sube</p>
 
   return (
-    <div ref={box} className="flex min-w-0 flex-col gap-3">
-      <Attachment className="w-full">
-        <AttachmentMedia>
-          <FileText aria-hidden="true" />
-        </AttachmentMedia>
+    <div ref={box} className="@container min-w-0">
+      <Attachment className={cn(highlightBoxClass, "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-y-1 pr-2 focus-within:outline-none has-[>a,>button]:hover:bg-card @md:grid-cols-[auto_minmax(0,1fr)_auto_auto]")}>
+        <AttachmentMedia className="row-span-2 self-start @md:row-span-1">{fetching ? <Spinner /> : <FileText aria-hidden="true" />}</AttachmentMedia>
         <AttachmentContent>
-          <AttachmentTitle>{document.file_name}</AttachmentTitle>
+          <AttachmentTitle className="transition-colors group-hover/attachment:text-primary-readable">{document.file_name}</AttachmentTitle>
           <AttachmentDescription>{`${supportDocumentSize(document.size)} · Subido el ${formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })}`}</AttachmentDescription>
         </AttachmentContent>
+        <AttachmentTrigger type="button" aria-label={`Ver ${name}`} data-document-view="" className="focus-ring rounded-[inherit]" onClick={() => void fetchFile(openSupportDocument)} />
+        <AttachmentActions className="col-start-2 row-start-2 justify-self-start @md:col-start-3 @md:row-start-1">
+          <StatusBadge {...stageDisplay(document, filePath !== null)} />
+        </AttachmentActions>
+        <AttachmentActions className="col-start-3 row-start-1 @md:col-start-4">
+          <TableActionsMenu label={`Acciones para ${name}`}>
+            <DropdownMenuItem onSelect={() => void fetchFile(openSupportDocument)}>
+              <Eye aria-hidden="true" />
+              Ver
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void fetchFile(saveSupportDocument)}>
+              <Download aria-hidden="true" />
+              Descargar
+            </DropdownMenuItem>
+            {filePath !== null ? (
+              <>
+                <DropdownMenuItem onSelect={() => toggleReplacing(true)}>
+                  <RefreshCw aria-hidden="true" />
+                  Actualizar
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => {
+                    setRemoveError(null)
+                    setAsking(true)
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                  Eliminar
+                </DropdownMenuItem>
+              </>
+            ) : null}
+          </TableActionsMenu>
+        </AttachmentActions>
       </Attachment>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" aria-label={`Ver ${name}`} data-document-view="" disabled={opening} onClick={() => void view()}>
-          {opening ? <Spinner data-icon="inline-start" /> : <Eye data-icon="inline-start" aria-hidden="true" />}
-          Ver
-        </Button>
-        <SupportDocumentDownloadButton document={document} />
-        {filePath !== null ? (
-          <>
-            <Button type="button" variant="outline" size="sm" aria-label={`Actualizar ${name}`} onClick={() => toggleReplacing(true)}>
-              <RefreshCw data-icon="inline-start" aria-hidden="true" />
-              Actualizar
-            </Button>
-            <Button
-              type="button"
-              variant="destructive-outline"
-              size="sm"
-              aria-label={`Eliminar ${name}`}
-              onClick={() => {
-                setRemoveError(null)
-                setAsking(true)
-              }}
-            >
-              <Trash2 data-icon="inline-start" aria-hidden="true" />
-              Eliminar
-            </Button>
-          </>
-        ) : null}
-      </div>
       {dialog}
     </div>
   )

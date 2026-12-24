@@ -42,8 +42,18 @@ const mount = async (careerId: string | null = null) => {
   return view
 }
 const row = (name: string): HTMLElement => screen.getByText(name, { selector: "label" }).closest("li")!
-const chips = (name: string): Array<string | null> => [...row(name).querySelectorAll("[data-document-status] > *")].map((chip) => chip.textContent)
-const actions = (name: string): Array<string | undefined> => [...row(name).querySelectorAll<HTMLButtonElement>("button:not([data-document-status] *)")].map((button) => button.textContent?.trim())
+const chips = (name: string): Array<string | null> => [...row(name).querySelectorAll('[data-slot="badge"], button.cursor-help')].map((chip) => chip.textContent)
+const menuButton = (name: string): HTMLElement => screen.getByRole("button", { name: `Acciones para ${name}` })
+const openMenu = async (name: string): Promise<Array<string | null>> => {
+  fireEvent.pointerDown(menuButton(name), { button: 0, ctrlKey: false, pointerType: "mouse" })
+  await flush()
+  return screen.getAllByRole("menuitem").map((item) => item.textContent)
+}
+const choose = async (name: string, action: string): Promise<void> => {
+  await openMenu(name)
+  fireEvent.click(screen.getByRole("menuitem", { name: action }))
+  await flush()
+}
 const problem = (name: string): string | null | undefined => row(name).querySelector('[data-slot="field-error"]')?.textContent
 const input = (name: string): HTMLInputElement => row(name).querySelector<HTMLInputElement>('input[type="file"]')!
 const pick = async (name: string, file: File): Promise<void> => {
@@ -72,7 +82,7 @@ describe("Documentos de apoyo de la carrera", () => {
     expect(row("Proyecto de carrera").textContent).toContain("El proyecto vigente")
     expect(row("Proyecto de carrera").textContent).toContain("d1.pdf")
     expect(row("Proyecto de carrera").textContent).toMatch(/2 KB · Subido el .*2026/)
-    expect([chips("Proyecto de carrera"), chips("Habilidades blandas"), chips("TIC y TAC"), chips("Reglamento de evaluación")]).toEqual([["Listo"], ["Falta"], [], ["Listo", "Institucional"]])
+    expect([chips("Proyecto de carrera"), chips("Habilidades blandas"), chips("TIC y TAC"), chips("Reglamento de evaluación")]).toEqual([["Listo"], ["Falta"], [], ["Institucional", "Listo"]])
     expect(row("Habilidades blandas").querySelector("label")!.textContent).toContain("(obligatorio)")
     expect(row("TIC y TAC").querySelector("label")!.textContent).not.toContain("(obligatorio)")
     expect(input("Habilidades blandas").accept).toBe("application/pdf,.pdf")
@@ -83,12 +93,15 @@ describe("Documentos de apoyo de la carrera", () => {
     list.mockResolvedValue(career([PROJECT, RULES, entry("t5", "Código de ética", { institutional: true })]))
     await mount()
 
-    expect(actions("Proyecto de carrera")).toEqual(["Ver", "Descargar", "Actualizar", "Eliminar"])
-    expect(actions("Reglamento de evaluación")).toEqual(["Ver", "Descargar"])
-    expect(actions("Código de ética")).toEqual([])
+    expect(within(row("Código de ética")).queryByRole("button", { name: /Código de ética/ })).toBeNull()
     expect(row("Código de ética").textContent).toContain("Administración todavía no lo sube")
     expect(chips("Código de ética")).toEqual(["Institucional"])
     expect(document.querySelector('input[type="file"]')).toBeNull()
+
+    expect(await openMenu("Reglamento de evaluación")).toEqual(["Ver", "Descargar"])
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })
+    await flush()
+    expect(await openMenu("Proyecto de carrera")).toEqual(["Ver", "Descargar", "Actualizar", "Eliminar"])
   })
 
   it("al elegir un PDF se sube enseguida y la entrada pasa a mostrarlo", async () => {
@@ -127,23 +140,30 @@ describe("Documentos de apoyo de la carrera", () => {
     vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento actualizado.", document: { ...stored("d1", "Proyecto de carrera", "leyendo"), file_name: "nuevo.pdf" } })
     await mount()
 
-    fireEvent.click(screen.getByRole("button", { name: "Actualizar Proyecto de carrera" }))
+    await choose("Proyecto de carrera", "Actualizar")
     expect(input("Proyecto de carrera")).not.toBeNull()
     fireEvent.click(within(row("Proyecto de carrera")).getByRole("button", { name: "Cancelar" }))
     expect(row("Proyecto de carrera").textContent).toContain("d1.pdf")
+    expect(document.activeElement).toBe(menuButton("Proyecto de carrera"))
 
-    fireEvent.click(screen.getByRole("button", { name: "Actualizar Proyecto de carrera" }))
+    await choose("Proyecto de carrera", "Actualizar")
     await pick("Proyecto de carrera", pdf())
     expect(row("Proyecto de carrera").textContent).toContain("nuevo.pdf")
     expect(chips("Proyecto de carrera")).toEqual(["Leyendo con IA"])
-    expect(row("Proyecto de carrera").querySelector('[data-slot="spinner"]')).not.toBeNull()
+    expect(row("Proyecto de carrera").querySelector('button.cursor-help [data-slot="spinner"]')).not.toBeNull()
   })
 
   it("se elimina tras confirmar, y vuelve a salir «Falta»", async () => {
     vi.mocked(deleteSupportDocument).mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({ message: "Documento eliminado." })
     await mount()
 
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar Proyecto de carrera" }))
+    await choose("Proyecto de carrera", "Eliminar")
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancelar" }))
+    await flush()
+    expect(deleteSupportDocument).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(menuButton("Proyecto de carrera"))
+
+    await choose("Proyecto de carrera", "Eliminar")
     const dialog = screen.getByRole("dialog")
     expect(dialog.textContent).toContain("Eliminar el archivo de «Proyecto de carrera»")
     fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }))
@@ -155,23 +175,30 @@ describe("Documentos de apoyo de la carrera", () => {
     expect(deleteSupportDocument).toHaveBeenLastCalledWith("/coordination/support-documents/t1?career=c-1")
     expect(chips("Proyecto de carrera")).toEqual(["Falta"])
     expect(input("Proyecto de carrera")).not.toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cargar archivo PDF de Proyecto de carrera" }))
   })
 
-  it("se abre en el visor de la app y se descarga con el nombre del documento", async () => {
+  it("al pulsar el archivo se abre en el visor de la app, y desde el menú se descarga con el nombre del documento", async () => {
     const tab = { location: { href: "" }, close: vi.fn(), focus: vi.fn() }
     vi.spyOn(window, "open").mockReturnValue(tab as unknown as Window)
     const saved = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined)
-    vi.mocked(viewSupportDocument).mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" }))
+    let arrive: (file: Blob) => void = () => {}
+    vi.mocked(viewSupportDocument).mockReturnValue(new Promise((resolve) => (arrive = resolve)))
     vi.mocked(downloadSupportDocument).mockResolvedValue(new Blob(["%PDF"], { type: "application/pdf" }))
     await mount()
+    const opener = screen.getByRole("button", { name: "Ver Reglamento de evaluación" })
+    const loading = (): Element | null => row("Reglamento de evaluación").querySelector('[data-slot="attachment-media"] [data-slot="spinner"]')
 
-    fireEvent.click(screen.getByRole("button", { name: "Ver Reglamento de evaluación" }))
+    fireEvent.click(opener)
+    fireEvent.click(opener)
+    expect(viewSupportDocument).toHaveBeenCalledExactlyOnceWith("d4")
+    expect(loading()).not.toBeNull()
+    arrive(new Blob(["%PDF"], { type: "application/pdf" }))
     await flush()
-    expect(viewSupportDocument).toHaveBeenCalledWith("d4")
     expect(tab.location.href).toBe("/visor-pdf?archivo=blob%3Avista")
+    expect(loading()).toBeNull()
 
-    fireEvent.click(screen.getByRole("button", { name: "Descargar Reglamento de evaluación" }))
-    await flush()
+    await choose("Reglamento de evaluación", "Descargar")
     expect((saved.mock.contexts.at(-1) as HTMLAnchorElement).download).toBe("Reglamento de evaluación.pdf")
   })
 
@@ -212,9 +239,7 @@ describe("Documentos de apoyo de la carrera", () => {
   it("con el teclado, el foco sigue en la entrada al actualizar, al subir y al fallar, y el botón dice de qué documento es", async () => {
     vi.mocked(uploadSupportDocument).mockRejectedValueOnce(new ApiError("Cambió de carrera en otra pestaña. Recargue la pantalla.", 409)).mockResolvedValue({ message: "Documento actualizado.", document: stored("d1", "Proyecto de carrera") })
     await mount()
-    const update = screen.getByRole("button", { name: "Actualizar Proyecto de carrera" })
-    update.focus()
-    fireEvent.click(update)
+    await choose("Proyecto de carrera", "Actualizar")
     const dropzone = (): HTMLElement => screen.getByRole("button", { name: "Cargar archivo PDF de Proyecto de carrera" })
     expect(document.activeElement).toBe(dropzone())
 

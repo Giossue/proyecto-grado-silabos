@@ -1,4 +1,4 @@
-import type { SupportDocumentEntry, SupportDocumentStage } from "@/api/support-documents"
+import type { StoredSupportDocument, SupportDocumentEntry, SupportDocumentStage } from "@/api/support-documents"
 import type { StatusTone } from "@/components/domain/StatusBadge"
 
 type StageDisplay = { label: string; tone: StatusTone; hint?: string; busy?: boolean }
@@ -14,11 +14,8 @@ const STAGES: Record<SupportDocumentStage, StageDisplay> = {
 
 const READ_AGAIN = "Para intentarlo antes, suba otra vez el archivo con «Actualizar»."
 
-export function entryStatus({ document, required }: SupportDocumentEntry, editable: boolean): StageDisplay | null {
-  if (document?.stage === "sin_lectura" && editable) return { ...STAGES.sin_lectura, hint: `${STAGES.sin_lectura.hint} ${READ_AGAIN}` }
-  if (document !== null) return STAGES[document.stage]
-  return required && editable ? { label: "Falta", tone: "warning" } : null
-}
+export const stageDisplay = ({ stage }: StoredSupportDocument, editable: boolean): StageDisplay =>
+  stage === "sin_lectura" && editable ? { ...STAGES[stage], hint: `${STAGES[stage].hint} ${READ_AGAIN}` } : STAGES[stage]
 
 export const pollWhileReading = (entries: readonly SupportDocumentEntry[] = []): number | false =>
   entries.some(({ document }) => document?.stage === "en_cola" || document?.stage === "leyendo") ? POLL_MS : false

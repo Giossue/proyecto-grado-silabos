@@ -243,9 +243,15 @@ test.describe.serial("coordination", () => {
     await page.goto("/coordinacion/proyecto-carrera/documentos-apoyo")
     const list = page.getByRole("list", { name: "Documentos de apoyo" })
     const entry = list.getByRole("listitem").filter({ hasText: "Habilidades blandas" })
+    const menu = entry.getByRole("button", { name: "Acciones para Habilidades blandas" })
+    const choose = async (action: string): Promise<void> => {
+      await menu.click()
+      await page.getByRole("menuitem", { name: action }).click()
+    }
     await entry.locator('input[type="file"]').setInputFiles(first)
     await expect(entry).toContainText("guia.pdf")
-    await entry.getByRole("button", { name: "Actualizar Habilidades blandas" }).click()
+    await choose("Actualizar")
+    await expect(entry.getByRole("button", { name: "Cargar archivo PDF de Habilidades blandas" })).toBeFocused()
     await entry.locator('input[type="file"]').setInputFiles(second)
     await expect(entry).toContainText("guia-nueva.pdf")
 
@@ -255,11 +261,14 @@ test.describe.serial("coordination", () => {
     await (await popup).close()
 
     const institutional = list.getByRole("listitem").filter({ hasText: "Institucional" })
-    await expect(institutional.getByRole("button", { name: /^(Actualizar|Eliminar)/ })).toHaveCount(0)
+    await expect(institutional.getByRole("button", { name: /^Acciones para/ })).toHaveCount(0)
     await expect(institutional.locator('input[type="file"]')).toHaveCount(0)
 
-    await entry.getByRole("button", { name: "Eliminar Habilidades blandas" }).click()
     const dialog = page.getByRole("dialog", { name: "Eliminar el archivo de «Habilidades blandas»" })
+    await choose("Eliminar")
+    await dialog.getByRole("button", { name: "Cancelar" }).click()
+    await expect(menu).toBeFocused()
+    await choose("Eliminar")
     await dialog.getByRole("button", { name: "Eliminar", exact: true }).click()
     await expect(dialog).toBeHidden()
     await expect(entry).toContainText("Falta")

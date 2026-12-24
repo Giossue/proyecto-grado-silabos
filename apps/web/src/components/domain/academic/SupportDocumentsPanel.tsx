@@ -32,12 +32,12 @@ export function SupportDocumentsPanel({ careerId = null }: { careerId?: string |
 
   return (
     <Card data-tour="support-documents" className="gap-0 px-(--card-spacing) py-2">
-      <ul aria-label="Documentos de apoyo" className="divide-y">
+      <ul aria-label="Documentos de apoyo" className="@container divide-y">
         {entries.map((entry) => {
           const inputId = `support-document-${entry.id}`
           return (
-            <li key={entry.id} className="grid gap-3 py-5 md:grid-cols-[minmax(14rem,20rem)_1fr] md:gap-6">
-              <SupportDocumentTitle entry={entry} editable={!entry.institutional} inputId={inputId} />
+            <li key={entry.id} className="grid gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
+              <SupportDocumentTitle entry={entry} editable={!entry.institutional} inputId={inputId} className="@2xl:pt-1.5" />
               <SupportDocumentFile entry={entry} filePath={entry.institutional ? null : careerFilePath(careerId, career, entry.id)} inputId={inputId} onChange={(document) => change(entry.id, document)} />
             </li>
           )

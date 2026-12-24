@@ -1,10 +1,11 @@
 "use client"
 
-import { Save } from "lucide-react"
+import { ListX, Save } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { FormEvent } from "react"
 import { createSupportDocumentType, updateSupportDocumentType, type SupportDocumentType } from "@/api/support-documents"
 import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
+import { DialogActions } from "@/components/domain/DialogActions"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
@@ -23,7 +24,9 @@ const OWNERS = [
   { value: "institucion", label: "Administración" },
 ]
 
-function TypeForm({ type, close }: { type: SupportDocumentType | null; close: () => void }) {
+type TypeFormProps = { type: SupportDocumentType | null; close: () => void; onRemove: (type: SupportDocumentType) => void }
+
+function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const queryClient = useQueryClient()
   const form = useSchemaForm(supportDocumentTypeSchema(), {
     defaultValues: { name: type?.name ?? "", hint: type?.hint ?? "", required: type?.required ?? true, institutional: type?.institutional ?? false },
@@ -105,19 +108,25 @@ function TypeForm({ type, close }: { type: SupportDocumentType | null; close: ()
           </Field>
           <FieldDescription>Si falta, sale en los pendientes de quien lo sube. No bloquea el proceso de sílabos</FieldDescription>
         </Field>
-        <FormDialogActions label="Guardar" icon={Save} close={close} processing={form.formState.isSubmitting} />
+        <FormDialogActions
+          label="Guardar"
+          icon={Save}
+          close={close}
+          processing={form.formState.isSubmitting}
+          secondary={type ? <DialogActions actions={[{ key: "remove", label: "Quitar de la lista", icon: ListX, destructive: true }]} onSelect={() => onRemove(type)} /> : undefined}
+        />
       </FieldGroup>
     </form>
   )
 }
 
-type SupportDocumentTypeDialogProps = { type: SupportDocumentType | null; open: boolean; onOpenChange: (open: boolean) => void }
+type SupportDocumentTypeDialogProps = { type: SupportDocumentType | null; open: boolean; onOpenChange: (open: boolean) => void; onRemove: (type: SupportDocumentType) => void }
 
-export function SupportDocumentTypeDialog({ type, open, onOpenChange }: SupportDocumentTypeDialogProps) {
+export function SupportDocumentTypeDialog({ type, open, onOpenChange, onRemove }: SupportDocumentTypeDialogProps) {
   const title = type === null ? "Agregar documento" : "Editar documento"
   return (
     <FormModal open={open} onOpenChange={onOpenChange} triggerLabel={title} title={title} description="Un PDF que se pide para los docentes y su asistente" showTrigger={false}>
-      {({ close }) => <TypeForm key={type?.id ?? "nuevo"} type={type} close={close} />}
+      {({ close }) => <TypeForm key={type?.id ?? "nuevo"} type={type} close={close} onRemove={onRemove} />}
     </FormModal>
   )
 }

@@ -39,6 +39,13 @@ const save = async (): Promise<void> => {
   await flush()
 }
 
+const askRemoval = async (name: string): Promise<HTMLElement> => {
+  fireEvent.click(screen.getByRole("button", { name: `Editar ${name}` }))
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Quitar de la lista" }))
+  await flush()
+  return screen.getByRole("dialog")
+}
+
 describe("Documentos de apoyo de Administración", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -49,7 +56,7 @@ describe("Documentos de apoyo de Administración", () => {
     await mount()
 
     expect(row("Proyecto de carrera").textContent).toContain("El vigente")
-    expect(row("Proyecto de carrera").textContent).toContain("Lo sube cada carrera. Ya lo subieron 3 de 12 carreras. Hay 1 archivo de carreras inactivas")
+    expect(row("Proyecto de carrera").textContent).toContain("Subido en 3 de 12 carreras y en 1 inactiva")
     expect(row("Proyecto de carrera").querySelector('input[type="file"]')).toBeNull()
     expect(row("Proyecto de carrera").textContent).not.toContain("Falta")
     expect(row("Reglamento").textContent).toContain("Falta")
@@ -73,6 +80,7 @@ describe("Documentos de apoyo de Administración", () => {
     vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado." })
     await mount()
     fireEvent.click(screen.getByRole("button", { name: "Agregar documento" }))
+    expect(screen.queryByRole("button", { name: "Quitar de la lista" })).toBeNull()
 
     await save()
     expect(createSupportDocumentType).not.toHaveBeenCalled()
@@ -109,11 +117,16 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("al quitar uno avisa de los archivos que se eliminan con él", async () => {
+  it("se quita desde la edición, y avisa de los archivos que se eliminan con él", async () => {
     vi.mocked(deleteSupportDocumentType).mockResolvedValue({ message: "Documento eliminado de la lista." })
     await mount()
-    fireEvent.click(screen.getByRole("button", { name: "Quitar de la lista Proyecto de carrera" }))
-    const dialog = screen.getByRole("dialog")
+    fireEvent.click(within(await askRemoval("Proyecto de carrera")).getByRole("button", { name: "Cancelar" }))
+    await flush()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(deleteSupportDocumentType).not.toHaveBeenCalled()
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Editar Proyecto de carrera" }))
+
+    const dialog = await askRemoval("Proyecto de carrera")
     expect(dialog.textContent).toContain("Quitar «Proyecto de carrera» de la lista")
     expect(dialog.textContent).toContain("También se eliminan los archivos de 4 carreras")
 
@@ -127,11 +140,9 @@ describe("Documentos de apoyo de Administración", () => {
   it("al pedir quitarlo vuelve a contar los archivos, también los de carreras inactivas", async () => {
     vi.mocked(getSupportDocumentTypes).mockResolvedValueOnce({ data: [type("t3", "Guía")], careers: 12 }).mockResolvedValue({ data: [type("t3", "Guía", { files: 1 })], careers: 12 })
     await mount()
-    expect(row("Guía").textContent).toContain("Todavía no hay archivos")
-    fireEvent.click(screen.getByRole("button", { name: "Quitar de la lista Guía" }))
-    await flush()
-    expect(screen.getByRole("dialog").textContent).toContain("También se eliminan los archivos de 1 carrera")
-    expect(row("Guía").textContent).toContain("Lo sube cada carrera. Hay 1 archivo de carreras inactivas")
+    expect(row("Guía").textContent).toContain("Subido en 0 de 12 carreras")
+    expect((await askRemoval("Guía")).textContent).toContain("También se eliminan los archivos de 1 carrera")
+    expect(row("Guía").textContent).toContain("Subido en 0 de 12 carreras y en 1 inactiva")
   })
 
   it("mientras carga guarda su sitio, y sin documentos lo dice", async () => {
