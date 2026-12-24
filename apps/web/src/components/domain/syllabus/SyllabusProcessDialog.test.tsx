@@ -102,7 +102,7 @@ describe("syllabus process dates", () => {
     act(() => stubs.pickers.get("process-starts")!.onValueChange!("2026-10-01"))
     act(() => stubs.pickers.get("process-due")!.onValueChange!("2026-10-20"))
     await flush()
-    expect(document.body.textContent).toContain("Una vez abierto, sus fechas no se pueden editar")
+    expect(document.body.textContent).not.toContain("no se pueden editar")
     fireEvent.submit(document.querySelector("form")!)
     await flush()
 

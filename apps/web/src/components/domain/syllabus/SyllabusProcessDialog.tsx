@@ -136,7 +136,6 @@ export function SyllabusProcessDialog({
               <p className="text-sm text-muted-foreground">Esta fecha se heredará en el proceso de sílabos de cada carrera</p>
               <FieldError errors={dueErrors} />
             </Field>
-            <p className="text-sm text-muted-foreground">Una vez abierto, sus fechas no se pueden editar</p>
             <FormDialogActions close={close} processing={processing} icon={CalendarPlus} label="Abrir proceso de sílabos" />
           </FieldGroup>
         </form>
