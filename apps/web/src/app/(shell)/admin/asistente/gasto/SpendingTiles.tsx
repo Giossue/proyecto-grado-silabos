@@ -14,7 +14,7 @@ export function Tile({ label, value, children }: { label: string; value: ReactNo
   return (
     <Card className="gap-1 px-(--card-spacing)" data-spending-tile="">
       <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-2xl font-semibold">{value}</p>
+      <div className="text-2xl font-semibold">{value}</div>
       <p className="text-sm text-muted-foreground">{children}</p>
     </Card>
   )

@@ -62,6 +62,13 @@ describe("gasto del asistente", () => {
     expect(container.querySelector('input[type="search"]')).toBeNull()
   })
 
+  it("mientras consulta el saldo lo dice, sin meter un bloque dentro de un párrafo", async () => {
+    vi.mocked(getAssistantBalance).mockReturnValue(new Promise(() => undefined))
+    const { container } = await mountPage()
+    expect(tiles(container)[1]).toEqual(["Saldo", "", "Consultando…"])
+    expect(container.querySelector("p div")).toBeNull()
+  })
+
   it("dice con palabras cada caso del resumen", async () => {
     const cases: [Partial<AssistantSpendingSummary>, Awaited<ReturnType<typeof getAssistantBalance>>, string[]][] = [
       [{ previous_usd: 1.068 }, { balance: null }, ["50 % menos que en los 30 días anteriores", "La IA elegida no lo informa ahora"]],
