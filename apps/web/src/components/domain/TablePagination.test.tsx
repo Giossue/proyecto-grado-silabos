@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { renderWithProviders } from "@/test/render"
@@ -36,6 +37,34 @@ describe("TablePagination", () => {
     await user.click(screen.getByRole("button", { name: "Ir a la página 3" }))
 
     expect(onPageChange.mock.calls).toEqual([[2], [3]])
+  })
+
+  it.each([
+    ["sube al principio de la lista si quedó arriba, fuera de la vista", -900, 1],
+    ["no se mueve si el principio ya se ve", 120, 0],
+  ])("al cambiar de página %s; si la página cambia por un filtro, no", async (_case, top, times) => {
+    const scroll = vi.fn()
+    HTMLElement.prototype.scrollIntoView = scroll
+    const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top } as DOMRect)
+    const user = userEvent.setup()
+    function List({ filtered }: { filtered: boolean }) {
+      const [page, setPage] = useState(1)
+      return (
+        <div>
+          <p>Buscador</p>
+          <table aria-label="Materias" />
+          <TablePagination meta={meta(filtered ? 1 : page, 3)} onPageChange={setPage} />
+        </div>
+      )
+    }
+    const view = renderWithProviders(<List filtered={false} />)
+    await user.click(screen.getByRole("button", { name: "Página siguiente" }))
+    expect(scroll).toHaveBeenCalledTimes(times)
+    if (times) expect(scroll.mock.contexts[0]).toBe(screen.getByRole("table"))
+
+    view.rerender(<List filtered />)
+    expect(scroll).toHaveBeenCalledTimes(times)
+    rect.mockRestore()
   })
 
   it("con la tabla vacía sigue a la vista", () => {

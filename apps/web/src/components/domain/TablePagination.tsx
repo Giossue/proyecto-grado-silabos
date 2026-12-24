@@ -1,9 +1,11 @@
 "use client"
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { useLayoutEffect, useRef } from "react"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
+import { showListStart } from "@/lib/listStart"
 import type { PaginationMeta } from "@/types/pagination"
 
 type PageItem = { type: "page"; value: number } | { type: "ellipsis" }
@@ -37,14 +39,23 @@ type TablePaginationProps = {
 
 export function TablePagination({ meta, label = "Paginación de la tabla", onPageChange }: TablePaginationProps) {
   const compact = useMediaQuery(PHONE)
+  const root = useRef<HTMLDivElement>(null)
+  const asked = useRef<number | null>(null)
   const pageCount = Math.max(1, Math.ceil(meta.total / Math.max(1, meta.per_page)))
   const changePage = (page: number): void => {
     if (page === meta.current_page || page < 1 || page > meta.last_page) return
+    asked.current = page
     onPageChange(page)
   }
 
+  useLayoutEffect(() => {
+    if (asked.current !== meta.current_page) return
+    asked.current = null
+    showListStart(root.current)
+  }, [meta.current_page])
+
   return (
-    <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+    <div ref={root} className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p className="text-pagination text-muted-foreground" aria-live="polite">
         {meta.from ?? 0}–{meta.to ?? 0} de {meta.total}
       </p>
