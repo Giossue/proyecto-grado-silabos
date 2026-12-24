@@ -315,6 +315,15 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/admin/assistant/balance",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/admin/assistant/chats",
     "wheres": {},
     "bindings": {}

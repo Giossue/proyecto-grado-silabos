@@ -13,7 +13,7 @@ import { reviewCommentsOf } from "../syllabus/syllabusDetailQueries"
 import { answeredDocuments, answersTxOn } from "../syllabus/teacherAnswersStore"
 import { assistantInstructionsOn } from "../operations/systemSettings"
 import { aiReadableQuestions } from "./readableFields"
-import { saveAnswerConsumption, type Consumption } from "./consumption"
+import { consumptionOfAnswer, saveAnswerConsumption, type Consumption } from "./consumption"
 import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn } from "./teacherAssistant"
 import type { RequestedCorrection, SyllabusReading } from "./teacherContext"
@@ -63,6 +63,7 @@ export interface TeacherAssistantStore {
   message(id: string): Promise<TeacherMessage | null>
   conversation(syllabusId: string, userId: string, limit: number): Promise<TeacherMessage[]>
   earlierTurns(question: TeacherMessage, limit: number): Promise<HistoryTurn[]>
+  consumption(messageId: string): Promise<Consumption[]>
   transaction<T>(work: (tx: TeacherAssistantTx) => Promise<T>): Promise<T>
 }
 
@@ -213,6 +214,7 @@ export function createTeacherAssistantStore(prisma: PrismaService): TeacherAssis
         return { question: asked, answer: answerText(answer), sentFields: answer.sentFields, sources: sourcesOf(answer), notes: notesOf(answer) }
       })
     },
+    consumption: (messageId) => consumptionOfAnswer(prisma, messageId),
     transaction: (work) => inTransaction(prisma, (tx) => work(teacherAssistantTx(tx))),
   }
 }

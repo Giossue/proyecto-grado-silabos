@@ -15,8 +15,8 @@ Objetivo: que «Gasto» diga en qué se va el dinero (chat, documentos, internet
 - [x] T1 (S2, S3) — migración `20261224200000_consumo_ia`, ensayada en una copia y aplicada en local.
 - [x] T2 (S2, S3, S5) — guardar lo de cada respuesta y lo de cada lectura de documento.
 - [x] T3 (S4) — API y pantalla, con el saldo.
-- [ ] T4 — revisión independiente.
-- [ ] T5 — producción, cuando el usuario lo pida: aplicar la migración antes de subir. Una respuesta que se escriba entre la migración y el despliegue deja su costo en el JSON; después del despliegue, buscar `contenido_mensaje ? 'costo_usd'` y pasarla.
+- [x] T4 — revisión independiente (L7).
+- [ ] T5 — producción: migración aplicada el 2026-12-24 (L6); el push lo hace el usuario. Una respuesta que se escriba entre la migración y el despliegue deja su costo en el JSON: después del despliegue, buscar `contenido_mensaje ? 'costo_usd'` y pasarla, borrando antes las filas que ya tuviera esa respuesta para no contarla dos veces.
 
 ## Log
 
@@ -26,3 +26,4 @@ Objetivo: que «Gasto» diga en qué se va el dinero (chat, documentos, internet
 - L4 (2026-12-24) — Cada búsqueda del asistente consulta una vez por cada página confiable, y cada consulta con resultado se cobra. Con las listas largas, internet puede costar más que la propia respuesta. DeepSeek ofrece desde noviembre la búsqueda dentro del propio modelo sin cobrarla aparte (documentación «Search & Fetch», consultada hoy): queda como mejora posible.
 - L5 (2026-12-24) — Saldo real leído de la API de DeepSeek; la consulta no cuesta.
 - L6 (2026-12-24) — El usuario pidió aplicar la migración en producción («haz la migracion en produccion yo hago push»). El ensayo con el respaldo mostró que sus 6 respuestas, de antes de guardar el costo, sí tenían tokens y modelo, y la migración los habría borrado sin pasarlos. Ahora calcula su costo con el precio del modelo y la hora pico. También se probó con JSON incompletos, un modelo retirado y tokens que no son números.
+- L7 (2026-12-24) — Revisión independiente: los totales cuadran en todos los grupos, pero en casos raros un consumo pagado no se anotaba. Corregido: una respuesta que se cierra mientras se prepara, una que se repite tras una caída (se suman las dos) y un documento largo cuando falla una de sus partes. Si anotar el consumo falla, la respuesta ya no se pierde. Se registró la ruta del saldo en `apiRoutes.json`. Sin cambiar: la migración reparte el costo de los PDF como si se hubieran leído con el modelo del chat, y con V4 Pro se leen con Flash; el total es el mismo y ninguna base tenía ese caso.

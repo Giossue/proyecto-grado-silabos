@@ -6,7 +6,7 @@ import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit, ROLE_TEACHER } from "../syllabus/policy"
 import { NOT_ALLOWED, TEACHER_NOT_ALLOWED, userTag } from "./assistantShared"
 import { assistantAvailable, type AiConfig } from "./config"
-import { modelId, type Consumption } from "./consumption"
+import { addedConsumption, modelId, type Consumption } from "./consumption"
 import { NO_USAGE } from "./cost"
 import type { DocumentReader } from "./documentReader"
 import type { AiAgentGateway } from "./gateway"
@@ -31,6 +31,7 @@ export type TeacherAnswerDeps = TeacherAccessDeps & {
   web?: (config: AiConfig) => Promise<WebSearch | null>
   reader?: (config: AiConfig) => Promise<DocumentReader | null>
   optionBank?: (syllabusId: string) => Promise<OptionBankEntry[]>
+  warn?: (message: string, context: Record<string, string>) => void
 }
 
 export async function assistantSwitchedOn(deps: TeacherAccessDeps): Promise<boolean> {
@@ -94,16 +95,23 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
       errorCode: outcome.errorCode,
       completedAt: deps.now(),
     })
-    await tx.saveConsumption(messageId, consumptionOf(outcome))
   })
 }
 
-async function saveProgress(messageId: string, trace: TraceStep[], expense: Expense, deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
+/** Apart from the answer: what was paid is noted even if the answer was closed meanwhile, and failing to note it never loses the answer. */
+async function saveConsumption(messageId: string, earlier: Consumption[], expense: Expense, { store, warn = console.warn }: Pick<TeacherAnswerDeps, "store" | "warn">): Promise<void> {
+  try {
+    await store.transaction((tx) => tx.saveConsumption(messageId, addedConsumption(earlier, consumptionOf(expense))))
+  } catch (error) {
+    warn("No se pudo guardar lo que costó una respuesta del asistente.", { mensaje_ia_id: messageId, error: error instanceof Error ? error.message : String(error) })
+  }
+}
+
+async function saveProgress(messageId: string, trace: TraceStep[], deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
     await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: trace }, sentFields: [], errorCode: null, completedAt: null })
-    await tx.saveConsumption(messageId, consumptionOf(expense))
   })
 }
 
@@ -123,6 +131,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
     return close(messageId, deps, JOB_FAILED, TEACHER_UNAVAILABLE)
   }
   const config = await deps.config()
+  const earlier = await deps.store.consumption(messageId)
   const outcome = await runTeacherAssistant(
     {
       gateway: deps.gateway(config),
@@ -131,13 +140,17 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
       permitted: async () => (await editableSyllabus(message, deps)) !== null,
       web: (await deps.web?.(config)) ?? null,
       reader: snapshot.documents === null ? null : ((await deps.reader?.(config)) ?? null),
-      progress: (trace, expense) => saveProgress(messageId, trace, expense, deps),
+      progress: async (trace, expense) => {
+        await saveConsumption(messageId, earlier, expense, deps)
+        await saveProgress(messageId, trace, deps)
+      },
     },
     snapshot,
     String(question.content.texto ?? ""),
     await deps.store.earlierTurns(question, HISTORY_TURNS),
     userTag(message.userId, deps.appKey(), PSEUDONYM_PREFIX),
   )
+  await saveConsumption(messageId, earlier, outcome, deps)
   await complete(messageId, outcome, deps)
 }
 

@@ -128,6 +128,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
     syllabus: async (id, userId) =>
       world.teachers.has(id) && !world.deleted.has(id) ? { ...world.facts, id, currentTeacher: world.teachers.get(id)!.includes(userId) } : null,
     message: async (id) => found(world.messages, id),
+    consumption: async (id) => copy(world.consumption.get(id) ?? []),
     conversation: async (syllabusId, userId, limit) => copy(mine(syllabusId, userId).slice(-limit)),
     earlierTurns: async (question, limit) => {
       const own = mine(question.syllabusId, question.userId)

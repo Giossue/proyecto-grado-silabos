@@ -119,7 +119,7 @@ export default function AssistantSpendingPage() {
                 {data.spending.data.map((item) => {
                   const href = chatsOf(item)
                   return (
-                    <TableRow key={item.id ?? "none"} {...(href ? { className: clickableRowClass, onClick: (event) => activateRow(event.nativeEvent, () => router.push(href)) } : {})}>
+                    <TableRow key={`${item.id ?? ""}:${item.name}`} {...(href ? { className: clickableRowClass, onClick: (event) => activateRow(event.nativeEvent, () => router.push(href)) } : {})}>
                       <TableCell>
                         {href ? (
                           <Link href={href} className={rowLinkClass}>

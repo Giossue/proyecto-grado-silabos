@@ -1,6 +1,6 @@
 // @vitest-environment node
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { makeAssignment, makeUser } from "../auth/testing"
 import type { PhpRecord } from "../configuration/phpValues"
 import { aiConfig, type AiConfig } from "./config"
@@ -311,14 +311,37 @@ describe("the job that answers the teacher", () => {
     expect(answerOf(id).content.texto).toBe("Primera.")
   })
 
-  it("writes nothing when the syllabus and its conversation are removed while it works", async () => {
+  it("leaves alone an answer that was closed while it worked, but notes what it had already paid", async () => {
     const steps = scriptedGateway([reply("Tarde.")])
-    gateway = { ...steps, step: async (request) => ((world.messages = []), steps.step(request)) }
     const id = asks("Pedido")
+    gateway = { ...steps, step: async (request) => (await failTeacherAssistant(id, deps()), steps.step(request)) }
 
     await answerTeacherAssistant(id, deps())
 
-    expect(world.messages).toEqual([])
+    expect(answerOf(id)).toMatchObject({ state: "fallido", content: { texto: "" } })
+    expect(world.consumption.get(id)).toEqual([expect.objectContaining({ use: "chat", usage: { prompt: 100, completion: 10, cached: 80 } })])
+  })
+
+  it("adds up what it paid when it runs again after a crash", async () => {
+    const id = asks("Pedido")
+    script(read("descripcion"), new Error("se cayó"))
+    await expect(answerTeacherAssistant(id, deps())).rejects.toThrow("se cayó")
+    script(reply("Listo."))
+    await answerTeacherAssistant(id, deps())
+
+    expect(answerOf(id).content.texto).toBe("Listo.")
+    expect(world.consumption.get(id)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 200, completion: 20, cached: 160 }, usd: expect.closeTo(0.000139, 6) }])
+  })
+
+  it("does not lose the answer when what it cost cannot be noted", async () => {
+    const id = asks("Pedido")
+    script(reply("Listo."))
+    const store = fakeTeacherStore(world)
+    const warn = vi.fn()
+    await answerTeacherAssistant(id, { ...deps(), warn, store: { ...store, transaction: (work) => store.transaction((tx) => work({ ...tx, saveConsumption: async () => Promise.reject(new Error("sin tabla")) })) } })
+
+    expect(answerOf(id)).toMatchObject({ state: "completado", content: { texto: "Listo." } })
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("No se pudo guardar lo que costó"), { mensaje_ia_id: id, error: "sin tabla" })
   })
 
   it("marks a failed job without touching a finished answer", async () => {

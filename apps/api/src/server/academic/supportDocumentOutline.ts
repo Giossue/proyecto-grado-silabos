@@ -268,7 +268,18 @@ async function readCard(documentId: string, originalId: string, source: OutlineS
   }
 
   const [first, ...rest] = passes
-  const pieces = [...(await piece(first)), ...(await inBatches(rest, OUTLINE_PASSES_AT_ONCE, (range) => piece(range))).flat()]
+  const failures: unknown[] = []
+  const settled = async (range: Pages): Promise<DocumentOutline[]> => {
+    if (failures.length > 0) return []
+    try {
+      return await piece(range)
+    } catch (error) {
+      failures.push(error)
+      return []
+    }
+  }
+  const pieces = [...(await piece(first)), ...(await inBatches(rest, OUTLINE_PASSES_AT_ONCE, settled)).flat()]
+  if (failures.length > 0) throw failures[0]
   if (pieces.length === 0) throw new DocumentReaderUnavailable("la IA no devolvió una ficha válida.")
   if (source.stored && !complete) throw new DocumentReaderUnavailable("la ficha nueva salió incompleta y se conserva la que ya tenía.")
   await deps.store.saveOutline(documentId, originalId, joined(pieces, dropped))

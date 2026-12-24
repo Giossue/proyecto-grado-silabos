@@ -103,6 +103,25 @@ describe("building the card of a support document", () => {
     expect(unpaid.consumed).toEqual([])
   })
 
+  it("waits for the parts still being read before noting the cost, when one of them fails", async () => {
+    const { deps, consumed } = world()
+    deps.pageCount = async () => 160
+    let calls = 0
+    deps.reader = async () => ({
+      read: async (_request, spent) => {
+        const call = ++calls
+        if (call === 2) throw new DocumentReaderUnavailable("caído")
+        await new Promise((resolve) => setTimeout(resolve, call === 1 ? 0 : 20))
+        spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
+        return written({ resumen: "Uno.", secciones: [] })
+      },
+    })
+
+    await expect(build(deps)).rejects.toThrow("caído")
+    expect(calls).toBe(4)
+    expect(consumed).toEqual([expect.objectContaining({ times: 1, usage: { prompt: 30_000, cached: 0, completion: 6_000 } })])
+  })
+
   it("drops malformed sections and those outside the document, and keeps at most eighty", async () => {
     const good = Array.from({ length: 90 }, (_, index) => section(`S${index}`, 1, 1))
     const { deps, saved } = world(written({ resumen: "x".repeat(400), secciones: [section("Fuera", 5, 10), section("Al revés", 4, 2), section("Cero", 0, 1), section(" ", 1, 1), section("t".repeat(151), 1, 1), { titulo: "Sin páginas", resumen: "" }, 5, ...good] }))
