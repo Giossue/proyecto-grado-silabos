@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+import { Progress } from "@/components/ui/progress"
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { captureFocusOrigin, restoreFocus } from "@/lib/focusReturn"
@@ -33,6 +34,23 @@ const careersText = (count: number): string => `${count} ${count === 1 ? "carrer
 const uploadedText = ({ careers, files }: SupportDocumentType, total: number): string => {
   const inactive = files - careers
   return `Subido en ${careers} de ${careersText(total)}${inactive > 0 ? ` y en ${inactive} ${inactive === 1 ? "inactiva" : "inactivas"}` : ""}`
+}
+
+function UploadProgress({ type, total }: { type: SupportDocumentType; total: number }) {
+  const complete = total > 0 && type.careers >= total
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <p className="text-sm text-muted-foreground">{uploadedText(type, total)}</p>
+      <Progress
+        aria-label={`Carreras con «${type.name}»`}
+        getValueLabel={() => `${type.careers} de ${careersText(total)}`}
+        className="h-2.5 bg-secondary"
+        value={type.careers}
+        max={total}
+        tone={complete ? "success" : "default"}
+      />
+    </div>
+  )
 }
 
 const removalText = ({ institutional, document, files }: SupportDocumentType): string => {
@@ -126,7 +144,7 @@ export default function AdminSupportDocumentsPage() {
                     <SupportDocumentFile entry={type} filePath={institutionalFilePath(type.id)} inputId={inputId} onChange={(document) => change(type.id, document)} onEdit={() => edit(type)} />
                   ) : (
                     <div className="flex items-center gap-4 @2xl:gap-6">
-                      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{uploadedText(type, query.data?.careers ?? 0)}</p>
+                      <UploadProgress type={type} total={query.data?.careers ?? 0} />
                       <TableActionsMenu label={`Acciones para ${type.name}`}>
                         <DropdownMenuItem onSelect={() => edit(type)}>
                           <Pencil aria-hidden="true" />

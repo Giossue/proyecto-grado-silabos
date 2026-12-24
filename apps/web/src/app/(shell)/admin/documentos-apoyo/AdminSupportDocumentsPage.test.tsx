@@ -76,6 +76,19 @@ describe("Documentos de apoyo de Administración", () => {
     expect(row("Reglamento").querySelector('input[type="file"]')).not.toBeNull()
   })
 
+  it("una barra muestra el avance de las carreras, en verde cuando ya lo subieron todas", async () => {
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [PROJECT, type("t3", "Guía", { careers: 12, files: 12 }), RULES], careers: 12 })
+    await mount()
+
+    const bar = within(row("Proyecto de carrera")).getByRole("progressbar", { name: "Carreras con «Proyecto de carrera»" })
+    expect(bar).toHaveAttribute("aria-valuenow", "3")
+    expect(bar).toHaveAttribute("aria-valuemax", "12")
+    expect(bar).toHaveAttribute("aria-valuetext", "3 de 12 carreras")
+    expect(bar.querySelector(".bg-primary")).not.toBeNull()
+    expect(within(row("Guía")).getByRole("progressbar").querySelector(".bg-success")).not.toBeNull()
+    expect(within(row("Reglamento")).queryByRole("progressbar")).toBeNull()
+  })
+
   it("Administración sube ahí mismo el archivo institucional, uno para todas las carreras", async () => {
     const refreshed = vi.spyOn(QueryClient.prototype, "invalidateQueries")
     vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: { id: "d1", title: "Reglamento", file_name: "reglamento.pdf", size: 1024, stage: "en_cola", uploaded_at: "2026-11-02T15:00:00Z" } })
