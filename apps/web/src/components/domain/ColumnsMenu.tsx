@@ -3,11 +3,14 @@
 import { Columns3 } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 export const MAX_HIDEABLE_COLUMNS = 24
 const LEVELS = 5
+const NONE: ReadonlySet<number> = new Set()
+
+type Column = { label: string; position: number }
 
 const tableNear = (start: HTMLElement | null): HTMLTableElement | null => {
   let node = start?.parentElement ?? null
@@ -25,6 +28,11 @@ const selectionOffset = (table: HTMLTableElement): number => (headsOf(table)[0]?
 const labelsOf = (table: HTMLTableElement | null): string[] =>
   headsOf(table).filter((cell) => !cell.hasAttribute("data-selection-column")).map((cell) => cell.getAttribute("aria-label")?.trim() || cell.textContent?.trim() || "")
 
+const columnsOf = (labels: string[]): Column[] => labels.map((label, index) => ({ label, position: index + 1 })).filter(({ label, position }) => label !== "" && position <= MAX_HIDEABLE_COLUMNS)
+
+/** Siempre queda una columna a la vista: si la tabla cambia y solo quedan columnas ocultas, se muestran todas. */
+const hiddenIn = (labels: string[], hidden: ReadonlySet<number>): ReadonlySet<number> => (columnsOf(labels).every(({ position }) => hidden.has(position)) ? NONE : hidden)
+
 const showColumns = (table: HTMLTableElement, hidden: ReadonlySet<number>): void => {
   const offset = selectionOffset(table)
   for (const row of Array.from(table.rows)) {
@@ -38,21 +46,21 @@ const showColumns = (table: HTMLTableElement, hidden: ReadonlySet<number>): void
 export function ColumnsMenu({ className }: { className?: string }) {
   const anchor = useRef<HTMLSpanElement>(null)
   const [labels, setLabels] = useState<string[]>([])
-  const [hidden, setHidden] = useState<ReadonlySet<number>>(() => new Set())
-  const hiddenRef = useRef(hidden)
+  const [chosen, setChosen] = useState<ReadonlySet<number>>(NONE)
+  const chosenRef = useRef(chosen)
 
   const apply = useCallback((): void => {
     const table = tableNear(anchor.current)
     const next = labelsOf(table)
     setLabels((current) => (current.length === next.length && current.every((label, index) => label === next[index]) ? current : next))
     if (table === null) return
-    showColumns(table, hiddenRef.current)
+    showColumns(table, hiddenIn(next, chosenRef.current))
   }, [])
 
   useEffect(() => {
-    hiddenRef.current = hidden
+    chosenRef.current = chosen
     apply()
-  }, [hidden, apply])
+  }, [chosen, apply])
 
   useEffect(() => {
     const holder = anchor.current
@@ -62,20 +70,21 @@ export function ColumnsMenu({ className }: { className?: string }) {
     return () => {
       watcher.disconnect()
       const table = tableNear(holder)
-      if (table !== null) showColumns(table, new Set())
+      if (table !== null) showColumns(table, NONE)
     }
   }, [apply])
 
   const toggle = (position: number, shown: boolean): void => {
-    setHidden((current) => {
-      const next = new Set(current)
+    setChosen((current) => {
+      const next = new Set(hiddenIn(labels, current))
       if (shown) next.delete(position)
       else next.add(position)
       return next
     })
   }
 
-  const columns = labels.map((label, index) => ({ label, position: index + 1 })).filter(({ label, position }) => label !== "" && position <= MAX_HIDEABLE_COLUMNS)
+  const columns = columnsOf(labels)
+  const hidden = hiddenIn(labels, chosen)
   const visible = columns.filter(({ position }) => !hidden.has(position)).length
   return (
     <span ref={anchor} className={cn("hidden sm:contents", columns.length === 0 && "sm:hidden")} data-columns-menu>
@@ -89,7 +98,7 @@ export function ColumnsMenu({ className }: { className?: string }) {
         <DropdownMenuContent align="end" className="min-w-52">
           <DropdownMenuGroup>
             {columns.map(({ label, position }) => (
-              <DropdownMenuCheckboxItem key={`${position}-${label}`} checked={!hidden.has(position)} onSelect={(event) => event.preventDefault()} onCheckedChange={(shown) => toggle(position, shown)}>
+              <DropdownMenuCheckboxItem key={`${position}-${label}`} checked={!hidden.has(position)} disabled={visible === 1 && !hidden.has(position)} onSelect={(event) => event.preventDefault()} onCheckedChange={(shown) => toggle(position, shown)}>
                 {label}
               </DropdownMenuCheckboxItem>
             ))}
@@ -97,7 +106,7 @@ export function ColumnsMenu({ className }: { className?: string }) {
           {hidden.size > 0 ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setHidden(new Set()) }}>
+              <DropdownMenuItem onSelect={(event) => { event.preventDefault(); setChosen(NONE) }}>
                 Mostrar todas
               </DropdownMenuItem>
             </>
