@@ -55,3 +55,4 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
   - Foto de la malla (3072 × 4096), 10 preguntas, razonamiento bajo: como PDF 3 de 10 (en las demás dice que no se distingue), como una imagen 9 de 10 y partida en 6 trozos que se traslapan 10 de 10, dos veces seguidas. Helium, 9 de 10. En hora pico: 0,3, 0,3 y 0,5 a 0,7 centavos; Helium, 1,5.
   - Con todas las páginas como imagen, el Proyecto de Carrera gastaría lo mismo que hoy (34 × 1024 tokens contra 34.028), sin probar si copia igual de bien el texto.
   - Propuesta, sin decidir: las páginas con texto siguen como PDF y las que son foto o escaneo van como imagen, en trozos. Hace falta una herramienta que saque la imagen de la página (la imagen de la API ya no lleva poppler).
+- L18 (2026-12-24) — El usuario aprobó la combinación de texto e imagen con DeepSeek. Sigue en `lector-combinado.md`; con ella, las propuestas de L15, L16 y L17 quedan resueltas.
