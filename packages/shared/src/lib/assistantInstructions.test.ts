@@ -62,6 +62,10 @@ describe("the instructions of the teacher assistant", () => {
     for (const value of [null, "texto", [], { rol: 5 }]) expect(assistantInstructionsFrom(value), JSON.stringify(value)).toEqual(DEFAULT_INSTRUCTIONS)
   })
 
+  it("name the tools as they are called today, also in what Administration saved before", () => {
+    expect(assistantInstructionsFrom({ trabajo: "Mira el índice con ver_indice_documento y elige." }).trabajo).toBe("Mira el índice con ver_fichas y elige.")
+  })
+
   it("keep only what differs from the original, an emptied part included", () => {
     expect(changedInstructions({ ...DEFAULT_INSTRUCTIONS, rol: "Eres un tutor.", limites: null })).toEqual({ rol: "Eres un tutor.", limites: "" })
     expect(changedInstructions(DEFAULT_INSTRUCTIONS)).toEqual({})

@@ -141,9 +141,16 @@ export const DEFAULT_INSTRUCTIONS: AssistantInstructions = {
 
 const asRecord = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
 
+const withCurrentTools = (text: string): string => text.replaceAll("ver_indice_documento", "ver_fichas")
+
 export function assistantInstructionsFrom(value: unknown): AssistantInstructions {
   const stored = asRecord(value)
-  return Object.fromEntries(INSTRUCTION_PARTS.map(({ clave }) => [clave, typeof stored[clave] === "string" ? stored[clave] : DEFAULT_INSTRUCTIONS[clave]])) as AssistantInstructions
+  return Object.fromEntries(
+    INSTRUCTION_PARTS.map(({ clave }) => {
+      const text = stored[clave]
+      return [clave, typeof text === "string" ? withCurrentTools(text) : DEFAULT_INSTRUCTIONS[clave]]
+    }),
+  ) as AssistantInstructions
 }
 
 export function changedInstructions(value: unknown): Partial<AssistantInstructions> {
