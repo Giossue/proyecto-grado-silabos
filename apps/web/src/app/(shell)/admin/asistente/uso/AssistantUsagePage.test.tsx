@@ -33,15 +33,15 @@ describe("uso de la IA por carrera", () => {
   it("hay una fila por carrera, y otra para los documentos institucionales, y cada una abre su desglose", async () => {
     const { container } = await mountPage()
 
-    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Docentes", "Preguntas", "Documentos", "Costo", "Último uso"])
+    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Facultad", "Docentes", "Preguntas", "Documentos", "Costo", "Último uso"])
     expect([...container.querySelectorAll("tbody a")].map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Software", "/admin/asistente/uso/carreras/sw"],
       ["Enfermería", "/admin/asistente/uso/carreras/en"],
       ["Institucional", "/admin/asistente/uso/carreras/institucional"],
     ])
     const [software, , institutional] = [...container.querySelectorAll("tbody tr")]
-    expect([...software!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["7", "1.291", "4", "1,1200 USD", "24 dic 2026"])
-    expect([...institutional!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["—", "—", "2", "0,0159 USD", "22 dic 2026"])
+    expect([...software!.querySelectorAll("td")].slice(2).map((cell) => cell.textContent)).toEqual(["7", "1.291", "4", "1,1200 USD", "24 dic 2026"])
+    expect([...institutional!.querySelectorAll("td")].slice(1).map((cell) => cell.textContent)).toEqual(["—", "—", "—", "2", "0,0159 USD", "22 dic 2026"])
     fireEvent.click(software!)
     expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/uso/carreras/sw")
   })

@@ -1,7 +1,7 @@
 import { BookOpen, FileSignature, Inbox, Library, TriangleAlert, Undo2 } from "lucide-react"
 import { LIBRARY_COMMENT_REASONS } from "@silabos/shared/schemas/library"
 import { SceneButton, SceneCheckbox, SceneChip, SceneFooter, SceneHeader, SceneMark, SceneRoute, SceneSignature, SceneStatus, SceneTable, SceneTitle, SceneWindow, type Station } from "@/components/domain/tutorials/pieces"
-import type { SyllabusVisibleStatus } from "@silabos/shared/lib/syllabusVisibleStatus"
+import { visibleStatusLabel, visibleStatusTone, type SyllabusVisibleStatus } from "@silabos/shared/lib/syllabusVisibleStatus"
 
 export const STATIONS: Station[] = [
   { name: "Revisiones", task: "Abrir", icon: Inbox },
@@ -11,7 +11,7 @@ export const STATIONS: Station[] = [
 ]
 
 const BOOKS = ["Introducción a los algoritmos", "Fundamentos de programación", "Estructuras de datos en Java"]
-const PENDING = <SceneChip tone="neutral">Pendiente</SceneChip>
+const PENDING = <SceneChip tone={visibleStatusTone("en_biblioteca")}>{visibleStatusLabel("en_biblioteca")}</SceneChip>
 
 function Review({ part, statuses, wrong }: { part: string; statuses: SyllabusVisibleStatus[]; wrong: boolean }) {
   return (
@@ -55,7 +55,7 @@ export function LibraryVerificationScene() {
         <SceneTitle>Revisiones de biblioteca</SceneTitle>
         <SceneTable
           part="queue-row"
-          heads={["Asignatura", "Carrera", "Mi revisión"]}
+          heads={["Asignatura", "Carrera", "Estado"]}
           rows={[
             ["Algoritmos", "Software", PENDING],
             ["Anatomía", "Enfermería", PENDING],

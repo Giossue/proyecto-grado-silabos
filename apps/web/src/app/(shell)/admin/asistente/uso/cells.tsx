@@ -11,7 +11,7 @@ export const costDecimalsOf = (rows: ReadonlyArray<{ cost_usd: number | null }>)
 
 export function CountCell({ value, hidden = false }: { value: number; hidden?: boolean }) {
   return (
-    <TableCell className="text-right tabular-nums" data-card-hide={hidden ? "true" : undefined}>
+    <TableCell className="text-center tabular-nums" data-card-hide={hidden ? "true" : undefined}>
       {value === 0 ? <NoValue /> : formatCount(value)}
     </TableCell>
   )

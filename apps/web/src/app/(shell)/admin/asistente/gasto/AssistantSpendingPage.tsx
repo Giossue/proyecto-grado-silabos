@@ -144,8 +144,8 @@ export default function AssistantSpendingPage() {
                 <TableHeader>
                   <TableRow>
                     <SortableHead sort={sort} column="name">{GROUP_LABELS[data.group]}</SortableHead>
-                    <SortableHead sort={sort} column="chats" className="text-right">Chats</SortableHead>
-                    <SortableHead sort={sort} column="questions" className="text-right">Preguntas</SortableHead>
+                    <SortableHead sort={sort} column="chats" className="text-center">Chats</SortableHead>
+                    <SortableHead sort={sort} column="questions" className="text-center">Preguntas</SortableHead>
                     <SortableHead sort={sort} column="average" className="text-right">Costo por pregunta</SortableHead>
                     <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>
                   </TableRow>

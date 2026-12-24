@@ -135,7 +135,7 @@ function ListView({ code, view }: { code: string; view: Exclude<AssistantCareerV
   return (
     <CareerFrame code={code} view={view} title={title} loading={false}>
       {error ? <LoadErrorState message={error} onRetry={() => void query.refetch()} /> : null}
-      {!data && !error ? <LoadingSkeleton columns={view === "documents" ? 4 : 5} filters={false} cellLines={view === "subjects" ? [2] : [1]} numbers={view === "documents" ? [4] : view === "teachers" ? [2, 3, 4] : [3, 4]} cardLines={1} cardFields={2} /> : null}
+      {!data && !error ? <LoadingSkeleton columns={view === "documents" ? 4 : view === "teachers" ? 5 : 6} filters={false} centered={view === "documents" ? [] : view === "teachers" ? [2, 3] : [2, 4]} numbers={[view === "subjects" ? 5 : 4]} cardLines={view === "subjects" ? 2 : 1} cardFields={2} /> : null}
       {data && !error ? view === "teachers" ? <TeachersTable code={code} threads={data.threads} /> : view === "subjects" ? <SubjectsTable code={code} threads={data.threads} /> : <DocumentsTable documents={data.documents} /> : null}
     </CareerFrame>
   )

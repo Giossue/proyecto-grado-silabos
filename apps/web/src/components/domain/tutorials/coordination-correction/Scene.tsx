@@ -22,9 +22,9 @@ export function CoordinationCorrectionScene() {
           part="queue-row"
           heads={["Asignatura", "Docente", "Revisión"]}
           rows={[
-            ["Algoritmos", "Ana Torres", "1"],
-            ["Base de datos", "Luis Vega", "2"],
-            ["Redes", "Eva Mora", "1"],
+            ["Algoritmos", "Ana Torres", "N.º 1"],
+            ["Base de datos", "Luis Vega", "N.º 2"],
+            ["Redes", "Eva Mora", "N.º 1"],
           ]}
         />
       </SceneWindow>

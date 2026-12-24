@@ -20,7 +20,6 @@ import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } 
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { paths, reviewAreaPaths } from "@/lib/routes"
-import { RowSecondary } from "@/components/domain/RowSecondary"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
@@ -30,6 +29,7 @@ import { setupChecklistState } from "@/state/setupChecklist"
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
+  code: { label: "Código" },
   teacher: { label: "Docente" },
   revision: { label: "Revisión", type: "number" },
   submitted: { label: "Enviado", type: "date" },
@@ -124,7 +124,7 @@ export default function CoordinationReviewsPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load(1, true)} />
       ) : loading && !data ? (
-        <LoadingSkeleton columns={4} malla filters cellLines={[2, 1, 1, 1]} cardLines={3} />
+        <LoadingSkeleton columns={5} malla filters centered={[4]} cardLines={3} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
@@ -152,10 +152,13 @@ export default function CoordinationReviewsPage() {
                   <SortableHead sort={sort} column="subject">
                     Asignatura
                   </SortableHead>
+                  <SortableHead sort={sort} column="code">
+                    Código
+                  </SortableHead>
                   <SortableHead sort={sort} column="teacher">
                     Docente
                   </SortableHead>
-                  <SortableHead sort={sort} column="revision">
+                  <SortableHead sort={sort} column="revision" className="text-center">
                     Revisión
                   </SortableHead>
                   <SortableHead sort={sort} column="submitted">
@@ -170,18 +173,19 @@ export default function CoordinationReviewsPage() {
                     className={clickableRowClass}
                     onClick={(event) => activateRow(event.nativeEvent, () => openReview(item.revision_id))}
                   >
-                    <TableCell>
+                    <TableCell className="sm:min-w-40!">
                       <div>
                         <Link href={area.review(item.revision_id)} className={rowLinkClass}>{item.subject}</Link>
                       </div>
-                      <RowSecondary>{item.code}</RowSecondary>
+                      <TableCardLine>{item.code}</TableCardLine>
                       <TableCardLine>{item.teachers.join(", ")}</TableCardLine>
                       <TableCardLine>
                         N.º {item.revision_number} · {submittedOn(item.submitted_at)}
                       </TableCardLine>
                     </TableCell>
-                    <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
-                    <TableCell data-card-hide="true">
+                    <TableCell className="whitespace-nowrap" data-card-hide="true">{item.code}</TableCell>
+                    <TableCell className="sm:min-w-40!" data-card-hide="true">{item.teachers.join(", ")}</TableCell>
+                    <TableCell className="text-center" data-card-hide="true">
                       N.º {item.revision_number}
                     </TableCell>
                     <TableCell data-card-hide="true">
@@ -189,7 +193,7 @@ export default function CoordinationReviewsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={4}>No hay sílabos por revisar</TableEmpty> : null}
+                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={5}>No hay sílabos por revisar</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

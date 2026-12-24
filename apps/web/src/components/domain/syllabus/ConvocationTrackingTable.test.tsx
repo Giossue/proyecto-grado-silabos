@@ -29,13 +29,22 @@ describe("ConvocationTrackingTable", () => {
     fireEvent.click(screen.getByRole("button", { name: "Asignatura" }))
     expect(subjects()).toEqual(["Álgebra", "Bases de datos", "Redes"])
     expect(screen.getByRole("columnheader", { name: "Asignatura" }).getAttribute("aria-sort")).toBe("ascending")
-    fireEvent.click(screen.getByRole("button", { name: "Paralelos y docentes" }))
+    fireEvent.click(screen.getByRole("button", { name: "Paralelo" }))
     expect(subjects()).toEqual(["Bases de datos", "Redes", "Álgebra"])
     fireEvent.click(screen.getByRole("button", { name: "Estado" }))
     expect(subjects()).toEqual(["Álgebra", "Redes", "Bases de datos"])
     expect(screen.getByRole("columnheader", { name: "Estado" }).getAttribute("aria-sort")).toBe("ascending")
     expect(screen.getByRole("columnheader", { name: "Asignatura" }).hasAttribute("aria-sort")).toBe(false)
     expect(screen.getByRole("status").textContent).toBe("Ordenado por Estado, ascendente, 3 filas")
+  })
+
+  it("pone el código, el paralelo y el docente cada uno en su columna", async () => {
+    vi.mocked(getConvocation).mockResolvedValue({ convocation: { syllabi: [{ ...syllabus("1", "Redes", "borrador", ["A"]), code: "SW-1", teachers: ["Ana Torres"] }, { ...syllabus("2", "Álgebra", "borrador", ["B"]), code: "SW-2", teachers: [] }] } } as unknown as Awaited<ReturnType<typeof getConvocation>>)
+    renderWithProviders(<ConvocationTrackingTable convocationId="conv-1" />)
+    await flush()
+
+    expect([...document.body.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Código", "Paralelo", "Docente", "Estado"])
+    expect([...document.body.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")].slice(1, 4).map((cell) => cell.textContent))).toEqual([["SW-1", "A", "Ana Torres"], ["SW-2", "B", "—"]])
   })
 
   it("solo deja abrir los sílabos enviados: uno en borrador o sin iniciar no se abre, aunque tenga un envío anterior", async () => {

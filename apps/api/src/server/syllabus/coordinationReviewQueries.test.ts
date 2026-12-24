@@ -26,6 +26,7 @@ describe("coordination list order", () => {
   it("puts the chosen column first with nulls last and keeps the default keys as tie-breakers", () => {
     const review = render(reviewOrder({ column: "submitted", direction: "desc" }))
     expect(review).toMatch(/^\(select revisiones_silabo\.enviado_en from revisiones_silabo[\s\S]* desc nulls last, "silabos"\."guardado_en" desc nulls last, "silabos"\."silabo_id" asc$/)
+    expect(render(reviewOrder({ column: "code", direction: "asc" }))).toMatch(/asignatura\.codigo_asignatura[\s\S]* asc nulls last, /)
     expect(render(reviewOrder({ column: "teacher", direction: "asc" }))).toMatch(/min\(usuario_docente\.nombre_usuario\)[\s\S]* asc nulls last, /)
   })
 

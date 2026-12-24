@@ -6,7 +6,6 @@ import { useMemo, type ReactNode } from "react"
 import type { AssistantReadDocument, AssistantThread } from "@/api/assistantUsage"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
-import { RowSecondary } from "@/components/domain/RowSecondary"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -85,8 +84,8 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
         <TableHeader>
           <TableRow>
             <SortableHead sort={sort} column="name">Docente</SortableHead>
-            <SortableHead sort={sort} column="subjects" className="text-right">Materias</SortableHead>
-            <SortableHead sort={sort} column="questions" className="text-right">Preguntas</SortableHead>
+            <SortableHead sort={sort} column="subjects" className="text-center">Materias</SortableHead>
+            <SortableHead sort={sort} column="questions" className="text-center">Preguntas</SortableHead>
             <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>
             <SortableHead sort={sort} column="last">Último uso</SortableHead>
           </TableRow>
@@ -121,18 +120,23 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
 
 const SUBJECT_COLUMNS = {
   subject: { label: "Materia", value: (row: AssistantThread) => `${row.subject} ${row.parallel}` },
+  parallel: { label: "Paralelo", value: (row: AssistantThread) => row.parallel },
+  period: { label: "Período", value: (row: AssistantThread) => row.period },
   teacher: { label: "Docente", value: (row: AssistantThread) => row.teacher },
   questions: { label: "Preguntas", type: "number", value: (row: AssistantThread) => row.questions },
   cost: { label: "Costo", type: "number", value: (row: AssistantThread) => row.cost_usd },
   last: { label: "Último uso", type: "date", value: (row: AssistantThread) => row.last_at },
 } satisfies SortColumns<AssistantThread>
 
+const withoutPeriod = Object.fromEntries(Object.entries(SUBJECT_COLUMNS).filter(([key]) => key !== "period")) as typeof SUBJECT_COLUMNS
+
 export function SubjectsTable({ code, threads }: { code: string; threads: AssistantThread[] }) {
   const router = useRouter()
   const filter = useClientFilter(threads, subjectOf, THREAD_FILTERS, true)
-  const sort = useTableSort(filter.items, SUBJECT_COLUMNS)
-  const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const periods = periodsOf(threads)
+  const severalPeriods = periods.length > 1
+  const sort = useTableSort(filter.items, severalPeriods ? SUBJECT_COLUMNS : withoutPeriod)
+  const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const decimals = costDecimalsOf(threads)
 
   return (
@@ -143,8 +147,10 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
         <TableHeader>
           <TableRow>
             <SortableHead sort={sort} column="subject">Materia</SortableHead>
+            <SortableHead sort={sort} column="parallel" className="text-center">Paralelo</SortableHead>
+            {severalPeriods ? <SortableHead sort={sort} column="period">Período</SortableHead> : null}
             <SortableHead sort={sort} column="teacher">Docente</SortableHead>
-            <SortableHead sort={sort} column="questions" className="text-right">Preguntas</SortableHead>
+            <SortableHead sort={sort} column="questions" className="text-center">Preguntas</SortableHead>
             <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>
             <SortableHead sort={sort} column="last">Último uso</SortableHead>
           </TableRow>
@@ -154,24 +160,26 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
             const href = `${paths.admin.assistantTeacher(row.teacher_id)}?${new URLSearchParams({ carrera: code, materia: threadKey(row) })}`
             return (
               <TableRow key={`${row.teacher_id}:${threadKey(row)}`} className={clickableRowClass} onClick={(event) => activateRow(event.nativeEvent, () => router.push(href))}>
-                <TableCell>
+                <TableCell className="sm:min-w-40!">
                   <Link href={href} className={rowLinkClass}>
                     {row.subject}
                   </Link>
-                  <RowSecondary>
+                  <TableCardLine>
                     Paralelo {row.parallel}
-                    {periods.length > 1 ? ` · ${row.period}` : ""}
-                  </RowSecondary>
+                    {severalPeriods ? ` · ${row.period}` : ""}
+                  </TableCardLine>
                   <TableCardLine>{row.teacher}</TableCardLine>
                 </TableCell>
-                <TableCell data-card-hide="true">{row.teacher}</TableCell>
+                <TableCell className="text-center" data-card-hide="true">{row.parallel}</TableCell>
+                {severalPeriods ? <TableCell data-card-hide="true">{row.period}</TableCell> : null}
+                <TableCell className="sm:min-w-40!" data-card-hide="true">{row.teacher}</TableCell>
                 <CountCell value={row.questions} />
                 <MoneyCell usd={row.cost_usd} decimals={decimals} />
                 <TableCell data-card-hide="true">{shortDate(row.last_at)}</TableCell>
               </TableRow>
             )
           })}
-          {items.length === 0 ? <TableEmpty colSpan={5}>{filter.active ? "Ninguna materia coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={severalPeriods ? 7 : 6}>{filter.active ? "Ninguna materia coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de las materias" onPageChange={setPage} />

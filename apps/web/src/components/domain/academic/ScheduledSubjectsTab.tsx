@@ -7,9 +7,9 @@ import { MallaToolbar, mallaLabel, openMallas } from "@/components/domain/academ
 import { ParallelBulkActions } from "@/components/domain/academic/ParallelBulkActions"
 import { ParallelCreationDialog } from "@/components/domain/academic/ParallelCreationDialog"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
-import { RowSecondary } from "@/components/domain/RowSecondary"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
 import { StatusBadge } from "@/components/domain/StatusBadge"
+import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -47,8 +47,10 @@ const filters: Record<string, ClientFilterDefinition<ScheduledRow>> = {
 }
 const sortColumns = {
   subject: { label: "Materia", value: (item: ScheduledRow) => item.subject_name },
+  malla: { label: "Malla", value: (item: ScheduledRow) => item.malla_name },
   cycle: { label: "Ciclo", type: "number", value: (item: ScheduledRow) => item.subject_cycle },
 } satisfies SortColumns<ScheduledRow>
+const withoutMalla = Object.fromEntries(Object.entries(sortColumns).filter(([key]) => key !== "malla")) as typeof sortColumns
 const canPlan = (item: ScheduledRow): boolean => item.editable
 const selectableParallels = (item: ScheduledRow) => item.parallels.filter((parallel) => parallel.editable !== false)
 
@@ -67,7 +69,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
   const namesMalla = malla === null && offeredMallas.length > 1
   const shiftOptions = data.options.shiftOptions
   const filter = useClientFilter(rows, searchable, filters, true)
-  const sort = useTableSort(filter.items, sortColumns)
+  const sort = useTableSort(filter.items, namesMalla ? sortColumns : withoutMalla)
   const pagination = useClientPagination(sort.items, 20, `${mallaCode}|${filter.criteria}|${sort.criteria}`, true)
   const [planningId, setPlanningId] = useState<string | null>(null)
   const [planningOpen, setPlanningOpen] = useState(false)
@@ -214,7 +216,8 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
               </TableHead>
             ) : null}
             <SortableHead sort={sort} column="subject">Materia</SortableHead>
-            <SortableHead sort={sort} column="cycle">Ciclo</SortableHead>
+            {namesMalla ? <SortableHead sort={sort} column="malla">Malla</SortableHead> : null}
+            <SortableHead sort={sort} column="cycle" className="text-center">Ciclo</SortableHead>
             <TableHead>Paralelos</TableHead>
             <TableHead>Jornada</TableHead>
             <TableHead>Docente</TableHead>
@@ -222,7 +225,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
         </TableHeader>
         <TableBody>
           {!pagination.items.length ? (
-            <TableEmpty colSpan={selecting ? 6 : 5}>{filter.active ? "No hay materias que coincidan con los filtros" : offeredMallas.length > 0 ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
+            <TableEmpty colSpan={5 + (selecting ? 1 : 0) + (namesMalla ? 1 : 0)}>{filter.active ? "No hay materias que coincidan con los filtros" : offeredMallas.length > 0 ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
           ) : (
             pagination.items.map((item) => (
               <TableRow
@@ -248,9 +251,10 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
                     )}
                     {item.generates_syllabus === false ? <StatusBadge label="Sin sílabo" tone="info" /> : null}
                   </span>
-                  {namesMalla ? <RowSecondary>{item.malla_name}</RowSecondary> : null}
+                  {namesMalla ? <TableCardLine>{item.malla_name}</TableCardLine> : null}
                 </TableCell>
-                <TableCell className={cn(item.subject_cycle === null && "text-muted-foreground")}>{item.subject_cycle === null ? "—" : item.subject_cycle}</TableCell>
+                {namesMalla ? <TableCell data-card-hide="true">{item.malla_name}</TableCell> : null}
+                <TableCell className={cn("text-center", item.subject_cycle === null && "text-muted-foreground")}>{item.subject_cycle === null ? "—" : item.subject_cycle}</TableCell>
                 <TableCell data-card-hide="true" className="py-0 sm:min-w-0!">
                   {item.parallels.length ? (
                     <ul className="-mx-5 flex min-h-11 flex-col">

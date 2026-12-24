@@ -24,9 +24,10 @@ import { useClientPagination } from "@/composables/useClientPagination"
 import { useSelection } from "@/composables/useSelection"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { reviewAreaPaths } from "@/lib/routes"
-import { RowSecondary } from "@/components/domain/RowSecondary"
+import { TableCardLine } from "@/components/domain/TableCardLine"
 import { rowLinkClass } from "@/lib/rowActivation"
 import { selectableRow } from "@/lib/selectableRow"
+import { cn } from "@/lib/utils"
 import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { mallasQuery } from "@/queries/careerAcademics"
@@ -48,7 +49,9 @@ const FILTERS: Record<string, ClientFilterDefinition<TrackedSyllabus>> = {
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura", value: (item: TrackedSyllabus) => item.subject },
-  parallels: { label: "Paralelos y docentes", value: (item: TrackedSyllabus) => item.parallels[0] },
+  code: { label: "Código", value: (item: TrackedSyllabus) => item.code },
+  parallels: { label: "Paralelo", value: (item: TrackedSyllabus) => item.parallels[0] },
+  teacher: { label: "Docente", value: (item: TrackedSyllabus) => item.teachers[0] },
   state: { label: "Estado", value: (item: TrackedSyllabus) => visibleStatusLabel(item.estado_visible) },
 } satisfies SortColumns<TrackedSyllabus>
 
@@ -79,7 +82,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
   const open = (revisionId: string): void => router.push(reviewAreaPaths().review(revisionId))
 
   if (error) return <LoadErrorState message={error} onRetry={retry} />
-  if (loading && !data) return <LoadingSkeleton columns={3} malla filters cellLines={[2, 2, 1]} badges={[3]} cardLines={3} />
+  if (loading && !data) return <LoadingSkeleton columns={5} malla filters centered={[3]} badges={[5]} cardLines={3} />
   if (!data && convocationId !== null) return null
 
   return (
@@ -123,13 +126,15 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
           <TableRow>
             <SelectionHead selection={selection} ids={page.flatMap((item) => approvedId(item) ?? [])} label="Seleccionar los sílabos aprobados de esta página" />
             <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
-            <SortableHead sort={sort} column="parallels">Paralelos y docentes</SortableHead>
+            <SortableHead sort={sort} column="code">Código</SortableHead>
+            <SortableHead sort={sort} column="parallels" className="text-center">Paralelo</SortableHead>
+            <SortableHead sort={sort} column="teacher">Docente</SortableHead>
             <SortableHead sort={sort} column="state">Estado</SortableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {page.length === 0 ? (
-            <TableEmpty colSpan={selection.active ? 4 : 3}>
+            <TableEmpty colSpan={selection.active ? 6 : 5}>
               {filter.active ? "Ningún expediente coincide con los filtros" : convocationId === null ? "No hay un proceso de sílabos abierto en su carrera" : "Sin sílabos. Se crean al asignar un docente a cada paralelo"}
             </TableEmpty>
           ) : (
@@ -138,7 +143,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
               return (
               <TableRow key={syllabus.id} {...selectableRow(selection, approvedId(syllabus), opened ? () => open(opened) : null)}>
                 <SelectionCell selection={selection} id={approvedId(syllabus)} label={`Seleccionar ${syllabus.subject}, paralelo ${syllabus.parallels.join(", ")}`} />
-                <TableCell>
+                <TableCell className="sm:min-w-40!">
                   <div>
                     {opened && !selection.active ? (
                       <Link href={reviewAreaPaths().review(opened)} className={rowLinkClass}>{syllabus.subject}</Link>
@@ -146,14 +151,14 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
                       syllabus.subject
                     )}
                   </div>
-                  <RowSecondary>{syllabus.code}</RowSecondary>
+                  <TableCardLine>
+                    {syllabus.code} · {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"} {syllabus.parallels.join(", ")}
+                  </TableCardLine>
+                  <TableCardLine>{syllabus.teachers.join(", ")}</TableCardLine>
                 </TableCell>
-                <TableCell data-card-no-label="true">
-                  <div>
-                    {syllabus.parallels.length === 1 ? "Paralelo" : "Paralelos"} {syllabus.parallels.join(", ")}
-                  </div>
-                  <RowSecondary>{syllabus.teachers.join(", ")}</RowSecondary>
-                </TableCell>
+                <TableCell className="whitespace-nowrap" data-card-hide="true">{syllabus.code}</TableCell>
+                <TableCell className="text-center" data-card-hide="true">{syllabus.parallels.join(", ")}</TableCell>
+                <TableCell className={cn("sm:min-w-40!", syllabus.teachers.length === 0 && "text-muted-foreground")} data-card-hide="true">{syllabus.teachers.join(", ") || "—"}</TableCell>
                 <TableCell data-card-no-label="true">
                   <SyllabusStateBadge status={syllabus.estado_visible} />
                 </TableCell>

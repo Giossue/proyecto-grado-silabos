@@ -83,13 +83,14 @@ describe("LoadingSkeleton", () => {
     expect(container.querySelector('[data-skeleton="table-pagination"]')).toBeNull()
   })
 
-  it("como en la tabla real, los estados van a la izquierda, las cantidades a la derecha y las filas alternan el fondo", () => {
-    const { container } = render(<LoadingSkeleton rows={2} columns={4} numbers={[2]} badges={[4]} />)
+  it("como en la tabla real, los estados van a la izquierda, las cantidades al centro, los montos a la derecha y las filas alternan el fondo", () => {
+    const { container } = render(<LoadingSkeleton rows={2} columns={4} numbers={[2]} centered={[3]} badges={[4]} />)
     const [first, second] = all(container, '[data-skeleton="table-row"]')
 
     expect(first!.children).toHaveLength(4)
     expect(one(first!, '[data-skeleton="table-badge"]').classList.contains("mx-auto")).toBe(false)
     expect(one(first!.children[1]!, '[data-slot="skeleton"]').classList.contains("ml-auto")).toBe(true)
+    expect(one(first!.children[2]!, '[data-slot="skeleton"]').classList.contains("mx-auto")).toBe(true)
     expect(first!.classList.contains("bg-muted")).toBe(false)
     expect(second!.classList.contains("bg-muted")).toBe(true)
   })

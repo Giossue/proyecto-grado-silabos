@@ -11,7 +11,6 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { RefreshingList } from "@/components/domain/RefreshingList"
-import { RowSecondary } from "@/components/domain/RowSecondary"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -26,7 +25,7 @@ import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivatio
 import { paths } from "@/lib/routes"
 import { mergeUrlParams } from "@/lib/urlFilters"
 import { assistantUsageQuery } from "@/queries/assistantUsage"
-import { costDecimalsOf, CountCell, MoneyCell, shortDate } from "./cells"
+import { costDecimalsOf, CountCell, MoneyCell, NoValue, shortDate } from "./cells"
 import { INSTITUTIONAL, INSTITUTIONAL_NAME } from "./usageRows"
 
 const ALL = "all"
@@ -38,6 +37,7 @@ const FILTERS: Record<string, ClientFilterDefinition<AssistantCareerRow>> = { fa
 
 const SORT_COLUMNS = {
   name: { label: "Carrera", value: nameOf },
+  faculty: { label: "Facultad", value: (row: AssistantCareerRow) => row.faculty },
   teachers: { label: "Docentes", type: "number", value: (row: AssistantCareerRow) => row.teachers },
   questions: { label: "Preguntas", type: "number", value: (row: AssistantCareerRow) => row.questions },
   documents: { label: "Documentos", type: "number", value: (row: AssistantCareerRow) => row.documents },
@@ -96,7 +96,7 @@ export default function AssistantUsagePage() {
       }
     >
       {error ? <LoadErrorState message={error} onRetry={() => void query.refetch()} /> : null}
-      {!data && !error ? <LoadingSkeleton columns={6} filters cellLines={[2]} numbers={[2, 3, 4, 5]} cardLines={1} cardFields={2} /> : null}
+      {!data && !error ? <LoadingSkeleton columns={7} filters centered={[3, 4, 5]} numbers={[6]} cardLines={2} cardFields={2} /> : null}
       {data && !error ? (
         <div className="flex flex-col gap-4">
           <ClientFilterBar
@@ -133,13 +133,14 @@ export default function AssistantUsagePage() {
           />
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
-            <Table label="Uso del asistente por carrera">
+            <Table label="Uso del asistente por carrera" className="sm:[&_td]:px-4! sm:[&_th_button]:px-4!">
               <TableHeader>
                 <TableRow>
                   <SortableHead sort={sort} column="name">Carrera</SortableHead>
-                  <SortableHead sort={sort} column="teachers" className="text-right">Docentes</SortableHead>
-                  <SortableHead sort={sort} column="questions" className="text-right">Preguntas</SortableHead>
-                  <SortableHead sort={sort} column="documents" className="text-right">Documentos</SortableHead>
+                  <SortableHead sort={sort} column="faculty">Facultad</SortableHead>
+                  <SortableHead sort={sort} column="teachers" className="text-center">Docentes</SortableHead>
+                  <SortableHead sort={sort} column="questions" className="text-center">Preguntas</SortableHead>
+                  <SortableHead sort={sort} column="documents" className="text-center">Documentos</SortableHead>
                   <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>
                   <SortableHead sort={sort} column="last">Último uso</SortableHead>
                 </TableRow>
@@ -147,16 +148,16 @@ export default function AssistantUsagePage() {
               <TableBody>
                 {items.map((row) => {
                   const href = paths.admin.assistantCareer(row.code ?? INSTITUTIONAL)
-                  const secondary = row.faculty ?? "Documentos para todas las carreras"
                   return (
                     <TableRow key={row.id ?? INSTITUTIONAL} className={clickableRowClass} onClick={(event) => activateRow(event.nativeEvent, () => router.push(href))}>
                       <TableCell>
                         <Link href={href} className={rowLinkClass}>
                           {nameOf(row)}
                         </Link>
-                        <RowSecondary>{secondary}</RowSecondary>
+                        {row.faculty === null ? null : <TableCardLine>{row.faculty}</TableCardLine>}
                         <TableCardLine>Último uso: {shortDate(row.last_at)}</TableCardLine>
                       </TableCell>
+                      <TableCell className="sm:min-w-40!" data-card-hide="true">{row.faculty ?? <NoValue />}</TableCell>
                       <CountCell value={row.teachers} hidden />
                       <CountCell value={row.questions} />
                       <CountCell value={row.documents} hidden />
@@ -165,7 +166,7 @@ export default function AssistantUsagePage() {
                     </TableRow>
                   )
                 })}
-                {items.length === 0 ? <TableEmpty colSpan={6}>{filter.active ? "Ninguna carrera coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
+                {items.length === 0 ? <TableEmpty colSpan={7}>{filter.active ? "Ninguna carrera coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

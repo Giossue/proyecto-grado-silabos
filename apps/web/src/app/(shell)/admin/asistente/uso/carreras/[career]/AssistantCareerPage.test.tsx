@@ -107,11 +107,11 @@ describe("el uso de una carrera", () => {
   it("lista cada materia y paralelo con su docente, y abre justo esa conversación", async () => {
     const { container } = await mountPage("subjects")
 
-    expect(headers(container)).toEqual(["Materia", "Docente", "Preguntas", "Costo", "Último uso"])
+    expect(headers(container)).toEqual(["Materia", "Paralelo", "Docente", "Preguntas", "Costo", "Último uso"])
     expect(firstCells(container)).toEqual([
-      ["Redes", "Rosa Quintanilla", "10", "0,0400 USD", "24 dic 2026"],
-      ["Redes", "Rosa Quintanilla", "5", "0,0200 USD", "20 dic 2026"],
-      ["Álgebra", "Ana Torres", "8", "—", "22 dic 2026"],
+      ["Redes", "A", "Rosa Quintanilla", "10", "0,0400 USD", "24 dic 2026"],
+      ["Redes", "B", "Rosa Quintanilla", "5", "0,0200 USD", "20 dic 2026"],
+      ["Álgebra", "A", "Ana Torres", "8", "—", "22 dic 2026"],
     ])
     expect(links(container)[1]).toBe("/admin/asistente/uso/docentes/t1?carrera=SW&materia=b.p1")
 

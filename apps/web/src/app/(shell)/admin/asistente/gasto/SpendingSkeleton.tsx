@@ -49,7 +49,7 @@ export function SpendingSkeleton({ detail = true }: { detail?: boolean }) {
           <BarsSkeleton />
           <BarsSkeleton />
         </div>
-        {detail ? <TableLoadingSkeleton search={false} columns={5} rows={3} numbers={[2, 3, 4, 5]} cardFields={2} /> : null}
+        {detail ? <TableLoadingSkeleton search={false} columns={5} rows={3} centered={[2, 3]} numbers={[4, 5]} cardFields={2} /> : null}
       </div>
     </div>
   )

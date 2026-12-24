@@ -56,7 +56,7 @@ export default function TeacherHistoryPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={load} />
       ) : loading ? (
-        <LoadingSkeleton columns={2} search={false} numbers={[2]} cardLines={0} cardFields={1} />
+        <LoadingSkeleton columns={2} search={false} centered={[2]} cardLines={0} cardFields={1} />
       ) : careers ? (
         <>
           <SortSelect sort={sort} inputId="teacher-history-sort" />
@@ -64,7 +64,7 @@ export default function TeacherHistoryPage() {
             <TableHeader>
               <TableRow>
                 <SortableHead sort={sort} column="name">Carrera</SortableHead>
-                <SortableHead sort={sort} column="syllabi" className="text-right">Sílabos</SortableHead>
+                <SortableHead sort={sort} column="syllabi" className="text-center">Sílabos</SortableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -80,7 +80,7 @@ export default function TeacherHistoryPage() {
                     <TableCell>
                       <Link href={paths.teacher.historyCareer(career.code)} className={rowLinkClass}>{career.name}</Link>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{career.syllabi_count}</TableCell>
+                    <TableCell className="text-center tabular-nums">{career.syllabi_count}</TableCell>
                   </TableRow>
                 ))
               )}

@@ -69,7 +69,7 @@ function CurriculumSkeleton() {
 }
 
 export function AcademicLoadingSkeleton({ mode = "schedule", rows = 5 }: AcademicLoadingSkeletonProps) {
-  if (mode === "schedule") return <TableLoadingSkeleton data-skeleton="scheduled-subjects" rows={rows} columns={5} malla filters selection cardLines={0} cardFields={2} />
+  if (mode === "schedule") return <TableLoadingSkeleton data-skeleton="scheduled-subjects" rows={rows} columns={5} malla filters selection centered={[2]} cardLines={0} cardFields={2} />
   if (mode === "teachers") return <TableLoadingSkeleton data-skeleton="teachers" rows={rows} columns={3} filters badges={[3]} />
 
   return <CurriculumSkeleton />

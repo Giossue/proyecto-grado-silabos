@@ -75,6 +75,16 @@ describe("CoordinationReviewsPage", () => {
     unmount()
   })
 
+  it("el código va en su columna y también ordena en el servidor", async () => {
+    const { container } = mountPage()
+    await flush()
+
+    expect([...container.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Código", "Docente", "Revisión", "Enviado"])
+    fireEvent.click(screen.getByRole("button", { name: "Código" }))
+    await flush()
+    expect(getReviews).toHaveBeenLastCalledWith({ search: "", sort: "code", dir: "asc", page: 1 })
+  })
+
   it("ordena la cola desde el encabezado en el servidor, vuelve a la página 1 y no lo pone en la dirección", async () => {
     navigation.reset("/coordinacion/revision/cola?page=2")
     mountPage()

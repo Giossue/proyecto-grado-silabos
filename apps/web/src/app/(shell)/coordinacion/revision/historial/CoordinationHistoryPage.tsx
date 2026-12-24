@@ -213,7 +213,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton columns={6} filters selection actions={1} cardFields={2} />
+        <LoadingSkeleton columns={6} filters selection centered={[3]} actions={1} cardFields={2} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
@@ -253,7 +253,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                   <SortableHead sort={sort} column="code">
                     Código
                   </SortableHead>
-                  <SortableHead sort={sort} column="parallel">
+                  <SortableHead sort={sort} column="parallel" className="text-center">
                     Paralelos
                   </SortableHead>
                   <SortableHead sort={sort} column="author">
@@ -278,7 +278,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                       </TableCardLine>
                     </TableCell>
                     <TableCell data-card-hide="true">{item.code}</TableCell>
-                    <TableCell data-card-hide="true">{item.parallels.join(", ")}</TableCell>
+                    <TableCell className="text-center" data-card-hide="true">{item.parallels.join(", ")}</TableCell>
                     <TableCell className="sm:min-w-40!">{item.author ?? "—"}</TableCell>
                     <TableCell>{formatApprovedAt(item.approved_at)}</TableCell>
                     <TableCell className="text-center" data-card-no-label="true">

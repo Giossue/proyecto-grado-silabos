@@ -17,7 +17,10 @@ export type TableLoadingSkeletonProps = {
   actions?: number
   cellLines?: number | number[]
   badges?: number[]
+  /** Columnas alineadas a la derecha: los montos. */
   numbers?: number[]
+  /** Columnas centradas: cantidades y paralelos. */
+  centered?: number[]
   cardLines?: number
   cardFields?: number
   "data-skeleton"?: string
@@ -41,6 +44,7 @@ export function TableLoadingSkeleton({
   cellLines = 1,
   badges = [],
   numbers = [],
+  centered = [],
   cardLines = 1,
   cardFields = 0,
   "data-skeleton": marker,
@@ -53,6 +57,7 @@ export function TableLoadingSkeleton({
   const linesFor = (column: number): number => Math.max(1, Array.isArray(cellLines) ? (cellLines[column - 1] ?? 1) : cellLines)
   const isActions = (column: number): boolean => actions > 0 && column === columnCount
   const isBadge = (column: number): boolean => badges.includes(column)
+  const isCentered = (column: number): boolean => centered.includes(column)
   const isNumber = (column: number): boolean => numbers.includes(column)
 
   const title = heading ? (
@@ -86,7 +91,7 @@ export function TableLoadingSkeleton({
             <div data-skeleton="table-head" className="grid h-10 items-stretch border-b bg-muted" style={{ gridTemplateColumns: gridColumns }}>
               {range(columnCount).map((column) => (
                 <div key={column} className="flex min-w-0 items-center px-5">
-                  <Skeleton className={cn("h-3.5", isActions(column) ? "mx-auto w-full" : isNumber(column) ? "ml-auto w-16" : "w-24 max-w-full")} />
+                  <Skeleton className={cn("h-3.5", isActions(column) ? "mx-auto w-full" : isNumber(column) ? "ml-auto w-16" : isCentered(column) ? "mx-auto w-16" : "w-24 max-w-full")} />
                 </div>
               ))}
             </div>
@@ -101,6 +106,8 @@ export function TableLoadingSkeleton({
                         <Skeleton data-skeleton="table-badge" className="h-5 w-20 rounded-full" />
                       ) : isNumber(column) ? (
                         <Skeleton className="ml-auto h-4 w-10" />
+                      ) : isCentered(column) ? (
+                        <Skeleton className="mx-auto h-4 w-10" />
                       ) : (
                         <Skeleton className={cn("h-4", row % 2 === 0 ? "w-3/4" : "w-5/6")} />
                       )}

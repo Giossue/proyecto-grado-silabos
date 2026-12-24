@@ -56,7 +56,7 @@ function HistoryHeader({ sort, selection, syllabi, period }: { sort: HistorySort
       <TableRow>
         <SelectionHead selection={selection} ids={syllabi.flatMap((syllabus) => approvedId(syllabus) ?? [])} label={`Seleccionar los sílabos aprobados del período ${period}`} />
         <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
-        <SortableHead sort={sort} column="parallels">Paralelos</SortableHead>
+        <SortableHead sort={sort} column="parallels" className="text-center">Paralelos</SortableHead>
         <SortableHead sort={sort} column="state">Estado</SortableHead>
         <SortableHead sort={sort} column="saved">Último guardado</SortableHead>
       </TableRow>
@@ -128,7 +128,7 @@ export default function TeacherHistoryCareerPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={load} />
       ) : loading ? (
-        <LoadingSkeleton columns={4} rows={3} search={false} selection badges={[3]} heading="group" cardLines={2} />
+        <LoadingSkeleton columns={4} rows={3} search={false} selection centered={[2]} badges={[3]} heading="group" cardLines={2} />
       ) : (
         <>
           <SortSelect sort={sort} inputId="teacher-history-career-sort" />
@@ -158,7 +158,7 @@ export default function TeacherHistoryCareerPage() {
                           <SyllabusStateBadge status={syllabus.estado_visible} />
                         </TableCardLine>
                       </TableCell>
-                      <TableCell data-card-hide="true">{syllabus.parallels.join(", ")}</TableCell>
+                      <TableCell className="text-center" data-card-hide="true">{syllabus.parallels.join(", ")}</TableCell>
                       <TableCell data-card-hide="true">
                         <SyllabusStateBadge status={syllabus.estado_visible} />
                       </TableCell>

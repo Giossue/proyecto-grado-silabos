@@ -62,6 +62,7 @@ const SUBJECT_OF = (column: Prisma.Sql): Prisma.Sql => Prisma.sql`(select ${colu
 
 const REVIEW_SORT_KEYS: Record<CoordinationReviewSort, Prisma.Sql> = {
   subject: SUBJECT_OF(SUBJECT_NAME),
+  code: SUBJECT_OF(SUBJECT_CODE),
   teacher: Prisma.sql`(select min(usuario_docente.nombre_usuario) from docentes_vigentes_silabo docente
     inner join usuarios usuario_docente on usuario_docente.usuario_id = docente.usuario_id
     where docente.silabo_id = silabos.silabo_id)`,
