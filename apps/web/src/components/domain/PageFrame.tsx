@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils"
 
 type PageFrameProps = {
   title: string
+  /** El título queda solo para los lectores de pantalla y la pestaña del navegador. */
+  titleHidden?: boolean
   /** Una línea, o varias (cada una en su renglón). Una línea puede llevar un chip u otro elemento. */
   description?: ReactNode | ReactNode[]
   size?: "full" | "document" | "wide" | "narrow"
@@ -42,6 +44,7 @@ const countActions = (nodes: ReactNode): number =>
 
 export function PageFrame({
   title,
+  titleHidden = false,
   description,
   size = "full",
   headerClass,
@@ -78,7 +81,7 @@ export function PageFrame({
       >
         <header
           data-tour="page-header"
-          className={cn("flex flex-wrap items-center justify-between gap-4", tools && "max-sm:items-start", headerClass)}
+          className={cn("flex flex-wrap items-center justify-between gap-4", tools && "max-sm:items-start", headerClass, titleHidden && "sr-only")}
         >
           {switcher ? (
             <div data-page-switcher className="flex w-full min-w-0 flex-col gap-3">

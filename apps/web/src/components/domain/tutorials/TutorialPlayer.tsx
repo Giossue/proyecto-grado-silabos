@@ -169,7 +169,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
 
   return (
     <article aria-labelledby={`tutorial-${tutorial.id}`} className="@container rounded-lg border bg-card text-card-foreground">
-      <div className="grid gap-x-6 gap-y-4 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_17rem] @3xl:grid-rows-[auto_1fr]">
+      <div className="grid gap-x-6 gap-y-4 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,max(34rem,calc((100dvh-11rem)*1.6)))_minmax(17rem,1fr)] @3xl:grid-rows-[auto_1fr]">
         <header className="flex flex-col gap-1 @3xl:col-start-2 @3xl:row-start-1">
           <h3 id={`tutorial-${tutorial.id}`} className="font-heading text-lg font-semibold">
             {tutorial.title}

@@ -6,7 +6,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 
 export default function HomePage() {
   return (
-    <PageFrame title="Inicio" size="wide">
+    <PageFrame title="Inicio" titleHidden size="document">
       <HomeWelcome />
       <HomeTutorials />
     </PageFrame>

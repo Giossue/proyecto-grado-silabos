@@ -5,7 +5,7 @@ export function TutorialSkeleton() {
     <div data-skeleton="tutorial" className="flex flex-col gap-3">
       <Skeleton className="h-20 w-full sm:h-(--control-height) sm:w-96" />
       <div className="@container rounded-lg border bg-card">
-      <div className="grid gap-x-6 gap-y-4 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,1fr)_17rem] @3xl:grid-rows-[auto_1fr]">
+      <div className="grid gap-x-6 gap-y-4 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,max(34rem,calc((100dvh-11rem)*1.6)))_minmax(17rem,1fr)] @3xl:grid-rows-[auto_1fr]">
         <div className="flex flex-col gap-2 @3xl:col-start-2 @3xl:row-start-1">
           <Skeleton className="h-6 w-48 max-w-full" />
           <Skeleton className="h-4 w-full" />

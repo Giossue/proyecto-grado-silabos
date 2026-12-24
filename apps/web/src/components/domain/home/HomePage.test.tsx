@@ -17,6 +17,7 @@ describe("Inicio", () => {
     const welcome = container.querySelector('section[aria-label="Bienvenida"]')!
 
     expect(container.querySelector("h1")!.textContent).toBe("Inicio")
+    expect(container.querySelector("header")!.className).toContain("sr-only")
     expect(welcome.querySelector("h2")!.textContent).toBe("Le damos la bienvenida, María José")
     expect(welcome.textContent).toContain("jueves, 24 de diciembre de 2026")
     expect(welcome.textContent).toContain("nuevo sistema de sílabos de la Universidad Estatal de Bolívar")
