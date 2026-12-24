@@ -36,7 +36,10 @@ const cases: ModalCase[] = [
     name: "accessibility menu",
     path: "/admin/usuarios",
     open: async (page) => {
-      await page.getByRole("button", { name: "Abrir preferencias de accesibilidad" }).click()
+      if (isNarrow(page)) {
+        await page.getByRole("button", { name: "Abrir el menú" }).click()
+        await page.getByRole("button", { name: "Accesibilidad" }).click()
+      } else await page.getByRole("button", { name: "Abrir preferencias de accesibilidad" }).click()
       return page.getByRole("menu", { name: "Preferencias de accesibilidad" })
     },
     close: escape,
@@ -45,10 +48,7 @@ const cases: ModalCase[] = [
     name: "form dialog",
     path: "/admin/usuarios",
     open: async (page) => {
-      if (isNarrow(page)) {
-        await page.getByRole("button", { name: /^Ver \d+ acciones de la pantalla$/ }).click()
-        await page.getByRole("menuitem", { name: "Crear cuenta" }).or(page.getByRole("button", { name: "Crear cuenta" })).first().click()
-      } else await page.getByRole("button", { name: "Crear cuenta" }).click()
+      await page.getByRole("button", { name: "Crear cuenta" }).click()
       return page.getByRole("dialog", { name: "Crear cuenta institucional" })
     },
     close: escape,
@@ -57,10 +57,7 @@ const cases: ModalCase[] = [
     name: "nested form dialog",
     path: "/admin/facultades-y-carreras/carreras",
     open: async (page) => {
-      if (isNarrow(page)) {
-        await page.getByRole("button", { name: /^Ver \d+ acciones de la pantalla$/ }).click()
-        await page.getByRole("menuitem", { name: "Crear carrera" }).or(page.getByRole("button", { name: "Crear carrera" })).first().click()
-      } else await page.getByRole("button", { name: "Crear carrera" }).click()
+      await page.getByRole("button", { name: "Crear carrera" }).click()
       await page.locator("#catalog-faculty").click()
       await page.getByRole("option", { name: "Registrar nueva facultad" }).click()
       return page.getByRole("dialog", { name: "Nueva facultad" })

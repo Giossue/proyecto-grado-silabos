@@ -62,9 +62,9 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
               <ImportSpreadsheetMenu title="Importar carreras" kind="careers" templateName="plantilla-carreras.xlsx" columns={careerColumns} onImported={(message) => void changed(message)} />
             ) : null}
             {data ? (
-              <Button type="button" className="w-full max-sm:size-14 max-sm:rounded-full max-sm:p-0 sm:w-auto" aria-label={createLabel} onClick={() => (careers ? setCareerOpen(true) : setFacultyOpen(true))}>
+              <Button type="button" onClick={() => (careers ? setCareerOpen(true) : setFacultyOpen(true))}>
                 <Plus data-icon="inline-start" aria-hidden="true" />
-                <span className="max-sm:hidden">{createLabel}</span>
+                {createLabel}
               </Button>
             ) : null}
           </>

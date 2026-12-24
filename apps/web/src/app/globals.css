@@ -372,9 +372,6 @@
     --app-header-height: calc(4rem + env(safe-area-inset-top));
     --safe-footer-inset: calc(1rem + env(safe-area-inset-bottom));
     --safe-header-inset: calc(1rem + env(safe-area-inset-top));
-    --page-mobile-actions-inset: calc(6rem + env(safe-area-inset-bottom));
-    --page-mobile-actions-bottom: var(--safe-footer-inset);
-    --page-mobile-actions-right: calc(1rem + env(safe-area-inset-right));
     --configuration-workspace-columns: minmax(0, 2fr) minmax(18rem, 1fr);
     --layer-modal: 50;
     --layer-confirmation: 60;

@@ -49,9 +49,9 @@ export function FormModal({
       {showTrigger ? (
         <DialogTrigger asChild>
           {trigger ?? (
-            <Button className="w-full max-sm:size-14 max-sm:rounded-full max-sm:p-0 sm:w-auto" aria-label={triggerLabel} disabled={disabled}>
+            <Button disabled={disabled}>
               <Plus data-icon="inline-start" aria-hidden="true" />
-              <span className="max-sm:hidden">{triggerLabel}</span>
+              {triggerLabel}
             </Button>
           )}
         </DialogTrigger>

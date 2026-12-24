@@ -22,6 +22,25 @@ describe("cabecera de página", () => {
     expect(document.querySelector('[data-skeleton="page-description"]')).toBeNull()
   })
 
+  it("en celular los botones son los normales, con su texto y a la vista, no uno redondo que flota", () => {
+    renderWithProviders(
+      <PageFrame title="Usuarios y roles" actions={<><button type="button">Más acciones</button><button type="button">Crear cuenta</button></>}>
+        contenido
+      </PageFrame>,
+    )
+    const actions = header().querySelector('[data-tour="page-actions"]')!
+    expect([...actions.children].map((item) => item.textContent)).toEqual(["Más acciones", "Crear cuenta"])
+    expect(actions.className).not.toMatch(/fixed|hidden/)
+    expect(screen.queryByRole("button", { name: /acciones de la pantalla/ })).toBeNull()
+  })
+
+  it("mientras carga, el título gris mide lo mismo que el título", () => {
+    renderWithProviders(<PageFrame title="Usuarios y roles" loading />)
+    const title = screen.getByRole("heading", { level: 1, name: "Usuarios y roles" })
+    expect(title.parentElement).toHaveAttribute("data-skeleton", "page-title")
+    expect(title).toHaveClass("text-transparent")
+  })
+
   it("si las herramientas no caben junto al título, bajan a otra línea en vez de taparlo", () => {
     renderWithProviders(
       <PageFrame title="Notificaciones" tools={<button type="button">Marcar todas como leídas</button>}>
