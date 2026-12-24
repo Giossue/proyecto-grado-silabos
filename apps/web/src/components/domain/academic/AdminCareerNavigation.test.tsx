@@ -1,7 +1,7 @@
 import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { AdminCareerBackLink, AdminCareerPicker, AdminCareerTabs } from "@/components/domain/academic/AdminCareerNavigation"
+import { AdminCareerBackLink, AdminCareerSwitcher } from "@/components/domain/academic/AdminCareerNavigation"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { facultyWindowToOpen, rememberCareerOrigin } from "@/lib/facultyWindow"
 import { navigation } from "@/test/nextNavigation"
@@ -14,7 +14,7 @@ const mount = (address: string) => {
   renderWithProviders(
     <>
       <AdminCareerBackLink />
-      <AdminCareerTabs careerCode="sw" current="data" />
+      <AdminCareerSwitcher careerCode="sw" current="data" />
     </>,
   )
 }
@@ -65,13 +65,31 @@ describe("navegación de una carrera en Administración", () => {
     rect.mockRestore()
   })
 
+  it("las pestañas van entre «Volver» y el título, y los botones quedan junto al título", () => {
+    navigation.reset("/admin/facultades-y-carreras/carreras/sw/datos")
+    renderWithProviders(
+      <PageFrame title="Datos de Software" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode="sw" current="data" />} actions={<button type="button">Editar datos</button>}>
+        contenido
+      </PageFrame>,
+    )
+
+    const inOrder = [
+      screen.getByRole("link", { name: "Volver a carreras" }),
+      screen.getByRole("tablist", { name: "Trabajo de la carrera" }),
+      screen.getByRole("heading", { level: 1 }),
+      screen.getByRole("button", { name: "Editar datos" }),
+    ]
+    for (const [index, item] of inOrder.slice(1).entries()) expect(inOrder[index]!.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByRole("combobox")).toBeNull()
+  })
+
   it("en celular son un desplegable entre «Volver» y el título, que lleva a la pantalla que se elija", async () => {
     const media = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("width < 40rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList)
     const user = userEvent.setup()
     navigation.reset("/admin/facultades-y-carreras/carreras/sw/datos")
     renderWithProviders(
-      <PageFrame title="Datos de Software" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode="sw" current="data" />}>
-        <AdminCareerTabs careerCode="sw" current="data" />
+      <PageFrame title="Datos de Software" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode="sw" current="data" />}>
+        contenido
       </PageFrame>,
     )
 

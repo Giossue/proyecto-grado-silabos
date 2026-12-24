@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { setAcademicRecordStatus, updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
-import { AdminCareerBackLink, AdminCareerPicker, AdminCareerTabs, type AdminCareerScreen } from "@/components/domain/academic/AdminCareerNavigation"
+import { AdminCareerBackLink, AdminCareerSwitcher, type AdminCareerScreen } from "@/components/domain/academic/AdminCareerNavigation"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -140,7 +140,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
       title={`Datos de ${career.name}`}
       size="wide"
       eyebrow={<AdminCareerBackLink />}
-      switcher={<AdminCareerPicker careerCode={career.code} current="data" />}
+      switcher={<AdminCareerSwitcher careerCode={career.code} current="data" />}
       actions={
         editing ? (
           <>
@@ -170,7 +170,6 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
         )
       }
     >
-      <AdminCareerTabs careerCode={career.code} current="data" />
       <Card data-tour="career-data" className="gap-0 px-(--card-spacing) py-2">
         <form id="career-data-form" onSubmit={submit} noValidate>
           <dl className="divide-y">
@@ -272,8 +271,7 @@ function DataRow({ label, htmlFor, children }: { label: ReactNode; htmlFor?: str
 
 export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title="Datos de la carrera" size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-31", "w-33"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode={careerCode} current="data" />}>
-      <AdminCareerTabs careerCode={careerCode} current="data" />
+    <PageFrame title="Datos de la carrera" size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-31", "w-33"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="data" />}>
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
       ) : (
@@ -293,8 +291,7 @@ export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: 
 
 export function InactiveCareerNotice({ career, work }: { career: AdminCareerRecord; work: Exclude<AdminCareerScreen, "data"> }) {
   return (
-    <PageFrame title={`${WORK_TITLES[work]} de ${career.name}`} size="wide" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode={career.code} current={work} />}>
-      <AdminCareerTabs careerCode={career.code} current={work} />
+    <PageFrame title={`${WORK_TITLES[work]} de ${career.name}`} size="wide" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={career.code} current={work} />}>
       <EmptyState icon={PowerOff} title="La carrera está inactiva" description="Reactívela en «Datos» para trabajar en su malla, sus materias, sus docentes y su proyecto">
         <Button asChild>
           <Link href={paths.admin.careerData(career.code)}>

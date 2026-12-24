@@ -53,8 +53,7 @@ function useCareerScreen({ careerCode, current }: AdminCareerSwitch): (value: st
   }
 }
 
-/** En celular reemplaza a las pestañas; va en `switcher` de `PageFrame`, entre «Volver» y el título. */
-export function AdminCareerPicker(props: AdminCareerSwitch) {
+function AdminCareerPicker(props: AdminCareerSwitch) {
   const go = useCareerScreen(props)
 
   return (
@@ -74,8 +73,7 @@ export function AdminCareerPicker(props: AdminCareerSwitch) {
   )
 }
 
-export function AdminCareerTabs({ careerCode, current }: AdminCareerSwitch) {
-  const compact = useMediaQuery(PHONE)
+function AdminCareerTabs({ careerCode, current }: AdminCareerSwitch) {
   const go = useCareerScreen({ careerCode, current })
   const scroller = useRef<HTMLDivElement>(null)
 
@@ -87,8 +85,6 @@ export function AdminCareerTabs({ careerCode, current }: AdminCareerSwitch) {
     if (inner.left >= outer.left && inner.right <= outer.right) return
     strip.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
   }, [current])
-
-  if (compact) return null
 
   return (
     <Tabs value={current} onValueChange={go}>
@@ -104,4 +100,9 @@ export function AdminCareerTabs({ careerCode, current }: AdminCareerSwitch) {
       </div>
     </Tabs>
   )
+}
+
+/** Va en `switcher` de `PageFrame`, entre «Volver» y el título: pestañas, o un desplegable en celular. */
+export function AdminCareerSwitcher(props: AdminCareerSwitch) {
+  return useMediaQuery(PHONE) ? <AdminCareerPicker {...props} /> : <AdminCareerTabs {...props} />
 }

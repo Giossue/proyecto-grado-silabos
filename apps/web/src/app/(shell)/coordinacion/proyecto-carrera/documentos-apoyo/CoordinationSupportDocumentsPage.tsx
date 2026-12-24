@@ -4,7 +4,7 @@ import { Plus } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { AdminCareerBackLink, AdminCareerPicker, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
+import { AdminCareerBackLink, AdminCareerSwitcher, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -19,8 +19,7 @@ const PAGE_TITLE = "Documentos de apoyo"
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerDocumentsPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-43.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode={careerCode} current="documents" />}>
-      <AdminCareerTabs careerCode={careerCode} current="documents" />
+    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-43.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="documents" />}>
       {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton rows={4} columns={4} filters="mobile" numbers={[2]} actions={3} cardLines={0} cardFields={2} />}
     </PageFrame>
   )
@@ -41,7 +40,7 @@ export default function CoordinationSupportDocumentsPage({ adminCareer = null }:
     <PageFrame
       title={adminCareer ? `${PAGE_TITLE} de ${adminCareer.name}` : PAGE_TITLE}
       eyebrow={adminCareer ? <AdminCareerBackLink /> : null}
-      switcher={adminCareer ? <AdminCareerPicker careerCode={adminCareer.code} current="documents" /> : undefined}
+      switcher={adminCareer ? <AdminCareerSwitcher careerCode={adminCareer.code} current="documents" /> : undefined}
       size="wide"
       actions={
         <Button type="button" onClick={() => setUploadOpen(true)}>
@@ -50,7 +49,6 @@ export default function CoordinationSupportDocumentsPage({ adminCareer = null }:
         </Button>
       }
     >
-      {adminCareer ? <AdminCareerTabs careerCode={adminCareer.code} current="documents" /> : null}
       <SupportDocumentsPanel manages careerId={careerId} uploadOpen={uploadOpen} onUploadOpenChange={setUploadOpen} />
     </PageFrame>
   )

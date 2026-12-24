@@ -738,10 +738,13 @@ describe("CoordinationAcademicStructurePage para una carrera elegida por Adminis
   it.each(["curriculum", "schedule", "teachers"] as const)("en la vista %s de la carrera la cabecera y las pestañas quedan en la misma columna", async (mode) => {
     renderWithProviders(<CoordinationAcademicStructurePage mode={mode} adminCareer={{ id: "career-9", code: "RED" }} />)
     await flush()
-    const tabsRow = document.querySelector('[aria-label="Trabajo de la carrera"]')!.closest("[data-career-tabs]")!
     const frameIsColumn = header().closest(".overflow-x-clip")!.classList.contains("max-w-6xl")
     expect(frameIsColumn || inPageColumn(header())).toBe(true)
-    expect(frameIsColumn || inPageColumn(tabsRow)).toBe(true)
+    const switches = document.querySelectorAll('[aria-label="Trabajo de la carrera"]')
+    expect(switches).toHaveLength(1)
+    expect(switches[0]).toHaveAttribute("role", "tablist")
+    expect(header().contains(switches[0]!)).toBe(true)
+    expect(switches[0]!.compareDocumentPosition(header().querySelector("h1")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("la vista de Coordinación sigue sin ámbito de carrera ni pestañas de Administración", async () => {

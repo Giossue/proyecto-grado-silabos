@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { type Curriculum } from "@/api/career-academics"
 import { LoadedCurriculumCanvas, useCurriculumCanvasReady } from "@/components/domain/academic/curriculum/LoadedCurriculumCanvas"
-import { AdminCareerBackLink, AdminCareerPicker, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
+import { AdminCareerBackLink, AdminCareerSwitcher, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { MallaDialog } from "@/components/domain/academic/curriculum/MallaDialog"
 import { MallaToolbar, mallaLabel, shownMalla } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { useCurriculumDraft } from "@/components/domain/academic/curriculum/useCurriculumDraft"
@@ -77,11 +77,8 @@ export function AdminCareerStructurePending({ mode, careerCode, error, onRetry }
       loading={!error}
       actionsSkeleton={error ? [] : actionSkeletons[mode]}
       eyebrow={<AdminCareerBackLink />}
-      switcher={<AdminCareerPicker careerCode={careerCode} current={mode} />}
+      switcher={<AdminCareerSwitcher careerCode={careerCode} current={mode} />}
     >
-      <div data-career-tabs className={cn("empty:hidden", column)}>
-        <AdminCareerTabs careerCode={careerCode} current={mode} />
-      </div>
       {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton variant="academic-structure" mode={mode} />}
     </PageFrame>
   )
@@ -260,7 +257,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
           <AdminCareerBackLink />
         ) : null
       }
-      switcher={adminCareer && !editingCurriculum ? <AdminCareerPicker careerCode={adminCareer.code} current={mode} /> : undefined}
+      switcher={adminCareer && !editingCurriculum ? <AdminCareerSwitcher careerCode={adminCareer.code} current={mode} /> : undefined}
       actions={
         !ready ? null : <>
           {mode === "curriculum" && editingCurriculum && selectedMalla ? (
@@ -311,11 +308,6 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
         </>
       }
     >
-      {adminCareer && !editingCurriculum ? (
-        <div data-career-tabs className={cn("empty:hidden", needsBoard && PAGE_COLUMN)}>
-          <AdminCareerTabs careerCode={adminCareer.code} current={mode} />
-        </div>
-      ) : null}
       {actionError ? (
         <Alert variant="destructive" className={needsBoard ? PAGE_COLUMN : undefined}>
           <AlertDescription>{actionError}</AlertDescription>
