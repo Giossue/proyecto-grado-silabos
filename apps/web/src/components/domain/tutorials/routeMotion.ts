@@ -3,7 +3,7 @@ import { appear, foldIntoPaper, sendPaper, type SceneTools } from "./motion"
 
 export const showRoute = (tools: SceneTools): gsap.core.Tween => appear(tools.parts("station"), { stagger: 0.1 })
 
-export const arriveAt = (tools: SceneTools, index: number): gsap.core.Tween => appear(tools.part(`station-active-${index}`))
+export const arriveAt = (tools: SceneTools, index: number): gsap.core.Tween => appear(tools.part(`station-active-${index}`), { onStart: () => tools.sound("pop") })
 
 export const finishStation = (tools: SceneTools, index: number): gsap.core.Tween => appear(tools.part(`station-done-${index}`))
 

@@ -9,10 +9,10 @@ export function TutorialSkeleton() {
           <Skeleton className="h-4 w-full" />
         </div>
         <div className="flex flex-col gap-3 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1">
-          <Skeleton className="aspect-square w-full rounded-lg @xl:aspect-video" />
+          <Skeleton className="aspect-9/10 w-full rounded-lg @xl:aspect-16/10" />
           <div className="flex gap-3">
             <Skeleton className="h-(--control-height) w-32" />
-            <Skeleton className="mt-2 h-4 flex-1" />
+            <Skeleton className="h-(--control-height) w-32" />
           </div>
         </div>
         <div className="flex flex-col gap-1 @3xl:col-start-2 @3xl:row-start-2">

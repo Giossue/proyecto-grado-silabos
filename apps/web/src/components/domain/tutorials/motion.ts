@@ -1,17 +1,20 @@
 import { gsap } from "gsap"
+import type { PlaySound } from "./sound"
 
 export type SceneTools = {
   stage: HTMLElement
   em: (amount: number) => number
   part: (name: string) => HTMLElement
   parts: (name: string) => HTMLElement[]
+  sound: PlaySound
 }
 
-export const sceneTools = (stage: HTMLElement): SceneTools => {
+export const sceneTools = (stage: HTMLElement, sound: PlaySound = () => {}): SceneTools => {
   const size = Number.parseFloat(getComputedStyle(stage).fontSize) || 16
   const parts = (name: string): HTMLElement[] => [...stage.querySelectorAll<HTMLElement>(`[data-part="${name}"]`)]
   return {
     stage,
+    sound,
     em: (amount) => amount * size,
     parts,
     part: (name) => {
@@ -39,11 +42,25 @@ export const centerOf = (stage: HTMLElement, element: HTMLElement): Point => {
 export const appear = (targets: gsap.TweenTarget, vars: gsap.TweenVars = {}): gsap.core.Tween =>
   gsap.fromTo(targets, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)", ...vars })
 
-export const typeLines = (lines: HTMLElement[], secondsPerLine = 0.9): gsap.core.Timeline => {
+export const typeLines = (tools: SceneTools, lines: HTMLElement[], secondsPerLine = 0.9): gsap.core.Timeline => {
   const timeline = gsap.timeline()
   for (const line of lines) {
     const letters = Math.max(line.textContent?.length ?? 0, 1)
-    timeline.fromTo(line, { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: secondsPerLine, ease: `steps(${letters})` })
+    let typed = 0
+    timeline.fromTo(
+      line,
+      { clipPath: "inset(0 100% 0 0)" },
+      {
+        clipPath: "inset(0 0% 0 0)",
+        duration: secondsPerLine,
+        ease: `steps(${letters})`,
+        onUpdate() {
+          const strokes = Math.floor((this.progress() * letters) / 3)
+          if (strokes > typed) tools.sound("key")
+          typed = strokes
+        },
+      },
+    )
   }
   return timeline
 }
@@ -60,7 +77,7 @@ export const clickOn = (tools: SceneTools, name: string): gsap.core.Timeline => 
     .to(cursor, { autoAlpha: 1, duration: 0.2 })
     .to(cursor, { x: point.x, y: point.y, duration: 0.75, ease: "power3.inOut" }, "<")
     .set(ripple, { x: point.x, y: point.y, scale: 0.2 })
-    .to(cursor, { scale: 0.8, duration: 0.12, ease: "power2.in" }, "+=0.15")
+    .to(cursor, { scale: 0.8, duration: 0.12, ease: "power2.in", onStart: () => tools.sound("click") }, "+=0.15")
     .to(target, { scale: 0.94, duration: 0.12, ease: "power2.in" }, "<")
     .to(ripple, { autoAlpha: 0.55, duration: 0.05 })
     .to(ripple, { autoAlpha: 0, scale: 1, duration: 0.5, ease: "power2.out" })
@@ -69,14 +86,14 @@ export const clickOn = (tools: SceneTools, name: string): gsap.core.Timeline => 
 }
 
 export const signOn = (tools: SceneTools, name: string, duration = 0.9): gsap.core.Tween =>
-  gsap.fromTo(tools.part(name).querySelectorAll("path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration, ease: "power2.inOut" })
+  gsap.fromTo(tools.part(name).querySelectorAll("path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration, ease: "power2.inOut", onStart: () => tools.sound("sign") })
 
 export const swapStatus = (tools: SceneTools, name: string): gsap.core.Timeline => {
   const [before, after] = tools.parts(name)
   return gsap
     .timeline()
     .to(before!, { yPercent: -70, autoAlpha: 0, duration: 0.25, ease: "power2.in" })
-    .fromTo(after!, { yPercent: 70, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.4, ease: "back.out(2)" })
+    .fromTo(after!, { yPercent: 70, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.4, ease: "back.out(2)", onStart: () => tools.sound("status") })
 }
 
 const STATION_SCALE = 0.08
@@ -102,7 +119,7 @@ export const sendPaper = (tools: SceneTools, stationName: string): gsap.core.Tim
   const { x, y } = offsetTo(tools, "paper", stationName)
   return gsap
     .timeline()
-    .to(paper, { x, duration: 0.65, ease: "power1.in" })
+    .to(paper, { x, duration: 0.65, ease: "power1.in", onStart: () => tools.sound("paper") })
     .to(paper, { y, rotation: 14, scale: 0.3, duration: 0.65, ease: "power2.inOut" }, "<")
     .to(paper, { autoAlpha: 0, duration: 0.12 }, "-=0.08")
 }

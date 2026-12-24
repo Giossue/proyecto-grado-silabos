@@ -15,7 +15,8 @@ const hideTitle = (tools: SceneTools): gsap.core.Timeline =>
 export const buildTutorial = (tutorial: Tutorial, tools: SceneTools): BuiltTutorial => {
   const timeline = gsap.timeline({ paused: true }).add(hideTitle(tools))
   if (tutorial.opening) timeline.add(tutorial.opening(tools))
-  const spans = tutorial.chapters.map(({ id }) => {
+  const captions = tools.parts("caption")
+  const spans = tutorial.chapters.map(({ id }, index) => {
     const motion = tutorial.motions[id]
     if (!motion) throw new Error(`El tutorial «${tutorial.id}» no tiene la etapa «${id}»`)
     const start = timeline.duration()
@@ -23,6 +24,8 @@ export const buildTutorial = (tutorial: Tutorial, tools: SceneTools): BuiltTutor
     timeline.add(main)
     const still = timeline.duration()
     if (exit) timeline.add(exit)
+    timeline.fromTo(captions[index]!, { y: tools.em(0.8), autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.45, ease: "power3.out" }, start)
+    if (exit) timeline.to(captions[index]!, { autoAlpha: 0, duration: 0.25 }, still + exit.duration() - 0.25)
     return { start, still, end: timeline.duration() }
   })
   return { timeline, spans }

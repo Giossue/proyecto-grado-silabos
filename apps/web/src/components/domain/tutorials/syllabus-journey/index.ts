@@ -10,7 +10,7 @@ const turnSection = (tools: SceneTools, index: number): gsap.core.Timeline => {
   const sections = tools.parts("section")
   return gsap
     .timeline()
-    .add(appear(tools.parts("step-done")[index - 1]!))
+    .add(appear(tools.parts("step-done")[index - 1]!, { onStart: () => tools.sound("pop") }))
     .to(tools.parts("step-link")[index - 1]!, { scaleX: 1, duration: 0.3 }, "<")
     .to(sections[index - 1]!, { xPercent: -12, autoAlpha: 0, duration: 0.25, ease: "power2.in" }, "<")
     .fromTo(sections[index]!, { xPercent: 12, autoAlpha: 0 }, { xPercent: 0, autoAlpha: 1, duration: 0.35, ease: "power3.out" })
@@ -21,14 +21,14 @@ const draft = (tools: SceneTools): ChapterMotion => ({
     .timeline()
     .add(arriveAt(tools, 0))
     .add(openFromStation(tools, "draft", "station-0"), "<0.2")
-    .add(typeLines(tools.parts("typed"), 0.95))
+    .add(typeLines(tools, tools.parts("typed"), 0.95))
     .add(turnSection(tools, 1), "+=0.2")
     .fromTo(tools.parts("week"), { scaleX: 0 }, { scaleX: 1, duration: 0.5, stagger: 0.12, ease: "power2.out" }, "<0.45")
     .add(turnSection(tools, 2), "+=0.25")
     .fromTo(tools.parts("grade"), { scaleY: 0 }, { scaleY: 1, duration: 0.45, stagger: 0.09, ease: "back.out(1.4)" }, "<0.45")
     .add(turnSection(tools, 3), "+=0.25")
     .fromTo(tools.parts("draft-book"), { x: tools.em(2), autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.4, stagger: 0.15 }, "<0.4")
-    .add(appear(tools.parts("step-done")[3]!))
+    .add(appear(tools.parts("step-done")[3]!, { onStart: () => tools.sound("pop") }))
     .add(clickOn(tools, "send"), "+=0.15")
     .add(swapStatus(tools, "draft-status"), "-=0.2")
     .to({}, { duration: 0.9 }),
@@ -41,7 +41,7 @@ const review = (tools: SceneTools): ChapterMotion => {
   const scan = tools.part("scan")
   const reading = gsap.timeline().to(scan, { autoAlpha: 1, duration: 0.2 })
   blocks.forEach((block, index) => {
-    reading.to(scan, { y: block.offsetTop - tools.em(0.3), duration: 0.5, ease: "power2.inOut" }).add(appear(checks[index]!), "+=0.3")
+    reading.to(scan, { y: block.offsetTop - tools.em(0.3), duration: 0.5, ease: "power2.inOut" }).add(appear(checks[index]!, { onStart: () => tools.sound("pop") }), "+=0.3")
   })
   reading.to(scan, { autoAlpha: 0, duration: 0.2 })
   return {
@@ -64,7 +64,7 @@ const library = (tools: SceneTools): ChapterMotion => ({
     .add(arriveAt(tools, 2))
     .add(openFromStation(tools, "library", "station-2"), "<0.1")
     .fromTo(tools.parts("book"), { x: tools.em(3), autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.45, stagger: 0.14, ease: "power3.out" }, "-=0.3")
-    .add(appear(tools.parts("book-check"), { stagger: 0.5 }), "+=0.2")
+    .add(appear(tools.parts("book-check"), { stagger: { each: 0.5, onStart: () => tools.sound("pop") } }), "+=0.2")
     .add(clickOn(tools, "sign-library"), "+=0.2")
     .add(signOn(tools, "library-signature"), "-=0.2")
     .add(swapStatus(tools, "library-status"), "-=0.2")
@@ -77,8 +77,8 @@ const signing = (tools: SceneTools): ChapterMotion => ({
     .timeline()
     .add(arriveAt(tools, 3))
     .add(openFromStation(tools, "signing", "station-3"), "<0.1")
-    .fromTo(tools.part("certificate"), { y: tools.em(-5), autoAlpha: 0, rotation: -8 }, { y: 0, autoAlpha: 1, rotation: 0, duration: 0.7, ease: "bounce.out" }, "+=0.2")
-    .add(appear(tools.parts("key"), { stagger: 0.09, duration: 0.15 }), "+=0.3")
+    .fromTo(tools.part("certificate"), { y: tools.em(-5), autoAlpha: 0, rotation: -8 }, { y: 0, autoAlpha: 1, rotation: 0, duration: 0.7, ease: "bounce.out", onStart: () => tools.sound("paper") }, "+=0.2")
+    .add(appear(tools.parts("key"), { stagger: { each: 0.09, onStart: () => tools.sound("key") }, duration: 0.15 }), "+=0.3")
     .add(clickOn(tools, "finish"), "+=0.3")
     .to({}, { duration: 0.5 }),
   exit: gsap.timeline().add(foldIntoPaper(tools, "signing")).add(finishStation(tools, TOTAL - 1), "-=0.2"),
@@ -102,7 +102,7 @@ const approved = (tools: SceneTools): ChapterMotion => {
       .add(signOn(tools, "final-signature-0", 0.7))
       .add(signOn(tools, "final-signature-1", 0.7), "<0.25")
       .add(signOn(tools, "final-signature-2", 0.7), "<0.25")
-      .fromTo(tools.part("seal"), { scale: 2.4, autoAlpha: 0, rotation: -25 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.45, ease: "power4.in" })
+      .fromTo(tools.part("seal"), { scale: 2.4, autoAlpha: 0, rotation: -25 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.45, ease: "power4.in", onComplete: () => tools.sound("success") })
       .add(burst)
       .to({}, { duration: 1.2 }),
   }

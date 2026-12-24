@@ -22,7 +22,7 @@ describe("reproductor de tutoriales", () => {
 
     expect(screen.getByRole("heading", { name: "Recorrido del sílabo" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Reproducir" })).toBeTruthy()
-    expect(screen.getByText("El docente completa las secciones del sílabo y lo envía a revisión")).toBeTruthy()
+    expect(screen.getByText("El docente completa las secciones del sílabo y lo envía a revisión", { ignore: '[data-part="caption"]' })).toBeTruthy()
     expect(stage().getAttribute("aria-hidden")).toBe("true")
   })
 
@@ -41,7 +41,7 @@ describe("reproductor de tutoriales", () => {
 
     await user.click(chapterButton("Verificación de Biblioteca"))
     expect(currentChapter()).toContain("Verificación de Biblioteca")
-    expect(screen.getByText("Biblioteca verifica la bibliografía y la firma")).toBeTruthy()
+    expect(screen.getByText("Biblioteca verifica la bibliografía y la firma", { ignore: '[data-part="caption"]' })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Pausar" })).toBeTruthy()
   })
 
@@ -56,6 +56,41 @@ describe("reproductor de tutoriales", () => {
     expect(part("library").style.opacity).toBe("1")
     expect([...stage().querySelectorAll<HTMLElement>('[data-part="book"]')].map((book) => book.style.opacity)).toEqual(["1", "1", "1"])
     expect(part("review").style.opacity).toBe("0")
+  })
+
+  it("el texto de la etapa se ve dentro de la animación, y solo el de la etapa abierta", async () => {
+    const user = userEvent.setup()
+    act(() => accessibilitySettings.update({ reduceEffects: true }))
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+
+    await user.click(chapterButton("Firma del docente"))
+    const shown = [...stage().querySelectorAll<HTMLElement>('[data-part="caption"]')].filter((caption) => caption.style.opacity === "1")
+    expect(shown.map((caption) => caption.textContent)).toEqual(["El docente firma el sílabo con su certificado de firma electrónica"])
+  })
+
+  it("el sonido se silencia y la elección se recuerda", async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    await user.click(screen.getByRole("button", { name: "Silenciar" }))
+    unmount()
+
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    expect(screen.getByRole("button", { name: "Activar sonido" })).toBeTruthy()
+    localStorage.clear()
+  })
+
+  it("los sonidos suenan al avanzar la animación, no al saltar", () => {
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    const played: string[] = []
+    const { timeline } = buildTutorial(syllabusJourney, sceneTools(stage(), (name) => played.push(name)))
+
+    timeline.time(timeline.duration() - 0.01, true)
+    timeline.time(0, true)
+    expect(played).toEqual([])
+    for (let at = 0; at <= timeline.duration(); at += 0.05) timeline.time(at)
+    expect(new Set(played)).toEqual(new Set(["pop", "key", "click", "status", "paper", "sign", "success"]))
+    expect(played.filter((name) => name === "click")).toHaveLength(4)
+    timeline.kill()
   })
 
   it("al desmontarse no deja animaciones vivas", async () => {

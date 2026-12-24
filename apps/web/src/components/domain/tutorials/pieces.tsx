@@ -8,26 +8,26 @@ export type Station = { name: string; task: string; icon: LucideIcon }
 export function SceneRoute({ stations }: { stations: Station[] }) {
   const side = `${50 / stations.length}%`
   return (
-    <div className="absolute inset-x-[2em] top-[1.3em] flex group-data-compact/stage:inset-x-0">
-      <div data-part="station" className="invisible absolute top-[1.4em] h-[0.2em] rounded-full bg-sidebar-foreground/20" style={{ left: side, right: side }}>
+    <div className="absolute inset-x-[2em] top-[1em] flex group-data-compact/stage:inset-x-0">
+      <div data-part="station" className="invisible absolute top-[1em] h-[0.2em] rounded-full bg-sidebar-foreground/20" style={{ left: side, right: side }}>
         <div data-part="route-line" className="size-full origin-left scale-x-0 rounded-full bg-sidebar-indicator" />
       </div>
       {stations.map((station, index) => (
-        <div key={`${station.name}-${index}`} data-part="station" className="invisible relative flex flex-1 flex-col items-center gap-[0.45em] text-center">
-          <div data-part={`station-${index}`} className="relative size-[3em]">
+        <div key={`${station.name}-${index}`} data-part="station" className="invisible relative flex flex-1 flex-col items-center gap-[0.3em] text-center">
+          <div data-part={`station-${index}`} className="relative size-[2.2em]">
             <span className="absolute inset-0 flex items-center justify-center rounded-full border-[0.12em] border-sidebar-foreground/40 bg-sidebar">
-              <station.icon className="size-[1.4em] opacity-70" />
+              <station.icon className="size-[1.1em] opacity-70" />
             </span>
             <span data-part={`station-active-${index}`} className="invisible absolute inset-0 flex items-center justify-center rounded-full bg-sidebar-foreground text-sidebar">
-              <station.icon className="size-[1.4em]" />
+              <station.icon className="size-[1.1em]" />
             </span>
             <span data-part={`station-done-${index}`} className="invisible absolute inset-0 flex items-center justify-center rounded-full bg-success-soft text-success-soft-foreground">
-              <Check className="size-[1.5em]" strokeWidth={3} />
+              <Check className="size-[1.2em]" strokeWidth={3} />
             </span>
           </div>
           <div className="leading-tight">
-            <div className="text-[0.95em] font-semibold">{station.name}</div>
-            <div className="text-[0.8em] opacity-75">{station.task}</div>
+            <div className="text-[0.85em] font-semibold">{station.name}</div>
+            <div className="text-[0.72em] opacity-75">{station.task}</div>
           </div>
         </div>
       ))}
@@ -35,9 +35,21 @@ export function SceneRoute({ stations }: { stations: Station[] }) {
   )
 }
 
+export function SceneCaptions({ captions }: { captions: string[] }) {
+  return (
+    <div className="absolute inset-x-[2em] top-[5.7em] h-[3.2em] group-data-compact/stage:inset-x-[1em] group-data-compact/stage:h-[5.4em]">
+      {captions.map((caption) => (
+        <p key={caption} data-part="caption" className="invisible absolute inset-0 flex items-center justify-center text-center text-[1.15em] leading-[1.3] font-medium text-balance group-data-compact/stage:text-[1.4em] group-data-compact/stage:leading-[1.2]">
+          {caption}
+        </p>
+      ))}
+    </div>
+  )
+}
+
 export function SceneWindow({ part, className, children }: { part: string; className?: string; children: ReactNode }) {
   return (
-    <div className="absolute inset-x-0 top-[7.4em] bottom-[0.6em] flex items-center justify-center">
+    <div className="absolute inset-x-0 top-[9.2em] bottom-[0.6em] flex items-center justify-center group-data-compact/stage:top-[11.2em]">
       <div data-part={part} className={cn("invisible flex w-[40em] flex-col overflow-hidden gap-[0.9em] rounded-[0.5em] bg-card p-[1.2em] text-card-foreground shadow-modal group-data-compact/stage:w-[32em]", className)}>
         {children}
       </div>
@@ -47,7 +59,7 @@ export function SceneWindow({ part, className, children }: { part: string; class
 
 export function ScenePaper() {
   return (
-    <div className="absolute inset-x-0 top-[7.4em] bottom-[0.6em] flex items-center justify-center">
+    <div className="absolute inset-x-0 top-[9.2em] bottom-[0.6em] flex items-center justify-center group-data-compact/stage:top-[11.2em]">
       <div data-part="paper" className="invisible flex w-[6em] flex-col gap-[1em] rounded-[0.3em] bg-card p-[0.9em] text-card-foreground shadow-modal">
         <SceneBars widths={["55%", "100%", "85%"]} />
         <SceneBars widths={["95%", "70%"]} />

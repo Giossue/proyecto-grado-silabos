@@ -2,7 +2,7 @@
 
 import { useGSAP } from "@gsap/react"
 import { gsap } from "gsap"
-import { Check, Pause, Play, RotateCcw } from "lucide-react"
+import { Check, Pause, Play, RotateCcw, Volume2, VolumeX } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { useAccessibility } from "@/composables/useAccessibility"
@@ -10,7 +10,8 @@ import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { cn } from "@/lib/utils"
 import { buildTutorial, chapterAt, chapterProgress, type BuiltTutorial } from "./buildTutorial"
 import { sceneTools } from "./motion"
-import { SceneCursor } from "./pieces"
+import { SceneCaptions, SceneCursor } from "./pieces"
+import { createSoundboard, type Soundboard } from "./sound"
 import type { Tutorial } from "./types"
 
 gsap.registerPlugin(useGSAP)
@@ -18,6 +19,24 @@ gsap.registerPlugin(useGSAP)
 const COMPACT_BELOW = 560
 const COLUMNS = { wide: 52, compact: 36 }
 const RESIZE_WAIT = 150
+
+const MUTED_KEY = "tutoriales-sin-sonido"
+
+const readMuted = (): boolean => {
+  try {
+    return localStorage.getItem(MUTED_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+const saveMuted = (muted: boolean): void => {
+  try {
+    localStorage.setItem(MUTED_KEY, muted ? "1" : "0")
+  } catch {
+    return
+  }
+}
 
 type Status = "idle" | "playing" | "paused" | "ended"
 
@@ -35,6 +54,8 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
   const built = useRef<BuiltTutorial | null>(null)
   const time = useRef(0)
   const playing = useRef(false)
+  const sounds = useRef<Soundboard | null>(null)
+  const [muted, setMuted] = useState(readMuted)
   const [width, setWidth] = useState(0)
   const [status, setStatus] = useState<Status>("idle")
   const [chapter, setChapter] = useState(0)
@@ -60,6 +81,14 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
     }
   }, [])
 
+  useEffect(
+    () => () => {
+      sounds.current?.close()
+      sounds.current = null
+    },
+    [],
+  )
+
   const paint = (at: number, spans: BuiltTutorial["spans"]): void => {
     spans.forEach((span, index) => {
       const bar = bars.current[index]
@@ -70,7 +99,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
   useGSAP(
     () => {
       if (!stage.current) return
-      const next = buildTutorial(tutorial, sceneTools(stage.current))
+      const next = buildTutorial(tutorial, sceneTools(stage.current, (name) => sounds.current?.play(name)))
       const { timeline, spans } = next
       built.current = next
       timeline
@@ -100,6 +129,8 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
   const play = (): void => {
     playing.current = true
     setStatus("playing")
+    sounds.current ??= createSoundboard(muted)
+    sounds.current.resume()
     built.current?.timeline.play()
   }
 
@@ -109,10 +140,11 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
     if (status === "playing") {
       playing.current = false
       timeline.pause()
+      sounds.current?.pause()
       setStatus("paused")
       return
     }
-    if (status === "ended") timeline.time(0)
+    if (status === "ended") timeline.time(0, true)
     play()
   }
 
@@ -120,9 +152,17 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
     const current = built.current
     if (!current) return
     const span = current.spans[index]!
-    current.timeline.time(still ? span.still : span.start)
+    time.current = still ? span.still : span.start
+    current.timeline.time(time.current, true)
+    paint(time.current, current.spans)
     setChapter(index)
     if (!still) play()
+  }
+
+  const toggleSound = (): void => {
+    setMuted(!muted)
+    saveMuted(!muted)
+    sounds.current?.mute(!muted)
   }
 
   const action = ACTIONS[still ? "idle" : status]
@@ -145,11 +185,12 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
               data-tutorial-stage=""
               data-compact={compact ? "" : undefined}
               onClick={toggle}
-              className={cn("group/stage relative isolate overflow-hidden rounded-lg border bg-sidebar text-sidebar-foreground select-none", compact ? "aspect-square" : "aspect-video", !still && "cursor-pointer")}
+              className={cn("group/stage relative isolate overflow-hidden rounded-lg border bg-sidebar text-sidebar-foreground select-none", compact ? "aspect-9/10" : "aspect-16/10", !still && "cursor-pointer")}
               style={{ fontSize: `${100 / (compact ? COLUMNS.compact : COLUMNS.wide)}cqw` }}
             >
               <span className="absolute inset-y-0 right-0 -z-10 w-full bg-[url('/grid-shape.svg')] bg-cover bg-left opacity-50" />
               <Scene />
+              <SceneCaptions captions={tutorial.chapters.map((entry) => entry.caption)} />
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-[1.6em]">
                 <span data-part="title-play" className="flex size-[5.4em] items-center justify-center rounded-full bg-sidebar-foreground text-sidebar shadow-modal">
                   <Play className="ml-[0.3em] size-[2.4em] fill-current" />
@@ -161,17 +202,21 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
               <SceneCursor />
             </div>
           </div>
-          <div className="flex flex-col gap-3 @xl:flex-row @xl:items-start">
-            {still ? null : (
-              <Button type="button" onClick={toggle} className="self-start">
+          {still ? null : (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" onClick={toggle}>
                 <action.icon data-icon="inline-start" aria-hidden="true" />
                 {action.label}
               </Button>
-            )}
-            <p aria-live="polite" className="min-h-12 flex-1 text-pretty @xl:pt-1">
-              {tutorial.chapters[chapter]!.caption}
-            </p>
-          </div>
+              <Button type="button" variant="outline" onClick={toggleSound}>
+                {muted ? <VolumeX data-icon="inline-start" aria-hidden="true" /> : <Volume2 data-icon="inline-start" aria-hidden="true" />}
+                {muted ? "Activar sonido" : "Silenciar"}
+              </Button>
+            </div>
+          )}
+          <p aria-live="polite" className="sr-only">
+            {tutorial.chapters[chapter]!.caption}
+          </p>
           {still ? <p className="text-sm text-muted-foreground">Se muestra sin animación por la preferencia de movimiento reducido</p> : null}
         </div>
 

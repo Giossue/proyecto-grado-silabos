@@ -33,7 +33,7 @@ const settingsTour: TourStep[] = [
 ];
 
 const homeTour: TourStep[] = [
-  step('[data-tour="tutorial-stage"]', 'Tutorial', 'Animación del proceso. Se reproduce, se pausa y se repite con el botón inferior', 'bottom'),
+  step('[data-tour="tutorial-stage"]', 'Tutorial', 'Animación del proceso. Los botones inferiores la reproducen, la pausan y silencian el sonido', 'bottom'),
   step('[data-tour="tutorial-chapters"]', 'Etapas', 'Pulse una etapa para ir directamente a ella', 'left'),
   ...basics,
 ];
