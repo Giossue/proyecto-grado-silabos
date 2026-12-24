@@ -75,13 +75,13 @@ export function CatalogActions({
         active
           ? {
               key: "status",
-              label: `Desactivar ${noun}`,
+              label: "Desactivar",
               icon: PowerOff,
               destructive: true,
               disabled: Boolean(deactivateBlockedReason),
               disabledReason: deactivateBlockedReason ?? undefined,
             }
-          : { key: "status", label: `Reactivar ${noun}`, icon: Power },
+          : { key: "status", label: "Reactivar", icon: Power },
       )
     }
     if (entity === "periodo") sheetActions.push({ key: "delete", label: "Eliminar", icon: Trash2, destructive: true })

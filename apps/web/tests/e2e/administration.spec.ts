@@ -51,7 +51,7 @@ test.describe.serial("administration: faculties and careers", () => {
     for (const action of ["Desactivar", "Reactivar"]) {
       await renamed.getByRole("button", { name: `Editar la facultad ${faculty} Norte`, exact: true }).click()
       const dialog = page.getByRole("dialog", { name: "Editar facultad" })
-      await dialog.getByRole("button", { name: `${action} facultad` }).click()
+      await dialog.getByRole("button", { name: action, exact: true }).click()
       const confirm = page.getByRole("dialog", { name: `${action} facultad` })
       await confirm.getByRole("button", { name: action, exact: true }).click()
       await expect(confirm).toBeHidden()

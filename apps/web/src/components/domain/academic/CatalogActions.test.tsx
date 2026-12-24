@@ -59,7 +59,7 @@ describe("CatalogActions", () => {
 
     expect(document.body.querySelector('button[aria-label="Eliminar"]')).toBeNull()
     expect(document.body.querySelector('button[aria-label^="Acciones para"]')).toBeNull()
-    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Desactivar facultad"]')!)
+    fireEvent.click(document.body.querySelector<HTMLButtonElement>('button[aria-label="Desactivar"]')!)
     await flush()
     vi.useFakeTimers()
     fireEvent.click(buttonWithText("Desactivar")!)
@@ -78,14 +78,14 @@ describe("CatalogActions", () => {
   it("una facultad con carreras activas tiene Desactivar deshabilitado y dice por qué", async () => {
     await open({ entity: "facultad", recordName: "Ingeniería", active: true, deactivateBlockedReason: "No se puede desactivar: tiene 2 carreras activas" })
 
-    expect(document.body.querySelector<HTMLButtonElement>('button[aria-label="Desactivar facultad"]')!.disabled).toBe(true)
+    expect(document.body.querySelector<HTMLButtonElement>('button[aria-label="Desactivar"]')!.disabled).toBe(true)
     expect(document.body.textContent).toContain("No se puede desactivar: tiene 2 carreras activas")
   })
 
   it("con un proceso de sílabos bloqueando no se abre la hoja ni hay acciones", async () => {
     await open({ entity: "facultad", lockReason: "Proceso de sílabos activo" })
 
-    expect(document.body.querySelector('button[aria-label="Desactivar facultad"]')).toBeNull()
+    expect(document.body.querySelector('button[aria-label="Desactivar"]')).toBeNull()
   })
 
   it("avisa que abrió el proceso de sílabos cuando el formulario terminó de cerrarse", async () => {
