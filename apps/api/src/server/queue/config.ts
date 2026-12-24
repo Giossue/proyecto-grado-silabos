@@ -1,8 +1,8 @@
-export const QUEUE_NAMES = ["critica", "documentos", "ia", "general"] as const
+export const QUEUE_NAMES = ["critica", "documentos", "ia", "fichas", "general"] as const
 
 export type QueueName = (typeof QUEUE_NAMES)[number]
 
-export const JOBS_AT_ONCE: Record<QueueName, number> = { critica: 1, documentos: 1, ia: 10, general: 1 }
+export const JOBS_AT_ONCE: Record<QueueName, number> = { critica: 1, documentos: 1, ia: 10, fichas: 2, general: 1 }
 
 export const WORKER_DEFAULTS = { tries: 3, timeout: 60, backoff: 0 } as const
 

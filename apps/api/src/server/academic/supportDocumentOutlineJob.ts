@@ -23,7 +23,7 @@ export function defaultSupportDocumentOutlineDeps(prisma: PrismaService): Suppor
 export function createSupportDocumentOutlineJob(deps: () => SupportDocumentOutlineDeps) {
   return defineJob<SupportDocumentOutlineData>({
     name: "BuildSupportDocumentOutlineJob",
-    queue: "documentos",
+    queue: "fichas",
     tries: 2,
     timeout: 1800,
     backoff: [60],

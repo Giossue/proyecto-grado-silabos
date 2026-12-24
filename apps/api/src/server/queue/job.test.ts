@@ -7,8 +7,8 @@ import { platformSmokeJob } from "./jobs/platformSmoke"
 import { workerOptions } from "./workers"
 
 describe("queue configuration", () => {
-  it("keeps Laravel's four queues in worker priority order", () => {
-    expect(QUEUE_NAMES).toEqual(["critica", "documentos", "ia", "general"])
+  it("has one queue for each kind of work, so the slow ones do not hold up the rest", () => {
+    expect(QUEUE_NAMES).toEqual(["critica", "documentos", "ia", "fichas", "general"])
   })
 
   it("reads retry_after like config/queue.php: QUEUE_RETRY_AFTER, then REDIS_QUEUE_RETRY_AFTER, then 960", () => {
@@ -25,8 +25,8 @@ describe("queue configuration", () => {
     expect(options.settings?.backoffStrategy).toBeTypeOf("function")
   })
 
-  it("answers ten requests of the assistant at a time and runs one job at a time in every other queue", () => {
-    expect(QUEUE_NAMES.map((queue) => [queue, workerOptions(queue, 180).concurrency])).toEqual([["critica", 1], ["documentos", 1], ["ia", 10], ["general", 1]])
+  it("answers ten requests of the assistant at a time, builds two cards and runs one job at a time in every other queue", () => {
+    expect(QUEUE_NAMES.map((queue) => [queue, workerOptions(queue, 180).concurrency])).toEqual([["critica", 1], ["documentos", 1], ["ia", 10], ["fichas", 2], ["general", 1]])
   })
 })
 

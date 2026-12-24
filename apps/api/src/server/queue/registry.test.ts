@@ -25,10 +25,10 @@ describe("the jobs the worker processes", () => {
     ])
   })
 
-  it("builds the index of a support document on the documents queue, tied to its file", () => {
+  it("builds the card of a support document on its own queue, tied to its file", () => {
     const job = jobs.find((candidate) => candidate.name === "BuildSupportDocumentOutlineJob")!
 
-    expect(job).toMatchObject({ queue: "documentos", tries: 2, timeout: 1800, runsOnce: true })
+    expect(job).toMatchObject({ queue: "fichas", tries: 2, timeout: 1800, runsOnce: true })
     expect(job.uniqueId!({ documentId: "d-1", originalId: "o-1" } as never)).toBe("d-1:o-1")
     expect(job.failed).toBeTypeOf("function")
   })

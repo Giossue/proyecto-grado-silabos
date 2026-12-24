@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
-import { DocumentReaderUnavailable, type ReadRequest } from "../ai/documentReader"
+import { DocumentReaderCut, DocumentReaderUnavailable, type ReadRequest } from "../ai/documentReader"
 import type { AiUsage } from "../ai/gateway"
-import { buildSupportDocumentOutline, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
+import { buildSupportDocumentOutline, OUTLINE_OUTPUT, passesOf, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
 import { createSupportDocumentOutlineJob } from "./supportDocumentOutlineJob"
 
 const section = (titulo: string, desde: number, hasta: number, resumen = `Resumen de ${titulo}.`) => ({ titulo, desde, hasta, resumen })
@@ -54,6 +54,8 @@ describe("building the card of a support document", () => {
     expect(asked[0].documents).toEqual([{ number: 1, title: "Reglamento de prácticas", fileId: "v-1", pdf: PDF }])
     expect(asked[0].question).toContain("9 páginas")
     expect(asked[0].question).toContain("solo con un objeto JSON")
+    expect(asked[0]).toMatchObject({ json: true, output: OUTLINE_OUTPUT })
+    expect(asked[0].question).not.toContain("Esta vez pon solo")
     expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", datos: [fact("Nota mínima: 7 sobre 10", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)], costo_usd: 0.03 } }])
   })
 
@@ -97,19 +99,27 @@ describe("building the card of a support document", () => {
     }
   })
 
-  it("asks again without the data by subject when the first card comes cut or broken, and adds up what both cost", async () => {
-    for (const first of [new DocumentReaderUnavailable("cortada"), "{\"resumen\": \"a medias"]) {
-      const { deps, saved } = world()
-      const questions: string[] = []
-      deps.reader = async () => ({
-        read: async ({ question }, spent) => {
-          questions.push(question)
-          spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
-          if (questions.length > 1) return written({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [] })
-          if (first instanceof Error) throw first
-          return first
-        },
-      })
+  const pagesAsked = (question: string) => /páginas (\d+) a (\d+);/.exec(question)?.slice(1).map(Number) ?? "todo"
+
+  function reading(pages: number, answer: (pages: number[] | "todo", question: string) => string | Error) {
+    const { deps, saved } = world()
+    const questions: string[] = []
+    deps.pageCount = async () => pages
+    deps.reader = async () => ({
+      read: async ({ question }, spent) => {
+        questions.push(question)
+        spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
+        const given = answer(pagesAsked(question), question)
+        if (given instanceof Error) throw given
+        return given
+      },
+    })
+    return { deps, saved, questions }
+  }
+
+  it("asks again without the data by subject when the card comes broken, or cut in a short document, and adds up what both cost", async () => {
+    for (const first of [new DocumentReaderCut(), "{\"resumen\": \"a medias"]) {
+      const { deps, saved, questions } = reading(8, () => (questions.length > 1 ? written({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [] }) : first))
 
       await build(deps)
 
@@ -119,6 +129,40 @@ describe("building the card of a support document", () => {
       expect(questions[1]).toContain("Deja fuera los datos que valen solo para algunas asignaturas")
       expect(saved[0].outline).toEqual({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [], costo_usd: 0.06 })
     }
+  })
+
+  it("splits the pages in two when the card comes cut, and joins both halves without losing the data by subject", async () => {
+    const { deps, saved, questions } = reading(30, (pages) => {
+      if (pages === "todo") return new DocumentReaderCut()
+      return written({ resumen: "Proyecto.", datos: [fact(`Desde ${pages[0]}`, pages[0], "Cálculo I"), fact("De otra parte", pages[0] === 1 ? 30 : 1)], secciones: [section(`Parte ${pages[0]}`, pages[0], pages[1])] })
+    })
+
+    await build(deps)
+
+    expect(questions.map(pagesAsked)).toEqual(["todo", [1, 15], [16, 30]])
+    expect(saved[0].outline).toEqual({ resumen: "Proyecto.", datos: [fact("Desde 1", 1, "Cálculo I"), fact("Desde 16", 16, "Cálculo I")], secciones: [section("Parte 1", 1, 15), section("Parte 16", 16, 30)], costo_usd: 0.09 })
+  })
+
+  it("reads a long document in batches of pages that share the space of the card", async () => {
+    expect([1, 40, 41, 100].map((pages) => passesOf(pages).map(({ from, to }) => `${from}-${to}`))).toEqual([["1-1"], ["1-40"], ["1-21", "22-41"], ["1-34", "35-68", "69-100"]])
+
+    const { deps, saved, questions } = reading(100, (pages) => written({ resumen: `Desde ${pages[0]}`, datos: Array.from({ length: 50 }, (_, index) => fact(`Dato ${pages[0]}-${index}`, Number(pages[0]))), secciones: [] }))
+    await build(deps)
+
+    expect(questions.map(pagesAsked)).toEqual([[1, 34], [35, 68], [69, 100]])
+    expect(questions[0]).toContain("son como mucho 20.")
+    expect(saved[0].outline.resumen).toBe("Desde 1")
+    expect(saved[0].outline.datos).toHaveLength(60)
+    expect(new Set(saved[0].outline.datos.map(({ pagina }) => pagina))).toEqual(new Set([1, 35, 69]))
+  })
+
+  it("keeps the rest of the card when one part cannot be built, and says which", async () => {
+    const { deps, saved } = reading(60, (pages) => (pages[0] === 1 ? written({ resumen: "Proyecto.", datos: [fact("Uno", 1)], secciones: [] }) : "{roto"))
+
+    await build(deps)
+
+    expect(saved[0].outline.datos).toEqual([fact("Uno", 1)])
+    expect(deps.warn).toHaveBeenCalledWith(expect.stringContaining("no se pudo armar"), { documento_apoyo_id: "d-1", paginas: "31-60" })
   })
 
   it("does not ask twice when the reader is down, because nothing was read or paid", async () => {
@@ -153,11 +197,11 @@ describe("building the card of a support document", () => {
 })
 
 describe("the job that builds the index", () => {
-  it("runs on the documents queue, twice at most, tied to the document and its file", async () => {
+  it("runs on its own queue, twice at most, tied to the document and its file", async () => {
     const { deps, saved } = world()
     const job = createSupportDocumentOutlineJob(() => deps)
 
-    expect(job).toMatchObject({ name: "BuildSupportDocumentOutlineJob", queue: "documentos", tries: 2, backoff: [60], runsOnce: true })
+    expect(job).toMatchObject({ name: "BuildSupportDocumentOutlineJob", queue: "fichas", tries: 2, backoff: [60], runsOnce: true })
     expect(job.uniqueId!({ documentId: "d-1", originalId: "o-1" })).toBe("d-1:o-1")
     await job.handle({ documentId: "d-1", originalId: "o-1" }, { attempt: 1, jobId: "j-1", signal: new AbortController().signal })
     expect(saved).toHaveLength(1)
