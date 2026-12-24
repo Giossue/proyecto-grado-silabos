@@ -39,8 +39,18 @@ const save = async (): Promise<void> => {
   await flush()
 }
 
+const openMenu = (name: string): HTMLElement => {
+  const trigger = screen.getByRole("button", { name: `Acciones para ${name}` })
+  fireEvent.keyDown(trigger, { key: "Enter" })
+  return trigger
+}
+const edit = (name: string): void => {
+  openMenu(name)
+  fireEvent.click(screen.getByRole("menuitem", { name: "Editar" }))
+}
+
 const askRemoval = async (name: string): Promise<HTMLElement> => {
-  fireEvent.click(screen.getByRole("button", { name: `Editar ${name}` }))
+  edit(name)
   fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Quitar de la lista" }))
   await flush()
   return screen.getByRole("dialog")
@@ -103,7 +113,7 @@ describe("Documentos de apoyo de Administración", () => {
   it("al editar trae lo guardado, y si ya hay archivos explica por qué no cambia quién lo sube", async () => {
     vi.mocked(updateSupportDocumentType).mockRejectedValueOnce(new ApiError("x", 422, { institutional: ["Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."] })).mockResolvedValue({ message: "Documento actualizado." })
     await mount()
-    fireEvent.click(screen.getByRole("button", { name: "Editar Proyecto de carrera" }))
+    edit("Proyecto de carrera")
     expect([field("name").value, field("hint").value]).toEqual(["Proyecto de carrera", "El vigente."])
 
     fireEvent.click(screen.getByRole("radio", { name: "Administración" }))
@@ -117,6 +127,19 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
+  it("cada documento tiene un solo menú de tres puntos, y «Editar» va dentro, fuera del recuadro del archivo", async () => {
+    const file = { id: "d1", title: "Reglamento", file_name: "reglamento.pdf", size: 1024, stage: "listo", uploaded_at: "2026-11-02T15:00:00Z" } as const
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [PROJECT, { ...RULES, document: file }], careers: 12 })
+    await mount()
+    for (const name of ["Proyecto de carrera", "Reglamento"]) expect(row(name).querySelectorAll("[data-table-actions]")).toHaveLength(1)
+    expect(row("Reglamento").querySelector('[data-slot="attachment"] [data-table-actions]')).toBeNull()
+
+    openMenu("Reglamento")
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Ver", "Descargar", "Actualizar", "Editar", "Eliminar"])
+    fireEvent.click(screen.getByRole("menuitem", { name: "Editar" }))
+    expect(field("name").value).toBe("Reglamento")
+  })
+
   it("se quita desde la edición, y avisa de los archivos que se eliminan con él", async () => {
     vi.mocked(deleteSupportDocumentType).mockResolvedValue({ message: "Documento eliminado de la lista." })
     await mount()
@@ -124,7 +147,7 @@ describe("Documentos de apoyo de Administración", () => {
     await flush()
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(deleteSupportDocumentType).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Editar Proyecto de carrera" }))
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acciones para Proyecto de carrera" }))
 
     const dialog = await askRemoval("Proyecto de carrera")
     expect(dialog.textContent).toContain("Quitar «Proyecto de carrera» de la lista")

@@ -10,16 +10,17 @@ import { pollWhileReading } from "@/components/domain/academic/supportDocumentSt
 import { SupportDocumentTitle } from "@/components/domain/academic/SupportDocumentTitle"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
-import { IconTooltip } from "@/components/domain/IconTooltip"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { SupportDocumentTypesSkeleton } from "@/components/domain/loading/SupportDocumentsLoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
+import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
-import { restoreFocus } from "@/lib/focusReturn"
+import { captureFocusOrigin, restoreFocus } from "@/lib/focusReturn"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -50,9 +51,10 @@ export default function AdminSupportDocumentsPage() {
   const types = query.data?.data
   const removing = types?.find((type) => type.id === removingId) ?? null
   const shown = useShownWhileClosing(removing)
-  const pencil = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLElement>(null)
 
   const edit = (type: SupportDocumentType | null): void => {
+    menu.current = captureFocusOrigin()
     setEditing(type)
     setFormOpen(true)
   }
@@ -71,7 +73,7 @@ export default function AdminSupportDocumentsPage() {
 
   const closeRemoval = (): void => {
     setRemovingId(null)
-    restoreFocus(pencil.current)
+    restoreFocus(menu.current)
   }
 
   const remove = async (): Promise<void> => {
@@ -115,30 +117,21 @@ export default function AdminSupportDocumentsPage() {
             {types.map((type) => {
               const inputId = `support-type-${type.id}`
               return (
-                <li key={type.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] @2xl:gap-x-6">
+                <li key={type.id} className="grid items-center gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
                   <SupportDocumentTitle entry={type} editable={type.institutional} inputId={type.institutional ? inputId : undefined} />
-                  <div className="col-span-2 row-start-2 min-w-0 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
-                    {type.institutional ? (
-                      <SupportDocumentFile entry={type} filePath={institutionalFilePath(type.id)} inputId={inputId} onChange={(document) => change(type.id, document)} />
-                    ) : (
-                      <p className="text-sm text-muted-foreground">{uploadedText(type, query.data?.careers ?? 0)}</p>
-                    )}
-                  </div>
-                  <IconTooltip label="Editar">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      className="col-start-2 row-start-1 self-start @2xl:col-start-3 @2xl:self-center"
-                      aria-label={`Editar ${type.name}`}
-                      onClick={(event) => {
-                        pencil.current = event.currentTarget
-                        edit(type)
-                      }}
-                    >
-                      <Pencil aria-hidden="true" />
-                    </Button>
-                  </IconTooltip>
+                  {type.institutional ? (
+                    <SupportDocumentFile entry={type} filePath={institutionalFilePath(type.id)} inputId={inputId} onChange={(document) => change(type.id, document)} onEdit={() => edit(type)} />
+                  ) : (
+                    <div className="flex items-center gap-4 @2xl:gap-6">
+                      <p className="min-w-0 flex-1 text-sm text-muted-foreground">{uploadedText(type, query.data?.careers ?? 0)}</p>
+                      <TableActionsMenu label={`Acciones para ${type.name}`}>
+                        <DropdownMenuItem onSelect={() => edit(type)}>
+                          <Pencil aria-hidden="true" />
+                          Editar
+                        </DropdownMenuItem>
+                      </TableActionsMenu>
+                    </div>
+                  )}
                 </li>
               )
             })}

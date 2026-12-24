@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Eye, FileText, RefreshCw, Trash2, X } from "lucide-react"
+import { Download, Eye, FileText, Pencil, RefreshCw, Trash2, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { deleteSupportDocument, uploadSupportDocument, type StoredSupportDocument, type SupportDocumentEntry } from "@/api/support-documents"
@@ -31,13 +31,14 @@ type SupportDocumentFileProps = {
   filePath: string | null
   inputId: string
   onChange: (document: StoredSupportDocument | null) => Promise<void>
+  onEdit?: () => void
 }
 
 const DROPZONE = "[data-file-dropzone]"
 const VIEW = "[data-document-view]"
 const MENU = "[data-table-actions]"
 
-export function SupportDocumentFile({ entry, filePath, inputId, onChange }: SupportDocumentFileProps) {
+export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit }: SupportDocumentFileProps) {
   const { document, name, institutional } = entry
   const [sending, setSending] = useState<File | null>(null)
   const [replacing, setReplacing] = useState(false)
@@ -139,80 +140,93 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
     </Dialog>
   )
 
-  if (filePath !== null && (document === null || replacing)) {
-    return (
-      <Field ref={box} data-invalid={Boolean(error)}>
-        <FileDropzone
-          value={sending}
-          onValueChange={(file) => void upload(file)}
-          onValidationError={setError}
-          inputId={inputId}
-          name={name}
-          maxBytes={MAX_BYTES}
-          disabled={sending !== null}
-          invalid={Boolean(error)}
-          state={sending ? "uploading" : "idle"}
-          hint="PDF de hasta 5 MB"
-        />
-        {error ? <FieldError role="alert" errors={[error]} /> : null}
-        {replacing && sending === null ? (
-          <div>
-            <Button type="button" variant="outline" size="sm" onClick={() => toggleReplacing(false)}>
-              <X data-icon="inline-start" aria-hidden="true" />
-              Cancelar
-            </Button>
-          </div>
-        ) : null}
-        {dialog}
-      </Field>
-    )
-  }
+  if (document === null && filePath === null) return <p className="text-muted-foreground">Administración todavía no lo sube</p>
 
-  if (document === null) return <p className="text-muted-foreground">Administración todavía no lo sube</p>
+  const choosing = filePath !== null && (document === null || replacing)
+  const menu = (
+    <TableActionsMenu key={choosing ? "choosing" : "stored"} label={`Acciones para ${name}`}>
+      {choosing ? null : (
+        <>
+          <DropdownMenuItem onSelect={() => void fetchFile(openSupportDocument)}>
+            <Eye aria-hidden="true" />
+            Ver
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => void fetchFile(saveSupportDocument)}>
+            <Download aria-hidden="true" />
+            Descargar
+          </DropdownMenuItem>
+          {filePath !== null ? (
+            <DropdownMenuItem onSelect={() => toggleReplacing(true)}>
+              <RefreshCw aria-hidden="true" />
+              Actualizar
+            </DropdownMenuItem>
+          ) : null}
+        </>
+      )}
+      {onEdit ? (
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil aria-hidden="true" />
+          Editar
+        </DropdownMenuItem>
+      ) : null}
+      {choosing || filePath === null ? null : (
+        <DropdownMenuItem
+          variant="destructive"
+          onSelect={() => {
+            setRemoveError(null)
+            setAsking(true)
+          }}
+        >
+          <Trash2 aria-hidden="true" />
+          Eliminar
+        </DropdownMenuItem>
+      )}
+    </TableActionsMenu>
+  )
 
   return (
-    <div ref={box} className="@container min-w-0">
-      <Attachment className={cn(highlightBoxClass, "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-y-1 pr-2 focus-within:outline-none has-[>a,>button]:hover:bg-card @md:grid-cols-[auto_minmax(0,1fr)_auto_auto]")}>
-        <AttachmentMedia className="row-span-2 self-start @md:row-span-1">{fetching ? <Spinner /> : <FileText aria-hidden="true" />}</AttachmentMedia>
-        <AttachmentContent>
-          <AttachmentTitle className="transition-colors group-hover/attachment:text-primary-readable">{document.file_name}</AttachmentTitle>
-          <AttachmentDescription>{`${supportDocumentSize(document.size)} · Subido el ${formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })}`}</AttachmentDescription>
-        </AttachmentContent>
-        <AttachmentTrigger type="button" aria-label={`Ver ${name}`} data-document-view="" className="focus-ring rounded-[inherit]" onClick={() => void fetchFile(openSupportDocument)} />
-        <AttachmentActions className="col-start-2 row-start-2 justify-self-start @md:col-start-3 @md:row-start-1">
-          <StatusBadge {...stageDisplay(document, filePath !== null)} />
-        </AttachmentActions>
-        <AttachmentActions className="col-start-3 row-start-1 @md:col-start-4">
-          <TableActionsMenu label={`Acciones para ${name}`}>
-            <DropdownMenuItem onSelect={() => void fetchFile(openSupportDocument)}>
-              <Eye aria-hidden="true" />
-              Ver
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void fetchFile(saveSupportDocument)}>
-              <Download aria-hidden="true" />
-              Descargar
-            </DropdownMenuItem>
-            {filePath !== null ? (
-              <>
-                <DropdownMenuItem onSelect={() => toggleReplacing(true)}>
-                  <RefreshCw aria-hidden="true" />
-                  Actualizar
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  variant="destructive"
-                  onSelect={() => {
-                    setRemoveError(null)
-                    setAsking(true)
-                  }}
-                >
-                  <Trash2 aria-hidden="true" />
-                  Eliminar
-                </DropdownMenuItem>
-              </>
-            ) : null}
-          </TableActionsMenu>
-        </AttachmentActions>
-      </Attachment>
+    <div ref={box} className={cn("min-w-0", onEdit && "flex items-center gap-4 @2xl:gap-6")}>
+      {document === null || choosing ? (
+        <Field data-invalid={Boolean(error)} className="min-w-0 flex-1">
+          <FileDropzone
+            value={sending}
+            onValueChange={(file) => void upload(file)}
+            onValidationError={setError}
+            inputId={inputId}
+            name={name}
+            maxBytes={MAX_BYTES}
+            disabled={sending !== null}
+            invalid={Boolean(error)}
+            state={sending ? "uploading" : "idle"}
+            hint="PDF de hasta 5 MB"
+          />
+          {error ? <FieldError role="alert" errors={[error]} /> : null}
+          {replacing && sending === null ? (
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={() => toggleReplacing(false)}>
+                <X data-icon="inline-start" aria-hidden="true" />
+                Cancelar
+              </Button>
+            </div>
+          ) : null}
+        </Field>
+      ) : (
+        <div className="@container min-w-0 flex-1">
+          <Attachment className={cn(highlightBoxClass, "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-y-1 pr-2 focus-within:outline-none has-[>a,>button]:hover:bg-card @md:grid-cols-[auto_minmax(0,1fr)_auto_auto]")}>
+            <AttachmentMedia className="row-span-2 self-start @md:row-span-1">{fetching ? <Spinner /> : <FileText aria-hidden="true" />}</AttachmentMedia>
+            <AttachmentContent>
+              <AttachmentTitle className="transition-colors group-hover/attachment:text-primary-readable">{document.file_name}</AttachmentTitle>
+              <AttachmentDescription>{`${supportDocumentSize(document.size)} · Subido el ${formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })}`}</AttachmentDescription>
+            </AttachmentContent>
+            <AttachmentTrigger type="button" aria-label={`Ver ${name}`} data-document-view="" className="focus-ring rounded-[inherit]" onClick={() => void fetchFile(openSupportDocument)} />
+            <AttachmentActions className="col-start-2 row-start-2 justify-self-start @md:col-start-3 @md:row-start-1">
+              <StatusBadge {...stageDisplay(document, filePath !== null)} />
+            </AttachmentActions>
+            {onEdit ? null : <AttachmentActions className="col-start-3 row-start-1 @md:col-start-4">{menu}</AttachmentActions>}
+          </Attachment>
+        </div>
+      )}
+      {onEdit ? menu : null}
       {dialog}
     </div>
   )

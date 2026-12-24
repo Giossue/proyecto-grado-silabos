@@ -9,7 +9,7 @@
     },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Aquí decide qué PDF se piden para los docentes y su asistente.\n\n• En «Agregar documento» elige quién lo sube: cada carrera, o Administración uno solo para todas.\n• El asterisco marca los obligatorios; si falta uno, sale en los pendientes de quien lo sube.\n• Los institucionales los sube usted aquí; Coordinación solo los ve.\n• Con el lápiz cambia sus datos o lo quita de la lista, con sus archivos."
+        "content": "Aquí decide qué PDF se piden para los docentes y su asistente.\n\n• En «Agregar documento» elige quién lo sube: cada carrera, o Administración uno para todas.\n• El asterisco marca los obligatorios; si falta uno, sale en los pendientes de quien lo sube.\n• Los institucionales los sube usted aquí; Coordinación solo los ve.\n• En los tres puntos, «Editar» cambia sus datos o lo quita con sus archivos."
     },
     "/admin/periodos": {
         "title": "Periodos académicos",

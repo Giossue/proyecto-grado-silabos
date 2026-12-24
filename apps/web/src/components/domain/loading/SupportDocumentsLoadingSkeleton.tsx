@@ -42,12 +42,12 @@ export function SupportDocumentTypesSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <ListSkeleton name="support-document-types">
       {range(rows).map((row) => (
-        <div key={row} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto] @2xl:gap-x-6">
+        <div key={row} className="grid items-center gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
           <TitleSkeleton />
-          <div className="col-span-2 row-start-2 flex h-5 items-center @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
+          <div className="flex items-center justify-between gap-4 @2xl:gap-6">
             <Skeleton className="h-3.5 w-48 max-w-full" />
+            <Skeleton className="size-(--control-height-sm) shrink-0" />
           </div>
-          <Skeleton className="col-start-2 row-start-1 size-(--control-height-sm) self-start @2xl:col-start-3 @2xl:self-center" />
         </div>
       ))}
     </ListSkeleton>
