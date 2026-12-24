@@ -51,3 +51,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
   - Sin razonar: 74 datos, 46 s, 1 centavo; faltan los contenidos de 2 materias y casi todas las horas. En el Reglamento, 36 datos (Helium 21), 22 s, 0,4 centavos, completa.
   - Helium: 86 datos, 32 s, 9,8 centavos en el Proyecto y 4,8 en el Reglamento.
   - Pendiente de decisión: fijar el razonamiento bajo en el lector de DeepSeek (sin eso, un documento grande queda con ficha corta) y quién arma las fichas cuando se elige Gemini.
+- L17 (2026-12-24) — Idea del usuario: «y si le pasamos como imagen cada imagen? consulta la doc». DeepSeek convierte un PDF en texto con las figuras recortadas (`rich_layout_recognition`), pero `deepseek-flash` también acepta imágenes: hasta 600 por pedido, cada una reducida a unos 1300 × 1300 píxeles y con un máximo de 1024 tokens.
+  - Foto de la malla (3072 × 4096), 10 preguntas, razonamiento bajo: como PDF 3 de 10 (en las demás dice que no se distingue), como una imagen 9 de 10 y partida en 6 trozos que se traslapan 10 de 10, dos veces seguidas. Helium, 9 de 10. En hora pico: 0,3, 0,3 y 0,5 a 0,7 centavos; Helium, 1,5.
+  - Con todas las páginas como imagen, el Proyecto de Carrera gastaría lo mismo que hoy (34 × 1024 tokens contra 34.028), sin probar si copia igual de bien el texto.
+  - Propuesta, sin decidir: las páginas con texto siguen como PDF y las que son foto o escaneo van como imagen, en trozos. Hace falta una herramienta que saque la imagen de la página (la imagen de la API ya no lleva poppler).
