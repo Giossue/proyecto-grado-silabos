@@ -35,6 +35,7 @@ describe("Inicio", () => {
     expect(screen.queryByRole("tab")).toBeNull()
 
     const card = screen.getByRole("button", { name: /Recorrido del sílabo/ })
+    expect(card.textContent).toContain("¿Qué pasos sigue un sílabo hasta su aprobación?")
     card.focus()
     fireEvent.click(card)
     expect(await screen.findByRole("dialog", { name: "Recorrido del sílabo" })).toBeTruthy()
