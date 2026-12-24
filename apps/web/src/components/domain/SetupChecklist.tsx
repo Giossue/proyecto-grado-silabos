@@ -37,7 +37,7 @@ export function SetupChecklist() {
   const pending = steps.some((step) => !step.done)
   const started = setup?.started === true
   const label = started ? "Pendientes" : "Antes de empezar"
-  const before = role === "coordinador" ? "Prepare su carrera; Administración abre el proceso de sílabos" : "Revise estos pasos antes de abrir el proceso de sílabos"
+  const careerSetup = started ? "Configuración de la carrera para el proceso en curso" : "Configuración de la carrera previa al proceso de sílabos"
   const signature = JSON.stringify({ setup, role })
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export function SetupChecklist() {
     panel.current = checklist({
       id: `setup-${role}`,
       title: started ? label : setup?.title,
-      description: started ? "Esta lista no pausa el proceso de sílabos" : before,
+      description: role === "coordinador" ? careerSetup : "Requisitos para abrir el proceso de sílabos",
       progressText: "{{done}} de {{total}}",
       launcher: false,
       position: "top-right",

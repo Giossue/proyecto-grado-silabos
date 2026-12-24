@@ -147,7 +147,7 @@ describe("SetupChecklist", () => {
     checklist.role = "coordinador"
     const before = await mount()
     expect(card()?.textContent).toContain("Antes de empezar")
-    expect(card()?.textContent).toContain("Prepare su carrera; Administración abre el proceso de sílabos")
+    expect(card()?.textContent).toContain("Configuración de la carrera previa al proceso de sílabos")
     expect(card()?.textContent).not.toContain("Abrir")
     before.unmount()
 
@@ -155,6 +155,16 @@ describe("SetupChecklist", () => {
     const after = await mount()
     expect(card()?.textContent).toContain("Pendientes")
     expect(card()?.textContent).not.toContain("Antes de empezar")
+    expect(card()?.textContent).toContain("Configuración de la carrera para el proceso en curso")
     after.unmount()
+  })
+
+  it("para Administración dice que son los requisitos para abrir, también cuando ya se llama «Pendientes»", async () => {
+    for (const started of [false, true]) {
+      checklist.started = started
+      const view = await mount()
+      expect(card()?.textContent).toContain("Requisitos para abrir el proceso de sílabos")
+      view.unmount()
+    }
   })
 })
