@@ -122,11 +122,11 @@ describe("Varias respuestas", () => {
       return result
     }
 
-    expect(pasteIn(["a", "b"], 0, "x\ny")).toEqual({ texts: ["a", "x", "b"], last: ["a", "x", "b"], notice: "No cupo todo: se admiten 3 respuestas" })
+    expect(pasteIn(["a", "b"], 0, "x\ny")).toEqual({ texts: ["a", "x", "b"], last: ["a", "x", "b"], notice: "Se superó el límite: se admiten 3 respuestas" })
     expect(pasteIn(["a", "b"], 1, "x")).toEqual({ texts: ["a", "b"], last: undefined, notice: null })
     expect(pasteIn(["a"], 0, "x\ny")).toEqual({ texts: ["a", "x", "y"], last: ["a", "x", "y"], notice: null })
-    expect(pasteIn(["a", "b", "c"], 0, "x\ny")).toEqual({ texts: ["a", "b", "c"], last: undefined, notice: "No cupo todo: se admiten 3 respuestas" })
-    expect(pasteIn(["a", "b", "c", "d"], 3, "x\ny")).toEqual({ texts: ["a", "b", "c", "d"], last: undefined, notice: "No cupo todo: se admiten 3 respuestas" })
+    expect(pasteIn(["a", "b", "c"], 0, "x\ny")).toEqual({ texts: ["a", "b", "c"], last: undefined, notice: "Se superó el límite: se admiten 3 respuestas" })
+    expect(pasteIn(["a", "b", "c", "d"], 3, "x\ny")).toEqual({ texts: ["a", "b", "c", "d"], last: undefined, notice: "Se superó el límite: se admiten 3 respuestas" })
   })
 
   it("el aviso de que no cupo se va al seguir escribiendo", () => {

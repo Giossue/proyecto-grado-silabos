@@ -141,7 +141,7 @@ export async function prepareLogo(logo: LoadedLogo, options: PrepareOptions): Pr
     const pixels = workContext.getImageData(0, 0, work.width, work.height);
     if (options.removeWhite) removeWhiteBackground(pixels.data, work.width, work.height, options.tolerance);
     const bounds = contentBounds(pixels.data, work.width, work.height);
-    if (bounds === null) throw new Error('La imagen no tiene nada que mostrar como logo');
+    if (bounds === null) throw new Error('La imagen no contiene un logo visible');
     workContext.putImageData(pixels, 0, 0);
     const cropped = { width: bounds.right - bounds.left, height: bounds.bottom - bounds.top };
     const target = fitInside(cropped, { width: LOGO_SIZE.width - LOGO_SIZE.margin * 2, height: LOGO_SIZE.height - LOGO_SIZE.margin * 2 });

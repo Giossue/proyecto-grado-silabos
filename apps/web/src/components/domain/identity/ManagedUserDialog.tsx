@@ -72,7 +72,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
         onOpenChange={setOpen}
         triggerLabel={teacherCareer ? "Crear docente" : "Crear cuenta"}
         title={teacherCareer ? "Crear docente" : "Crear cuenta institucional"}
-        description="Le llegará un correo para activar su cuenta"
+        description="La persona recibirá un correo para activar su cuenta"
         showTrigger={showTrigger}
       >
         {({ close }) => (

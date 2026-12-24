@@ -56,9 +56,9 @@ describe("DeadlineBanner", () => {
     const teacher = banner({ state: "overdue" })
     expect(teacher).toHaveClass("bg-destructive/10")
     expect(teacher).not.toHaveClass("bg-notice")
-    expect(teacher.textContent).toBe("Venció el plazo para enviar sus sílabos a revisiónEra hasta el 28 de septiembre de 2026. Pida una prórroga a Administración")
+    expect(teacher.textContent).toBe("Venció el plazo para enviar sus sílabos a revisiónFecha límite: 28 de septiembre de 2026. Solicite una prórroga a Administración")
     for (const audience of ["coordinador", "bibliotecario"] as const) {
-      expect(banner({ state: "overdue" }, audience).textContent).toBe("Venció el plazo de entrega de los sílabosEra hasta el 28 de septiembre de 2026. Solo puede revisar lo ya enviado")
+      expect(banner({ state: "overdue" }, audience).textContent).toBe("Venció el plazo de entrega de los sílabosFecha límite: 28 de septiembre de 2026. Solo puede revisar los sílabos enviados")
     }
     expect(banner({})).toHaveClass("bg-notice")
   })
@@ -79,7 +79,7 @@ describe("DeadlineBanner", () => {
   })
 
   it.each([
-    ["docente", "El proceso de sílabos está en pausaPodrá seguir con sus sílabos cuando se reanude"],
+    ["docente", "El proceso de sílabos está en pausaPodrá continuar con sus sílabos cuando se reanude"],
     ["coordinador", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],
     ["administrador", "El proceso de sílabos está en pausaPuede reanudarlo desde Periodos académicos"],
     ["bibliotecario", "El proceso de sílabos está en pausaAdministración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude"],

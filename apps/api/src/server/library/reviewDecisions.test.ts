@@ -197,7 +197,7 @@ describe("POST library/reviews/{r}/verify", () => {
   it("pide la fecha de verificación dentro del periodo y no guarda nada sin ella", async () => {
     const signed = { signature: { statement: STATEMENT, cms: "firma-valida" } }
     const outside = "La fecha de verificación debe estar dentro del periodo: del 01/09/2026 al 26/02/2027."
-    const missing = "Elige la fecha de verificación en el calendario."
+    const missing = "Elija la fecha de verificación en el calendario."
     for (const [fecha_verificacion, text] of [[undefined, missing], ["", missing], ["2026-02-30", missing], ["2026-08-31", outside], ["2027-02-27", outside]] as const) {
       expect((await post(verifyLibraryReview, "verify", { ...signed, fecha_verificacion })).json).toEqual({ message: text, errors: { fecha_verificacion: [text] } })
     }
@@ -262,10 +262,10 @@ describe("POST library/reviews/{r}/verify", () => {
 
   it("refuses revisions that no longer wait for the library and decisions blocked under the lock", async () => {
     stage = "coordinacion"
-    expect((await verify({})).json).toEqual({ message: "Este sílabo ya no espera la revisión de biblioteca.", errors: { revision: ["Este sílabo ya no espera la revisión de biblioteca."] } })
+    expect((await verify({})).json).toEqual({ message: "Este sílabo ya no está pendiente de revisión por Biblioteca.", errors: { revision: ["Este sílabo ya no está pendiente de revisión por Biblioteca."] } })
     stage = "biblioteca"
     latest = "70000000-0000-4000-8000-000000000002"
-    expect((await verify({})).json).toMatchObject({ errors: { revision: ["Este sílabo ya no espera la revisión de biblioteca."] } })
+    expect((await verify({})).json).toMatchObject({ errors: { revision: ["Este sílabo ya no está pendiente de revisión por Biblioteca."] } })
     latest = REVISION
     lockedBlock = PAUSED
     expect((await verify({})).json).toEqual({ message: PAUSED, errors: { revision: [PAUSED] } })
@@ -360,7 +360,7 @@ describe("POST library/reviews/{r}/comments", () => {
 
   it("refuses a revision that already left the library or already has a correction", async () => {
     stage = "coordinacion"
-    expect((await comment({ reasons: ["codigo_incorrecto"] })).json).toMatchObject({ errors: { revision: ["La revisión no está en su etapa; otro revisor la tiene ahora."] } })
+    expect((await comment({ reasons: ["codigo_incorrecto"] })).json).toMatchObject({ errors: { revision: ["La revisión está a cargo de otro revisor en esta etapa."] } })
     stage = "biblioteca"
     lockedRevision = { id: REVISION, number: 2, correctionRequested: true }
     expect((await comment({ reasons: ["codigo_incorrecto"] })).json).toMatchObject({ errors: { revision: ["Esta revisión ya tiene una solicitud de corrección."] } })

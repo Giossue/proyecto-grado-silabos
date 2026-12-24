@@ -32,9 +32,9 @@ describe('screenTours', () => {
 
   it('la guía del proyecto de carrera explica el banco de opciones, sin «Llenar un campo» ni Excel', () => {
     for (const screen of ['/coordinacion/proyecto-carrera/banco-de-opciones', '/admin/facultades-y-carreras/carreras/:career/proyecto-carrera']) {
-      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('las pega en su sílabo y las puede cambiar');
+      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('las inserta en su sílabo y puede modificarlas');
       expect(stepOf(screen, '[data-tour="page-actions"]')?.description, screen).toContain('opciones');
-      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('con el lápiz cambia su nombre');
+      expect(stepOf(screen, '[data-tour="option-bank"]')?.description, screen).toContain('El lápiz modifica su nombre');
       expect(JSON.stringify(screenTours[screen]), screen).not.toContain('Llenar un campo');
       expect(JSON.stringify(screenTours[screen]), screen).not.toContain('Excel');
       expect(stepOf(screen, '[data-tour="malla-selector"]'), screen).toBeUndefined();
@@ -80,7 +80,7 @@ describe('screenTours', () => {
 
   it('la guía del sílabo del docente señala el botón «Asistente IA» de la cabecera después de «Vista previa»', () => {
     const steps = screenTours['/docente/mis-silabos/:syllabus'] ?? [];
-    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Su parte', 'Asistente IA', 'Vista previa', 'Más acciones', 'Enviar']);
+    expect(steps.map((item) => item.title)).toEqual(['Plazo', 'Correcciones', 'Comentario', 'Secciones', 'Formulario', 'Asistente IA', 'Vista previa', 'Más acciones', 'Enviar']);
     expect(steps.find((item) => item.title === 'Asistente IA')).toMatchObject({ selector: '[data-tour="teacher-assistant"]', side: 'bottom' });
     expect(steps.find((item) => item.title === 'Asistente IA')?.description).toContain('ventana a la derecha');
   });
@@ -99,7 +99,7 @@ describe('screenTours', () => {
     expect(review[0]?.description).toContain('nota para el docente');
     expect(review[1]?.description).toContain('ícono de comentar al lado de un campo');
     expect(JSON.stringify(review)).not.toMatch(/«Agregar»|comparar|previous-comments/i);
-    expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toBe('Lo que piden corregir en este campo');
+    expect(screenTours['/docente/mis-silabos/:syllabus']?.find((item) => item.selector === '[data-review-comment]')?.description).toBe('Corrección solicitada en este campo');
   });
 
   it('la guía de la plantilla no señala «Ajustes», «Datos», «Diseño», «Más» ni el JSON', () => {
@@ -112,14 +112,14 @@ describe('screenTours', () => {
 
   it('la guía de la plantilla señala el botón de agregar de la sección elegida y la flecha para plegar', () => {
     const steps = screenTours['/admin/plantilla-silabo'] ?? [];
-    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-aside]', description: 'Cada sección abierta termina con «Agregar», para una pregunta más. A la derecha de lo que elija salen los botones para agregar una pregunta o una sección debajo' });
-    expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Abre o cierra una sección' });
+    expect(steps.find((item) => item.title === 'Agregar')).toMatchObject({ selector: '[data-section-aside]', description: 'Al final de cada sección, «Agregar» añade una pregunta. Los botones a la derecha del elemento seleccionado insertan una pregunta o una sección a continuación' });
+    expect(steps.find((item) => item.title === 'Contraer')).toMatchObject({ selector: '[data-section-toggle]', description: 'Despliega o contrae una sección' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-tour="template-add"]');
   });
 
   it('la guía de la plantilla señala la línea de la pregunta, porque lo demás está dentro de la tarjeta abierta', () => {
     const steps = screenTours['/admin/plantilla-silabo'] ?? [];
-    expect(steps.find((item) => item.title === 'Pregunta')).toMatchObject({ selector: '[data-card-summary]', description: 'Al abrirla elige cómo responde el docente. Abajo: si es obligatoria, duplicar, eliminar y más ajustes' });
+    expect(steps.find((item) => item.title === 'Pregunta')).toMatchObject({ selector: '[data-card-summary]', description: 'Al desplegarla se define el tipo de respuesta. En la parte inferior: obligatoriedad, duplicar, eliminar y más ajustes' });
     expect(steps.map((item) => item.selector)).not.toContain('[data-card-settings-open]');
   });
 
@@ -142,15 +142,15 @@ describe('screenTours', () => {
   });
 
   it.each([
-    ['/coordinacion/malla', 'Elija qué malla ver o cambiar. Al final de la lista puede crear otra'],
-    ['/coordinacion/materias-asignaciones', 'Salen las materias de todas las mallas. Elija aquí una sola'],
+    ['/coordinacion/malla', 'Seleccione la malla que desea consultar o modificar. La última opción de la lista crea otra'],
+    ['/coordinacion/materias-asignaciones', 'Incluye las materias de todas las mallas. Seleccione una para filtrarlas'],
   ])('la guía de %s señala el desplegable de malla', (screen, description) => {
     const found = (screenTours[screen] ?? []).filter((item) => item.selector === '[data-tour="malla-selector"]');
     expect(found).toEqual([expect.objectContaining({ title: 'Malla', description })]);
   });
 
   it('la guía de «Materias y asignaciones» empieza por la malla y conserva sus demás pasos', () => {
-    expect((screenTours['/coordinacion/materias-asignaciones'] ?? []).map((item) => item.title)).toEqual(['Malla', 'Buscar', 'Materias', 'Para lo marcado']);
+    expect((screenTours['/coordinacion/materias-asignaciones'] ?? []).map((item) => item.title)).toEqual(['Malla', 'Buscar', 'Materias', 'Acciones masivas']);
   });
 
   it('la guía de la plantilla no habla de si un campo se puede editar', () => {
@@ -159,13 +159,13 @@ describe('screenTours', () => {
 
   it('las guías siguen el orden de revisión: Coordinación, después Biblioteca y al final la firma del docente', () => {
     const queue = (screenTours['/coordinacion/revision/cola'] ?? []).find((item) => item.title === 'Sílabos')?.description;
-    const library = (screenTours['/biblioteca/revision/cola/:revision'] ?? []).find((item) => item.title === 'Qué puede hacer')?.description;
+    const library = (screenTours['/biblioteca/revision/cola/:revision'] ?? []).find((item) => item.title === 'Acciones')?.description;
     const submit = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="syllabus-submit"]')?.description;
     expect(queue).toContain('después pasa a Biblioteca');
     expect(queue).not.toContain('ya verificada por Biblioteca');
     expect(library).toContain('el docente firma al final');
     expect(library).not.toContain('coordinación');
-    expect(submit).toContain('Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo');
+    expect(submit).toContain('Con la aprobación de Coordinación y Biblioteca, fírmelo');
   });
 
   it('«Marcar todo» señala las herramientas de la página, donde está ese botón', () => {

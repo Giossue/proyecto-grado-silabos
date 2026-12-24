@@ -209,7 +209,7 @@ export default function AdminProcessesPage() {
             </TableHeader>
             <TableBody>
               {page.length === 0 ? (
-                <TableEmpty colSpan={3}>{filter.active ? "Ningún período coincide con los filtros" : featured ? "Todavía no hay periodos anteriores" : "No hay periodos registrados. Cree el primero con «Nuevo periodo académico»"}</TableEmpty>
+                <TableEmpty colSpan={3}>{filter.active ? "Ningún período coincide con los filtros" : featured ? "No hay periodos anteriores" : "No hay periodos registrados. Cree el primero con «Nuevo periodo académico»"}</TableEmpty>
               ) : (
                 page.map((row) => (
                   <TableRow

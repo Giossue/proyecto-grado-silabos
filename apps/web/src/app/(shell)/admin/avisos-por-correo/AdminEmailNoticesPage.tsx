@@ -76,7 +76,7 @@ export default function AdminEmailNoticesPage() {
                   <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
                   <FieldLabel htmlFor="settings-emails">Enviar el resumen diario por correo</FieldLabel>
                 </Field>
-                <FieldDescription>De lunes a viernes, un solo correo a cada persona que tenga algo pendiente. Vale para todos los usuarios</FieldDescription>
+                <FieldDescription>Un correo de lunes a viernes a cada persona con pendientes. Se aplica a todos los usuarios</FieldDescription>
               </Field>
               <Field className="max-w-48" data-invalid={Boolean(failure.fields.digest_time)}>
                 <FieldLabel htmlFor="settings-digest-time" required>

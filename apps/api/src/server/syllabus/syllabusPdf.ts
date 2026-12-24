@@ -25,7 +25,7 @@ export type SyllabusPdfDeps = {
   approvedPdf: (revisionId: string) => Promise<ApprovedPdf>
 }
 
-const PREPARING = "El PDF del sílabo aprobado se está preparando. Inténtalo de nuevo en un momento."
+const PREPARING = "El PDF del sílabo aprobado se está preparando. Inténtelo de nuevo en un momento."
 
 function approvedPdfOn(prisma: PrismaService): SyllabusPdfDeps["approvedPdf"] {
   const documents = createDocumentStore(prisma)

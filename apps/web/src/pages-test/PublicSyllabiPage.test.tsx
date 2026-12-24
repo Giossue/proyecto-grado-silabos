@@ -62,7 +62,7 @@ describe("Consulta pública de sílabos", () => {
     current.search = "facultad=f3"
     renderWithProviders(<PublicSyllabiPage />)
 
-    expect(await screen.findByText("Todavía no hay carreras")).toBeInTheDocument()
+    expect(await screen.findByText("No hay carreras registradas")).toBeInTheDocument()
   })
 
   it("en una carrera salen las materias por ciclo, con sus paralelos y los que no tienen sílabo publicado", async () => {

@@ -49,7 +49,7 @@ export default function SecurityPage() {
     <>
       <SettingsSection id="security-password" data-tour="security-reset" title="Contraseña">
         <p className="text-muted-foreground">
-          Enviaremos un enlace a {email ?? "su correo"} para crear otra contraseña.
+          Enviaremos un enlace a {email ?? "su correo"} para restablecer la contraseña.
         </p>
         <div>
           <Button type="button" onClick={openRecoveryDialog}>

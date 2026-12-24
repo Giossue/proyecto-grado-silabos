@@ -20,8 +20,8 @@ export function TemplateBankImpactDialog({ impact, onOpenChange, onConfirm }: Te
     <AlertDialog open={impact !== null} onOpenChange={onOpenChange}>
       <AlertDialogContent data-bank-impact-dialog>
         <AlertDialogHeader>
-          <AlertDialogTitle>¿Guardar aunque el banco de opciones pierda campos?</AlertDialogTitle>
-          <AlertDialogDescription>Estos grupos dejarán de aparecer en esos campos. Cada Coordinación lo verá marcado en su banco.</AlertDialogDescription>
+          <AlertDialogTitle>¿Guardar con cambios en el banco de opciones?</AlertDialogTitle>
+          <AlertDialogDescription>Estos grupos dejarán de aparecer en esos campos. Cada Coordinación lo verá señalado en su banco.</AlertDialogDescription>
         </AlertDialogHeader>
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">
           {(impact ?? []).map((item) => (
@@ -34,7 +34,7 @@ export function TemplateBankImpactDialog({ impact, onOpenChange, onConfirm }: Te
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={onConfirm}>
             <Save data-icon="inline-start" aria-hidden="true" />
-            Guardar igual
+            Guardar de todos modos
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

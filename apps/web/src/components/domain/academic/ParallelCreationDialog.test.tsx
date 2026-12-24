@@ -202,7 +202,7 @@ describe("ParallelCreationDialog", () => {
     const list = await screen.findByRole("listbox")
 
     expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual(["Otro"])
-    expect(list.textContent).toContain("No quedan letras libres")
+    expect(list.textContent).toContain("Sin letras disponibles")
     await actor.keyboard("{Escape}")
   })
 

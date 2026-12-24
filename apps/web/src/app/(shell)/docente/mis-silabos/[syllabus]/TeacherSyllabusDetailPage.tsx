@@ -67,9 +67,9 @@ type ValidationResult = { field_id: string | null; code: string; severity: strin
 type CopySource = { id: string; parallel: string }
 type SaveStatus = "saving" | "saved"
 
-const PAUSED_MESSAGE = "El proceso de sílabos está en pausa. Podrá seguir editando cuando se reanude"
+const PAUSED_MESSAGE = "El proceso de sílabos está en pausa. Podrá continuar la edición cuando se reanude"
 const EDITABLE_STATES = ["borrador", "correccion_solicitada"]
-const NO_ACCESS_MESSAGE = "No tiene acceso a este sílabo: puede que ya no esté a su cargo"
+const NO_ACCESS_MESSAGE = "No tiene acceso a este sílabo o ya no está a su cargo"
 const NO_RESULTS: ValidationResult[] = []
 
 function useTracked<T>(initial: T): [T, (value: T) => void, { readonly current: T }] {
@@ -141,7 +141,7 @@ const blockingOf = (results: ValidationResult[]): ValidationResult[] => {
     })
 }
 
-const missingTitle = (count: number): string => (count === 1 ? "Falta 1 cosa por completar" : `Faltan ${count} cosas por completar`)
+const missingTitle = (count: number): string => (count === 1 ? "Falta 1 elemento por completar" : `Faltan ${count} elementos por completar`)
 
 
 const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo"
@@ -218,8 +218,8 @@ export default function TeacherSyllabusDetailPage() {
   }))
   const submitNote =
     latestStage === undefined
-      ? "El sílabo pasa a revisión. Asegúrese de que esté completo"
-      : `El sílabo pasa a revisión. Asegúrese de haber hecho los arreglos que solicitó ${latestStage === "biblioteca" ? "Biblioteca" : "Coordinación"}`
+      ? "El sílabo pasa a revisión. Verifique que esté completo"
+      : `El sílabo pasa a revisión. Verifique que atendió las correcciones solicitadas por ${latestStage === "biblioteca" ? "Biblioteca" : "Coordinación"}`
   const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
   const conditions = syllabusConditions(syllabus?.sections ?? [], documentOf)
@@ -876,7 +876,7 @@ export default function TeacherSyllabusDetailPage() {
               <DialogDescription>{submitNote}</DialogDescription>
             </DialogHeader>
             {unchangedSinceCorrection ? (
-              <p className="unchanged-warning text-sm text-muted-foreground">No ha cambiado nada desde que solicitaron la corrección</p>
+              <p className="unchanged-warning text-sm text-muted-foreground">Sin cambios desde la solicitud de corrección</p>
             ) : null}
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setConfirmSubmitOpen(false)}>
@@ -916,7 +916,7 @@ export default function TeacherSyllabusDetailPage() {
             <DialogHeader>
               <DialogTitle>¿Copiar desde el paralelo {shownCopySource?.parallel}?</DialogTitle>
               <DialogDescription>
-                Todo lo que escribió en este sílabo se reemplazará por lo del paralelo {shownCopySource?.parallel}. Cada paralelo se envía, se revisa y se firma por separado
+                El contenido de este sílabo se reemplazará por el del paralelo {shownCopySource?.parallel}. Cada paralelo se envía, se revisa y se firma por separado
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

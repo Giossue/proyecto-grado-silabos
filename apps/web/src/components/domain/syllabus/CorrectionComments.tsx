@@ -53,7 +53,7 @@ export function PreviousComments({ previous }: { previous: NonNullable<ReviewDet
   return (
     <section data-previous-comments="" aria-label="Comentarios de la versión anterior" className="flex flex-col gap-3 rounded-md bg-card p-4 text-card-foreground ring-1 ring-surface-ring">
       <header className="flex flex-col gap-0.5">
-        <h2 className="font-medium">Lo que se solicitó en la versión {previous.revision_number}</h2>
+        <h2 className="font-medium">Correcciones solicitadas en la versión {previous.revision_number}</h2>
         <p className="text-xs text-muted-foreground">
           {previous.commented_by} · {formatDateDisplay(previous.commented_at)}
         </p>

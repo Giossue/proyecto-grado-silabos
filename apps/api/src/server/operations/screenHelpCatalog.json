@@ -1,55 +1,55 @@
 {
     "/admin/configuracion": {
         "title": "Configuración",
-        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, corríjalos en Usuarios) y puede pedir un enlace por correo para crear otra contraseña; al cambiarla, se cierra la sesión en todos los dispositivos."
+        "content": "Consulta los datos de su cuenta y permite solicitar por correo un enlace para restablecer la contraseña; al cambiarla, se cierra la sesión en todos los dispositivos.\n\nEl nombre y el correo se modifican en «Usuarios y roles»."
     },
     "/admin/avisos-por-correo": {
         "title": "Avisos por correo",
-        "content": "Aquí decide si el sistema envía el resumen diario de pendientes. Vale para todos los usuarios.\n\n• De lunes a viernes, a la hora que elija, cada docente, coordinador y bibliotecario con algo pendiente recibe un solo correo.\n• Con el plazo vencido no se envía.\n• Cada persona puede apagar el suyo en su Configuración.\n• Los cambios se guardan solos."
+        "content": "Define el envío del resumen diario de pendientes para todos los usuarios.\n\n• Se envía de lunes a viernes, a la hora establecida, a cada docente, coordinador o bibliotecario con pendientes.\n• No se envía con el plazo vencido.\n• Cada persona puede desactivar el suyo en «Configuración».\n• Los cambios se guardan automáticamente."
     },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Aquí decide qué PDF se piden para los docentes y su asistente.\n\n• En «Agregar documento» elige quién lo sube: Coordinación, uno por carrera, o Administración, uno para todas.\n• El asterisco marca los obligatorios. Si falta uno suyo, sale un punto rojo en el menú y no puede abrir el proceso de sílabos.\n• En los tres puntos, «Editar» cambia sus datos o lo quita con sus archivos."
+        "content": "Define los PDF de referencia para los docentes y el asistente.\n\n• Responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas.\n• El asterisco indica los obligatorios. Los de Administración son requisito para abrir el proceso de sílabos.\n• En el menú de tres puntos, «Editar» modifica sus datos o lo quita de la lista."
     },
     "/admin/periodos": {
         "title": "Periodos académicos",
-        "content": "Aquí abre y controla el tiempo en que los docentes hacen sus sílabos. Solo puede haber un proceso de sílabos a la vez, en curso o pausado.\n\nEl proceso en curso o pausado sale arriba, con su plazo, su avance y los botones para pausar, reanudar o prorrogar; «Finalizar» está en los tres puntos. Si no hay ninguno, ahí sale el último que finalizó, con cómo quedaron sus sílabos y «Reabrir» mientras dure el período. Los demás periodos van debajo y al pulsar uno se abren sus opciones: abrir o reabrir el proceso, o eliminar el periodo si nunca lo abrió. Al abrirlo se abre en todas las carreras activas, y también en las que se creen o reactiven mientras no finalice.\n\nEl plazo se puede prorrogar las veces que haga falta, pero nunca después del último día de clases del período.\n\nFinalizar pide confirmación y deja los sílabos solo para consulta. Si no lo finaliza, el sistema lo hace solo al terminar el período académico. Un proceso de sílabos finalizado se vuelve a abrir con «Reabrir» y una nueva fecha, mientras dure el período, si no hay otro en curso o pausado y la plantilla está lista para usar. Mientras esté finalizado, los cambios de malla, proyecto de carrera, paralelos, docentes o coordinador no tocan sus sílabos; se aplican al reabrirlo.\n\nMientras el proceso de sílabos esté en curso, la plantilla del sílabo no se puede modificar; para corregirla, pause el proceso.\n\nEl botón de la lista, arriba junto a la campana, abre «Antes de empezar»; lleva un punto rojo mientras falta algo: lo pendiente (facultades y sus logos, carreras, cuentas, coordinadores, plantilla y documentos institucionales); al pulsar uno le muestra en el menú dónde se hace. El de la plantilla queda pendiente mientras no se pueda usar y dice qué le falta. Para usar «Nuevo periodo académico» se exige el logo de cada facultad activa, la plantilla completa, los documentos institucionales obligatorios y que no haya otro en curso o pausado."
+        "content": "Administra los períodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• Pulse otro período para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el período, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
     },
     "/admin/facultades-y-carreras/facultades": {
         "title": "Facultades",
-        "content": "Aquí están las facultades de la universidad, con una tarjeta por cada una. Arriba puede buscar y filtrar por estado.\n\nEn cada tarjeta, el ojo muestra sus carreras (pulse una para abrirla) y el lápiz cambia sus datos. Nada se borra: lo que ya no se usa se desactiva y se puede volver a activar.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Lista las facultades de la universidad.\n\n• El ícono de ojo muestra sus carreras; el de lápiz modifica sus datos.\n• Los registros no se eliminan: se desactivan y pueden reactivarse.\n• Con un proceso de sílabos abierto, un aviso indica el efecto de los cambios."
     },
     "/admin/facultades-y-carreras/carreras": {
         "title": "Carreras",
-        "content": "Aquí están las carreras de la universidad. Arriba puede buscar y filtrar por facultad y estado.\n\nPulse una carrera para ver y cambiar sus datos; su malla, sus materias y sus docentes están en las otras pestañas. Las carreras también se pueden subir con un Excel, en los tres puntos («Importación masiva»). Nada se borra: lo que ya no se usa se desactiva.\n\nSi hay un proceso de sílabos abierto, un aviso arriba le explica qué pasa con los sílabos si cambia algo."
+        "content": "Lista las carreras de la universidad.\n\n• Pulse una para consultar sus datos, su malla, sus materias y sus docentes.\n• «Importación masiva», en el menú de tres puntos, carga varias desde Excel.\n• Los registros no se eliminan: se desactivan y pueden reactivarse.\n• Con un proceso de sílabos abierto, un aviso indica el efecto de los cambios."
     },
     "/admin/facultades-y-carreras/carreras/:career/malla": {
         "title": "Malla de la carrera",
-        "content": "Aquí cambia la malla de la carrera que eligió en «Carreras», igual que lo haría su coordinación.\n\nSe ve una malla a la vez: elíjala en la lista que está sobre la malla; al final de la lista, «Nueva malla» crea otra. La lista sigue ahí mientras edita: si tiene cambios sin guardar, el sistema le pregunta antes de pasar a otra.\n\nPulse «Editar malla» para cambiarla o, en los tres puntos, «Importación masiva» para subirla con un Excel. Arriba pasa a sus paralelos, sus docentes o su proyecto de carrera.\n\nSi hay un proceso de sílabos abierto, la malla no se puede cambiar."
+        "content": "Administra la malla de la carrera seleccionada.\n\n• Se muestra una malla a la vez. La lista superior permite cambiar de malla o crear otra con «Nueva malla», también durante la edición; los cambios sin guardar requieren confirmación.\n• «Editar malla» la modifica e «Importación masiva», en el menú de tres puntos, la carga desde Excel.\n• Con el proceso de sílabos en pausa, la malla no se modifica."
     },
     "/admin/facultades-y-carreras/carreras/:career/materias-asignaciones": {
         "title": "Materias y paralelos de la carrera",
-        "content": "Aquí prepara los paralelos de la carrera que eligió, su jornada y el docente de cada uno.\n\nAl entrar está en «Todas las mallas»; en la lista de arriba puede elegir una sola. Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado.\n\nEl paralelo se elige de una lista con las letras que la materia todavía no usa. Si necesita uno distinto, elija «Otro» y escríbalo.\n\nSi cambia el docente de un paralelo, su sílabo empieza de cero. El sistema le pregunta antes.\n\nLa revisión y la aprobación de los sílabos siguen siendo de la coordinación."
+        "content": "Administra los paralelos de la carrera, su jornada y su docente.\n\n• «Todas las mallas» es la vista inicial; la lista superior permite seleccionar una. Al cambiar de malla se restablecen la búsqueda, los filtros y la selección.\n• El paralelo se elige entre las letras disponibles; «Otro» permite escribir uno distinto.\n• Cambiar el docente de un paralelo reinicia su sílabo, previa confirmación."
     },
     "/admin/facultades-y-carreras/carreras/:career/docentes": {
         "title": "Docentes de la carrera",
-        "content": "Aquí están los docentes de la carrera que eligió.\n\nCree uno o, en los tres puntos, use «Importación masiva» para subir varios con un Excel; cada uno recibe un correo para entrar. Pulse un docente para reenviarle la invitación, desactivarlo o reactivarlo. El desactivado sigue en la lista como «Inactivo»."
+        "content": "Lista los docentes de la carrera seleccionada.\n\n• Registre uno con «Crear docente» o varios con «Importación masiva», desde Excel. Cada uno recibe un correo de activación; si ya tiene cuenta, se incorpora a la carrera.\n• Pulse un docente para consultar sus datos, reenviar la invitación vencida, desactivarlo o reactivarlo. Al desactivarlo figura como «Inactivo» y sus paralelos quedan sin docente."
     },
     "/admin/facultades-y-carreras/carreras/:career/datos": {
         "title": "Datos de la carrera",
-        "content": "Aquí están la facultad, el nombre, el código y el estado de la carrera. Pulse «Editar datos» para cambiarlos y luego «Guardar cambios»; el código va en la dirección de sus páginas.\n\nCon «Desactivar» la carrera deja de participar en los procesos de sílabos y se retiran sus coordinadores y docentes. Su historial se conserva y la puede reactivar aquí con «Reactivar». Mientras está inactiva, sus otras pestañas no se abren."
+        "content": "Facultad, nombre, código y estado de la carrera.\n\n• «Editar datos» permite modificarlos; el código forma parte de la dirección de sus páginas.\n• «Desactivar» retira la carrera de los procesos de sílabos, junto con sus coordinadores y docentes. El historial se conserva y la carrera puede reactivarse.\n• En una carrera inactiva, las demás pestañas no están disponibles."
     },
     "/admin/facultades-y-carreras/carreras/:career/proyecto-carrera": {
         "title": "Banco de opciones de la carrera",
-        "content": "Aquí arma el banco de opciones de esta carrera: textos que el docente pega en su sílabo.\n\n• Pulse «Nuevo grupo»: se abre una ventana de tres pasos: nombre y opciones (Enter agrega cada una), dónde aparecen y para qué materias.\n• El lápiz de cada tarjeta los cambia o elimina el grupo.\n• El docente las ve en esos campos si son de su materia, las pega y las puede cambiar."
+        "content": "Administra el banco de opciones: textos que el docente inserta en su sílabo.\n\n• «Nuevo grupo» define el nombre y las opciones (Enter agrega cada una), los campos donde aparecen y las materias a las que aplican.\n• El lápiz de cada tarjeta modifica o elimina el grupo.\n• El docente ve las opciones de su materia y puede modificarlas después de insertarlas."
     },
     "/admin/facultades-y-carreras/carreras/:career/documentos-apoyo": {
         "title": "Documentos de la carrera",
-        "content": "Aquí están los PDF de esta carrera para sus docentes.\n\n• Puede subirlos en lugar de Coordinación. Pulse uno para verlo; con los tres puntos lo actualiza o lo elimina.\n• Qué documentos se piden, y los institucionales, se cambian en «Documentos de apoyo», en el menú.\n• El asistente del docente también los lee: en cada uno ve si sigue en cola, si lo está leyendo o si ya está listo."
+        "content": "Documentos de apoyo de la carrera.\n\n• Administración puede subirlos en lugar de Coordinación; el menú de tres puntos permite actualizarlos o eliminarlos.\n• Los documentos requeridos y los institucionales se definen en «Documentos de apoyo», en el menú principal.\n• El estado indica si la IA ya procesó el archivo."
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",
-        "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
+        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/admin/asistente/uso": {
         "title": "Uso por carrera",
@@ -85,106 +85,106 @@
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",
-        "content": "«Editar» abre la plantilla del sílabo, que tiene dos partes:\n• «Formulario»: las preguntas que responde el docente.\n• «Documento»: la hoja, como en Word. Escriba «{{» para colocar una respuesta o un dato del sistema.\n\nEn el formulario, pulse una pregunta para abrirla; «Descripción» es la ayuda que ve el docente. En los tres puntos, «Mostrar solo si…» muestra la pregunta solo cuando otras respuestas, o datos del sistema como las horas de prácticas, cumplen una o varias reglas (todas o alguna). En «Más opciones de la sección» puede reordenar las secciones, y «La IA puede leerla» decide si el asistente lee esa sección. Los datos de estudiantes con discapacidad nunca los lee.\n\nCon un proceso de sílabos abierto la plantilla está bloqueada: para cambiarla, o para cambiar lo que lee la IA, pause el proceso de sílabos. Al reanudar se muestran los sílabos afectados y se pide confirmar: solo cambian los que tienen respuestas que el formulario nuevo ya no acepta."
+        "content": "La plantilla tiene dos partes:\n• «Formulario»: preguntas que responde el docente.\n• «Documento»: hoja de Word donde «{{» inserta las respuestas y los datos del sistema.\n\nEn el formulario, «Mostrar solo si…» condiciona una pregunta a otras respuestas o a datos del sistema. En «Más opciones de la sección», «La IA puede leerla» autoriza al asistente a consultarla; los datos de estudiantes con discapacidad nunca se consultan.\n\nPara modificar la plantilla, o para cambiar lo que lee la IA, pause el proceso de sílabos. Al reanudarlo se muestran los sílabos afectados y se solicita confirmación."
     },
     "/admin/usuarios": {
         "title": "Usuarios y roles",
-        "content": "Aquí crea las cuentas de coordinación, docentes y biblioteca, una por una o, con «Importación masiva» en los tres puntos, con un Excel. Cada persona recibe un correo para entrar por primera vez. Anote su cédula: se compara con la de su certificado al firmar.\n\nPulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso."
+        "content": "Administra las cuentas y los roles de los usuarios.\n\n• Registre una cuenta o use «Importación masiva», en el menú de tres puntos, para cargar varias desde Excel. Cada persona recibe un correo de activación.\n• La cédula registrada se compara con la del certificado al firmar.\n• Pulse una persona para consultar sus datos, modificar sus roles o deshabilitar su acceso."
     },
     "/biblioteca/configuracion": {
         "title": "Configuración",
-        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, pida el cambio a Administración), puede pedir un enlace por correo para crear otra contraseña y activar o apagar el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
+        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
     },
     "/biblioteca/revision/historial": {
         "title": "Historial de biblioteca",
-        "content": "Aquí están los sílabos de períodos que ya terminaron. Solo se pueden ver.\n\nFiltre por período o facultad. «Solo los míos» muestra los que usted atendió."
+        "content": "Sílabos de períodos finalizados, solo para consulta.\n\nFiltre por período o facultad. «Solo mis revisiones» limita la lista a las suyas."
     },
     "/biblioteca/notificaciones": {
         "title": "Notificaciones",
-        "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
+        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/biblioteca/revision/cola": {
         "title": "Revisiones de biblioteca",
-        "content": "Aquí llegan, de todas las carreras, los sílabos que Coordinación ya aprobó, para que revise sus libros.\n\nPulse uno para revisarlo. Si los libros están bien, lo firma y el docente lo firma al final. Si algo falla, solicita la corrección al docente.\n\nCada sílabo sale una vez. «Pendiente»: puede firmarlo ahora. «Aprobado»: ya lo firmó. Lo que devolvió al docente no sale hasta que vuelva a llegarle, y tampoco un sílabo que volvió a borrador.\n\nPuede filtrar por facultad si se reparten el trabajo; el sistema recuerda su elección. Lo de periodos académicos anteriores está en «Historial», en el menú de la izquierda."
+        "content": "Sílabos de todas las carreras aprobados por Coordinación, para la revisión de su bibliografía.\n\n• Pulse uno para firmar la bibliografía o solicitar una corrección; el docente firma al final.\n• «Pendiente»: disponible para su firma. «Aprobado»: firmado. Los devueltos no figuran hasta su reenvío.\n• El sistema conserva el filtro de facultad. Los períodos anteriores están en «Historial»."
     },
     "/biblioteca/revision/cola/:revision": {
         "title": "Revisión de bibliografía",
-        "content": "Revise que los libros del sílabo estén en la biblioteca y que sus datos estén completos y bien escritos.\n\nSi todo está bien, pulse «Firmar bibliografía», elija la fecha de verificación y use su archivo de firma electrónica; después firma el docente. Si hay un problema, pulse «Devolver al docente», marque el libro que está mal y sus motivos. Cuando el docente lo corrija, pasa otra vez por Coordinación y vuelve a usted."
+        "content": "Verifique que los libros consten en la biblioteca y que sus datos estén completos y correctos.\n\n• «Firmar bibliografía» requiere la fecha de verificación y su archivo de firma electrónica. Después firma el docente.\n• «Solicitar corrección» devuelve el sílabo con los libros observados y sus motivos. Una vez corregido, pasa de nuevo por Coordinación."
     },
     "/coordinacion/configuracion": {
         "title": "Configuración",
-        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, pida el cambio a Administración), puede pedir un enlace por correo para crear otra contraseña y activar o apagar el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
+        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
     },
     "/coordinacion/docentes": {
         "title": "Docentes de la carrera",
-        "content": "Aquí están los docentes de su carrera.\n\nCree uno o, en los tres puntos, use «Importación masiva» para subir varios con un Excel; cada uno recibe un correo para entrar. Si la persona ya tiene cuenta, solo se suma a su carrera; si no, recibe el enlace de registro. Pulse un docente para ver sus datos, reenviarle la invitación si venció sin aceptarla, desactivarlo o reactivarlo; el desactivado sigue en la lista como «Inactivo» y sus paralelos quedan sin docente. Su cuenta (contraseña y datos) la gestiona Administración."
+        "content": "Lista los docentes de su carrera.\n\n• Registre uno con «Crear docente» o varios con «Importación masiva», desde Excel. Cada uno recibe un correo de activación; si ya tiene cuenta, se incorpora a la carrera.\n• Pulse un docente para consultar sus datos, reenviar la invitación vencida, desactivarlo o reactivarlo. Al desactivarlo figura como «Inactivo» y sus paralelos quedan sin docente."
     },
     "/coordinacion/revision/historial": {
         "title": "Historial",
-        "content": "Aquí están los sílabos aprobados de su carrera en períodos que ya terminaron, una tarjeta por período. Solo se pueden ver.\n\nPulse un período para ver sus sílabos; dentro puede buscar por materia. «Elaborado por» es el docente que envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera. Pulse una fila para ver el sílabo o el ícono «Ver PDF» para abrir el documento firmado."
+        "content": "Sílabos aprobados de períodos finalizados, solo para consulta.\n\n• Pulse un período para consultar sus sílabos y buscar por materia.\n• «Elaborado por» indica el docente que envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera.\n• «Ver PDF» abre el documento firmado."
     },
     "/coordinacion/malla": {
         "title": "Malla curricular",
-        "content": "Aquí ve la malla de su carrera: sus ciclos, sus materias y qué materia es requisito de otra.\n\nSe ve una malla a la vez: elíjala en la lista que está sobre la malla; al final de la lista, «Nueva malla» crea otra. La lista sigue ahí mientras edita: si tiene cambios sin guardar, el sistema le pregunta antes de pasar a otra.\n\nPulse «Editar malla» para cambiarla. «Relaciones» muestra los requisitos en una lista.\n\nPuede cambiarla con el proceso de sílabos abierto. Si un cambio devuelve sílabos enviados o aprobados a borrador, el sistema pregunta antes."
+        "content": "Muestra los ciclos, las materias y los requisitos de la carrera.\n\n• Se muestra una malla a la vez. La lista superior permite cambiar de malla o crear otra con «Nueva malla», también durante la edición; los cambios sin guardar requieren confirmación.\n• «Editar malla» la modifica e «Importación masiva», en el menú de tres puntos, la carga desde Excel.\n• Si un cambio devuelve sílabos a borrador, se solicita confirmación."
     },
     "/coordinacion/materias-asignaciones": {
         "title": "Materias y asignaciones",
-        "content": "Aquí prepara las materias del período: sus paralelos, su jornada y el docente de cada uno.\n\nAl entrar está en «Todas las mallas»; en la lista de arriba puede elegir una sola. Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado.\n\nEl paralelo se elige de una lista con las letras que la materia todavía no usa. Si necesita uno distinto, elija «Otro» y escríbalo.\n\nMarque una o varias materias para hacer cambios a la vez, o pulse una para cambiar sus paralelos.\n\nSi cambia el docente de un paralelo, su sílabo empieza de cero. El sistema le pregunta antes."
+        "content": "Administra los paralelos de cada materia, su jornada y su docente.\n\n• «Todas las mallas» es la vista inicial; la lista superior permite seleccionar una. Al cambiar de malla se restablecen la búsqueda, los filtros y la selección.\n• El paralelo se elige entre las letras disponibles; «Otro» permite escribir uno distinto.\n• Cambiar el docente de un paralelo reinicia su sílabo, previa confirmación.\n• «Seleccionar» permite aplicar cambios a varias materias."
     },
     "/coordinacion/notificaciones": {
         "title": "Notificaciones",
-        "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
+        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/coordinacion/proyecto-carrera/banco-de-opciones": {
         "title": "Banco de opciones",
-        "content": "Aquí arma el banco de opciones: textos que el docente pega.\n\n• «Nuevo grupo»: nombre, opciones (Enter agrega cada una), dónde aparecen y para qué materias.\n• El lápiz de cada tarjeta los cambia.\n• El docente ve las de su materia: las pega y las puede cambiar."
+        "content": "Administra el banco de opciones: textos que el docente inserta en su sílabo.\n\n• «Nuevo grupo» define el nombre y las opciones (Enter agrega cada una), los campos donde aparecen y las materias a las que aplican.\n• El lápiz de cada tarjeta modifica o elimina el grupo.\n• El docente ve las opciones de su materia y puede modificarlas después de insertarlas."
     },
     "/coordinacion/proyecto-carrera/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Aquí sube los PDF de su carrera que pide Administración.\n\n• El asterisco marca los obligatorios; si falta uno, sale en sus pendientes y un punto rojo en el menú.\n• Pulse un archivo para verlo; con los tres puntos lo descarga, lo actualiza o lo elimina.\n• Los institucionales los sube Administración: usted solo los ve.\n• El asistente del docente también los lee: en cada uno ve si ya está listo."
+        "content": "Documentos PDF de la carrera requeridos por Administración.\n\n• El asterisco indica los obligatorios; un punto rojo en el menú señala los pendientes.\n• Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo.\n• Los institucionales corresponden a Administración y son solo de consulta.\n• El estado indica si la IA ya procesó el archivo."
     },
     "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",
-        "content": "Aquí ve cómo va cada sílabo de su carrera en el proceso abierto.\n\nElija una malla arriba, busque por materia o filtre por estado. Solo se abren los que el docente ya envió."
+        "content": "Estado de cada sílabo de la carrera en el proceso vigente.\n\nSeleccione una malla, busque una materia o filtre por estado. Solo se abren los enviados por el docente."
     },
     "/coordinacion/revision/cola": {
         "title": "Revisión de sílabos",
-        "content": "Arriba ve el aviso con el plazo de entrega. Administración abre el proceso de sílabos en todas las carreras; usted prepara la suya antes o durante.\n\nEl botón de la lista, arriba junto a la campana, abre «Antes de empezar» (o «Pendientes», ya abierto el proceso); lleva un punto rojo mientras falta algo: lo que falta preparar.\n\n«Cola de revisión» tiene los sílabos que enviaron los docentes; puede elegir una malla arriba y buscar por materia. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca. En el menú, «Revisión» se despliega: ahí están también «Seguimiento» e «Historial»."
+        "content": "Sílabos enviados por los docentes para su revisión.\n\n• Pulse uno para solicitar correcciones o firmarlo y aprobarlo; después pasa a Biblioteca.\n• El aviso superior indica el plazo de entrega.\n• «Antes de empezar», o «Pendientes» con el proceso abierto, indica los requisitos por completar en la carrera.\n• «Seguimiento» e «Historial» están en el menú, en «Revisión de sílabos»."
     },
     "/coordinacion/revision/cola/:revision": {
         "title": "Detalle de la revisión",
-        "content": "Aquí ve el sílabo que envió el docente, tal como saldrá. Usted lo revisa primero; después Biblioteca firma la bibliografía.\n\nSi algo falta, pulse el ícono de comentar al lado del campo: queda en amarillo y el docente lo ve junto a ese campo. Luego pulse «Solicitar corrección»; la nota es opcional si hay comentarios. Cuando corrija, vuelve a usted. Si está bien, pulse «Firmar y aprobar» y use su archivo de firma electrónica.\n\nCon «Historial» ve las versiones anteriores; pulse una para ver su PDF."
+        "content": "Sílabo enviado por el docente, en su formato final. Coordinación lo revisa primero; después, Biblioteca firma la bibliografía.\n\n• El ícono de comentar al lado de un campo registra una observación.\n• «Solicitar corrección» lo devuelve al docente; la nota es opcional si hay comentarios.\n• «Firmar y aprobar» requiere su archivo de firma electrónica.\n• «Historial» permite consultar las versiones anteriores."
     },
     "/coordinacion/revision/cola/:revision/documentos": {
         "title": "Documentos aprobados",
-        "content": "Aquí ve o descarga el PDF del sílabo aprobado, con las tres firmas.\n\nSi el PDF todavía se está preparando, espere un momento. Si falla, pulse «Reintentar»."
+        "content": "Consulte o descargue el PDF del sílabo aprobado, con las tres firmas.\n\nSi el archivo está en preparación, espere unos minutos. Si la generación falla, pulse «Reintentar»."
     },
     "/docente/configuracion": {
         "title": "Configuración",
-        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, pida el cambio a Administración), puede pedir un enlace por correo para crear otra contraseña y activar o apagar el resumen diario: un correo de lunes a viernes que avisa que tiene pendientes, solo si los tiene. Si tiene más de un rol, le llega un solo correo para todos. En el sistema verá siempre los avisos."
+        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
     },
     "/docente/historial": {
         "title": "Historial",
-        "content": "Aquí están sus sílabos de períodos anteriores. Pulse una carrera para verlos."
+        "content": "Sílabos de períodos anteriores, agrupados por carrera. Pulse una carrera para consultarlos."
     },
     "/docente/historial/:career": {
         "title": "Historial",
-        "content": "Sus sílabos de períodos anteriores en esta carrera. Pulse uno para verlo."
+        "content": "Sílabos de períodos anteriores en esta carrera. Pulse uno para consultarlo."
     },
     "/docente/mis-silabos": {
         "title": "Mis sílabos",
-        "content": "Arriba ve el aviso con el plazo del proceso de sílabos.\n\nDebajo tiene un sílabo por cada materia que dicta. Pulse uno para empezar o seguir.\n\nCuando lo envía, no se puede cambiar mientras lo revisan. Si le piden correcciones, puede volver a editarlo. Sus sílabos de períodos anteriores están en «Historial», en el menú de la izquierda. Si Coordinación compartió material de la carrera, ábralo dentro de cada sílabo, en los tres puntos («Documentos de apoyo»)."
+        "content": "Sílabos de las materias que dicta en el período vigente. Pulse uno para iniciarlo o continuarlo.\n\n• El aviso superior indica el plazo de entrega.\n• Durante la revisión no admite cambios; si se solicitan correcciones, vuelve a habilitarse.\n• Los períodos anteriores están en «Historial». Los «Documentos de apoyo» están en el menú de tres puntos de cada sílabo."
     },
     "/docente/mis-silabos/:syllabus": {
         "title": "Su sílabo",
-        "content": "Aquí llena su sílabo. Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo mientras escribe.\n\nSi Coordinación o Biblioteca solicitaron correcciones, arriba se avisa y cada comentario sale junto a su campo; la sección lleva un número rojo. Corríjalos y vuelva a enviar.\n\nLas secciones se llenan en orden: la siguiente se abre cuando responde las preguntas con asterisco de la actual. En computadora, las completas llevan un visto y las que aún no se abren, un candado.\n\nEn los tres puntos de arriba están «Documentos de apoyo», el material que dejó Coordinación, y, si dicta otro paralelo de la materia, «Copiar desde paralelo», que reemplaza sus respuestas por las de ese paralelo.\n\nSi un campo trae opciones, al escribir en él pulse «Opciones»: la opción se pega en el texto y la puede cambiar.\n\nSi Administración lo activa, arriba verá el botón «Asistente IA», que abre una ventana a la derecha. Escriba lo que necesita: le responde con el texto sugerido para cada campo, ordenado en listas. Seleccione lo que le sirva, cópielo y péguelo en su campo; revíselo y ajústelo allí. El asistente no escribe en su sílabo ni lo envía. «Nuevo chat» empieza una conversación vacía. Sus respuestas las genera una inteligencia artificial: revíselas antes de usarlas y no escriba datos personales. Conoce la malla de su carrera y busca en los documentos de apoyo que subió Coordinación: puede preguntarle, por ejemplo, por los requisitos de una asignatura o por lo que dice un reglamento. Si Administración dejó páginas confiables, también busca en internet, solo en esas páginas; no busca en la biblioteca. Los números entre corchetes muestran de qué página sale cada idea: pase el cursor sobre uno para ver esa página. El botón de debajo, por ejemplo «3 páginas web», muestra todas. Al asistente se envía lo que escribe en el asistente y lo reciente de la conversación, los datos de la asignatura y la malla, lo que encuentre en los documentos y en las páginas, y los campos que usted puede editar y que Administración permite leer, tal como los ve en pantalla. No se envían los datos de estudiantes con discapacidad ni los nombres y correos de la identificación; el sistema no reconoce los nombres escritos dentro de un texto.\n\nCuando termine, pulse «Enviar», al final de la última parte. Lo revisa primero Coordinación y después Biblioteca firma la bibliografía. Cuando los dos lo aprueben, vuelva al sílabo y pulse «Firmar y finalizar» con su archivo de firma electrónica."
+        "content": "Responda las preguntas; las que llevan asterisco son obligatorias. Las respuestas se guardan automáticamente.\n\n• Las secciones se completan en orden: la siguiente se habilita al responder las obligatorias de la actual.\n• Las correcciones solicitadas se muestran junto a cada campo; el número rojo indica las pendientes de cada sección.\n• Si un campo tiene opciones, pulse «Opciones» para insertar una; puede modificarla después.\n• El menú de tres puntos contiene «Documentos de apoyo» y «Copiar desde paralelo», que reemplaza sus respuestas por las de otro paralelo de la materia.\n• Al terminar, pulse «Enviar». Con la aprobación de Coordinación y de Biblioteca, pulse «Firmar y finalizar» con su archivo de firma electrónica.\n\nSi Administración lo activa, la cabecera muestra el botón «Asistente IA», que abre una ventana a la derecha y sugiere textos para cada campo: cópielos y péguelos en su sílabo. El asistente no escribe en su sílabo ni lo envía. Consulta la malla, los documentos de apoyo y, si están configuradas, las páginas confiables; no busca en la biblioteca. Los números entre corchetes indican la página de origen. «Nuevo chat» inicia una conversación vacía.\n\nLas respuestas las genera una inteligencia artificial: revíselas antes de usarlas y no escriba datos personales. Al asistente se envía su mensaje y lo reciente de la conversación, los datos de la asignatura y la malla, el contenido de los documentos y las páginas consultadas, y los campos que usted puede editar y que Administración permite leer. No se envían los datos de estudiantes con discapacidad ni los nombres y correos de la identificación; el sistema no reconoce los nombres escritos dentro de un texto. Administración puede consultar estas conversaciones."
     },
     "/docente/notificaciones": {
         "title": "Notificaciones",
-        "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
+        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/docente/revisiones/:revision/documentos": {
         "title": "Documentos aprobados",
-        "content": "Aquí ve o descarga el PDF del sílabo aprobado, con las tres firmas.\n\nSi el PDF todavía se está preparando, espere un momento. Si falla, pulse «Reintentar»."
+        "content": "Consulte o descargue el PDF del sílabo aprobado, con las tres firmas.\n\nSi el archivo está en preparación, espere unos minutos. Si la generación falla, pulse «Reintentar»."
     }
 }

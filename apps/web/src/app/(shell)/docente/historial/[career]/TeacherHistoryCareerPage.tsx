@@ -173,7 +173,7 @@ export default function TeacherHistoryCareerPage() {
             <Table label="Sílabos de la carrera">
               <HistoryHeader sort={sort} selection={selection} syllabi={NO_SYLLABI} period="" />
               <TableBody>
-                <TableEmpty colSpan={4}>Todavía no tiene sílabos de períodos anteriores en esta carrera</TableEmpty>
+                <TableEmpty colSpan={4}>No tiene sílabos de períodos anteriores en esta carrera</TableEmpty>
               </TableBody>
             </Table>
           ) : null}

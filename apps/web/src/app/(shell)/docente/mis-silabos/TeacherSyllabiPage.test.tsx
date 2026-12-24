@@ -121,7 +121,7 @@ describe("TeacherSyllabiPage", () => {
       vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: empty, convocation_open })
       const { container, unmount } = await mountPage()
       expect(container.textContent).toContain("No tiene sílabos asignados")
-      expect(container.textContent).not.toContain("Todavía no hay un proceso de sílabos abierto")
+      expect(container.textContent).not.toContain("No hay un proceso de sílabos abierto")
       expect(container.textContent).not.toContain("Cuando Administración lo abra")
       unmount()
     }

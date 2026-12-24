@@ -320,7 +320,7 @@ describe("POST /api/v1/admin/processes", () => {
 
   it("does not open without a usable template", async () => {
     templates.template = null
-    const missing = "La plantilla todavía no tiene preguntas. Agréguelas en «Formulario»."
+    const missing = "La plantilla no tiene preguntas. Agréguelas en «Formulario»."
     expect((await store(payload())).json).toEqual({ message: missing, errors: { process: [missing] } })
     templates.template = { ...officialTemplate(), sections: officialTemplate().sections.map((section) => ({ ...section, blocks: [] })) }
     expect((await store(payload())).json?.errors).toEqual({ process: [missing] })
@@ -395,6 +395,6 @@ describe("POST /api/v1/admin/processes", () => {
     expect((await store(payload({ due_at: "2026-11-31" }))).status).toBe(201)
     expect(created.at(-1)?.dueAt).toBe("2026-12-02T04:59:59+00:00")
     templates.template = null
-    expect(await store(payload())).toMatchObject({ status: 422, text: expect.stringContaining("La plantilla todavía no tiene preguntas.") })
+    expect(await store(payload())).toMatchObject({ status: 422, text: expect.stringContaining("La plantilla no tiene preguntas.") })
   })
 })

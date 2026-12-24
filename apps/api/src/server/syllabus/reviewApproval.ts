@@ -55,11 +55,11 @@ export function defaultReviewApprovalDeps(prisma: PrismaService): ReviewApproval
 
 const COORDINATION = "coordinacion"
 const NOT_CURRENT = "Solo puede aprobarse la revisión vigente."
-const NOT_WAITING = "La revisión ya no espera la decisión de coordinación."
+const NOT_WAITING = "La revisión ya no está pendiente de decisión de Coordinación."
 const TO_LIBRARY = "Sílabo aprobado. Pasa a Biblioteca para firmar la bibliografía."
 const TO_TEACHER = "Sílabo aprobado. Queda pendiente la firma del docente."
 const FINISHED = "Sílabo firmado y aprobado."
-export const REVIEW_DATE_INVALID = "Elige la fecha de revisión en el calendario."
+export const REVIEW_DATE_INVALID = "Elija la fecha de revisión en el calendario."
 
 export type ApprovalBound = { session: AppSession; revision: ReviewRevision; syllabus: DetailSyllabus }
 

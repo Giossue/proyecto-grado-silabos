@@ -129,7 +129,7 @@ describe("LibraryReviewsPage", () => {
     const states = [...container.querySelectorAll("tbody tr")].map((row) => row.querySelector("td:last-child")!.textContent)
     expect(states).toEqual(["En biblioteca", "Pendiente de firma docente", "Aprobado"])
     await userEvent.setup().click(screen.getByRole("combobox", { name: "Mi revisión" }))
-    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Toda mi revisión", "Pendiente", "Verificada"])
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Todas mis revisiones", "Pendiente", "Verificada"])
   })
 
   it("recuerda la facultad que cada bibliotecario eligió y la usa al volver", async () => {

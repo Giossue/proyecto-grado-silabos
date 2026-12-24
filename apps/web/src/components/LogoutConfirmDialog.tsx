@@ -38,7 +38,7 @@ export function LogoutConfirmDialog() {
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>¿Cerrar sesión?</DialogTitle>
-          <DialogDescription>Tendrá que volver a ingresar para seguir usando el sistema</DialogDescription>
+          <DialogDescription>Deberá ingresar de nuevo para usar el sistema</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button type="button" variant="outline" disabled={leaving} onClick={() => { logoutConfirmOpen.value = false }}>Cancelar</Button>

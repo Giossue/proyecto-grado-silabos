@@ -58,7 +58,7 @@ export type ProcessCoreDeps = Omit<ProcessDeps, "bridge">
 
 const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo antes de reabrir este"
 const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
-export const TEMPLATE_WITHOUT_QUESTIONS = "La plantilla todavía no tiene preguntas. Agréguelas en «Formulario»."
+export const TEMPLATE_WITHOUT_QUESTIONS = "La plantilla no tiene preguntas. Agréguelas en «Formulario»."
 export const TEMPLATE_WITHOUT_DOCUMENT = "Guarde primero el documento de la plantilla."
 const IN_PROGRESS = [PROCESS_OPEN, PROCESS_PAUSED]
 const EMPTY_COUNTS = ["sin_iniciar", "borrador", "en_revision", "correccion_solicitada", "aprobado"]

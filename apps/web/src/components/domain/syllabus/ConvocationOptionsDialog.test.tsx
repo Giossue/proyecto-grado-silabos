@@ -68,7 +68,7 @@ describe("ConvocationOptionsDialog", () => {
     const view = mountDialog("en_curso")
 
     expect(labels(view)).toEqual(["Pausar", "Prorrogar plazo", "Finalizar"])
-    expect(option(view, "Pausar")!.textContent).toContain("Nadie edita, envía ni revisa hasta que lo reanude")
+    expect(option(view, "Pausar")!.textContent).toContain("Suspende la edición, el envío y la revisión hasta que lo reanude")
     expect(option(view, "Finalizar")!.className).toContain("text-destructive")
     expect(option(view, "Pausar")!.className).not.toContain("text-destructive")
     expect(footerButtons(view).map((item) => item.textContent)).toEqual(["Cancelar"])

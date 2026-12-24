@@ -92,7 +92,7 @@ describe("SignatureDialog", () => {
     await confirmSignatureDialog()
 
     expect(run).not.toHaveBeenCalled()
-    expect(dialogText()).toContain("El nombre de este certificado no parece ser el de su cuenta. Si es suyo, continúe: el sistema lo comprueba con su cédula.")
+    expect(dialogText()).toContain("El nombre del certificado no coincide con el de su cuenta. Si es suyo, continúe: el sistema lo verifica con su cédula.")
     expect(dialogText()).not.toContain("COORDINACION DE PRUEBA")
     expect(document.querySelector<HTMLButtonElement>('[data-testid="signature-form"] button[type="submit"]')!.disabled).toBe(false)
 
@@ -183,7 +183,7 @@ describe("SignatureDialog", () => {
     await flush()
 
     expect(screen.queryByTestId("signature-protection")).toBeNull()
-    await user.click(screen.getByRole("button", { name: /Su firma está protegida/ }))
+    await user.click(screen.getByRole("button", { name: /Firma protegida/ }))
     const modal = await screen.findByTestId("signature-protection")
     expect(within(modal).getByText("Cómo se protege su firma")).toBeInTheDocument()
     expect(within(modal).getByText(/nunca el archivo \.p12 ni la clave/)).toBeInTheDocument()

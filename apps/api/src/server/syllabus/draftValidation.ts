@@ -164,7 +164,7 @@ function fieldIssues(
   const pending = pendingResponses(shownAnswers)
   const name = field.displayName
   if (empty) issue("campo_obligatorio_faltante", `«${missingQuestion(isDocument(stored) ? stored : original, definition) ?? name}» está vacío. Complételo antes de enviar.`)
-  if (pending.without_options > 0) issue("respuesta_sin_opciones", `«${name}» tiene una respuesta sin opciones para elegir: pídalas al coordinador.`)
+  if (pending.without_options > 0) issue("respuesta_sin_opciones", `«${name}» tiene una respuesta sin opciones disponibles: solicítelas al coordinador.`)
   if (!empty && pending.unanswered > 0) issue("respuesta_faltante", `«${name}» tiene una respuesta sin contestar. Elija una opción o escriba la respuesta antes de enviar.`)
   for (const violation of violations(shownAnswers)) issue("respuesta_fuera_de_limite", `«${name}»: ${violation}`)
   const missed = missedHours(shownAnswers, variables)

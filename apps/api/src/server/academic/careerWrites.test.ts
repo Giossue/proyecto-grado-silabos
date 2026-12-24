@@ -37,7 +37,7 @@ const MALLAS: Record<string, { careerId: string; cycleCount: number; state: stri
 }
 const CURRENT_ASSIGNMENT = "01a1c5bc-7d03-7162-95e7-db49fd8d2773"
 const PURGE_STARTED =
-  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones, aprobación y firmas) y el nuevo docente lo empieza de cero."
+  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones, aprobación y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
 const FINALIZED = { purge_required: ["finalizada"], purge_count: ["0"], purge_mode: ["convocatoria_finalizada"] }
 
 type Grant = { id: string; userId: string; careerId: string; role: string; active: boolean; eligible: boolean }
@@ -610,7 +610,7 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
     const asked = await editParallel(PARALLEL, { code: "A", shift: "vespertina" })
     expect(asked.json?.errors).toEqual({
       purge_required: [
-        "El sílabo de este paralelo ya está en revisión o aprobado. Cambiar el código o la jornada lo elimina con todo su contenido (revisiones, aprobación y firmas) y el docente lo empieza de nuevo.",
+        "El sílabo de este paralelo ya está en revisión o aprobado. Cambiar el código o la jornada lo elimina con todo su contenido (revisiones, aprobación y firmas) y el docente deberá elaborarlo de nuevo.",
       ],
       purge_count: ["1"],
     })

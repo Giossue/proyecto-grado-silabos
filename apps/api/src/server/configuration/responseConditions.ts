@@ -104,10 +104,10 @@ export function shownResponses(document: unknown, answers: Answers): PhpRecord {
 }
 
 export const USED_OPTION_REMOVED =
-  "No puede quitar una opción que la plantilla usa para mostrar u ocultar otra parte del sílabo. Déjela o pida a Administración que cambie esa condición."
+  "No puede quitar una opción que la plantilla usa para mostrar u ocultar otra parte del sílabo. Consérvela o solicite a Administración el cambio de esa condición."
 
 export const USED_RESPONSE_REMOVED =
-  "No puede quitar una respuesta que la plantilla usa para mostrar u ocultar otra parte del sílabo. Déjela o pida a Administración que cambie esa condición."
+  "No puede quitar una respuesta que la plantilla usa para mostrar u ocultar otra parte del sílabo. Consérvela o solicite a Administración el cambio de esa condición."
 
 export function keepsUsedResponses(template: unknown, document: unknown, used: Map<string, string[]>): boolean {
   const kept = new Set(conditionResponses(document).map((attrs) => attrs.id))

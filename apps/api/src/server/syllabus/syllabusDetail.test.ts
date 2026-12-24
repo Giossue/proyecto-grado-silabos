@@ -274,9 +274,9 @@ describe("GET teacher/syllabi/{syllabus}", () => {
   })
 
   it.each([
-    [{ processState: "pausado" }, "El proceso de sílabos está en pausa. Podrá seguir editando cuando se reanude.", true],
+    [{ processState: "pausado" }, "El proceso de sílabos está en pausa. Podrá continuar la edición cuando se reanude.", true],
     [{ convocationState: "cerrado" }, "El proceso de sílabos está cerrado: el sílabo queda solo para consulta.", true],
-    [{ dueOn: "2026-11-22" }, "El plazo de entrega venció. Pida una prórroga a Administración.", true],
+    [{ dueOn: "2026-11-22" }, "El plazo de entrega venció. Solicite una prórroga a Administración.", true],
   ])("explains why the convocation blocks editing (%o)", async (overrides, reason, byConvocation) => {
     syllabus = draft(overrides)
     const { status, json } = await show()

@@ -14,7 +14,7 @@ const DIGEST_BY_ROLE: Record<string, string> = {
   bibliotecario: "biblioteca.resumen_diario",
 }
 const DIGEST_PENDING: Record<string, string> = {
-  docente: "tiene sílabos por llenar, corregir o firmar",
+  docente: "tiene sílabos por elaborar, corregir o firmar",
   coordinador: "hay sílabos de su carrera por revisar",
   bibliotecario: "hay bibliografías por revisar",
 }

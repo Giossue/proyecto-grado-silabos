@@ -57,15 +57,15 @@ describe("screen help about the assistant on the teacher syllabus", () => {
   it("explains the panel as the screen names it, what each button does, its limits and its notice", () => {
     const text = catalog["/docente/mis-silabos/:syllabus"].content
     for (const part of [
-      "Si Administración lo activa", "arriba verá el botón «Asistente IA», que abre una ventana a la derecha", "cópielo y péguelo", "ordenado en listas", "Al asistente se envía", "discapacidad", "no reconoce los nombres escritos dentro de un texto", "«Nuevo chat»",
-      "datos personales", "revíselas", "no escribe en su sílabo ni lo envía", "páginas confiables", "solo en esas páginas", "no busca en la biblioteca", "tal como los ve en pantalla",
-      "Los números entre corchetes muestran de qué página sale cada idea", "pase el cursor sobre uno para ver esa página", "«3 páginas web»",
+      "Si Administración lo activa", "la cabecera muestra el botón «Asistente IA», que abre una ventana a la derecha", "cópielos y péguelos", "Al asistente se envía", "discapacidad", "no reconoce los nombres escritos dentro de un texto", "«Nuevo chat»",
+      "datos personales", "revíselas", "no escribe en su sílabo ni lo envía", "páginas confiables", "no busca en la biblioteca", "Administración puede consultar estas conversaciones",
+      "Los números entre corchetes indican la página de origen",
     ]) expect(text, part).toContain(part)
     for (const gone of ["DeepSeek", "«Usar»", "«Descartar»", "«Copiar»", "en qué se basó", "junto a «Vista previa» verá", "pedidos al día", "no busca en internet", "dice de cuál sacó cada idea", "abajo a la derecha", "el botón «Asistente»", "abre a un lado"]) expect(text, gone).not.toContain(gone)
   })
 
   it("keeps what the screen already explained", () => {
     const text = catalog["/docente/mis-silabos/:syllabus"].content
-    for (const part of ["las que llevan asterisco son obligatorias", "Todo se guarda solo mientras escribe", "pulse «Enviar»"]) expect(text, part).toContain(part)
+    for (const part of ["las que llevan asterisco son obligatorias", "Las respuestas se guardan automáticamente", "pulse «Enviar»"]) expect(text, part).toContain(part)
   })
 })

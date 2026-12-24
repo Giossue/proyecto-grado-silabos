@@ -155,7 +155,7 @@ describe("DeadlineExtensionDialog", () => {
     await flush()
 
     expect(document.body.textContent).toContain("Reabrir el proceso de sílabos")
-    expect(document.body.textContent).toContain("Al reabrir, el proceso de sílabos se vuelve a abrir con la nueva fecha")
+    expect(document.body.textContent).toContain("El proceso se reabre con la nueva fecha")
     expect(submitButton().textContent).toContain("Reabrir")
     await chooseDate("2027-02-15")
     await submit()
@@ -213,7 +213,7 @@ describe("DeadlineExtensionDialog", () => {
     await flush()
     await chooseDate("2027-02-15")
     await submit()
-    expect(document.body.textContent).toContain("1 sílabo pierde su contenido y empieza de nuevo")
+    expect(document.body.textContent).toContain("1 sílabo pierde su contenido y se reinicia")
     await act(async () => void fireEvent.click(confirmButton("Prorrogar y aplicar")))
     await flush()
     expect(extendProcessDeadline).toHaveBeenCalledTimes(2)

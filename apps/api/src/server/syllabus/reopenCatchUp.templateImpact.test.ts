@@ -166,13 +166,13 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
     expect(world.mails.map(({ to, data }) => ({ to, title: (data as { title: string }).title, body: (data as { body: string }).body }))).toEqual([
       {
         to: recipient(COORDINATOR).email,
-        title: "Un sílabo volvió a borrador",
-        body: "El sílabo de Cálculo, que esperaba su revisión, volvió a borrador porque cambió la plantilla. Le llegará de nuevo cuando el docente lo envíe.",
+        title: "Sílabo devuelto a borrador",
+        body: "El sílabo de Cálculo, pendiente de su revisión, volvió a borrador por un cambio de plantilla. Lo recibirá de nuevo cuando el docente lo envíe.",
       },
       {
         to: recipient(LIBRARIAN).email,
-        title: "Un sílabo volvió a borrador",
-        body: "El sílabo de Física, que esperaba su revisión, volvió a borrador porque cambió la plantilla. Le llegará de nuevo cuando el docente lo envíe.",
+        title: "Sílabo devuelto a borrador",
+        body: "El sílabo de Física, pendiente de su revisión, volvió a borrador por un cambio de plantilla. Lo recibirá de nuevo cuando el docente lo envíe.",
       },
     ])
   })

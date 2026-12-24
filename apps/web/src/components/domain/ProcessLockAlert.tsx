@@ -32,10 +32,10 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
   const reason = ((): string | null => {
     if (message || !lock) return null
     if (lock.scope === "process") {
-      return "Los docentes ya están llenando sus sílabos con la plantilla. Pause el proceso para editarla; al reanudar, los sílabos enviados o aprobados con otro formulario u otro formato vuelven a borrador"
+      return "La plantilla está en uso en los sílabos de los docentes. Pause el proceso para editarla; al reanudar, los sílabos enviados o aprobados con otro formulario u otro formato vuelven a borrador"
     }
 
-    return "Administración pausó el proceso. La malla se puede cambiar al reanudarlo; los sílabos enviados o aprobados que afecte vuelven a borrador, con lo escrito"
+    return "Administración pausó el proceso. La malla se puede cambiar al reanudarlo; los sílabos enviados o aprobados que afecte vuelven a borrador y conservan su contenido"
   })()
 
   const linkClassName = banner ? "h-auto p-0 text-sm" : "h-auto p-0"
@@ -43,7 +43,7 @@ export function ProcessLockAlert({ lock, title, message, hideAction, icon, banne
     <Popover>
       <PopoverTrigger asChild>
         <Button type="button" variant="link" size="sm" className={linkClassName}>
-          ¿Por qué?
+          Ver motivo
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-80 text-sm">

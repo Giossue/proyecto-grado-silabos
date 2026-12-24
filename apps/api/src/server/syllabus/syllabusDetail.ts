@@ -113,9 +113,9 @@ function editability(session: AppSession, syllabus: DetailSyllabus, today: strin
     : closed
       ? "El proceso de sílabos está cerrado: el sílabo queda solo para consulta."
       : !running
-        ? "El proceso de sílabos está en pausa. Podrá seguir editando cuando se reanude."
+        ? "El proceso de sílabos está en pausa. Podrá continuar la edición cuando se reanude."
         : late
-          ? "El plazo de entrega venció. Pida una prórroga a Administración."
+          ? "El plazo de entrega venció. Solicite una prórroga a Administración."
           : "No tiene una asignación vigente para editar este sílabo."
   return { allowed, fields: { editable: false, edit_block_reason: reason, edit_blocked_by_convocation: editableState && (closed || !running || late) } }
 }

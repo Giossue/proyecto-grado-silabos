@@ -37,7 +37,7 @@ import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 
 type Filters = { q: string; faculty: string; period: string; who: string; sort: string; dir: string }
 
-const WHO_OPTIONS = [{ value: "mine", label: "Solo los míos" }]
+const WHO_OPTIONS = [{ value: "mine", label: "Solo mis revisiones" }]
 
 const NO_FILTERS: Filters = { q: "", faculty: "all", period: "all", who: "all", sort: "", dir: "" }
 

@@ -338,7 +338,7 @@ describe("aviso de sílabos que vuelven a borrador", () => {
     const notices = await noticesFor([SYLLABUS, OTHER_SYLLABUS])
     expect(notices).toHaveLength(1)
     expect(notices[0]).toMatchObject({ type: "silabo.devuelto_borrador", title: "Sus sílabos cambiaron", resourceType: "carrera", resourceId: CAREER, periodId: PERIOD })
-    expect(notices[0]!.message).toBe("Cambiaron datos que usan los sílabos de Cálculo y Álgebra. Se conservó lo que había escrito; revíselos, envíelos y fírmelos de nuevo.")
+    expect(notices[0]!.message).toBe("Cambiaron datos que usan los sílabos de Cálculo y Álgebra. Se conservó su contenido; revíselos, envíelos y fírmelos de nuevo.")
   })
 })
 

@@ -301,7 +301,7 @@ describe("GenerateSyllabusExportJob", () => {
         userId: ADMIN,
         key: `flujo:documento.exportacion_fallida:${ARTIFACT}`,
         title: "No se generó el PDF",
-        message: "Falló el PDF del sílabo de Biología. Revise el servicio de documentos.",
+        message: "No se generó el PDF del sílabo de Biología. Revise el servicio de documentos.",
         resourceType: "artefacto_exportacion",
       }),
     ])

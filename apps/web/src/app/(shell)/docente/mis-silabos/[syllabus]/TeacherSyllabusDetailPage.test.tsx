@@ -270,7 +270,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(page.container.querySelector('[data-slot="skeleton"]')).toBeNull()
     const alert = page.container.querySelector('[role="alert"]')!
     expect(alert.textContent).toContain("No se pudo cargar esta información")
-    expect(alert.textContent).toContain("No tiene acceso a este sílabo: puede que ya no esté a su cargo")
+    expect(alert.textContent).toContain("No tiene acceso a este sílabo o ya no está a su cargo")
     expect(buttonNamed(page, "Reintentar")).toBeDefined()
     expect(startTeacherSyllabus).not.toHaveBeenCalled()
     await click(buttonNamed(page, "Volver a mis sílabos")!)
@@ -300,7 +300,7 @@ describe("TeacherSyllabusDetailPage", () => {
   })
 
   it("una revisión enviada antes de que la plantilla tuviera documento se ve con la hoja de antes", async () => {
-    vi.mocked(getTeacherSyllabusPdf).mockRejectedValueOnce(new ApiError("Todavía no hay documento.", 404))
+    vi.mocked(getTeacherSyllabusPdf).mockRejectedValueOnce(new ApiError("No hay documento guardado.", 404))
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("en_revision") })
     const page = mountPage()
     await flush()
@@ -515,7 +515,7 @@ describe("TeacherSyllabusDetailPage", () => {
 
     await click(buttonNamed(page, "Enviar")!)
     await settle()
-    expect(document.body.textContent).toContain("No ha cambiado nada desde que solicitaron la corrección")
+    expect(document.body.textContent).toContain("Sin cambios desde la solicitud de corrección")
     expect(dialogButton("Enviar")!.disabled).toBe(false)
     page.unmount()
 
@@ -525,7 +525,7 @@ describe("TeacherSyllabusDetailPage", () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...detail, unchanged_since_correction: false } })
     await click(buttonNamed(edited, "Enviar")!)
     await settle()
-    expect(document.body.textContent).not.toContain("No ha cambiado nada desde que solicitaron la corrección")
+    expect(document.body.textContent).not.toContain("Sin cambios desde la solicitud de corrección")
     edited.unmount()
   })
 
@@ -1168,7 +1168,7 @@ describe("TeacherSyllabusDetailPage", () => {
       const draft = syllabus("borrador")
       draft.state = state as SyllabusDetail["state"]
       draft.editable = false
-      draft.edit_block_reason = "El proceso de sílabos está en pausa. Podrá seguir editando cuando se reanude"
+      draft.edit_block_reason = "El proceso de sílabos está en pausa. Podrá continuar la edición cuando se reanude"
       draft.edit_blocked_by_convocation = true
       vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
       const page = mountPage()
@@ -1220,7 +1220,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await settle()
 
     expect(editors.props.get(editorIds(page)[0]!)!.disabled).toBe(true)
-    expect(page.container.querySelector(".edit-blocked")!.textContent).toContain("El proceso de sílabos está en pausa. Podrá seguir editando cuando se reanude")
+    expect(page.container.querySelector(".edit-blocked")!.textContent).toContain("El proceso de sílabos está en pausa. Podrá continuar la edición cuando se reanude")
     expect(buttonNamed(page, "Enviar")).toBeUndefined()
     page.unmount()
   })
@@ -1372,7 +1372,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await click(buttonNamed(page, "Enviar")!)
 
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
-    expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
+    expect(summary()!.textContent).toContain("Falta 1 elemento por completar")
     expect(tab("Descripción").textContent).toContain("1 por completar")
     expect(tab("Bibliografía").textContent).not.toContain("por completar")
     expect(page.container.querySelector("#field-field-1")!.getAttribute("data-invalid")).toBe("true")
@@ -1413,7 +1413,7 @@ describe("TeacherSyllabusDetailPage", () => {
     await click(buttonNamed(page, "Vista previa")!)
 
     expect(preview(page)).not.toBeNull()
-    expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
+    expect(summary()!.textContent).toContain("Falta 1 elemento por completar")
     expect(summary()!.textContent).toContain("«Contenido» está vacío. Complételo antes de enviar.")
     expect(summary()!.compareDocumentPosition(preview(page)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     const link = [...summary()!.querySelectorAll("button")].find((button) => button.textContent?.includes("«Contenido» está vacío"))!
@@ -1421,7 +1421,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(preview(page)).toBeNull()
     expect(buttonNamed(page, "Vista previa")!.getAttribute("aria-pressed")).toBe("false")
     expect(page.container.querySelector("#field-field-1")!.getAttribute("data-invalid")).toBe("true")
-    expect(summary()!.textContent).toContain("Falta 1 cosa por completar")
+    expect(summary()!.textContent).toContain("Falta 1 elemento por completar")
     page.unmount()
   })
 
@@ -1622,7 +1622,7 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(buttonNamed(page, "Enviar")).toBeDefined()
     await click(buttonNamed(page, "Enviar")!)
     expect(document.body.textContent).toContain("¿Enviar a revisión?")
-    expect(document.body.textContent).toContain("Asegúrese de haber hecho los arreglos que solicitó Biblioteca")
+    expect(document.body.textContent).toContain("Verifique que atendió las correcciones solicitadas por Biblioteca")
     expect(document.body.textContent).not.toContain("Pasa directo a biblioteca")
     page.unmount()
   })

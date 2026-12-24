@@ -243,8 +243,8 @@ describe("dashboard", () => {
     expect(response.status).toBe(200)
     expect(response.json).toEqual({
       metrics: [
-        { key: "library_pending", label: "Pendiente", value: 3, suffix: null, hint: "Puede firmarlos ahora" },
-        { key: "library_signed", label: "Aprobado", value: 1, suffix: null, hint: "Ya los firmó" },
+        { key: "library_pending", label: "Pendiente", value: 3, suffix: null, hint: "Disponibles para su firma" },
+        { key: "library_signed", label: "Aprobado", value: 1, suffix: null, hint: "Firmados por usted" },
       ],
       setup: null,
       deadline: deadline(),
@@ -279,7 +279,7 @@ describe("dashboard", () => {
           { key: "careers", label: "Registrar las carreras", hint: "Cada carrera pertenece a una facultad. Puede importarlas desde Excel.", done: true, action: null },
           { key: "accounts", label: "Crear las cuentas de coordinación y de biblioteca", hint: "Al menos una de cada una, también por importación desde Excel. Los docentes los crea cada Coordinación.", done: true, action: null },
           { key: "coordinators", label: "Asignar un coordinador a cada carrera", hint: "Todas las carreras tienen coordinador.", done: true, action: null },
-          { key: "template", label: "Armar la plantilla del sílabo", hint: TEMPLATE_HINT, done: true, action: null },
+          { key: "template", label: "Configurar la plantilla del sílabo", hint: TEMPLATE_HINT, done: true, action: null },
           {
             key: "process",
             label: "Abrir el proceso de sílabos",
@@ -315,11 +315,11 @@ describe("dashboard", () => {
     asRole("administrador", null)
     const hints = async () => ((await call(dashboardIndex, "/api/v1/dashboard")).json?.metrics as { value: number; hint: string }[]).slice(1).map(({ value, hint }) => [value, hint])
     setup.counts = { total: 5, approved: 2, notStarted: 0, inReview: 0 }
-    expect(await hints()).toEqual([[3, "En borrador, corrección o firma"], [0, "Nada pendiente"]])
+    expect(await hints()).toEqual([[3, "En borrador, corrección o firma"], [0, "Sin pendientes"]])
     latest = process({ state: "cerrado" })
-    expect(await hints()).toEqual([[3, "Quedaron en borrador, corrección o firma"], [0, "Nada pendiente"]])
+    expect(await hints()).toEqual([[3, "Quedaron en borrador, corrección o firma"], [0, "Sin pendientes"]])
     setup.counts = { total: 5, approved: 5, notStarted: 0, inReview: 0 }
-    expect(await hints()).toEqual([[0, "Nada pendiente"], [0, "Nada pendiente"]])
+    expect(await hints()).toEqual([[0, "Sin pendientes"], [0, "Sin pendientes"]])
   })
 
   it("keeps the template step pending until the template can be used, and says what is missing", async () => {
@@ -345,7 +345,7 @@ describe("dashboard", () => {
     expect((await steps())[3].done).toBe(false)
     setup.activeCareers = 3
     setup.withoutCoordinator = 1
-    expect((await steps())[3]).toMatchObject({ done: false, hint: "Faltan 1 de 3 carreras. No impide abrir." })
+    expect((await steps())[3]).toMatchObject({ done: false, hint: "Sin coordinador: 1 de 3 carreras. No impide abrir." })
     expect((await steps())[5]).toMatchObject({ done: false, action: "open_process" })
     setup.withoutCoordinator = 0
     expect((await steps())[5]).toMatchObject({ done: false, action: "open_process" })
@@ -452,7 +452,7 @@ describe("dashboard", () => {
     const body = (await call(dashboardIndex, "/api/v1/dashboard")).json as unknown as DashboardBody
     expect(body.deadline).toBeNull()
     expect(body.coordination_convocation).toBeNull()
-    expect(body.setup.steps[1].hint).toBe("Espera a que Administración abra el proceso de sílabos para saber cuál es.")
+    expect(body.setup.steps[1].hint).toBe("Disponible cuando Administración abra el proceso de sílabos.")
     expect(body.setup).toMatchObject({ title: "Antes de empezar", started: false })
   })
 

@@ -218,7 +218,7 @@ function ProposalD() {
           ) : null}
           {step === 1 ? (
             <div className="flex max-h-80 flex-col gap-3 overflow-y-auto pr-2">
-              <p className="text-sm text-muted-foreground">Si no marca ninguno, el docente no las verá</p>
+              <p className="text-sm text-muted-foreground">Sin campos marcados, el docente no podrá verlas</p>
               <PlaceList group={group} />
             </div>
           ) : null}
@@ -271,7 +271,7 @@ function ProposalE() {
               <Input className="pl-8" value={query} placeholder="Buscar un campo" onChange={(event) => setQuery(event.target.value)} />
             </div>
             <div className="flex min-h-8 flex-wrap gap-2">
-              {group.places.length === 0 ? <p className="text-sm text-muted-foreground">Si no marca ninguno, el docente no las verá</p> : null}
+              {group.places.length === 0 ? <p className="text-sm text-muted-foreground">Sin campos marcados, el docente no podrá verlas</p> : null}
               {group.places.map((field) => (
                 <Chip key={field} onRemove={() => group.togglePlaces([field], false)}>
                   {field}

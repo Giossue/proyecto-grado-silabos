@@ -259,10 +259,10 @@ describe("LibraryReviewDetailPage", () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail({ assigned_to_other: true, responsible: "Bibliotecaria Ana" }) })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Lo atiende Bibliotecaria Ana, que lo revisó antes")
+    expect(container.textContent).toContain("A cargo de Bibliotecaria Ana, responsable de la revisión anterior")
     fireEvent.click(headerButton("Solicitar corrección")!)
     await flush()
-    expect(document.body.textContent).toContain("¿Quiere continuar usted?")
+    expect(document.body.textContent).toContain("¿Desea continuar usted con la revisión?")
     expect(document.body.querySelector("#library-comment-form")).toBeNull()
 
     fireEvent.click([...document.body.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Continuar")!)

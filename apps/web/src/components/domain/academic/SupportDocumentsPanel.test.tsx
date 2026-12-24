@@ -109,7 +109,7 @@ describe("Documentos de apoyo de la carrera", () => {
     await mount()
 
     expect(within(row("Código de ética")).queryByRole("button", { name: /Código de ética/ })).toBeNull()
-    expect(row("Código de ética").textContent).toContain("Administración todavía no lo sube")
+    expect(row("Código de ética").textContent).toContain("Pendiente de carga por Administración")
     expect(chips("Código de ética")).toEqual(["Institucional"])
     expect(document.querySelector('input[type="file"]')).toBeNull()
 
@@ -168,7 +168,7 @@ describe("Documentos de apoyo de la carrera", () => {
     await choose("Proyecto de carrera", "Actualizar")
     await pick("Proyecto de carrera", pdf())
     expect(row("Proyecto de carrera").textContent).toContain("nuevo.pdf")
-    expect(chips("Proyecto de carrera")).toEqual(["Leyendo con IA"])
+    expect(chips("Proyecto de carrera")).toEqual(["Procesando con IA"])
     expect(row("Proyecto de carrera").querySelector('button.cursor-help [data-slot="spinner"]')).not.toBeNull()
   })
 
@@ -231,7 +231,7 @@ describe("Documentos de apoyo de la carrera", () => {
 
     list.mockResolvedValue(reading("leyendo"))
     await wait(4000)
-    expect(chips("Proyecto de carrera")).toEqual(["Leyendo con IA"])
+    expect(chips("Proyecto de carrera")).toEqual(["Procesando con IA"])
 
     list.mockResolvedValue(reading("listo"))
     await wait(4000)
@@ -246,17 +246,17 @@ describe("Documentos de apoyo de la carrera", () => {
     list.mockResolvedValue(career([{ ...PROJECT, document: stored("d1", "Proyecto de carrera", "sin_lectura") }, { ...RULES, document: stored("d4", "Reglamento de evaluación", "sin_lectura") }]))
     await mount()
 
-    const [own, institutional] = screen.getAllByRole("button", { name: "Sin lectura de IA" })
+    const [own, institutional] = screen.getAllByRole("button", { name: "Sin procesar por la IA" })
     fireEvent.focus(own!)
-    expect((await screen.findByRole("tooltip")).textContent).toContain("suba otra vez el archivo con «Actualizar»")
+    expect((await screen.findByRole("tooltip")).textContent).toContain("reemplace el archivo con «Actualizar»")
     fireEvent.blur(own!)
     fireEvent.focus(institutional!)
-    expect((await screen.findByRole("tooltip")).textContent).toContain("lo leerá cuando le pregunten")
+    expect((await screen.findByRole("tooltip")).textContent).toContain("consultará el PDF directamente")
     expect(screen.getByRole("tooltip").textContent).not.toContain("Actualizar")
   })
 
   it("con el teclado, el foco sigue en la entrada al actualizar, al subir y al fallar, y el botón dice de qué documento es", async () => {
-    vi.mocked(uploadSupportDocument).mockRejectedValueOnce(new ApiError("Cambió de carrera en otra pestaña. Recargue la pantalla.", 409)).mockResolvedValue({ message: "Documento actualizado.", document: stored("d1", "Proyecto de carrera") })
+    vi.mocked(uploadSupportDocument).mockRejectedValueOnce(new ApiError("La carrera activa cambió en otra pestaña. Recargue la página.", 409)).mockResolvedValue({ message: "Documento actualizado.", document: stored("d1", "Proyecto de carrera") })
     await mount()
     await choose("Proyecto de carrera", "Actualizar")
     const dropzone = (): HTMLElement => screen.getByRole("button", { name: "Cargar archivo PDF de Proyecto de carrera" })
@@ -265,7 +265,7 @@ describe("Documentos de apoyo de la carrera", () => {
     await pick("Proyecto de carrera", pdf())
     expect(document.activeElement).toBe(dropzone())
     const alert = within(row("Proyecto de carrera")).getByRole("alert")
-    expect(alert.textContent).toBe("Cambió de carrera en otra pestaña. Recargue la pantalla")
+    expect(alert.textContent).toBe("La carrera activa cambió en otra pestaña. Recargue la página")
     expect(dropzone().getAttribute("aria-describedby")!.split(" ")).toContain(alert.id)
 
     await pick("Proyecto de carrera", pdf())
@@ -322,7 +322,7 @@ describe("Documentos de apoyo de la carrera", () => {
 
     resolve(career([]))
     await flush()
-    expect(document.body.textContent).toContain("Administración todavía no define qué documentos se piden")
+    expect(document.body.textContent).toContain("Administración no ha definido los documentos requeridos")
   })
 
   it("si la lista no carga, deja intentarlo otra vez", async () => {

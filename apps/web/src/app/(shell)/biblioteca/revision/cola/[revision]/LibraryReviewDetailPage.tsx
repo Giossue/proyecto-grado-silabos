@@ -252,7 +252,7 @@ export default function LibraryReviewDetailPage() {
       >
         {review.assigned_to_other ? (
           <Alert>
-            <AlertDescription>Lo atiende {review.responsible}, que lo revisó antes</AlertDescription>
+            <AlertDescription>A cargo de {review.responsible}, responsable de la revisión anterior</AlertDescription>
           </Alert>
         ) : null}
 
@@ -295,7 +295,7 @@ export default function LibraryReviewDetailPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Solicitar corrección</DialogTitle>
-              <DialogDescription>{books.length > 0 ? "Marque el libro que está mal y sus motivos, para que el docente sepa cuál corregir" : "Marque los motivos para avisar al docente y que lo corrija"}</DialogDescription>
+              <DialogDescription>{books.length > 0 ? "Marque el libro observado y los motivos de la corrección" : "Marque los motivos de la corrección"}</DialogDescription>
             </DialogHeader>
             <form id="library-comment-form" className="flex flex-col gap-4" noValidate onSubmit={submitReturn}>
               {books.length > 0 ? (
@@ -374,8 +374,8 @@ export default function LibraryReviewDetailPage() {
         >
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Lo atiende {review.responsible}</DialogTitle>
-              <DialogDescription>{review.responsible} revisó este sílabo antes y es quien lo atiende. ¿Quiere continuar usted?</DialogDescription>
+              <DialogTitle>A cargo de {review.responsible}</DialogTitle>
+              <DialogDescription>{review.responsible} revisó este sílabo y está a cargo. ¿Desea continuar usted con la revisión?</DialogDescription>
             </DialogHeader>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setTakeoverFor(null)}>

@@ -130,7 +130,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         <TableBody>
           {page.length === 0 ? (
             <TableEmpty colSpan={selection.active ? 4 : 3}>
-              {filter.active ? "Ningún expediente coincide con los filtros" : convocationId === null ? "Aún no hay proceso de sílabos abierto en su carrera" : "Aún no hay sílabos: se crean al asignar docente a cada paralelo"}
+              {filter.active ? "Ningún expediente coincide con los filtros" : convocationId === null ? "No hay un proceso de sílabos abierto en su carrera" : "Sin sílabos. Se crean al asignar un docente a cada paralelo"}
             </TableEmpty>
           ) : (
             page.map((syllabus) => {

@@ -182,7 +182,7 @@ export default function AdminTemplatePage() {
     </Button>
   )
 
-  const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
+  const teacherDescription = "Vista del formulario del docente. Las respuestas ingresadas aquí no se guardan"
 
   const teacherContent = teacherView ? (
     <div className="flex min-w-0 flex-col gap-6">

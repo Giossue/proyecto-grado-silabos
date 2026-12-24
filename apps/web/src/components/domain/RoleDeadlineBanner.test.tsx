@@ -74,15 +74,15 @@ describe("RoleDeadlineBanner", () => {
     current.deadline = null
     current.noProcess = true
     const expected: Record<string, string> = {
-      docente: "Cuando Administración lo abra, aquí verá sus sílabos",
-      coordinador: "Cuando Administración lo abra, aquí verá los sílabos de su carrera",
-      bibliotecario: "Cuando Administración lo abra, aquí verá los sílabos por revisar",
+      docente: "Sus sílabos estarán disponibles cuando Administración lo abra",
+      coordinador: "Los sílabos de su carrera estarán disponibles cuando Administración lo abra",
+      bibliotecario: "Los sílabos por revisar estarán disponibles cuando Administración lo abra",
       administrador: "Puede abrir uno desde Periodos académicos",
     }
     for (const [audience, detail] of Object.entries(expected)) {
       current.audience = audience
       const { container, unmount } = render(<RoleDeadlineBanner />)
-      expect(container.querySelector('[role="status"]')?.textContent).toBe(`Todavía no hay un proceso de sílabos abierto${detail}`)
+      expect(container.querySelector('[role="status"]')?.textContent).toBe(`No hay un proceso de sílabos abierto${detail}`)
       unmount()
     }
   })

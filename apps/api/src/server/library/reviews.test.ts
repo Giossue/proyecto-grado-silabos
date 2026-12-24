@@ -199,7 +199,7 @@ describe("GET /api/v1/library/history", () => {
   it("validates mine and period", async () => {
     expect((await get(libraryHistory, "/api/v1/library/history?mine=true&period=e0000000-0000-4000-8000-000000000009")).json.errors).toEqual({
       period: ["El valor seleccionado en período no es válido."],
-      mine: ["El campo solo los míos debe ser verdadero o falso."],
+      mine: ["El campo solo mis revisiones debe ser verdadero o falso."],
     })
   })
 

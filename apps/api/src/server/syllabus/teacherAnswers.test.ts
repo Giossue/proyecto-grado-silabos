@@ -203,7 +203,7 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
   it("answers a conflict when the draft changed in another session, without saving", async () => {
     const { status, json } = await put("tema", { version_bloqueo: 2, valor: "Otra" })
 
-    expect([status, json]).toEqual([409, { message: "El borrador cambió en otra sesión. Recarga antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 3 }])
+    expect([status, json]).toEqual([409, { message: "El borrador cambió en otra sesión. Recargue antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 3 }])
     expect(answers).toEqual({ tema: "Redes" })
   })
 
@@ -221,7 +221,7 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
 
     expect(await put("tema", { version_bloqueo: 3, valor: "Otra" })).toEqual({
       status: 422,
-      json: { message: "El expediente no está en estado editable.", errors: { syllabus: ["El expediente no está en estado editable."] } },
+      json: { message: "El sílabo no se puede editar en su estado actual.", errors: { syllabus: ["El sílabo no se puede editar en su estado actual."] } },
     })
     expect(answers).toEqual({ tema: "Redes" })
   })

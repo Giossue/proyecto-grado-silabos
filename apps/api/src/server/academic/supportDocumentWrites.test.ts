@@ -239,7 +239,7 @@ describe("uploading the document of a career", () => {
   it("changes nothing when the screen shows a career that is no longer the active one", async () => {
     asRole("coordinador", OTHER_CAREER)
     await upload()
-    const stale = { status: 409, text: '{"message":"Cambió de carrera en otra pestaña. Recargue la pantalla."}' }
+    const stale = { status: 409, text: '{"message":"La carrera activa cambió en otra pestaña. Recargue la página."}' }
     for (const address of [own(PROJECT, CAREER), "/api/v1/coordination/support-documents/" + PROJECT]) {
       expect(await read(await uploadCareerDocument(request("POST", address, form(pdf(PDF, "ajeno.pdf"))), PROJECT, deps()))).toEqual(stale)
       expect(await read(await destroyCareerDocument(request("DELETE", address), PROJECT, deps()))).toEqual(stale)
@@ -301,7 +301,7 @@ describe("an institutional document", () => {
     asRole("administrador", null)
     await uploadToAll()
     asRole("coordinador")
-    const refused = { status: 403, text: '{"message":"Este documento lo sube Administración."}' }
+    const refused = { status: 403, text: '{"message":"La carga de este documento corresponde a Administración."}' }
     expect(await read(await upload(RULES))).toEqual(refused)
     expect(await read(await destroyCareerDocument(request("DELETE", own(RULES)), RULES, deps()))).toEqual(refused)
     expect((await uploadToAll()).status).toBe(403)
@@ -312,7 +312,7 @@ describe("an institutional document", () => {
 
   it("does not take the file of a type that each career uploads", async () => {
     asRole("administrador", null)
-    expect(await read(await uploadToAll(PROJECT))).toEqual({ status: 403, text: '{"message":"Este documento lo sube cada carrera."}' })
+    expect(await read(await uploadToAll(PROJECT))).toEqual({ status: 403, text: '{"message":"La carga de este documento corresponde a cada carrera."}' })
     expect(data.documents.size).toBe(0)
   })
 

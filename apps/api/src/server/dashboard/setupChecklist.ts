@@ -100,11 +100,11 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
         careerCount === 0
           ? "Primero registre las carreras."
           : careersWithoutCoordinator > 0
-            ? `Faltan ${careersWithoutCoordinator} de ${careerCount} carreras. No impide abrir.`
+            ? `Sin coordinador: ${careersWithoutCoordinator} de ${careerCount} carreras. No impide abrir.`
             : "Todas las carreras tienen coordinador.",
         careerCount > 0 && careersWithoutCoordinator === 0,
       ),
-      step("template", "Armar la plantilla del sílabo", hint, problem === null),
+      step("template", "Configurar la plantilla del sílabo", hint, problem === null),
       ...documentsStep("Subir los documentos institucionales", documents, institutionalDocumentsProblem(documents.missing)),
     ],
     step(
@@ -150,14 +150,14 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
     [
       step(
         "curriculum",
-        "Armar la malla con sus materias",
+        "Registrar la malla y sus materias",
         "Ciclos, materias, horas, créditos y prerrequisitos. Se edita desde la vista de la malla.",
         readiness.curriculumReady,
       ),
       step(
         "scheduled_subjects",
         "Programar las materias del período",
-        period === null ? "Espera a que Administración abra el proceso de sílabos para saber cuál es." : `Registre las materias que se impartirán en ${period}.`,
+        period === null ? "Disponible cuando Administración abra el proceso de sílabos." : `Registre las materias que se impartirán en ${period}.`,
         scheduledTotal > 0,
       ),
       step(
@@ -200,14 +200,14 @@ export async function administratorMetrics(process: ProcessRecord | null, setup:
       label: "Pendientes del docente",
       value: withTeacher,
       suffix: null,
-      hint: withTeacher === 0 ? "Nada pendiente" : notStarted > 0 ? `${notStarted} sin iniciar` : finished ? "Quedaron en borrador, corrección o firma" : "En borrador, corrección o firma",
+      hint: withTeacher === 0 ? "Sin pendientes" : notStarted > 0 ? `${notStarted} sin iniciar` : finished ? "Quedaron en borrador, corrección o firma" : "En borrador, corrección o firma",
     },
     {
       key: "in_review",
       label: "Pendientes de revisión",
       value: inReview,
       suffix: null,
-      hint: inReview === 0 ? "Nada pendiente" : finished ? "Quedaron en Coordinación o Biblioteca" : "En Coordinación o Biblioteca",
+      hint: inReview === 0 ? "Sin pendientes" : finished ? "Quedaron en Coordinación o Biblioteca" : "En Coordinación o Biblioteca",
     },
   ]
 }

@@ -37,7 +37,7 @@ describe("screen help", () => {
       expect(screens).toContain(screen)
     }
     for (const screen of ["/admin/ayuda", "/docente/panel", "/biblioteca/panel", "/coordinacion/panel", "/coordinacion/revision/cola/:revision/historial"]) expect(screens).not.toContain(screen)
-    expect(HELP["/coordinacion/revision/cola"].content.startsWith("Arriba ve el aviso con el plazo de entrega")).toBe(true)
+    expect(HELP["/coordinacion/revision/cola"].content.startsWith("Sílabos enviados por los docentes")).toBe(true)
     expect(HELP["/coordinacion/revision/historial"].content).toContain("aunque ya no dicte ese paralelo ni esté en la carrera")
   })
 
@@ -45,7 +45,7 @@ describe("screen help", () => {
     const found = await call(showScreenHelp, "/api/v1/help?screen=%2Fdocente%2Fmis-silabos")
     expect(found.status).toBe(200)
     expect(JSON.parse(found.text)).toEqual({ help: { screen: "/docente/mis-silabos", ...HELP["/docente/mis-silabos"] } })
-    expect(found.text.startsWith('{"help":{"screen":"/docente/mis-silabos","title":"Mis sílabos","content":"Arriba ve')).toBe(true)
+    expect(found.text.startsWith('{"help":{"screen":"/docente/mis-silabos","title":"Mis sílabos","content":"Sílabos de las materias')).toBe(true)
 
     const missing = await call(showScreenHelp, "/api/v1/help?screen=/docente/panel")
     expect(missing).toEqual({ status: 200, text: '{"help":null}' })

@@ -434,7 +434,7 @@ describe("CurriculumCanvas", () => {
       "Acercar la malla",
       "Alejar la malla",
       "Ajustar la malla al ancho disponible",
-      "Cómo moverse por la malla",
+      "Navegación de la malla",
       "Ver leyenda y totales de la malla",
     ])
     expect(buttons.every((button) => button.classList.contains("bg-card/90"))).toBe(true)

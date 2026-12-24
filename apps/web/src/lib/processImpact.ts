@@ -19,5 +19,5 @@ export const pendingLines = ({ to_draft, to_coordination, restarted }: PendingCo
   present([
     line(to_draft, "vuelve a borrador", "vuelven a borrador"),
     line(to_coordination, "vuelve a Coordinación", "vuelven a Coordinación"),
-    line(restarted, "pierde su contenido y empieza de nuevo", "pierden su contenido y empiezan de nuevo"),
+    line(restarted, "pierde su contenido y se reinicia", "pierden su contenido y se reinician"),
   ])

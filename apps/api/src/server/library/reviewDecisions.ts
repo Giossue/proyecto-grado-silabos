@@ -166,9 +166,9 @@ export async function verifyBoundRevision(original: Request, session: AppSession
       if (submission === null) throw new Missing(MODELS.submission)
       if (submission.verified) return revision.finalTeacherSignature ? TO_TEACHER : FINISHED
       // La fecha se exige solo si hay algo que decidir: reintentar una verificación ya hecha no depende de ella.
-      if (dateError !== null || verifiedOn === null) throw new Rejected(validationError({ [VERIFICATION_DATE_FIELD]: [dateError ?? "Elige la fecha de verificación en el calendario."] }))
+      if (dateError !== null || verifiedOn === null) throw new Rejected(validationError({ [VERIFICATION_DATE_FIELD]: [dateError ?? "Elija la fecha de verificación en el calendario."] }))
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id || (await tx.revisionStage(revision.id)) !== LIBRARY) {
-        rejectRevision("Este sílabo ya no espera la revisión de biblioteca.")
+        rejectRevision("Este sílabo ya no está pendiente de revisión por Biblioteca.")
       }
       if (block !== null) rejectRevision(block)
       const now = deps.now()
@@ -185,7 +185,7 @@ export async function verifyBoundRevision(original: Request, session: AppSession
         return TO_TEACHER
       }
       const approvalId = await tx.approvalId(revision.id)
-      if (approvalId === null) rejectRevision("Este sílabo ya no espera la revisión de biblioteca.")
+      if (approvalId === null) rejectRevision("Este sílabo ya no está pendiente de revisión por Biblioteca.")
       await tx.markApproved(locked.id, locked.version + 1)
       if ((await tx.exports.existingArtifact(revision.id, approvalId)) === null) {
         await requestExport(tx.exports, { revisionId: revision.id, syllabusId: locked.id, key: approvalId, actor: { id: actor.id }, now, newId: deps.newId ?? uuid7 })
@@ -229,7 +229,7 @@ export async function commentBoundRevision(original: Request, session: AppSessio
       const current = await tx.lockRevision(revision.id)
       if (current === null) throw new Missing(MODELS.revision, revision.id)
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")
-      if ((await tx.revisionStage(revision.id)) !== LIBRARY) rejectRevision("La revisión no está en su etapa; otro revisor la tiene ahora.")
+      if ((await tx.revisionStage(revision.id)) !== LIBRARY) rejectRevision("La revisión está a cargo de otro revisor en esta etapa.")
       const now = deps.now()
       await tx.requestCorrection(revision.id, justification, LIBRARY, session.user.id, now, comments)
       await tx.markCorrectionRequested(locked.id, locked.version + 1, now)

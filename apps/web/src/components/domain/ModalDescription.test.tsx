@@ -14,7 +14,7 @@ const sourceFiles = (directory: string): string[] =>
 describe("descripción de los modales", () => {
   it("FormModal muestra la descripción bajo el título", async () => {
     renderWithProviders(
-      <FormModal open triggerLabel="Crear" title="Crear docente" description="Le llegará un correo para activar su cuenta" showTrigger={false}>
+      <FormModal open triggerLabel="Crear" title="Crear docente" description="La persona recibirá un correo para activar su cuenta" showTrigger={false}>
         <p>Formulario</p>
       </FormModal>,
     )
@@ -22,7 +22,7 @@ describe("descripción de los modales", () => {
 
     const dialog = document.querySelector('[role="dialog"]')!
     const description = document.getElementById(dialog.getAttribute("aria-describedby") ?? "")
-    expect(description?.textContent).toBe("Le llegará un correo para activar su cuenta")
+    expect(description?.textContent).toBe("La persona recibirá un correo para activar su cuenta")
   })
 
   it("todo modal con título lleva una descripción", () => {

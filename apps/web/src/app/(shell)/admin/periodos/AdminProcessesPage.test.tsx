@@ -141,7 +141,7 @@ describe("AdminProcessesPage", () => {
     expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Pendientes del docente", "Pendientes de revisión"])
     expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Más acciones del proceso"])
     expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
-    expect(container.querySelector("tbody")!.textContent).toBe("Todavía no hay periodos anteriores")
+    expect(container.querySelector("tbody")!.textContent).toBe("No hay periodos anteriores")
     fireEvent.keyDown(getByRole("button", { name: "Más acciones del proceso" }), { key: "Enter" })
     await flush()
     const options = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
@@ -248,7 +248,7 @@ describe("AdminProcessesPage", () => {
     expect(card.textContent).not.toMatch(/Quedan? \d|plazo venció/)
     expect(card.querySelectorAll("button")).toHaveLength(0)
     expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
-    expect(container.querySelector("tbody")!.textContent).toBe("Todavía no hay periodos anteriores")
+    expect(container.querySelector("tbody")!.textContent).toBe("No hay periodos anteriores")
     expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))

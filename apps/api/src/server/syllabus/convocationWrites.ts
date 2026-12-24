@@ -65,7 +65,7 @@ export async function notifyConvocationResumed(tx: Pick<ConvocationWriteTx, "not
       deduplicationKey: `convocatoria.reanudada:${convocation.id}:${teacherId}:${at}`,
       recipientIds: [teacherId],
       title: "Se reanudó el proceso de sílabos",
-      message: `Ya puede seguir con sus sílabos de ${convocation.careerLabel}.`,
+      message: `Puede continuar con sus sílabos de ${convocation.careerLabel}.`,
       resourceType: "convocatoria",
       resourceId: convocation.id,
     })

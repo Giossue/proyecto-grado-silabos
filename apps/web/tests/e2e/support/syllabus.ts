@@ -380,7 +380,7 @@ export async function submitSampleSyllabus(page: Page, subject: string): Promise
   trackAutosave(page)
   await page.goto("/docente/mis-silabos")
   const item = teacherListItem(page, subject)
-  await expect(item.or(page.getByText("Todavía no hay un proceso de sílabos abierto"))).toBeVisible()
+  await expect(item.or(page.getByText("No hay un proceso de sílabos abierto"))).toBeVisible()
   if (!(await item.isVisible()) || !/Sin iniciar|Borrador/.test(await item.innerText())) return false
   await openTeacherSyllabus(page, subject)
   const stamp = String(Date.now())

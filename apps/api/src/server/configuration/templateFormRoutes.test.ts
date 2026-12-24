@@ -418,7 +418,7 @@ describe("GET admin/template/{template}/document", () => {
   it("answers 404 while there is no Word document", async () => {
     const answer = await call("get", `${BASE}/document`)
 
-    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+    expect([answer.status, answer.body]).toEqual([404, { message: "No hay documento guardado." }])
   })
 
   it("returns the stored Word document bytes", async () => {
@@ -704,7 +704,7 @@ describe("GET onlyoffice/documento", () => {
 
     const answer = await fromServer(`?token=${documentToken()}`)
 
-    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+    expect([answer.status, answer.body]).toEqual([404, { message: "No hay documento guardado." }])
   })
 
   it("returns a blank A4 page while there is no document", async () => {
@@ -914,7 +914,7 @@ describe("GET admin/template/{template}/document/pdf", () => {
 
     const answer = await call("get", `${BASE}/document/pdf`)
 
-    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+    expect([answer.status, answer.body]).toEqual([404, { message: "No hay documento guardado." }])
     expect(sent).toEqual([])
   })
 
@@ -1041,7 +1041,7 @@ describe("POST admin/template/{template}/document/example/pdf", () => {
 
     const answer = await call("post", `${BASE}/document/example/pdf`, { casos: {} })
 
-    expect([answer.status, answer.body]).toEqual([404, { message: "Todavía no hay documento." }])
+    expect([answer.status, answer.body]).toEqual([404, { message: "No hay documento guardado." }])
     expect(sent).toEqual([])
   })
 

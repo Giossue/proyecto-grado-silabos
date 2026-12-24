@@ -304,7 +304,7 @@ export function ResponseTable({ table, value, required = true, onValueChange, ..
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>¿Quitar la tabla {(removing ?? 0) + 1}?</AlertDialogTitle>
-            <AlertDialogDescription>Se borra lo que escribió en ella.</AlertDialogDescription>
+            <AlertDialogDescription>Se eliminará su contenido.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>

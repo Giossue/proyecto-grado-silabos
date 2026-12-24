@@ -73,7 +73,7 @@ const SUPPORTED_CRITICAL = [
   "2.5.29.33",
   "2.5.29.54",
 ]
-const MISSING_AUTHORITIES = "No se puede verificar la firma: falta configurar las entidades certificadoras de confianza. Avise a Administración."
+const MISSING_AUTHORITIES = "No se puede verificar la firma: falta configurar las entidades certificadoras de confianza. Comuníquelo a Administración."
 const PEM_CERTIFICATE = /-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g
 
 function fail(message: string): never {

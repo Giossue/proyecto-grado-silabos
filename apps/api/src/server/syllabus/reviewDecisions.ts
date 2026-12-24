@@ -128,7 +128,7 @@ export async function requestCorrectionFor(request: Request, { session, revision
       const current = await tx.lockRevision(revision.id)
       if (current === null) throw new Missing(MODELS.revision, revision.id)
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")
-      if ((await tx.revisionStage(revision.id)) !== COORDINATION) rejectRevision("La revisión no está en su etapa; otro revisor la tiene ahora.")
+      if ((await tx.revisionStage(revision.id)) !== COORDINATION) rejectRevision("La revisión está a cargo de otro revisor en esta etapa.")
       const now = deps.now()
       await tx.requestCorrection(
         revision.id,

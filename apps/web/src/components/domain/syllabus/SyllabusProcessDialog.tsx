@@ -95,7 +95,7 @@ export function SyllabusProcessDialog({
               <Field data-invalid={Boolean(periodErrors)}>
                 <FieldLabel>Periodo académico</FieldLabel>
                 <div className="rounded-md bg-muted/30 px-3 py-2 text-sm ring-1 ring-surface-ring">{period.codigo}</div>
-                <p className="text-sm text-muted-foreground">Se fija desde el período seleccionado y no se vuelve a elegir aquí</p>
+                <p className="text-sm text-muted-foreground">Definido por el período seleccionado</p>
                 <FieldError errors={periodErrors} />
               </Field>
             ) : (

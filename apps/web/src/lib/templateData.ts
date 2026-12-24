@@ -65,7 +65,7 @@ export function variableUses(key: string, users: DataUsers): string[] {
 
 export function usedMessage(places: string[]): string {
   const list = places.length === 1 ? places[0] : `${places.slice(0, -1).join(", ")} y ${places.at(-1)}`
-  return `No se puede borrar: se usa en ${list}. Quítelo de ahí primero`
+  return `No se puede borrar: se usa en ${list}. Quítelo primero de ese lugar`
 }
 
 export const sameData = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right)

@@ -45,7 +45,7 @@ describe("LibraryHistoryPage", () => {
     expect(cells.slice(-2)).toEqual(["Verificada", "Aprobado"])
   })
 
-  it("lista los períodos terminados y respeta «Solo los míos» de la URL", async () => {
+  it("lista los períodos terminados y respeta «Solo mis revisiones» de la URL", async () => {
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, page: 1 })

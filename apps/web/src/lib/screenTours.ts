@@ -16,45 +16,45 @@ const CHECKLIST = 'button[data-setup-checklist]';
 const MALLA = '[data-tour="malla-selector"]';
 
 const shell = {
-  menu: step('[data-sidebar="sidebar"]', 'Menú', 'Aquí están todas sus pantallas. El botón de arriba a la izquierda lo esconde o lo muestra', 'right'),
-  notifications: step('[aria-label^="Notificaciones"]', 'Avisos', 'Aquí le llegan los avisos. Pulse uno para ir a donde corresponde', 'bottom'),
-  user: step('[data-user-menu]', 'Su cuenta', 'Cambie de carrera o de rol, vea su perfil, use el tema claro u oscuro o cierre la sesión', 'bottom'),
-  accessibility: step('[aria-label="Abrir preferencias de accesibilidad"]', 'Accesibilidad', 'Cambie el tamaño del texto, los colores o la fuente. Alt + J abre este panel', 'bottom'),
+  menu: step('[data-sidebar="sidebar"]', 'Menú', 'Acceso a todas sus pantallas. El botón superior izquierdo lo oculta o lo muestra', 'right'),
+  notifications: step('[aria-label^="Notificaciones"]', 'Avisos', 'Notificaciones del sistema. Pulse una para abrir la pantalla correspondiente', 'bottom'),
+  user: step('[data-user-menu]', 'Su cuenta', 'Cambio de carrera o rol, perfil, tema claro u oscuro y cierre de sesión', 'bottom'),
+  accessibility: step('[aria-label="Abrir preferencias de accesibilidad"]', 'Accesibilidad', 'Tamaño del texto, colores y tipo de letra. Alt + J abre este panel', 'bottom'),
 };
 const basics = [shell.menu, shell.notifications, shell.accessibility, shell.user];
 
-const checklist = step(CHECKLIST, 'Antes de empezar', 'Lo que falta preparar. El punto rojo indica pasos pendientes. Pulse un paso y le mostramos dónde se hace', 'bottom');
+const checklist = step(CHECKLIST, 'Antes de empezar', 'Requisitos previos. El punto rojo indica pasos pendientes. Pulse un paso para ubicar la pantalla donde se completa', 'bottom');
 
 /** Guía por pantalla, con la ruta del frontend como clave. Después de estos pasos, la guía cierra sola. */
 const settingsTour: TourStep[] = [
-  step('[data-tour="profile-readonly"]', 'Sus datos', 'Su nombre y correo, solo para consulta. Si están mal, Administración los corrige en Usuarios', 'bottom'),
-  step('[data-tour="security-reset"]', 'Por correo', 'Si no recuerda su contraseña, le enviamos un enlace para crear otra', 'top'),
-  step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen diario de pendientes. En el sistema verá siempre los avisos', 'top'),
+  step('[data-tour="profile-readonly"]', 'Sus datos', 'Nombre y correo, solo para consulta. Las correcciones las realiza Administración en «Usuarios y roles»', 'bottom'),
+  step('[data-tour="security-reset"]', 'Por correo', 'Envía a su correo un enlace para restablecer la contraseña', 'top'),
+  step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen diario de pendientes. Las notificaciones del sistema se mantienen', 'top'),
 ];
 
 export const screenTours: Record<string, TourStep[]> = {
   '/admin/periodos': [
-    step(METRICS, 'Resumen', 'El proceso de sílabos en curso o pausado, con su avance y su plazo; aquí mismo se prorroga, pausa o finaliza. Si no hay ninguno, muestra cómo terminó el último', 'bottom'),
-    step(ACTIONS, 'Nuevo periodo académico', 'Ponga las fechas de clases y, dentro de ellas, las de elaboración. Se abre en todas las carreras. Si faltan pasos, abre «Antes de empezar»', 'left'),
+    step(METRICS, 'Resumen', 'Proceso de sílabos en curso o pausado, con su avance y su plazo; desde aquí se prorroga, pausa o finaliza. Sin proceso vigente, muestra el resultado del último', 'bottom'),
+    step(ACTIONS, 'Nuevo periodo académico', 'Defina las fechas de clases y, dentro de ellas, las de elaboración. El proceso se abre en todas las carreras. Si faltan requisitos, se muestra «Antes de empezar»', 'left'),
     step(FILTERS, 'Buscar', 'Busque un período o filtre por estado', 'bottom'),
-    step(TABLE, 'Períodos', 'Pulse un período para ver qué puede hacer: abrirlo, reabrirlo o eliminarlo si nunca lo abrió', 'top'),
+    step(TABLE, 'Períodos', 'Pulse un período para abrirlo, reabrirlo o, si nunca se abrió, eliminarlo', 'top'),
     checklist,
     ...basics,
   ],
   '/admin/facultades-y-carreras/facultades': [
-    step(ACTIONS, 'Crear facultad', 'Cree una facultad con su nombre y su logo', 'left'),
+    step(ACTIONS, 'Crear facultad', 'Registre una facultad con su nombre y su logo', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre o filtre por estado', 'bottom'),
-    step('[aria-label="Facultades"]', 'Facultades', 'El ojo muestra las carreras de la facultad; pulse una para abrirla. El lápiz cambia su nombre o su logo. Nada se borra: lo que ya no se usa se desactiva', 'top'),
+    step('[aria-label="Facultades"]', 'Facultades', 'El ícono de ojo muestra las carreras de la facultad; el de lápiz modifica su nombre o su logo. Los registros no se eliminan: se desactivan', 'top'),
   ],
   '/admin/facultades-y-carreras/carreras': [
-    step(ACTIONS, 'Crear carrera', 'Cree una carrera o, desde los tres puntos, use «Importación masiva» para subir varias con un Excel. La malla de cada una se crea después, con «Nueva malla»', 'left'),
+    step(ACTIONS, 'Crear carrera', 'Registre una carrera o, en el menú de tres puntos, use «Importación masiva» para cargar varias desde Excel. La malla se crea después, con «Nueva malla»', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre y filtre por facultad o estado', 'bottom'),
-    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para ver sus datos. Su malla y sus docentes están en las otras pestañas', 'top'),
+    step('[aria-label="Carreras"]', 'Carreras', 'Pulse una carrera para consultar sus datos. Las demás pestañas contienen su malla y sus docentes', 'top'),
   ],
   '/admin/usuarios': [
-    step(ACTIONS, 'Crear cuentas', 'Cree una cuenta o, desde los tres puntos, use «Importación masiva» para subir varias con un Excel. Cada persona recibe un correo para entrar', 'left'),
+    step(ACTIONS, 'Crear cuentas', 'Registre una cuenta o, en el menú de tres puntos, use «Importación masiva» para cargar varias desde Excel. Cada persona recibe un correo de activación', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por rol, carrera o estado', 'bottom'),
-    step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
+    step(TABLE, 'Cuentas', 'Pulse una persona para consultar sus datos, modificar sus roles o deshabilitar su acceso', 'top'),
   ],
   '/admin/asistente/gasto': [
     step('[data-tour="spending-range"]', 'Rango de fechas', 'Seleccione los días que abarca el informe, incluido hoy', 'bottom'),
@@ -88,110 +88,110 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="assistant-settings"]', 'Diagrama', 'Los recuadros con lápiz son configurables. En «Chat»: activación (empieza apagado), modelo, instrucciones y «Páginas confiables». En «Documentos»: la información que se extrae de cada PDF', 'top'),
   ],
   '/admin/plantilla-silabo': [
-    step('[data-tour="template-form"]', 'Formulario', 'Así lo verá el docente. Desde ahí, «Editar formulario» cambia las preguntas; con un proceso abierto, primero páuselo', 'bottom'),
-    step('[data-tour="template-format"]', 'Formato', 'Así sale impreso. Desde ahí, «Editar documento» abre la hoja como en Word: escriba «{{» para poner lo que responde el docente', 'bottom'),
-    step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Así lo verá el docente', 'bottom'),
-    step('[data-tour="template-back"]', 'Volver', 'Sale de las tarjetas. Si no guardó, le avisa antes', 'bottom'),
-    step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una pregunta para abrirla; las demás quedan en una línea', 'top'),
-    step('[data-section-toggle]', 'Contraer', 'Abre o cierra una sección', 'bottom'),
-    step('[data-move-buttons]', 'Mover', 'Con las flechas sube o baja una sección o una pregunta', 'right'),
-    step('[data-card-summary]', 'Pregunta', 'Al abrirla elige cómo responde el docente. Abajo: si es obligatoria, duplicar, eliminar y más ajustes', 'top'),
-    step('[data-section-aside]', 'Agregar', 'Cada sección abierta termina con «Agregar», para una pregunta más. A la derecha de lo que elija salen los botones para agregar una pregunta o una sección debajo', 'left'),
-    step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
+    step('[data-tour="template-form"]', 'Formulario', 'Vista del docente. «Editar formulario» modifica las preguntas; con un proceso abierto, primero debe pausarlo', 'bottom'),
+    step('[data-tour="template-format"]', 'Formato', 'Versión impresa. «Editar documento» abre la hoja en un editor similar a Word: escriba «{{» para insertar una respuesta o un dato', 'bottom'),
+    step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Muestra el formulario tal como lo ve el docente', 'bottom'),
+    step('[data-tour="template-back"]', 'Volver', 'Cierra el editor. Si hay cambios sin guardar, solicita confirmación', 'bottom'),
+    step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una pregunta para desplegarla', 'top'),
+    step('[data-section-toggle]', 'Contraer', 'Despliega o contrae una sección', 'bottom'),
+    step('[data-move-buttons]', 'Mover', 'Las flechas cambian el orden de secciones y preguntas', 'right'),
+    step('[data-card-summary]', 'Pregunta', 'Al desplegarla se define el tipo de respuesta. En la parte inferior: obligatoriedad, duplicar, eliminar y más ajustes', 'top'),
+    step('[data-section-aside]', 'Agregar', 'Al final de cada sección, «Agregar» añade una pregunta. Los botones a la derecha del elemento seleccionado insertan una pregunta o una sección a continuación', 'left'),
+    step('[data-tour="template-save"]', 'Guardar', 'Guarda los cambios. Antes muestra los sílabos afectados', 'bottom'),
   ],
   '/admin/documentos-apoyo': [
-    step(ACTIONS, 'Agregar documento', 'Póngale nombre, diga qué archivo se debe subir y elija quién lo sube: Coordinación, uno por carrera, o Administración, uno para todas', 'left'),
-    step('[data-tour="support-document-types"]', 'Documentos que se piden', 'El asterisco marca los obligatorios. En los de cada carrera ve cuántas ya lo subieron; los institucionales los sube usted aquí mismo, y sin los obligatorios no se abre el proceso de sílabos. En los tres puntos, «Editar» cambia sus datos o lo quita', 'top'),
+    step(ACTIONS, 'Agregar documento', 'Defina el nombre, la indicación y el responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas', 'left'),
+    step('[data-tour="support-document-types"]', 'Documentos requeridos', 'El asterisco indica los obligatorios. Los de cada carrera muestran cuántas los subieron; los institucionales se suben desde esta pantalla y son requisito para abrir el proceso de sílabos. En el menú de tres puntos, «Editar» modifica sus datos o lo quita de la lista', 'top'),
   ],
   '/admin/avisos-por-correo': [
-    step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen de pendientes de todos los usuarios y elija a qué hora llega. Los cambios se guardan solos', 'bottom'),
+    step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen de pendientes de todos los usuarios y define su hora de envío. Los cambios se guardan automáticamente', 'bottom'),
   ],
   '/admin/configuracion': settingsTour.slice(0, 2),
   '/coordinacion/revision/cola': [
-    step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
-    step(FILTERS, 'Buscar', 'Arriba elija una malla para ver solo sus sílabos. Aquí busque una materia por su nombre', 'bottom'),
-    step(TABLE, 'Sílabos', 'Llegan cuando el docente los envía. Pulse uno para revisarlo: puede pedir correcciones o firmarlo y aprobarlo; después pasa a Biblioteca', 'top'),
+    step(DEADLINE, 'Plazo', 'Fecha límite para que los docentes envíen sus sílabos', 'bottom'),
+    step(FILTERS, 'Buscar', 'Seleccione una malla en la parte superior o busque una materia por su nombre', 'bottom'),
+    step(TABLE, 'Sílabos', 'Sílabos enviados por los docentes. Pulse uno para revisarlo, solicitar correcciones o firmarlo y aprobarlo; después pasa a Biblioteca', 'top'),
     checklist,
     ...basics,
   ],
   '/coordinacion/revision/cola/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Pida una corrección con una nota para el docente o firme y apruebe el sílabo con la «Fecha de revisión»', 'bottom'),
-    step('[data-review-document]', 'El sílabo', 'Así saldrá el sílabo que entregó el docente. Pulse el ícono de comentar al lado de un campo: queda en amarillo y el docente lo ve junto a ese campo', 'top'),
+    step(ACTIONS, 'Acciones', 'Solicite una corrección con una nota para el docente, o firme y apruebe el sílabo con la «Fecha de revisión»', 'bottom'),
+    step('[data-review-document]', 'El sílabo', 'Documento entregado por el docente. El ícono de comentar al lado de un campo registra una observación, que el docente ve junto a ese campo', 'top'),
   ],
   '/coordinacion/materias-asignaciones': [
-    step(MALLA, 'Malla', 'Salen las materias de todas las mallas. Elija aquí una sola', 'bottom'),
+    step(MALLA, 'Malla', 'Incluye las materias de todas las mallas. Seleccione una para filtrarlas', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por ciclo, paralelo o jornada', 'bottom'),
-    step(TABLE, 'Materias', 'Pulse una materia para cambiar sus paralelos. Para agregar paralelos o poner docente a varias a la vez, pulse «Seleccionar» y márquelas', 'top'),
-    step('[aria-label="Acciones masivas de materias"]', 'Para lo marcado', 'Agregue un paralelo o asigne jornada y docente a todo lo que marcó', 'bottom'),
+    step(TABLE, 'Materias', 'Pulse una materia para gestionar sus paralelos. Para aplicar cambios a varias, pulse «Seleccionar» y márquelas', 'top'),
+    step('[aria-label="Acciones masivas de materias"]', 'Acciones masivas', 'Agregue un paralelo o asigne jornada y docente a las materias seleccionadas', 'bottom'),
   ],
   '/coordinacion/docentes': [
-    step(ACTIONS, 'Crear docente', 'Cree un docente o, desde los tres puntos, use «Importación masiva» para subir varios con un Excel. Cada uno recibe un correo para entrar', 'left'),
+    step(ACTIONS, 'Crear docente', 'Registre un docente o, en el menú de tres puntos, use «Importación masiva» para cargar varios desde Excel. Cada uno recibe un correo de activación', 'left'),
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por estado', 'bottom'),
-    step(TABLE, 'Docentes', 'Pulse uno para ver sus datos, reenviarle la invitación, desactivarlo o reactivarlo', 'top'),
+    step(TABLE, 'Docentes', 'Pulse un docente para consultar sus datos, reenviar la invitación, desactivarlo o reactivarlo', 'top'),
   ],
   '/coordinacion/proyecto-carrera/banco-de-opciones': [
-    step(ACTIONS, 'Nuevo grupo', 'Se abre una ventana de tres pasos: nombre y opciones (Enter agrega cada una), en qué campos las verá el docente y para qué materias', 'left'),
-    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con el lápiz cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
+    step(ACTIONS, 'Nuevo grupo', 'Ventana de tres pasos: nombre y opciones (Enter agrega cada una), campos donde aparecen y materias a las que aplican', 'left'),
+    step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo. El lápiz modifica su nombre, sus opciones y los campos donde aparecen, o lo elimina. El docente las inserta en su sílabo y puede modificarlas', 'top'),
   ],
   '/coordinacion/proyecto-carrera/documentos-apoyo': [
-    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF que se pide en cada uno; el asterisco marca los obligatorios. Pulse un archivo para verlo; con los tres puntos lo descarga, lo actualiza o lo elimina. Los institucionales los sube Administración. El asistente del docente también los lee: ahí mismo ve si uno sigue en cola o ya está listo', 'top'),
+    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF requerido en cada entrada; el asterisco indica los obligatorios. Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo. Los institucionales corresponden a Administración. El estado indica si la IA ya procesó el documento', 'top'),
   ],
   '/coordinacion/revision/seguimiento': [
-    step(FILTERS, 'Buscar', 'Arriba elija una malla; aquí busque una materia o filtre por estado', 'bottom'),
-    step(TABLE, 'Seguimiento', 'Cómo va cada sílabo de su carrera. Solo se abren los que el docente ya envió. Con «Seleccionar» puede descargar juntos los aprobados', 'top'),
+    step(FILTERS, 'Buscar', 'Seleccione una malla en la parte superior; busque una materia o filtre por estado', 'bottom'),
+    step(TABLE, 'Seguimiento', 'Estado de cada sílabo de la carrera. Solo se abren los enviados por el docente. «Seleccionar» permite descargar varios aprobados', 'top'),
   ],
   '/coordinacion/revision/historial': [
-    step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta es un período que ya terminó. Pulse una para ver sus sílabos aprobados', 'bottom'),
-    step(FILTERS, 'Buscar', 'En las tarjetas busca un período; dentro de uno, por materia', 'bottom'),
-    step(TABLE, 'Sílabos aprobados', 'Pulse uno para verlo o use «Ver PDF» para abrir el documento firmado. Con «Seleccionar» descarga varios, o todos, en un ZIP', 'top'),
+    step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período finalizado. Pulse una para consultar sus sílabos aprobados', 'bottom'),
+    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por materia', 'bottom'),
+    step(TABLE, 'Sílabos aprobados', 'Pulse un sílabo para consultarlo o «Ver PDF» para abrir el documento firmado. «Seleccionar» permite descargar varios, o todos, en un ZIP', 'top'),
   ],
   '/coordinacion/malla': [
-    step(ACTIONS, 'Editar malla', 'Cambie ciclos, materias y requisitos. Con los tres puntos, «Importación masiva», también puede subir la malla con un Excel', 'left'),
-    step(MALLA, 'Malla', 'Elija qué malla ver o cambiar. Al final de la lista puede crear otra', 'bottom'),
-    step('[aria-label="Zoom de la malla"]', 'Tamaño de la malla', 'Ajústela al ancho o elija 50 %, 75 % o 100 %. Se mueve con la rueda o las barras', 'right'),
+    step(ACTIONS, 'Editar malla', 'Modifique ciclos, materias y requisitos. En el menú de tres puntos, «Importación masiva» carga la malla desde Excel', 'left'),
+    step(MALLA, 'Malla', 'Seleccione la malla que desea consultar o modificar. La última opción de la lista crea otra', 'bottom'),
+    step('[aria-label="Zoom de la malla"]', 'Tamaño de la malla', 'Ajuste al ancho o seleccione 50 %, 75 % o 100 %. El desplazamiento se realiza con la rueda o las barras', 'right'),
     // Pasos del editor: solo aparecen mientras se edita.
-    step('[data-tour="curriculum-back"]', 'Volver', 'Sale del editor', 'bottom'),
-    step('[data-tour="curriculum-data"]', 'Editar malla', 'Cambie el código, los ciclos o el estado', 'bottom'),
-    step('[data-tour="curriculum-add"]', 'Agregar materia', 'Agrega una materia en ese ciclo. Arrastre de una materia a otra para unirlas como requisito', 'top'),
-    step('[data-tour="curriculum-save"]', 'Guardar cambios', 'Las materias que mueva y los requisitos que una se guardan solo al pulsar este botón', 'bottom'),
+    step('[data-tour="curriculum-back"]', 'Volver', 'Cierra el editor', 'bottom'),
+    step('[data-tour="curriculum-data"]', 'Editar malla', 'Modifique el código, los ciclos o el estado', 'bottom'),
+    step('[data-tour="curriculum-add"]', 'Agregar materia', 'Agrega una materia en ese ciclo. Arrastre de una materia a otra para registrar un requisito', 'top'),
+    step('[data-tour="curriculum-save"]', 'Guardar cambios', 'Los cambios de posición y los requisitos se guardan únicamente con este botón', 'bottom'),
   ],
   '/biblioteca/revision/cola': [
     shell.menu,
-    step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. La facultad se recuerda', 'bottom'),
-    step(TABLE, 'Sílabos', '«Pendiente»: puede firmarlo ahora. «Aprobado»: ya lo firmó. Con «Seleccionar» puede descargar juntos los aprobados', 'top'),
+    step(FILTERS, 'Buscar', 'Busque por materia, carrera o docente, o filtre por facultad y estado. El sistema conserva la facultad seleccionada', 'bottom'),
+    step(TABLE, 'Sílabos', '«Pendiente»: disponible para su firma. «Aprobado»: firmado. «Seleccionar» permite descargar varios aprobados', 'top'),
     shell.notifications,
     shell.user,
   ],
   '/biblioteca/revision/cola/:revision': [
-    step(ACTIONS, 'Qué puede hacer', 'Si los libros están bien, firme la bibliografía con la fecha de verificación: el docente firma al final. Si algo falla, pida la corrección al docente diciendo qué corregir', 'bottom'),
-    step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Revise que cada libro esté en la biblioteca y que sus datos sean correctos', 'top'),
+    step(ACTIONS, 'Acciones', 'Si la bibliografía es correcta, fírmela con la fecha de verificación; el docente firma al final. De lo contrario, solicite la corrección e indique los motivos', 'bottom'),
+    step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Verifique que cada libro conste en la biblioteca y que sus datos sean correctos', 'top'),
   ],
   '/biblioteca/revision/historial': [
-    step(FILTERS, 'Buscar', 'Busque o filtre por período o facultad. «Solo los míos» muestra los que usted atendió', 'bottom'),
-    step(TABLE, 'Sílabos', 'Pulse uno para verlo. En los aprobados puede abrir el PDF; con «Seleccionar» descarga varios, o todos, en un ZIP', 'top'),
+    step(FILTERS, 'Buscar', 'Busque o filtre por período o facultad. «Solo mis revisiones» limita la lista a las suyas', 'bottom'),
+    step(TABLE, 'Sílabos', 'Pulse un sílabo para consultarlo. Los aprobados permiten abrir el PDF; «Seleccionar» descarga varios, o todos, en un ZIP', 'top'),
   ],
   '/docente/mis-silabos': [
-    step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar. Después solo puede ver sus sílabos', 'bottom'),
+    step(DEADLINE, 'Plazo', 'Fecha límite de entrega. Después, los sílabos quedan solo para consulta', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
-    step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Uno por materia. Pulse uno para empezar o seguir. Cuando tenga aprobados, con «Seleccionar» los descarga juntos', 'top'),
+    step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Un sílabo por materia. Pulse uno para iniciarlo o continuarlo. «Seleccionar» permite descargar los aprobados', 'top'),
     ...basics,
   ],
   '/docente/mis-silabos/:syllabus': [
-    step(DEADLINE, 'Plazo', 'Hasta cuándo puede entregar este sílabo', 'bottom'),
-    step('.review-comment', 'Correcciones', 'Lo que le solicitaron cambiar. Pulse un comentario para ir a su campo', 'bottom'),
-    step('[data-review-comment]', 'Comentario', 'Lo que piden corregir en este campo', 'top'),
-    step('[data-tour="syllabus-sections"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. Si no caben todas, use las flechas. «Enviar» está al final del último punto', 'bottom'),
-    step('.teacher-form', 'Su parte', 'Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo y junto a cada una verá «Guardado»', 'top'),
-    step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. En cada respuesta, «Consulto…» dice qué revisó. Si le devuelven el sílabo, también le ayuda con las correcciones. Revise las respuestas y no escriba datos personales: Administración puede leer estos chats', 'bottom'),
-    step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
-    step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo de su coordinación y copiar desde otro paralelo', 'bottom'),
-    step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo y elegir la fecha de entrega', 'top'),
+    step(DEADLINE, 'Plazo', 'Fecha límite de entrega de este sílabo', 'bottom'),
+    step('.review-comment', 'Correcciones', 'Cambios solicitados. Pulse un comentario para ir al campo correspondiente', 'bottom'),
+    step('[data-review-comment]', 'Comentario', 'Corrección solicitada en este campo', 'top'),
+    step('[data-tour="syllabus-sections"]', 'Secciones', 'Se completan en orden: al terminar una se habilita la siguiente. El número rojo indica los campos pendientes. «Enviar» está al final de la última sección', 'bottom'),
+    step('.teacher-form', 'Formulario', 'Las preguntas con asterisco son obligatorias. Las respuestas se guardan automáticamente; el indicador «Guardado» aparece junto a cada una', 'top'),
+    step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Solicite sugerencias, seleccione el texto que necesite y péguelo en su campo. «Consulto…» indica las fuentes revisadas. También ayuda con las correcciones solicitadas. Revise las respuestas y no escriba datos personales: Administración puede leer estos chats', 'bottom'),
+    step('[aria-label="Vista previa"]', 'Vista previa', 'Muestra el sílabo completo', 'bottom'),
+    step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo y copia desde otro paralelo', 'bottom'),
+    step('[data-tour="syllabus-submit"]', 'Enviar', 'Si hay campos pendientes, la parte superior muestra la lista; pulse cada aviso para ir a la pregunta. Con la aprobación de Coordinación y Biblioteca, fírmelo y seleccione la fecha de entrega', 'top'),
   ],
   '/docente/historial': [
-    step(TABLE, 'Carreras', 'Pulse una carrera para ver sus sílabos de períodos anteriores', 'top'),
+    step(TABLE, 'Carreras', 'Pulse una carrera para consultar sus sílabos de períodos anteriores', 'top'),
   ],
   '/docente/historial/:career': [
-    step(TABLE, 'Sílabos anteriores', 'Uno por período. Pulse uno para verlo. Con «Seleccionar» descarga juntos los aprobados', 'top'),
+    step(TABLE, 'Sílabos anteriores', 'Un sílabo por período. Pulse uno para consultarlo. «Seleccionar» permite descargar los aprobados', 'top'),
   ],
 };
 
@@ -199,12 +199,12 @@ for (const screen of ['malla', 'materias-asignaciones', 'docentes']) {
   screenTours[`/admin/facultades-y-carreras/carreras/:career/${screen}`] = screenTours[`/coordinacion/${screen}`]!;
 }
 screenTours['/admin/facultades-y-carreras/carreras/:career/datos'] = [
-  step('[data-tour="career-data"]', 'Datos', 'Aquí ve la facultad, el nombre, el código y el estado de la carrera', 'top'),
-  step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar» la saca de los procesos de sílabos; su historial se conserva', 'left'),
+  step('[data-tour="career-data"]', 'Datos', 'Facultad, nombre, código y estado de la carrera', 'top'),
+  step(ACTIONS, 'Editar y desactivar', '«Editar datos» permite modificarlos. «Desactivar» retira la carrera de los procesos de sílabos; su historial se conserva', 'left'),
 ];
 screenTours['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera'] = [
-  step(ACTIONS, 'Nuevo grupo', 'Se abre una ventana de tres pasos: nombre y opciones (Enter agrega cada una), en qué campos las verá el docente y para qué materias', 'left'),
-  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo: con el lápiz cambia su nombre, sus opciones y dónde aparecen, o lo elimina. El docente las pega en su sílabo y las puede cambiar', 'top'),
+  step(ACTIONS, 'Nuevo grupo', 'Ventana de tres pasos: nombre y opciones (Enter agrega cada una), campos donde aparecen y materias a las que aplican', 'left'),
+  step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo. El lápiz modifica su nombre, sus opciones y los campos donde aparecen, o lo elimina. El docente las inserta en su sílabo y puede modificarlas', 'top'),
 ];
 
 screenTours['/admin/facultades-y-carreras/carreras/:career/documentos-apoyo'] = screenTours['/coordinacion/proyecto-carrera/documentos-apoyo']!;
@@ -214,10 +214,10 @@ const sharedScreens: Record<string, TourStep[]> = {
   configuracion: settingsTour,
   notificaciones: [
     step(TOOLS, 'Marcar todo', 'Marca todos los avisos como leídos', 'left'),
-    step('nav[aria-label="Filtrar notificaciones"]', 'Ver', 'Vea solo los nuevos o todos', 'bottom'),
-    step('[data-tour="notifications-list"]', 'Avisos', 'Pulse un aviso para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos', 'top'),
+    step('nav[aria-label="Filtrar notificaciones"]', 'Ver', 'Muestra las no leídas o todas', 'bottom'),
+    step('[data-tour="notifications-list"]', 'Avisos', 'Pulse una notificación para abrir la pantalla correspondiente, o «Marcar leída» para retirarla de las nuevas', 'top'),
   ],
-  'revisiones/:revision/documentos': [step(ACTIONS, 'PDF', 'Vea o descargue el PDF del sílabo aprobado', 'left')],
+  'revisiones/:revision/documentos': [step(ACTIONS, 'PDF', 'Consulte o descargue el PDF del sílabo aprobado', 'left')],
 };
 for (const role of ['admin', 'coordinacion', 'docente', 'biblioteca']) {
   for (const [screen, steps] of Object.entries(sharedScreens)) {

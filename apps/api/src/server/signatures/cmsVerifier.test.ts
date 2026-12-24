@@ -46,7 +46,7 @@ describe("CmsSignatureVerifier", () => {
   it("refuses to verify in production without the trusted authorities", async () => {
     const settings: SignatureSettings = { trustedBundle: null, production: true, now: () => golden.now }
     expect(await outcome(golden.statement, golden.cases[0].cms, settings)).toEqual({
-      error: "No se puede verificar la firma: falta configurar las entidades certificadoras de confianza. Avise a Administración.",
+      error: "No se puede verificar la firma: falta configurar las entidades certificadoras de confianza. Comuníquelo a Administración.",
     })
   })
 

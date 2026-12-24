@@ -12,11 +12,11 @@ import { cn, withoutFinalPeriod } from "@/lib/utils"
 
 const EFFECTS: Record<string, string> = {
   abrir: "Fije las fechas de elaboración y entrega del período",
-  "eliminar-periodo": "Borra el período y sus fechas",
-  pausar: "Nadie edita, envía ni revisa hasta que lo reanude",
-  reanudar: "Se vuelve a editar, enviar y revisar",
-  prorrogar: "Mueve la fecha de entrega hacia adelante",
-  reabrir: "Fije una nueva fecha de entrega y se vuelve a editar",
+  "eliminar-periodo": "Elimina el período y sus fechas",
+  pausar: "Suspende la edición, el envío y la revisión hasta que lo reanude",
+  reanudar: "Restablece la edición, el envío y la revisión",
+  prorrogar: "Amplía la fecha límite de entrega",
+  reabrir: "Define una nueva fecha límite y restablece la edición",
   cerrar: "Los sílabos quedan solo para consulta; se puede reabrir mientras dure el periodo",
 }
 
@@ -66,13 +66,13 @@ export function ConvocationOptionsDialog({ row, open, onOpenChange, onAction }: 
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Periodo académico {row.code}</DialogTitle>
-          <DialogDescription>Elija qué hacer con el proceso de sílabos</DialogDescription>
+          <DialogDescription>Seleccione una acción para el proceso de sílabos</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">
           {groups.map((group, groupIndex) => (
             <Fragment key={groupIndex}>
               {groupIndex > 0 ? <Separator /> : null}
-              <ul className="flex flex-col gap-1" aria-label={groupIndex === 0 ? "Opciones del proceso de sílabos" : "Opciones delicadas"}>
+              <ul className="flex flex-col gap-1" aria-label={groupIndex === 0 ? "Opciones del proceso de sílabos" : "Acciones de cierre y eliminación"}>
                 {group.map((action) => {
                   const Icon = action.icon
 

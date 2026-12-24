@@ -45,7 +45,7 @@ describe("ProcessLockAlert", () => {
     const user = userEvent.setup()
     renderWithProviders(<ProcessLockAlert lock={{ scope: "convocation", period: "2026-I", delivery_on: "2026-10-30" }} />)
 
-    await user.click(screen.getByRole("button", { name: "¿Por qué?" }))
+    await user.click(screen.getByRole("button", { name: "Ver motivo" }))
 
     expect(document.body.textContent).toContain("Administración pausó el proceso")
     expect(document.body.textContent).toContain("vuelven a borrador")
@@ -58,7 +58,7 @@ describe("ProcessLockAlert", () => {
     expect(container.textContent).toContain("Edición no disponible")
     expect(container.textContent).toContain("El proceso de sílabos está en pausa")
     expect(screen.queryByRole("link")).toBeNull()
-    expect(container.textContent).not.toContain("¿Por qué?")
+    expect(container.textContent).not.toContain("Ver motivo")
   })
 
   it("la caja del aviso mantiene el fondo que deja leer sus enlaces con contraste AA en el tema oscuro", () => {
@@ -91,7 +91,7 @@ describe("ProcessLockAlert", () => {
     expect(classes).toEqual(expect.arrayContaining(["flex", "w-full", "bg-accent"]))
     expect(classes).not.toContain("w-fit")
     expect(bar.textContent).toContain("Edición bloqueada")
-    expect(bar.textContent).toContain("¿Por qué?")
+    expect(bar.textContent).toContain("Ver motivo")
   })
 
   it("mantiene el mensaje genérico cuando el servidor no envía el detalle", () => {
@@ -99,6 +99,6 @@ describe("ProcessLockAlert", () => {
     const { container } = renderWithProviders(<ProcessLockAlert />)
 
     expect(container.textContent).toContain("Edición bloqueada")
-    expect(container.textContent).not.toContain("¿Por qué?")
+    expect(container.textContent).not.toContain("Ver motivo")
   })
 })

@@ -31,7 +31,7 @@ describe('estado visible del sílabo', () => {
     expect(hints.filter((hint) => hint === '')).toEqual([]);
     // Las ayudas son cortas, como pide la regla de interfaz.
     expect(hints.filter((hint) => hint.length > 160)).toEqual([]);
-    expect(visibleStatusHint('en_biblioteca')).toBe('Coordinación ya lo aprobó y firmó. Biblioteca revisa la bibliografía y la firma.');
+    expect(visibleStatusHint('en_biblioteca')).toBe('Aprobado y firmado por Coordinación. Biblioteca revisa la bibliografía y la firma.');
     expect(visibleStatusHint('inventado')).toBe('');
   });
 

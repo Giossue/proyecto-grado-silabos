@@ -43,8 +43,8 @@ export function CurriculumNavigationControls({ choice, zoom, onChoiceChange, chi
           </Button>
         </IconTooltip>
       </div>
-      <IconTooltip label="Use la rueda o las barras para moverse · Mayús + rueda para ir a los lados" side="right">
-        <Button type="button" variant="ghost" size="icon-sm" className={CONTROL_CLASS} aria-label="Cómo moverse por la malla">
+      <IconTooltip label="Rueda o barras: desplazamiento · Mayús + rueda: desplazamiento lateral" side="right">
+        <Button type="button" variant="ghost" size="icon-sm" className={CONTROL_CLASS} aria-label="Navegación de la malla">
           <CircleHelp aria-hidden="true" />
         </Button>
       </IconTooltip>

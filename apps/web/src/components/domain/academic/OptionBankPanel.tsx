@@ -42,8 +42,8 @@ type OptionBankPanelProps = {
 
 type TargetGroup = { title: string; targets: OptionTarget[] }
 
-const EMPTY_TITLE = "Todavía no hay grupos de opciones"
-const EMPTY_TEXT = "Cree un grupo, escriba sus opciones y marque dónde las verá el docente."
+const EMPTY_TITLE = "No hay grupos de opciones registrados"
+const EMPTY_TEXT = "Cree un grupo, registre sus opciones y seleccione los campos donde estarán disponibles."
 const NO_ENTRIES: BankEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
 const SHORT_LABEL = 60
@@ -297,7 +297,7 @@ function OptionChips({ value, draft, disabled, error, onChange, onDraftChange }:
         onPaste={paste}
       />
       <p className="text-sm text-muted-foreground empty:hidden" aria-live="polite">
-        {full ? `Llegó al máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : null}
+        {full ? `Se alcanzó el máximo de ${OPTION_ENTRY_OPTIONS_MAX} opciones` : null}
         {[...draft].length > LONG_OPTION ? ` · ${[...draft].length}/${OPTION_TEXT_MAX}` : ""}
       </p>
       {error ? <FieldError errors={[error]} /> : null}
@@ -477,7 +477,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
   }
 
   return (
-    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} description="Opciones que el docente elige en los campos y materias que marque" showTrigger={false}>
+    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel="Nuevo grupo" title={editing ? "Editar grupo" : "Nuevo grupo"} description="Opciones disponibles para el docente en los campos y materias seleccionados" showTrigger={false}>
       {({ close: closeModal }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <StepProgress steps={stepNames} current={step + 1} label="Pasos del grupo" />
@@ -507,7 +507,7 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
                 <FieldLegend variant="label" className="mb-0">
                   Campos donde aparece
                 </FieldLegend>
-                <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Si no marca ninguno, el docente no las verá"}</FieldDescription>
+                <FieldDescription>{targets.length === 0 ? "La plantilla no tiene campos que escriba el docente" : "Sin campos marcados, el docente no podrá verlas"}</FieldDescription>
                 <div className="min-h-0 flex-1 overflow-y-auto pr-2">
                   <PlaceChecks targets={targets} marked={marked} disabled={saving} onChange={setMarked} />
                 </div>
@@ -715,8 +715,8 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
             <DialogTitle>¿Eliminar este grupo?</DialogTitle>
             <DialogDescription>
               Se quitan {optionCount(removingShown?.options.length ?? 0)}
-              {removingShown?.name ? ` del grupo «${removingShown.name}»` : `, desde «${shortText(removingShown?.options[0] ?? "")}»`}. Los docentes dejarán de verlas. Lo que ya
-              pegaron en sus sílabos se queda.
+              {removingShown?.name ? ` del grupo «${removingShown.name}»` : `, desde «${shortText(removingShown?.options[0] ?? "")}»`}. Los docentes dejarán de verlas. El texto ya
+              incorporado en los sílabos se conserva.
             </DialogDescription>
           </DialogHeader>
           {removeError ? <FeedbackAlert message={removeError} /> : null}

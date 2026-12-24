@@ -126,7 +126,7 @@ describe("ConvocationRowActions", () => {
 
     const text = view.container.querySelector("[data-dialog]")!.textContent
     expect(text).toContain("sus fechas. Las materias")
-    expect(text).toContain("no se borran")
+    expect(text).toContain("se conservan")
     expect(text).toContain("Si el periodo ya se abrió, el sistema no permitirá eliminarlo")
 
     view.unmount()

@@ -232,7 +232,7 @@ describe("«Con formato» en un «Texto» de la plantilla", () => {
 
     expect(toggle()!.getAttribute("aria-checked")).toBe("true")
     expect(toggle()!.disabled).toBe(false)
-    expect(hint()).toBe("Encendido: el docente escribe con negrita, cursiva y listas. Apagado: un cuadro de texto simple")
+    expect(hint()).toBe("Activado: admite negrita, cursiva y listas. Desactivado: texto simple")
     await press("[data-response-insert]")
 
     expect(saved(last())).toEqual({ kind: "texto", options: [], value: "", format: true })
@@ -267,7 +267,7 @@ describe("«Con formato» en un «Texto» de la plantilla", () => {
 
     expect(toggle()!.getAttribute("aria-checked")).toBe("false")
     expect(toggle()!.disabled).toBe(true)
-    expect(hint()).toBe("Va sin formato porque está junto a otro texto")
+    expect(hint()).toBe("Sin formato porque está junto a otro texto")
   })
 
   it("en una celda de tabla va apagado y dice por qué", async () => {
@@ -280,7 +280,7 @@ describe("«Con formato» en un «Texto» de la plantilla", () => {
     await pick("Texto")
 
     expect(toggle()!.disabled).toBe(true)
-    expect(hint()).toBe("Va sin formato porque está en una celda de tabla")
+    expect(hint()).toBe("Sin formato porque está en una celda de tabla")
   })
 
   it("con «Mostrar solo si» va apagado y dice por qué", async () => {
@@ -291,7 +291,7 @@ describe("«Con formato» en un «Texto» de la plantilla", () => {
 
     expect(toggle()!.getAttribute("aria-checked")).toBe("false")
     expect(toggle()!.disabled).toBe(true)
-    expect(hint()).toBe("Va sin formato porque tiene «Mostrar solo si»")
+    expect(hint()).toBe("Sin formato porque tiene «Mostrar solo si»")
     await press("[data-response-insert]")
 
     expect(saved(last())).toMatchObject({ format: false, showIf: { response: "r_si", options: ["o1"] } })

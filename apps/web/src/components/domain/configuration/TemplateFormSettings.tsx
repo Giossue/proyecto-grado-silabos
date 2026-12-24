@@ -23,7 +23,7 @@ type TemplateFormSettingsProps = {
   entries?: EntriesSetting | null
 }
 
-const ENTRIES_HINT = "Deje vacío lo que no quiera limitar"
+const ENTRIES_HINT = "Los campos vacíos no aplican límite"
 
 type SettingProps = { name: string; title: string; hint: string; children: ReactNode }
 
@@ -70,12 +70,12 @@ export function TemplateFormSettings({ open, onOpenChange, draft, field, name, e
       <DialogContent className="max-h-(--overlay-max-height) overflow-y-auto sm:max-w-lg" data-card-settings={field.id}>
         <DialogHeader>
           <DialogTitle>{name ? `Ajustes de «${name}»` : "Ajustes de esta tarjeta"}</DialogTitle>
-          <DialogDescription>Elija qué puede responder el docente</DialogDescription>
+          <DialogDescription>Defina las respuestas admitidas</DialogDescription>
         </DialogHeader>
 
         <div className="flex min-w-0 flex-col gap-6">
           {entries ? (
-            <Setting name="cuantas" title="Cuántas respuestas" hint={ENTRIES_HINT}>
+            <Setting name="cuantas" title="Cantidad de respuestas" hint={ENTRIES_HINT}>
               <EntryCount {...entries} disabled={disabled} />
             </Setting>
           ) : null}

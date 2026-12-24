@@ -83,7 +83,7 @@ const KINDS: Record<string, { label: string; settings: string[]; type: "string" 
   hora: { label: "Hora", settings: [], type: "string", options: false, checked: true, error: "" },
   numero: { label: "Número", settings: ["decimals", "minValue", "maxValue"], type: "number", options: false, checked: true, error: "" },
   [LIST_KIND]: { label: LIST_LABEL, settings: ["minEntries", "maxEntries"], type: "array", options: false, error: "Escriba cada respuesta con hasta 3000 caracteres." },
-  [TABLE_KIND]: { label: "Tabla", settings: ["table"], type: "object", options: false, error: "Llene solo las celdas de la tabla." },
+  [TABLE_KIND]: { label: "Tabla", settings: ["table"], type: "object", options: false, error: "Complete solo las celdas de la tabla." },
 }
 const FONTS = ["Arial", "Calibri", "Times New Roman", "Verdana", "Georgia"]
 const CELL_ALIGNMENTS = ["left", "center", "right", "justify"]
@@ -392,7 +392,7 @@ function sumReference(raw: unknown): PhpRecord {
 
 function autoCell(attrs: unknown): PhpRecord {
   const kind = given(attrs, "kind")
-  if (!AUTO_KINDS.some((known) => known === kind)) fail("Elija qué pone la celda que se llena sola.")
+  if (!AUTO_KINDS.some((known) => known === kind)) fail("Elija el contenido de la celda automática.")
   if (kind !== "suma") return { kind }
   const [id, refs, goal, check] = ["id", "refs", "goal", "check"].map((name) => given(attrs, name))
   if (id !== null && (typeof id !== "string" || !KEY.test(id))) fail("Cada suma lleva su propia clave.")
@@ -503,7 +503,7 @@ export function responseAttrs(attrs: unknown, limited = true): PhpRecord {
   const raw = given(attrs, "value")
   const entry = KINDS[kind]
   if (entry.options && options.length === 0) {
-    if (raw !== null && raw !== "" && !(isPhpArray(raw) && phpCount(raw) === 0)) fail("Esta respuesta todavía no tiene opciones para elegir.")
+    if (raw !== null && raw !== "" && !(isPhpArray(raw) && phpCount(raw) === 0)) fail("Esta respuesta no tiene opciones disponibles.")
     return { kind, options, value: emptyResponseValue(kind), ...settings, ...logic }
   }
   const own = at(attrs, OWN_OPTIONS) === true ? { [OWN_OPTIONS]: true } : {}

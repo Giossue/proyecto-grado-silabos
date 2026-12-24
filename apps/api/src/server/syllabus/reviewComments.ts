@@ -5,7 +5,7 @@ import { isPhpArray, list, record } from "../configuration/phpValues"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
 import { flatten } from "./revisionDiff"
 
-export const TEMPLATE_PART = "Esto lo pone la plantilla de Administración."
+export const TEMPLATE_PART = "Este contenido proviene de la plantilla de Administración."
 export const NOT_TEACHER_PART = "El docente no puede editar este campo."
 export const NOT_SENT = "Ese campo no está en el sílabo enviado."
 export const QUOTE_NOT_FOUND = "La cita no está en ese campo."

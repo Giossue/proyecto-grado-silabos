@@ -292,7 +292,7 @@ export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: 
 export function InactiveCareerNotice({ career, work }: { career: AdminCareerRecord; work: Exclude<AdminCareerScreen, "data"> }) {
   return (
     <PageFrame title={`${WORK_TITLES[work]} de ${career.name}`} size="wide" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={career.code} current={work} />}>
-      <EmptyState icon={PowerOff} title="La carrera está inactiva" description="Reactívela en «Datos» para trabajar en su malla, sus materias, sus docentes y su proyecto">
+      <EmptyState icon={PowerOff} title="La carrera está inactiva" description="Reactívela en «Datos» para administrar su malla, sus materias, sus docentes y su proyecto">
         <Button asChild>
           <Link href={paths.admin.careerData(career.code)}>
             <Power data-icon="inline-start" aria-hidden="true" />

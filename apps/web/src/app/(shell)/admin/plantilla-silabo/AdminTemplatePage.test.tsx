@@ -404,7 +404,7 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).not.toContain("No se pudo guardar la plantilla")
     expect(vi.mocked(saveTemplateForm).mock.calls[0]![2]).toBeUndefined()
 
-    await click(buttonWithText("Guardar igual", dialog))
+    await click(buttonWithText("Guardar de todos modos", dialog))
     await settle(12)
 
     expect(saveTemplateForm).toHaveBeenCalledTimes(2)
@@ -546,7 +546,7 @@ describe("AdminTemplatePage", () => {
     expect(previewTemplateForm).toHaveBeenCalledWith("template-1", formulario)
     expect(body().querySelector("h1")?.textContent).toBe("Vista previa")
     expect(body().querySelector('[role="alert"]')).toBeNull()
-    expect([...body().querySelectorAll("p")].some((paragraph) => paragraph.textContent === "Así verá el formulario el docente. Lo que escriba aquí no se guarda")).toBe(true)
+    expect([...body().querySelectorAll("p")].some((paragraph) => paragraph.textContent === "Vista del formulario del docente. Las respuestas ingresadas aquí no se guardan")).toBe(true)
     expect(one("section.teacher-form").textContent).toContain("Descripción")
     expect(body().querySelector("[data-template-home], [data-template-view]")).toBeNull()
 
@@ -613,7 +613,7 @@ describe("AdminTemplatePage", () => {
     expect(sheet()).toBe(shown)
   })
 
-  it("con un proceso de sílabos abierto no se puede editar, solo ver, y «¿Por qué?» lo explica", async () => {
+  it("con un proceso de sílabos abierto no se puede editar, solo ver, y «Ver motivo» lo explica", async () => {
     vi.mocked(getTemplate).mockResolvedValue(locked)
     await mountPage()
 
@@ -624,8 +624,8 @@ describe("AdminTemplatePage", () => {
     expect(body().textContent).not.toContain("la plantilla no se puede cambiar")
     expect((buttonWithText("Editar documento") as HTMLButtonElement).disabled).toBe(true)
 
-    await click(buttonWithText("¿Por qué?"))
-    expect(one('[role="dialog"]').textContent).toContain("Los docentes ya están llenando sus sílabos con la plantilla")
+    await click(buttonWithText("Ver motivo"))
+    expect(one('[role="dialog"]').textContent).toContain("La plantilla está en uso en los sílabos de los docentes")
     expect(body().querySelector("[data-form-builder]")).toBeNull()
   })
 

@@ -52,12 +52,12 @@ describe("avisos de un cambio del formulario", () => {
 
   it("avisa a Coordinación o a Biblioteca de lo que dejó de esperar su revisión", () => {
     expect(returnedFromReviewNotice(["Redes"])).toEqual([
-      "Un sílabo volvió a borrador",
-      "El sílabo de Redes, que esperaba su revisión, volvió a borrador porque cambió la plantilla. Le llegará de nuevo cuando el docente lo envíe.",
+      "Sílabo devuelto a borrador",
+      "El sílabo de Redes, pendiente de su revisión, volvió a borrador por un cambio de plantilla. Lo recibirá de nuevo cuando el docente lo envíe.",
     ])
     expect(returnedFromReviewNotice(["Redes", "Bases"])).toEqual([
       "Sílabos devueltos a borrador",
-      "2 sílabos que esperaban su revisión volvieron a borrador porque cambió la plantilla: Redes y Bases. Le llegarán de nuevo cuando los docentes los envíen.",
+      "2 sílabos pendientes de su revisión volvieron a borrador por un cambio de plantilla: Redes y Bases. Los recibirá de nuevo cuando los docentes los envíen.",
     ])
   })
 })

@@ -102,8 +102,8 @@ async function libraryMetrics(deps: DashboardCoreDeps) {
   const totals = await deps.dashboard.libraryCounts()
   const count = (key: string) => totals[key] ?? 0
   return [
-    { key: "library_pending", label: "Pendiente", value: count("pendiente"), suffix: null, hint: count("pendiente") === 0 ? "Nada pendiente por ahora" : "Puede firmarlos ahora" },
-    { key: "library_signed", label: "Aprobado", value: count("firmado"), suffix: null, hint: "Ya los firmó" },
+    { key: "library_pending", label: "Pendiente", value: count("pendiente"), suffix: null, hint: count("pendiente") === 0 ? "Sin pendientes" : "Disponibles para su firma" },
+    { key: "library_signed", label: "Aprobado", value: count("firmado"), suffix: null, hint: "Firmados por usted" },
   ]
 }
 

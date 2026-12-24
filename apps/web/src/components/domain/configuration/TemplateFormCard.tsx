@@ -332,7 +332,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
           <div className="flex min-w-0 flex-col gap-1" data-card-text>
             <div className="flex items-center gap-1">
               <FieldTitle className={FORM_LABEL}>Texto inicial</FieldTitle>
-              <InfoTooltip text="El docente empieza con este texto y lo cambia solo en su sílabo" />
+              <InfoTooltip text="Texto de partida que el docente puede modificar en su sílabo" />
             </div>
             <FreeTextEditor
               id={`${id}-text`}
@@ -366,7 +366,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
                 onCheckedChange={(decimals) => writeQuestion({ settings: withinDecimals(decimals, question.attrs ?? {}) })}
               />
               <FieldLabel htmlFor={`${id}-decimals`}>Con decimales</FieldLabel>
-              <InfoTooltip text="Se escriben con coma, como 12,50" />
+              <InfoTooltip text="Separador decimal: coma (12,50)" />
             </Field>
           </div>
         ) : gridTable ? (

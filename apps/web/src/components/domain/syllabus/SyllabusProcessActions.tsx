@@ -24,13 +24,13 @@ type Asked = "pausar" | "cerrar"
 const QUESTIONS: Record<Asked, { title: string; description: string; label: string; icon: typeof Lock }> = {
   pausar: {
     title: "¿Pausar el proceso de sílabos?",
-    description: "Nadie podrá editar, enviar ni revisar hasta que lo reanude",
+    description: "La edición, el envío y la revisión quedarán suspendidos hasta que lo reanude",
     label: "Pausar",
     icon: Pause,
   },
   cerrar: {
     title: "¿Finalizar el proceso de sílabos?",
-    description: "Los sílabos quedan solo para consulta: nadie edita, envía ni revisa. Puede reabrirlo con una nueva fecha mientras dure el periodo académico",
+    description: "Los sílabos quedarán solo para consulta. Puede reabrirlo con una nueva fecha mientras dure el periodo académico",
     label: "Finalizar",
     icon: Lock,
   },

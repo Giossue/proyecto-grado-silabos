@@ -180,7 +180,7 @@ describe("Banco de opciones", () => {
     vi.mocked(getOptionBank).mockResolvedValue({ entries: [], targets: TARGETS, subjects: SUBJECTS })
     await mount()
 
-    expect(document.body.textContent).toContain("Todavía no hay grupos de opciones")
+    expect(document.body.textContent).toContain("No hay grupos de opciones registrados")
     await press(button("Nuevo grupo"))
     expect(panelOpen()).toBe(true)
     expect(heading()).toBe("Nuevo grupo")

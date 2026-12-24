@@ -97,7 +97,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
   ].filter(({ items }) => items.length > 0)
 
   if (sources.length === 0) {
-    return <p className="text-sm text-muted-foreground" data-condition-empty>Antes de esta pregunta no hay otra con la que se pueda comparar</p>
+    return <p className="text-sm text-muted-foreground" data-condition-empty>No hay una pregunta anterior disponible para comparar</p>
   }
 
   return (
@@ -106,7 +106,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
         <span className="text-sm font-medium">Mostrar esta pregunta solo si</span>
         {rows.length > 1 ? (
           <Select value={union} disabled={disabled} onValueChange={(value) => commit(rows, value === "y" ? "y" : "o")}>
-            <SelectTrigger className="w-auto" aria-label="Cuántas reglas deben cumplirse" data-condition-union>
+            <SelectTrigger className="w-auto" aria-label="Reglas que deben cumplirse" data-condition-union>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -130,7 +130,7 @@ export function TemplateFormConditionBuilder({ draft, sectionId, fieldId, disabl
                 {source ? (
                   <Select value={row.test} disabled={disabled} onValueChange={(test) => change(index, { test: test as ConditionTest, options: [], value: "" })}>
                     <SelectTrigger className="w-auto" aria-label="Comparación" aria-invalid={(asked && row.test === "") || undefined} data-condition-test>
-                      <SelectValue placeholder="Elija cómo comparar" />
+                      <SelectValue placeholder="Seleccione la comparación" />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>

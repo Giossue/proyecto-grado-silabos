@@ -44,7 +44,7 @@ export function TemplateConditionPicker({ sources, value, onValueChange, disable
         </SelectContent>
       </Select>
       {hint && sources.length > 0 ? <FieldDescription data-condition-hint>{hint}</FieldDescription> : null}
-      {sources.length === 0 ? <FieldDescription>Ponga antes una respuesta de elegir una o varias para usarla aquí</FieldDescription> : null}
+      {sources.length === 0 ? <FieldDescription>Requiere una respuesta anterior de elegir una o varias</FieldDescription> : null}
       {selected ? (
         <div className="flex flex-col gap-2 pt-1" role="group" aria-label={`Opciones de ${selected.label}`}>
           <span className="text-sm text-muted-foreground">si eligió alguna de:</span>

@@ -199,11 +199,11 @@ export default function LibraryReviewsPage() {
                     </FieldLabel>
                     <Select value={filters.state} name="state" onValueChange={(state) => setFilters((current) => ({ ...current, state }))}>
                       <SelectTrigger id="library-state">
-                        <SelectValue placeholder="Toda mi revisión" />
+                        <SelectValue placeholder="Todas mis revisiones" />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectGroup>
-                          <SelectItem value="all">Toda mi revisión</SelectItem>
+                          <SelectItem value="all">Todas mis revisiones</SelectItem>
                           {STATE_OPTIONS.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                               {option.label}

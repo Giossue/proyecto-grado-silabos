@@ -80,7 +80,7 @@ describe("TeacherHistoryCareerPage", () => {
     vi.mocked(getTeacherHistoryCareer).mockResolvedValue({ career: { id: "c1", name: "Software" }, syllabi: [] })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Todavía no tiene sílabos de períodos anteriores en esta carrera")
+    expect(container.textContent).toContain("No tiene sílabos de períodos anteriores en esta carrera")
   })
 
   it.each(["NOPE", "c1"])("con el código desconocido %s muestra 404 sin pedir sus sílabos", async (code) => {

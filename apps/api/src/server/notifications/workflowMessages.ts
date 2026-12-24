@@ -31,11 +31,11 @@ export function templateChangedNotice(items: TemplateChangedItem[]): [string, st
 
 export function returnedFromReviewNotice(subjects: string[]): [string, string] {
   if (subjects.length === 1) {
-    return ["Un sílabo volvió a borrador", `El sílabo de ${subjects[0]}, que esperaba su revisión, volvió a borrador porque cambió la plantilla. Le llegará de nuevo cuando el docente lo envíe.`]
+    return ["Sílabo devuelto a borrador", `El sílabo de ${subjects[0]}, pendiente de su revisión, volvió a borrador por un cambio de plantilla. Lo recibirá de nuevo cuando el docente lo envíe.`]
   }
   return [
     "Sílabos devueltos a borrador",
-    `${subjects.length} sílabos que esperaban su revisión volvieron a borrador porque cambió la plantilla: ${subjectNames([...new Set(subjects)])}. Le llegarán de nuevo cuando los docentes los envíen.`,
+    `${subjects.length} sílabos pendientes de su revisión volvieron a borrador por un cambio de plantilla: ${subjectNames([...new Set(subjects)])}. Los recibirá de nuevo cuando los docentes los envíen.`,
   ]
 }
 
@@ -59,7 +59,7 @@ export function workflowMessage(eventType: string, subject: string | null, _revi
     case "silabo.devuelto_borrador":
       return [SYLLABUS_CHANGED, `El sílabo de ${subject} volvió a borrador. Revíselo y envíelo de nuevo.`]
     case "documento.exportacion_fallida":
-      return ["No se generó el PDF", `Falló el PDF del sílabo de ${subject}. Revise el servicio de documentos.`]
+      return ["No se generó el PDF", `No se generó el PDF del sílabo de ${subject}. Revise el servicio de documentos.`]
     default:
       throw new Error("Tipo de notificación interna no soportado.")
   }

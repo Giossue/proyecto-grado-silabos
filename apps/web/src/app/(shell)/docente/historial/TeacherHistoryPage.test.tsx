@@ -46,7 +46,7 @@ describe("TeacherHistoryPage", () => {
     vi.mocked(getTeacherHistory).mockResolvedValue({ careers: [] })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Todavía no tiene sílabos de períodos anteriores")
+    expect(container.textContent).toContain("No tiene sílabos de períodos anteriores")
     expect(container.textContent).toContain("0–0 de 0")
   })
 

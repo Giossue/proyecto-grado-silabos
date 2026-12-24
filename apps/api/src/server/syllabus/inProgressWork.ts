@@ -87,8 +87,8 @@ function deepCopy(value: PhpRecord): PhpRecord {
 
 function backToDraftMessage(count: number): string {
   return count === 1
-    ? "Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Se conserva lo escrito; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo."
-    : `Este cambio devolverá ${count} sílabos enviados o aprobados a borrador. Se conserva lo escrito; cada docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo.`
+    ? "Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Se conserva el contenido; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo."
+    : `Este cambio devolverá ${count} sílabos enviados o aprobados a borrador. Se conserva el contenido; cada docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo.`
 }
 
 function confirmationRequired(backToDraft: number): Record<string, string[]> {
@@ -192,7 +192,7 @@ export class InProgressWork {
       deduplicationKey: `silabo.regenerado:${resourceId}:${randomUUID()}`,
       recipientIds,
       title,
-      message: `Se perdió el contenido anterior ${which} (borrador, revisiones, aprobación y firmas) porque ${reason}. ${complete} otra vez.`,
+      message: `Se eliminó el contenido anterior ${which} (borrador, revisiones, aprobación y firmas) porque ${reason}. ${complete} otra vez.`,
       resourceType,
       resourceId,
       periodId,
@@ -465,7 +465,7 @@ export class InProgressWork {
           deduplicationKey: `${BACK_TO_DRAFT_EVENT}:${careerId}:${teacher}:${randomUUID()}`,
           recipientIds: [teacher],
           title: "Sus sílabos cambiaron",
-          message: `Cambiaron datos que usan los sílabos de ${subjectNames([...new Set(subjects)])}. Se conservó lo que había escrito; revíselos, envíelos y fírmelos de nuevo.`,
+          message: `Cambiaron datos que usan los sílabos de ${subjectNames([...new Set(subjects)])}. Se conservó su contenido; revíselos, envíelos y fírmelos de nuevo.`,
           resourceType: "carrera",
           resourceId: careerId!,
           periodId: periodId || null,

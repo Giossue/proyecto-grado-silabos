@@ -118,8 +118,8 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
     }
   }
 
-  const heading = step === 1 ? { title: "Periodo académico", description: "Elija cuándo empiezan y terminan las clases" } : { title: "Elaboración de sílabos", description: "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo" }
-  const description = periodCreated ? "El periodo ya quedó creado; solo falta abrirlo" : heading.description
+  const heading = step === 1 ? { title: "Periodo académico", description: "Defina el inicio y el fin de clases" } : { title: "Elaboración de sílabos", description: "Defina el inicio de la elaboración y la fecha límite de entrega, dentro del periodo" }
+  const description = periodCreated ? "El periodo se creó; falta abrir el proceso de sílabos" : heading.description
 
   return (
     <FormModal open={isOpen} onOpenChange={setOpen} disabled={disabled} triggerLabel="Nuevo periodo académico" title={heading.title} description={description}>

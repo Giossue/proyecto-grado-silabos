@@ -7,8 +7,8 @@ export type TemplateChoice = "formulario" | "formato"
 type Choice = { id: TemplateChoice; title: string; text: string; image: string; tour: string }
 
 const CHOICES: Choice[] = [
-  { id: "formulario", title: "Formulario", text: "Lo que responde el docente", image: "/plantilla/formulario.svg", tour: "template-form" },
-  { id: "formato", title: "Formato", text: "Cómo sale impreso", image: "/plantilla/formato.svg", tour: "template-format" },
+  { id: "formulario", title: "Formulario", text: "Preguntas para el docente", image: "/plantilla/formulario.svg", tour: "template-form" },
+  { id: "formato", title: "Formato", text: "Versión impresa", image: "/plantilla/formato.svg", tour: "template-format" },
 ]
 const GRID = "mx-auto grid w-full max-w-3xl gap-4 sm:grid-cols-2"
 const HEIGHT = "h-72"

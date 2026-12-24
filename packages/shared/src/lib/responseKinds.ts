@@ -419,7 +419,7 @@ export type TeacherChoice = { locked: boolean; options: TeacherOptions | null };
 
 export const TEACHER_OPTION_KINDS: Array<{ kind: TeacherOptionKind; label: string }> = [{ kind: 'una', label: 'Elegir una' }, { kind: 'varias', label: 'Elegir varias' }];
 
-export const TEACHER_LOCKED_EMPTY = `Con «${TEACHER_CAN_EDIT}» apagado, escriba el texto que verá el docente.`;
+export const TEACHER_LOCKED_EMPTY = `Con «${TEACHER_CAN_EDIT}» desactivado, escriba el texto que verá el docente.`;
 
 const writtenText = (node: unknown): boolean => {
     if (typeof node !== 'object' || node === null) return false;

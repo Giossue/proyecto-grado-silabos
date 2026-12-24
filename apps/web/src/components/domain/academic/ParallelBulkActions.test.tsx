@@ -248,7 +248,7 @@ describe("ParallelBulkActions", () => {
     api.createCareerRecord.mockResolvedValue({ message: "ok" })
     await chooseFromSubmenu(actor, "Asignar docente", "Docente Uno")
     expect(purge.askPurge).toHaveBeenCalledTimes(1)
-    expect(purge.askPurge.mock.calls[0]![0]).toContain("el nuevo docente lo empieza de cero")
+    expect(purge.askPurge.mock.calls[0]![0]).toContain("el nuevo docente deberá elaborarlo desde el inicio")
     expect(api.createCareerRecord.mock.calls).toEqual([
       ["asignacion_docente", { user_id: TEACHER_ID, parallel_id: "p1" }, "confirmed"],
       ["asignacion_docente", { user_id: TEACHER_ID, parallel_id: "p2" }, "unconfirmed"],

@@ -62,7 +62,7 @@ const restartDescription = (reset: ReviewDetail["reset"]): string => {
     ...(reset.has_pdf ? ["el PDF"] : []),
   ]
   const list = erased.length > 1 ? `${erased.slice(0, -1).join(", ")} y ${erased.at(-1)}` : (erased[0] ?? "la aprobación")
-  return `Se borran ${list}. Se borra lo que escribió el docente y se crea un sílabo nuevo, que debe llenar y enviar otra vez. No se puede deshacer`
+  return `Se eliminarán ${list}. También se elimina el contenido del docente y se crea un sílabo nuevo, que deberá completar y enviar de nuevo. Esta acción no se puede deshacer`
 }
 
 const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>

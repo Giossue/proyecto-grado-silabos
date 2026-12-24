@@ -43,9 +43,9 @@ export function defaultDraftFieldDeps(prisma: PrismaService): DraftFieldDeps {
   }
 }
 
-const CONFLICT = "El borrador cambió en otra sesión. Recarga antes de continuar."
+const CONFLICT = "El borrador cambió en otra sesión. Recargue antes de continuar."
 
-export const NOT_EDITABLE = "El expediente no está en estado editable."
+export const NOT_EDITABLE = "El sílabo no se puede editar en su estado actual."
 
 export class Rejected extends Error {
   constructor(readonly response: Response) {

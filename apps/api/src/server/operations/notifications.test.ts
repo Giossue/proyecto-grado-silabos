@@ -217,7 +217,7 @@ describe("GET /api/v1/notifications/email-preferences", () => {
       const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
       return (JSON.parse(await response.text()) as { options: { description: string }[] }).options[0]!.description
     }
-    expect(await described("docente")).toBe("Le avisa si tiene sílabos por llenar, corregir o firmar")
+    expect(await described("docente")).toBe("Le avisa si tiene sílabos por elaborar, corregir o firmar")
     expect(await described("coordinador")).toBe("Le avisa si hay sílabos de su carrera por revisar")
     expect(await described("bibliotecario")).toBe("Le avisa si hay bibliografías por revisar")
   })
@@ -227,7 +227,7 @@ describe("GET /api/v1/notifications/email-preferences", () => {
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
     const { options } = JSON.parse(await response.text()) as { options: { type: string; label: string; description: string }[] }
     expect(options.map(({ type, label, description }) => `${type} | ${label} | ${description}`)).toEqual([
-      "resumen_diario | Recibir el resumen diario | Le avisa si tiene sílabos por llenar, corregir o firmar, o si hay sílabos de su carrera por revisar",
+      "resumen_diario | Recibir el resumen diario | Le avisa si tiene sílabos por elaborar, corregir o firmar, o si hay sílabos de su carrera por revisar",
     ])
   })
 

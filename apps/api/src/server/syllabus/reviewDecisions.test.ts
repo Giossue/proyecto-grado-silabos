@@ -240,8 +240,8 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
   it("rejects comments on parts the teacher cannot edit or that are not in the sent syllabus, without writing anything", async () => {
     const on = (field_key: string, extra: Record<string, unknown> = {}) => ({ comments: [{ section_key: field_key === "indicadores_evaluacion" ? "evaluacion" : "objetivos", field_key, text: "Revise esta parte.", ...extra }] })
     expect((await post(on("indicadores_evaluacion"))).json).toEqual({
-      message: "Esto lo pone la plantilla de Administración.",
-      errors: { "comments.0.field_key": ["Esto lo pone la plantilla de Administración."] },
+      message: "Este contenido proviene de la plantilla de Administración.",
+      errors: { "comments.0.field_key": ["Este contenido proviene de la plantilla de Administración."] },
     })
     expect((await post(on("objetivo_general"))).json?.errors).toEqual({ "comments.0.field_key": ["El docente no puede editar este campo."] })
     expect((await post(on("no_existe"))).json?.errors).toEqual({ "comments.0.field_key": ["Ese campo no está en el sílabo enviado."] })
@@ -287,7 +287,7 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
     expect((await post({ justification: JUSTIFICATION })).json?.errors).toEqual({ revision: ["Esta revisión ya tiene una solicitud de corrección."] })
     lockedRevision = { ...(lockedRevision as DecisionRevision), correctionRequested: false }
     stage = "biblioteca"
-    expect((await post({ justification: JUSTIFICATION })).json?.errors).toEqual({ revision: ["La revisión no está en su etapa; otro revisor la tiene ahora."] })
+    expect((await post({ justification: JUSTIFICATION })).json?.errors).toEqual({ revision: ["La revisión está a cargo de otro revisor en esta etapa."] })
     expect(notices.mails).toEqual([])
   })
 

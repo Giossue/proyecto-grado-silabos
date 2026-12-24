@@ -75,7 +75,7 @@ export class TeacherController {
   @ApiParam({ name: "syllabus", format: "uuid" })
   @ApiProduces("application/pdf")
   @ApiOkResponse({ description: "PDF del sílabo: el documento de Word de la plantilla con lo que lleva escrito el docente o, si ya se envió, con lo enviado." })
-  @ApiNotFoundResponse({ description: "El sílabo no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiNotFoundResponse({ description: "El sílabo no existe, o «No hay documento guardado.».", type: MessageDto })
   @ApiServiceUnavailableResponse({ description: "No se pudo preparar la vista previa.", type: MessageDto })
   pdf(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
     return respond(request, () => teacherSyllabusPdfFor(session, syllabus, this.documents))

@@ -68,7 +68,7 @@ describe("the server reads what the teacher fills in a table", () => {
 
   it("names the cell whose answer is wrong", () => {
     expect(refusal(() => normalized({ value: { horas: 1.234 } }))).toEqual(["«Horas»: Escriba un número desde 0, con hasta 2 decimales."])
-    expect(refusal(() => normalized({ value: "texto" }))).toEqual(["Llene solo las celdas de la tabla."])
+    expect(refusal(() => normalized({ value: "texto" }))).toEqual(["Complete solo las celdas de la tabla."])
   })
 
   it("asks for the required cells, and for none when the question is optional", () => {
@@ -220,7 +220,7 @@ describe("a cell of the table that fills itself", () => {
   })
 
   it("refuses one that is not known, a goal that is not a key, and one outside a table the teacher fills", () => {
-    expect(refusal(() => normalized({ table: unit(row(auto({ kind: "otra" }), cell("a"))) }))).toEqual(["Elija qué pone la celda que se llena sola."])
+    expect(refusal(() => normalized({ table: unit(row(auto({ kind: "otra" }), cell("a"))) }))).toEqual(["Elija el contenido de la celda automática."])
     expect(refusal(() => normalized({ table: units(null, "A 1") }))).toEqual(["Elija a qué dato debe llegar la suma."])
     expect(refusal(() => normalizeFieldDocument({ type: "doc", content: [{ type: "paragraph", content: [{ type: "auto", attrs: { kind: "numero" } }] }] }, definition))).toEqual(["El diseño contiene un elemento no permitido."])
   })

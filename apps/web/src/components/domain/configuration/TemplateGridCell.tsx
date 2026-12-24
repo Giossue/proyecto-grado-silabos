@@ -142,7 +142,7 @@ function CheckOptions({ id, auto, cells, disabled, onAuto }: { id: string; auto:
           ) : null}
           <Field orientation="horizontal" className="w-fit">
             <Switch id={`${id}-check-shown`} checked={check.shown} disabled={disabled} data-grid-check-shown onCheckedChange={(shown) => write({ ...check, shown })} />
-            <FieldLabel htmlFor={`${id}-check-shown`}>Mostrar arriba mientras llena</FieldLabel>
+            <FieldLabel htmlFor={`${id}-check-shown`}>Mostrar en la parte superior durante el llenado</FieldLabel>
           </Field>
           <CheckTry id={id} check={check} />
         </>
@@ -186,7 +186,7 @@ function GridRow({ row: { repeat, merged }, hasBooks, disabled, onRepeat }: { ro
           <Switch id={`${id}-library`} checked={repeat.library === true} disabled={disabled || (!hasBooks && repeat.library !== true)} data-grid-library onCheckedChange={(on) => onRepeat(on ? { id: repeat.id, library: true } : { id: repeat.id })} />
           <FieldContent>
             <FieldLabel htmlFor={`${id}-library`}>Se puede buscar en la biblioteca</FieldLabel>
-            {hasBooks ? null : <FieldDescription>Para libros: ponga columnas como Autor, Título, Año o ISBN</FieldDescription>}
+            {hasBooks ? null : <FieldDescription>Para libros: use columnas como Autor, Título, Año o ISBN</FieldDescription>}
           </FieldContent>
         </Field>
       ) : null}
@@ -210,7 +210,7 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
   return (
     <>
       {count > 1 ? <p className="text-sm text-muted-foreground">{count} celdas elegidas</p> : null}
-      <div className="flex rounded-lg bg-muted p-1" role="radiogroup" aria-label="Qué lleva la celda">
+      <div className="flex rounded-lg bg-muted p-1" role="radiogroup" aria-label="Contenido de la celda">
         {CONTENTS.map((content) => (
           <button
             key={content.value}
@@ -235,7 +235,7 @@ function CellOptions({ answer, auto, count, row, hasBooks, disabled, onText, onA
           </Field>
           {MARKERS[type.id] ? <TemplateFormOptions value={answer.options} marker={MARKERS[type.id]!} disabled={disabled} onValueChange={(options) => change({ options })} /> : null}
           {type === MARK ? (
-            <p className="text-sm text-muted-foreground">Póngalo en dos o más celdas seguidas: el docente marca solo una por fila</p>
+            <p className="text-sm text-muted-foreground">Úselo en dos o más celdas seguidas: el docente marca una por fila</p>
           ) : null}
           <Field>
             <FieldLabel htmlFor={`${id}-help`}>Ayuda para el docente</FieldLabel>

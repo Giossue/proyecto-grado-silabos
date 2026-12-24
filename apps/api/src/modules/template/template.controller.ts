@@ -95,7 +95,7 @@ export class TemplateController {
   @Roles(ADMIN)
   @ApiProduces("application/vnd.openxmlformats-officedocument.wordprocessingml.document")
   @ApiOkResponse({ description: "Documento de Word (.docx) de la plantilla." })
-  @ApiNotFoundResponse({ description: "La plantilla no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiNotFoundResponse({ description: "La plantilla no existe, o «No hay documento guardado.».", type: MessageDto })
   templateDocument(@Preloaded() target: TemplateTarget) {
     return this.templates.templateDocument(target)
   }
@@ -145,7 +145,7 @@ export class TemplateController {
   @ApiProduces("application/pdf")
   @ApiOkResponse({ description: "PDF del documento de Word guardado, con los campos sin rellenar." })
   @ApiServiceUnavailableResponse(NO_PREVIEW)
-  @ApiNotFoundResponse({ description: "La plantilla no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiNotFoundResponse({ description: "La plantilla no existe, o «No hay documento guardado.».", type: MessageDto })
   templateDocumentPdf(@Preloaded() target: TemplateTarget) {
     return this.templates.templateDocumentPdf(target)
   }
@@ -167,7 +167,7 @@ export class TemplateController {
   @ApiOkResponse({ description: "PDF del documento de Word guardado, relleno con respuestas de ejemplo del formulario guardado y con las preguntas condicionales según los casos elegidos." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   @ApiServiceUnavailableResponse(NO_PREVIEW)
-  @ApiNotFoundResponse({ description: "La plantilla no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiNotFoundResponse({ description: "La plantilla no existe, o «No hay documento guardado.».", type: MessageDto })
   templateExamplePdf(@WebRequest() request: Request, @Preloaded() target: TemplateTarget) {
     return this.templates.templateExamplePdf(request, target)
   }

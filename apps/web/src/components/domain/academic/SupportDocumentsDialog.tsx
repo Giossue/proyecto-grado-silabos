@@ -41,7 +41,7 @@ export function SupportDocumentsDialog({ documents, open, onOpenChange }: Suppor
             <DialogDescription>Documentación de apoyo para la elaboración del sílabo</DialogDescription>
           </DialogHeader>
           {documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Ya no hay documentos compartidos</p>
+            <p className="text-sm text-muted-foreground">Sin documentos compartidos</p>
           ) : (
             <ul className="flex flex-col divide-y rounded-md border">
               {documents.map((document) => (

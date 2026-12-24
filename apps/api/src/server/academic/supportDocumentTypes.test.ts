@@ -82,7 +82,7 @@ describe("the types of support documents", () => {
 
   it("changes who uploads it only while there are no files", async () => {
     file("d-1", PROJECT, "c-1")
-    expect(await update(PROJECT, { name: "Proyecto", hint: "El vigente.", required: true, institutional: true })).toMatchObject({ status: 422, body: { errors: { institutional: ["Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."] } } })
+    expect(await update(PROJECT, { name: "Proyecto", hint: "El vigente.", required: true, institutional: true })).toMatchObject({ status: 422, body: { errors: { institutional: ["El documento ya tiene archivos. Para cambiar el responsable, quítelo de la lista y agréguelo de nuevo."] } } })
     expect(data.types.get(PROJECT)?.name).toBe("Proyecto de carrera")
     expect((await update(RULES, { name: "Reglamento", hint: "El vigente.", required: true, institutional: false })).status).toBe(200)
     expect(data.types.get(RULES)?.institutional).toBe(false)

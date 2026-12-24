@@ -114,14 +114,14 @@ describe("Documentos de apoyo de Administración", () => {
   })
 
   it("al editar trae lo guardado, y si ya hay archivos explica por qué no cambia quién lo sube", async () => {
-    vi.mocked(updateSupportDocumentType).mockRejectedValueOnce(new ApiError("x", 422, { institutional: ["Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."] })).mockResolvedValue({ message: "Documento actualizado." })
+    vi.mocked(updateSupportDocumentType).mockRejectedValueOnce(new ApiError("x", 422, { institutional: ["El documento ya tiene archivos. Para cambiar el responsable, quítelo de la lista y agréguelo de nuevo."] })).mockResolvedValue({ message: "Documento actualizado." })
     await mount()
     edit("Proyecto de carrera")
     expect([field("name").value, field("hint").value]).toEqual(["Proyecto de carrera", "El vigente."])
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
     await save()
-    expect(screen.getByRole("dialog").textContent).toContain("Ya hay archivos subidos")
+    expect(screen.getByRole("dialog").textContent).toContain("El documento ya tiene archivos")
 
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Coordinación" }))
     write("hint", " ")
@@ -182,6 +182,6 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.getByRole("button", { name: "Agregar documento" })).toBeTruthy()
     expect(document.querySelector('[data-skeleton="support-document-types"]')).not.toBeNull()
     await flush()
-    expect(document.body.textContent).toContain("Todavía no se pide ningún documento")
+    expect(document.body.textContent).toContain("Sin documentos requeridos")
   })
 })

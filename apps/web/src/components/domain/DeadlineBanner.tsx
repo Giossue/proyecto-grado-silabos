@@ -19,14 +19,14 @@ const tasks: Record<Audience, { task: string; upcoming: string; until: (due: str
 const formatDate = (value: string): string => formatDateDisplay(value, { dateStyle: "long", timeZone: "UTC" })
 
 const overdueNotice: Record<Audience, (due: string) => { headline: string; detail: string }> = {
-  docente: (due) => ({ headline: "Venció el plazo para enviar sus sílabos a revisión", detail: `Era hasta el ${due}. Pida una prórroga a Administración` }),
-  coordinador: (due) => ({ headline: "Venció el plazo de entrega de los sílabos", detail: `Era hasta el ${due}. Solo puede revisar lo ya enviado` }),
-  bibliotecario: (due) => ({ headline: "Venció el plazo de entrega de los sílabos", detail: `Era hasta el ${due}. Solo puede revisar lo ya enviado` }),
-  administrador: (due) => ({ headline: "Venció el plazo de entrega de los sílabos", detail: `Era hasta el ${due}` }),
+  docente: (due) => ({ headline: "Venció el plazo para enviar sus sílabos a revisión", detail: `Fecha límite: ${due}. Solicite una prórroga a Administración` }),
+  coordinador: (due) => ({ headline: "Venció el plazo de entrega de los sílabos", detail: `Fecha límite: ${due}. Solo puede revisar los sílabos enviados` }),
+  bibliotecario: (due) => ({ headline: "Venció el plazo de entrega de los sílabos", detail: `Fecha límite: ${due}. Solo puede revisar los sílabos enviados` }),
+  administrador: (due) => ({ headline: "Venció el plazo de entrega de los sílabos", detail: `Fecha límite: ${due}` }),
 }
 
 const pausedNotice = (audience: Audience): Notice => {
-  if (audience === "docente") return { headline: "El proceso de sílabos está en pausa", detail: "Podrá seguir con sus sílabos cuando se reanude" }
+  if (audience === "docente") return { headline: "El proceso de sílabos está en pausa", detail: "Podrá continuar con sus sílabos cuando se reanude" }
   if (audience === "administrador") return { headline: "El proceso de sílabos está en pausa", detail: "Puede reanudarlo desde Periodos académicos" }
 
   return { headline: "El proceso de sílabos está en pausa", detail: "Administración pausó el proceso de sílabos. Las revisiones se retoman cuando lo reanude" }
@@ -56,13 +56,13 @@ export const noticeFor = (deadline: DashboardDeadline, audience: Audience): Noti
 }
 
 const noProcessDetail: Record<Audience, string> = {
-  docente: "Cuando Administración lo abra, aquí verá sus sílabos",
-  coordinador: "Cuando Administración lo abra, aquí verá los sílabos de su carrera",
-  bibliotecario: "Cuando Administración lo abra, aquí verá los sílabos por revisar",
+  docente: "Sus sílabos estarán disponibles cuando Administración lo abra",
+  coordinador: "Los sílabos de su carrera estarán disponibles cuando Administración lo abra",
+  bibliotecario: "Los sílabos por revisar estarán disponibles cuando Administración lo abra",
   administrador: "Puede abrir uno desde Periodos académicos",
 }
 
-export const noProcessNotice = (audience: Audience): Notice => ({ headline: "Todavía no hay un proceso de sílabos abierto", detail: noProcessDetail[audience] })
+export const noProcessNotice = (audience: Audience): Notice => ({ headline: "No hay un proceso de sílabos abierto", detail: noProcessDetail[audience] })
 
 export function DeadlineBanner({ deadline, audience, ...props }: { deadline: DashboardDeadline; audience: Audience; flashing?: boolean; ref?: Ref<HTMLDivElement>; "data-tour"?: string }) {
   return <NoticeStrip notice={noticeFor(deadline, audience)} overdue={deadline.state === "overdue"} {...props} />

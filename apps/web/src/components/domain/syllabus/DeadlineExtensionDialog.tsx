@@ -75,7 +75,7 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
         triggerLabel="Prorrogar plazo"
         showTrigger={display !== "menu"}
         title={finalized ? "Reabrir el proceso de sílabos" : "Prorrogar el plazo de entrega"}
-        description={finalized ? "Fije la nueva fecha límite de entrega" : "Mueve la fecha límite de entrega hacia adelante para todos los procesos de sílabos"}
+        description={finalized ? "Fije la nueva fecha límite de entrega" : "Amplía la fecha límite de entrega en todas las carreras"}
         trigger={<Button variant="outline">Prorrogar plazo</Button>}
       >
         {({ close }) => (
@@ -84,7 +84,7 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
               {finalized ? (
                 <Alert>
                   <RefreshCcw aria-hidden="true" />
-                  <AlertDescription>Al reabrir, el proceso de sílabos se vuelve a abrir con la nueva fecha y sus sílabos reciben los cambios pendientes</AlertDescription>
+                  <AlertDescription>El proceso se reabre con la nueva fecha y los cambios pendientes se aplican a sus sílabos</AlertDescription>
                 </Alert>
               ) : null}
               <Field data-invalid={errors.due_at !== undefined}>

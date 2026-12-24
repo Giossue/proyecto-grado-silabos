@@ -32,7 +32,7 @@ export const templateFormBody = z.object({ formulario: templateFormSchema })
 
 export const FORM_SAVED = "Formulario guardado."
 export const DOCUMENT_SAVED = "Documento guardado."
-export const NO_DOCUMENT = "Todavía no hay documento."
+export const NO_DOCUMENT = "No hay documento guardado."
 export const DOCUMENT_REQUIRED = "Adjunte el documento de Word (.docx)."
 export const DOCUMENT_TOO_LARGE = "El documento no puede pesar más de 10 MB."
 export const NO_SHEET_BASE = "No se pudo copiar al Formulario la alineación de la hoja: vuelva a abrir «Editar documento» y guarde"

@@ -157,7 +157,7 @@ function Faculties() {
     <>
       <Hero title={UNIVERSITY_TITLE} detail={period ? `Periodo ${period.code}` : undefined} />
       <div className={`${PAGE} py-8`}>
-        {faculties.length === 0 ? <EmptyState title="Todavía no hay facultades" /> : (
+        {faculties.length === 0 ? <EmptyState title="No hay facultades registradas" /> : (
           <ul className={CARD_GRID} aria-label="Facultades">
             {faculties.map((faculty) => (
               <CardLink key={faculty.id} href={facultyAddress(faculty.id)} note={counted(faculty.careers.length, "carrera", "carreras")} muted={faculty.careers.length === 0}>
@@ -184,7 +184,7 @@ function Careers({ faculty }: { faculty: string }) {
     <>
       <Hero title={found?.name ?? "Facultad"} detail={query.data.period ? `Periodo ${query.data.period.code}` : undefined} back={<BackLink href={paths.publicSyllabi}>Facultades</BackLink>} />
       <div className={`${PAGE} py-8`}>
-        {careers.length === 0 ? <EmptyState title="Todavía no hay carreras" /> : (
+        {careers.length === 0 ? <EmptyState title="No hay carreras registradas" /> : (
           <ul className={CARD_GRID} aria-label="Carreras">
             {careers.map((career) => (
               <CardLink key={career.id} href={careerAddress(career.id)}>
@@ -278,7 +278,7 @@ function CareerSubjects({ career }: { career: string }) {
             </Select>
           </div>
         ) : null}
-        {cycles.length === 0 ? <EmptyState title={query.data.subjects.length === 0 ? "Todavía no hay materias" : "Ninguna materia coincide con la búsqueda"} /> : cycles.map(({ cycle, subjects }) => (
+        {cycles.length === 0 ? <EmptyState title={query.data.subjects.length === 0 ? "No hay materias registradas" : "Ninguna materia coincide con la búsqueda"} /> : cycles.map(({ cycle, subjects }) => (
           <section key={cycle} className="flex flex-col gap-3" aria-label={`Ciclo ${cycle}`}>
             <h2 className="border-b-2 border-primary-readable/25 pb-2 text-lg font-semibold">Ciclo {cycle}</h2>
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

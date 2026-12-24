@@ -38,10 +38,10 @@ async function assertHolderIsAccount(tx: SignatureTx, userId: string, certificat
   if (mode === "off") return
   const registered = (await tx.accountIdNumber?.(userId)) ?? null
   if (registered === null) {
-    if (mode === "required") throw new SignatureRejected("Su cuenta no tiene la cédula registrada. Pídala a Administración.")
+    if (mode === "required") throw new SignatureRejected("Su cuenta no tiene cédula registrada. Solicite el registro a Administración.")
     return
   }
-  if ((certificate.idNumber ?? null) === null) throw new SignatureRejected("El certificado no trae la cédula de su titular.")
+  if ((certificate.idNumber ?? null) === null) throw new SignatureRejected("El certificado no contiene la cédula de su titular.")
   if (certificate.idNumber !== registered) throw new SignatureRejected("La cédula del certificado no coincide con la de su cuenta. Firme con su propio certificado.")
 }
 

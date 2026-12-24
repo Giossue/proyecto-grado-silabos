@@ -9,9 +9,9 @@ describe("el chip del estado del sílabo", () => {
   afterEach(cleanup)
 
   it.each([
-    ["en_coordinacion", "En coordinación", "Coordinación de la carrera lo revisa"],
+    ["en_coordinacion", "En coordinación", "Lo revisa la Coordinación de la carrera"],
     ["en_biblioteca", "En biblioteca", "Biblioteca revisa la bibliografía"],
-    ["pendiente_firma_docente", "Pendiente de firma docente", "Falta que el docente firme"],
+    ["pendiente_firma_docente", "Pendiente de firma docente", "Queda pendiente la firma del docente"],
     ["correccion_biblioteca", "Corrección solicitada por Biblioteca", "vuelve a empezar en Coordinación"],
   ])("en «%s» dice el estado y, al enfocar la «i», explica dónde está el sílabo", async (status, label, explanation) => {
     render(<SyllabusStateBadge status={status} />)

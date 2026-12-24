@@ -19,7 +19,7 @@ export default function ProfilePage() {
           id="profile-account-title"
           data-tour="profile-readonly"
           title="Datos de la cuenta"
-          hint={user.can_edit_identity ? "Si su nombre o correo están mal, corríjalos en Usuarios" : "Si necesita corregir su nombre o correo, solicite el cambio a Administración"}
+          hint={user.can_edit_identity ? "El nombre y el correo se modifican en «Usuarios y roles»" : "Si necesita corregir su nombre o correo, solicite el cambio a Administración"}
         >
           <div className="grid gap-2">
             <Label htmlFor="readonly-name">Nombre completo</Label>

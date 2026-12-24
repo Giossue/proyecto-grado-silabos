@@ -22,7 +22,7 @@ export function CoordinatorReplacementConfirm({ message, processing, onConfirm, 
         <DialogHeader>
           <DialogTitle>Reemplazar coordinador</DialogTitle>
           <DialogDescription>
-            {shownMessage} Al confirmar, deja de coordinarla. Lo que aprobó en el proceso de sílabos en curso vuelve a revisión para que lo firme el nuevo coordinador
+            {shownMessage} Al confirmar, dejará de coordinarla. Los sílabos que aprobó en el proceso en curso volverán a revisión para la firma del nuevo coordinador
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

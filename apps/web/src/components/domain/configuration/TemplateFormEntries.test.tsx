@@ -61,7 +61,7 @@ describe("Varias respuestas en el constructor", () => {
     const { payload } = await mountForm({ template: officialTemplate() })
     await chooseType("Varias respuestas")
     const window = await openMore()
-    expect(window.querySelector('[data-setting="cuantas"] [data-setting-title]')!.textContent).toBe("Cuántas respuestas")
+    expect(window.querySelector('[data-setting="cuantas"] [data-setting-title]')!.textContent).toBe("Cantidad de respuestas")
 
     await typeIn(within(window).getByLabelText("Mínimo"), "3")
     await typeIn(within(window).getByLabelText("Máximo"), "5x")

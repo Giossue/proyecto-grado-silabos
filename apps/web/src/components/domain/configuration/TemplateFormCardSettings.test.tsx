@@ -103,8 +103,8 @@ describe("«Ajustes» de la tarjeta", () => {
     const panel = settingsPanel()!
     expect(panel.getAttribute("role")).toBe("dialog")
     expect(panel.querySelector("h2")!.textContent!.trim()).toBe("Ajustes de «Temas»")
-    expect(titles()).toEqual(["Cuántas respuestas"])
-    expect(hints()).toEqual(["Deje vacío lo que no quiera limitar"])
+    expect(titles()).toEqual(["Cantidad de respuestas"])
+    expect(hints()).toEqual(["Los campos vacíos no aplican límite"])
     expect(panel.querySelector('[data-slot^="accordion"], [data-slot^="collapsible"], [role="tablist"]')).toBeNull()
 
     await click(buttonIn(panel, "Cerrar"))

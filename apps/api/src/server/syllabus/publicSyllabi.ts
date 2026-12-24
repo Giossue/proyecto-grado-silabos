@@ -44,7 +44,7 @@ const FILES = { name: "public-syllabi-pdf", maxAttempts: 120, decaySeconds: 60 }
 
 const TOO_MANY = "Hay demasiadas consultas desde su red. Intente de nuevo en un minuto."
 const NOT_AVAILABLE = "Este sílabo no está disponible."
-const PREPARING = "El PDF del sílabo se está preparando. Inténtalo de nuevo en un momento."
+const PREPARING = "El PDF del sílabo se está preparando. Inténtelo de nuevo en un momento."
 
 export function defaultPublicSyllabiDeps(prisma: PrismaService): PublicSyllabiDeps {
   return {

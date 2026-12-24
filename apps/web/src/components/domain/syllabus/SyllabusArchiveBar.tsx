@@ -18,8 +18,8 @@ const TOO_MANY = `Se pueden descargar hasta ${SYLLABUS_ARCHIVE_LIMIT} sílabos a
 
 const failureOf = (reason: unknown): string => {
   if (!(reason instanceof ApiError)) return "No se pudo descargar el ZIP"
-  if (reason.status === 429) return "Ya hizo varias descargas seguidas. Espere un minuto e inténtelo de nuevo"
-  if (reason.status === 403) return "Alguno de estos sílabos ya no está a su alcance. Recargue la lista"
+  if (reason.status === 429) return "Límite de descargas alcanzado. Espere un minuto e inténtelo de nuevo"
+  if (reason.status === 403) return "Ya no tiene acceso a alguno de los sílabos seleccionados. Recargue la lista"
   return reason.message
 }
 

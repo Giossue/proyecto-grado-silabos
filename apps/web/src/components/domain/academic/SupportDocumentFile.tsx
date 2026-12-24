@@ -138,7 +138,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
     </Dialog>
   )
 
-  if (document === null && filePath === null) return <p className="text-muted-foreground">Administración todavía no lo sube</p>
+  if (document === null && filePath === null) return <p className="text-muted-foreground">Pendiente de carga por Administración</p>
 
   const choosing = filePath !== null && (document === null || replacing)
   const menu = (

@@ -29,9 +29,9 @@ const MESSAGES = {
   fileRequired: "Elija el archivo.",
   fileType: "Suba un PDF.",
   fileMax: "El archivo no puede superar los 5 MB.",
-  institutional: "Este documento lo sube Administración.",
-  career: "Este documento lo sube cada carrera.",
-  otherCareer: "Cambió de carrera en otra pestaña. Recargue la pantalla.",
+  institutional: "La carga de este documento corresponde a Administración.",
+  career: "La carga de este documento corresponde a cada carrera.",
+  otherCareer: "La carrera activa cambió en otra pestaña. Recargue la página.",
 }
 
 export type StoredObjectInput = {

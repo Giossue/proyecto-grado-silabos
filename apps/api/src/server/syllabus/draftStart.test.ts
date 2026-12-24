@@ -24,7 +24,7 @@ const SUBJECT = "a0000000-0000-4000-8000-000000000001"
 const CONVOCATION = "b0000000-0000-4000-8000-000000000001"
 const FACULTY = "f0000000-0000-4000-8000-000000000001"
 const NOW_ISO = new Date(NOW * 1000).toISOString().replace(/\.000Z$/, "+00:00")
-const COPY_REJECTED = "Solo puede copiar desde otro paralelo suyo de la misma asignatura que tenga algo escrito, y solo hacia un sílabo que todavía puede editar."
+const COPY_REJECTED = "Solo puede copiar el contenido de otro paralelo suyo de la misma asignatura a un sílabo editable."
 
 type Row = DetailSyllabus & { answers: Record<string, unknown> }
 type ResponseBody = { message?: string; syllabus?: Record<string, unknown>; errors?: Record<string, string[]> }
@@ -220,7 +220,7 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
 
     expect(response.status).toBe(200)
     expect(Object.keys(response.json!)).toEqual(["message", "syllabus"])
-    expect(response.json!.message).toBe("Sílabo preparado con la plantilla y los datos maestros fijados.")
+    expect(response.json!.message).toBe("Sílabo preparado.")
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "sin_iniciar", iniciado_en: NOW_ISO, version_bloqueo: 1, guardado_en: NOW_ISO })
     expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "start", "commit"])
     expect(rows.get(TARGET)!.answers).toEqual({})
@@ -288,7 +288,7 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
         store: { ...store, syllabus: async () => facts },
       }),
     )
-    expect(response).toMatchObject({ status: 422, json: { message: "El borrador ya fue iniciado o no está editable.", errors: { syllabus: ["El borrador ya fue iniciado o no está editable."] } } })
+    expect(response).toMatchObject({ status: 422, json: { message: "El borrador ya se inició o no se puede editar.", errors: { syllabus: ["El borrador ya se inició o no se puede editar."] } } })
   })
 
   it("only lets the current teacher start an unstarted draft of a running convocation before its deadline", async () => {
@@ -344,7 +344,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
 
   it("answers a recoverable conflict for a stale version without writing", async () => {
     const response = await copy({ version_bloqueo: 1 })
-    expect(response).toMatchObject({ status: 409, json: { message: "El borrador cambió en otra sesión. Recarga antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 2 } })
+    expect(response).toMatchObject({ status: 409, json: { message: "El borrador cambió en otra sesión. Recargue antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 2 } })
     expect(rows.get(TARGET)!.version).toBe(2)
   })
 

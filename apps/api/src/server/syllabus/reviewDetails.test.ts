@@ -446,7 +446,7 @@ describe("GET coordination/reviews/{revision}/pdf", () => {
     expect(warned).toHaveBeenCalledOnce()
     warned.mockRestore()
     shownSnapshot = snapshot
-    expect(await message(await pdf())).toEqual([404, JSON.stringify({ message: "Todavía no hay documento." })])
+    expect(await message(await pdf())).toEqual([404, JSON.stringify({ message: "No hay documento guardado." })])
     expect(printed).toEqual([])
   })
 })

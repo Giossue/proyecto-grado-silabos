@@ -100,7 +100,7 @@ export function defaultSubmissionDeps(prisma: PrismaService): SubmissionDeps {
 
 const TEACHER = "docente"
 const SUBMIT_STATES = ["borrador", "correccion_solicitada", "en_revision"]
-const CONFLICT = "El borrador cambió en otra sesión. Recarga antes de continuar."
+const CONFLICT = "El borrador cambió en otra sesión. Recargue antes de continuar."
 
 class Rejected extends Error {
   constructor(readonly response: Response) {
@@ -139,11 +139,11 @@ function assertOpen(schedule: SubmissionSchedule, today: string): void {
   if (schedule.processState === "pausado") reject("deadline", "El proceso institucional está en pausa. Podrá enviar cuando Administración lo reanude.")
   if (schedule.processState === "cerrado") reject("deadline", "El proceso institucional ya se cerró y no admite más envíos.")
   if (today < schedule.startsOn) reject("deadline", `El proceso de sílabos todavía no inicia; podrá enviar a partir del ${slashDate(schedule.startsOn)}.`)
-  if (today > schedule.dueOn) reject("deadline", `El plazo de entrega venció el ${slashDate(schedule.dueOn)}. Pida una prórroga a Administración.`)
+  if (today > schedule.dueOn) reject("deadline", `El plazo de entrega venció el ${slashDate(schedule.dueOn)}. Solicite una prórroga a Administración.`)
 }
 
 async function assertSubmittable(original: Request, syllabus: DetailSyllabus, expected: number, deps: SubmissionDeps): Promise<void> {
-  if (!editableState(syllabus.state, syllabus.started === true)) reject("syllabus", "El expediente no está listo para envío.")
+  if (!editableState(syllabus.state, syllabus.started === true)) reject("syllabus", "El sílabo no está listo para el envío.")
   const schedule = await deps.store.schedule(syllabus.id)
   if (schedule === null) throw new Missing(MODELS.convocation)
   assertOpen(schedule, deps.today())
@@ -151,7 +151,7 @@ async function assertSubmittable(original: Request, syllabus: DetailSyllabus, ex
 }
 
 function assertPrintable(snapshot: PhpRecord): void {
-  if (!isPhpArray(snapshot.word_document)) reject("syllabus", "La plantilla todavía no tiene su documento. Avise a Administración.")
+  if (!isPhpArray(snapshot.word_document)) reject("syllabus", "La plantilla no tiene documento. Comuníquelo a Administración.")
 }
 
 export type SubmissionBound = { session: AppSession; syllabus: DetailSyllabus }
@@ -243,7 +243,7 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
       const period = syllabus.periodStartsOn === undefined || syllabus.periodEndsOn === undefined ? null : { startsOn: syllabus.periodStartsOn, endsOn: syllabus.periodEndsOn }
       const dateError = signingDateError(input.fecha_entrega, "fecha de entrega", period)
       const deliveredOn = calendarDate(input.fecha_entrega)
-      if (dateError !== null || deliveredOn === null) reject("fecha_entrega", dateError ?? "Elige la fecha de entrega en el calendario.")
+      if (dateError !== null || deliveredOn === null) reject("fecha_entrega", dateError ?? "Elija la fecha de entrega en el calendario.")
       const actor = { id: session.user.id, name: await deps.store.userName(session.user.id) }
       await deps.store.transaction(async (tx) => {
         const locked = await tx.lockSyllabus(syllabus.id)
@@ -261,14 +261,14 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
     assertPrintable(await deps.store.snapshot(syllabus.id))
     const blocking = await deps.validate(original, syllabus.id)
     if (blocking instanceof Response) throw new HttpFailure(blocking)
-    if (blocking > 0) reject("validation", "Corrija los errores determinísticos antes de enviar.")
+    if (blocking > 0) reject("validation", "Corrija los campos señalados antes de enviar.")
     const number = await deps.store.transaction(async (tx) => {
       const locked = await tx.lockSyllabus(syllabus.id)
       if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
       const again = await replay(await tx.revisionByKey(locked.id, key))
       if (again !== null) return again.number
       if (locked.version !== expected) conflict(original, locked.version)
-      if (!editableState(locked.state, locked.started === true)) reject("syllabus", "La transición de envío ya no está permitida.")
+      if (!editableState(locked.state, locked.started === true)) reject("syllabus", "El sílabo ya no admite el envío.")
       const previous = await tx.lockLatestRevision(locked.id)
       const snapshot = await tx.snapshot(locked.id)
       assertPrintable(snapshot)

@@ -262,7 +262,7 @@ describe("La cuadrícula de una «Tabla»", () => {
     for (const index of [0, 1]) expect(answerAt(index)).toMatchObject({ kind: "una", display: "marca", options: [{ const: "x", title: "X" }] })
     expect(answerAt(0)!.id).not.toBe(answerAt(1)!.id)
     expect(container.querySelector(".document-response")!.textContent).toBe("Marcar con X")
-    expect(panelOf().getByText("Póngalo en dos o más celdas seguidas: el docente marca solo una por fila")).toBeTruthy()
+    expect(panelOf().getByText("Úselo en dos o más celdas seguidas: el docente marca una por fila")).toBeTruthy()
     expect(panelOf().queryByRole("textbox", { name: /Opción/ })).toBeNull()
 
     select("Tipo de respuesta", "Elegir una")
@@ -519,7 +519,7 @@ describe("La cuadrícula de una «Tabla»", () => {
       expect(panelOf().getByLabelText("Celda").textContent).toBe("A2 · ACD")
       select("Celda", "B2 · APE")
       select("Validación", "Como máximo")
-      fireEvent.click(panelOf().getByLabelText("Mostrar arriba mientras llena"))
+      fireEvent.click(panelOf().getByLabelText("Mostrar en la parte superior durante el llenado"))
       expect(auto(view, 6)).toMatchObject({ check: { op: "como_maximo", target: { kind: "celda", id: "celda_ape" }, shown: false } })
       select("Validación", "Sin validación")
       expect(auto(view, 6)).toMatchObject({ goal: null, check: null })
@@ -566,7 +566,7 @@ describe("La cuadrícula de una «Tabla»", () => {
     expect(library()).toBeNull()
     pick(panelOf().getByLabelText("El docente puede agregar más filas como esta"))
     expect(library()!.disabled).toBe(true)
-    expect(screen.getByText("Para libros: ponga columnas como Autor, Título, Año o ISBN")).toBeTruthy()
+    expect(screen.getByText("Para libros: use columnas como Autor, Título, Año o ISBN")).toBeTruthy()
     pick(radio("Lo llena el docente"))
     expect(library()!.disabled).toBe(false)
     const key = (last().content![1]!.attrs!.repeat as { id: string }).id

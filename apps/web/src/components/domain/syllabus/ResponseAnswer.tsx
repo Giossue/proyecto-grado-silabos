@@ -193,7 +193,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
           {chosen.length > 0 ? MARK_OPTION.title : null}
         </button>
       ) : attrs.options.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No hay opciones para elegir: pídalas {askFor}</p>
+        <p className="text-sm text-muted-foreground">Sin opciones disponibles: solicítelas {askFor}</p>
       ) : !many ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2" data-response-dropdown>
           <Select value={chosen[0] ?? ""} disabled={disabled} onValueChange={choose}>

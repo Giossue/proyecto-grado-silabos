@@ -105,7 +105,7 @@ export function TeacherAssignmentDialog({ options, showTrigger = true, disabled 
                   </SelectGroup>
                 </SelectContent>
               </Select>
-              <FieldDescription>Si el paralelo ya tenía sílabo, se borra y el docente empieza de cero</FieldDescription>
+              <FieldDescription>Si el paralelo tiene un sílabo, se eliminará y el docente deberá elaborarlo desde el inicio</FieldDescription>
             </Field>
             <FormDialogActions close={close} processing={saving} disabled={!userId || !parallelId} icon={UserPlus} label="Asignar docencia" />
           </FieldGroup>

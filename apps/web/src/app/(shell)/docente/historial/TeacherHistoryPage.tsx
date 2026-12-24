@@ -69,7 +69,7 @@ export default function TeacherHistoryPage() {
             </TableHeader>
             <TableBody>
               {careers.length === 0 ? (
-                <TableEmpty colSpan={2}>Todavía no tiene sílabos de períodos anteriores</TableEmpty>
+                <TableEmpty colSpan={2}>No tiene sílabos de períodos anteriores</TableEmpty>
               ) : (
                 pagedCareers.map((career) => (
                   <TableRow

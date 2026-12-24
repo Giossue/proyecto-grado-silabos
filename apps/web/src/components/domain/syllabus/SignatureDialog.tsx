@@ -169,14 +169,14 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
             onClick={() => setProtectionOpen(true)}
           >
             <ShieldCheck className="size-4 shrink-0 text-success-soft-foreground" aria-hidden="true" />
-            <span className="min-w-0 flex-1 group-hover:underline">Su firma está protegida: nada sale de su equipo</span>
+            <span className="min-w-0 flex-1 group-hover:underline">Firma protegida: el archivo y la clave permanecen en su equipo</span>
             <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
           </button>
           {holderWarning ? (
             <Alert role="status" className="bg-notice text-notice-foreground ring-notice-border [&>svg]:text-warning-soft-foreground">
               <TriangleAlert aria-hidden="true" />
               <AlertDescription className="text-notice-foreground">
-                El nombre de este certificado no parece ser el de su cuenta. Si es suyo, continúe: el sistema lo comprueba con su cédula.
+                El nombre del certificado no coincide con el de su cuenta. Si es suyo, continúe: el sistema lo verifica con su cédula.
               </AlertDescription>
             </Alert>
           ) : null}

@@ -54,8 +54,8 @@ const heading = (): [string, string] => {
   const dialog = document.querySelector('[role="dialog"]')!
   return [dialog.querySelector('[data-slot="dialog-title"]')!.textContent!, dialog.querySelector('[data-slot="dialog-description"]')!.textContent!]
 }
-const PERIOD_STEP: [string, string] = ["Periodo académico", "Elija cuándo empiezan y terminan las clases"]
-const DRAFTING_STEP: [string, string] = ["Elaboración de sílabos", "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo"]
+const PERIOD_STEP: [string, string] = ["Periodo académico", "Defina el inicio y el fin de clases"]
+const DRAFTING_STEP: [string, string] = ["Elaboración de sílabos", "Defina el inicio de la elaboración y la fecha límite de entrega, dentro del periodo"]
 
 describe("ConvocationPeriodDialog", () => {
   it("«Fin de clases» no admite días anteriores a hoy ni al inicio, aunque las clases ya hayan empezado", async () => {
@@ -177,7 +177,7 @@ describe("ConvocationPeriodDialog", () => {
     const { unmount, onSaved } = await mountDialog()
     await fillSteps()
     await submitForm()
-    expect(document.body.textContent).toContain("El periodo ya quedó creado")
+    expect(document.body.textContent).toContain("El periodo se creó")
     await submitForm()
 
     expect(api.createAcademicRecord).toHaveBeenCalledTimes(1)

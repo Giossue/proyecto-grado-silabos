@@ -101,7 +101,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
           </li>
         ))}
       </ul>
-      {crowded ? <p className="text-sm text-destructive-text" role="status" data-entries-notice>{max === 1 ? "No cupo todo: se admite 1 respuesta" : `No cupo todo: se admiten ${max} respuestas`}</p> : null}
+      {crowded ? <p className="text-sm text-destructive-text" role="status" data-entries-notice>{max === 1 ? "Se superó el límite: se admite 1 respuesta" : `Se superó el límite: se admiten ${max} respuestas`}</p> : null}
       <Button type="button" variant="outline" size="sm" className="self-start" disabled={disabled || full} onClick={() => insertAfter(rows.length - 1)}>
         <Plus data-icon="inline-start" aria-hidden="true" />
         Agregar

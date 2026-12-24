@@ -36,7 +36,7 @@ export const conditionSourcesBefore = (sections: SourceSection[], fieldId: strin
 export const conditionSourceOf = (condition: ResponseCondition | null | undefined, sources: ConditionSource[]): ConditionSource | null =>
   condition ? sources.find((source) => source.id === condition.response) ?? null : null
 
-export const STALE_TEST = "La comparación de la condición ya no sirve con esa pregunta"
+export const STALE_TEST = "La comparación no es compatible con esa pregunta"
 export const MISSING_VALUE = "Escriba con qué se compara la condición"
 
 export const conditionProblem = (condition: ResponseCondition, sources: ConditionSource[]): string | null => {

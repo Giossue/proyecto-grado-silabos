@@ -15,7 +15,7 @@ export function periodDatesOf(syllabus: { periodStartsOn?: string; periodEndsOn?
  */
 export function signingDateError(value: unknown, label: string, period: SigningPeriod | null): string | null {
   const day = calendarDate(value)
-  if (day === null) return `Elige la ${label} en el calendario.`
+  if (day === null) return `Elija la ${label} en el calendario.`
   if (period === null) return "No se pudieron comprobar las fechas del periodo. Intente de nuevo."
   if (day < period.startsOn || day > period.endsOn) {
     return `La ${label} debe estar dentro del periodo: del ${display(period.startsOn)} al ${display(period.endsOn)}.`

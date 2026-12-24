@@ -85,10 +85,10 @@ describe("Responder un tipo de respuesta", () => {
 
   it("sin opciones escritas pide que el coordinador las escriba", () => {
     const { container } = answer({ kind: "una", options: [], value: null })
-    expect(container.textContent).toContain("No hay opciones para elegir: pídalas al coordinador")
+    expect(container.textContent).toContain("Sin opciones disponibles: solicítelas al coordinador")
     expect(within(container).queryByRole("combobox")).toBeNull()
     const many = answer({ kind: "varias", options: [], value: [] })
-    expect(many.container.textContent).toContain("No hay opciones para elegir: pídalas al coordinador")
+    expect(many.container.textContent).toContain("Sin opciones disponibles: solicítelas al coordinador")
     expect(checks(many.container)).toEqual([])
   })
 

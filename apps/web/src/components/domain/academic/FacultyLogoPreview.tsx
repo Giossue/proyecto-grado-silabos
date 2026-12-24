@@ -11,7 +11,7 @@ export function FacultyLogoPreview({ url, name, action }: { url: string; name: s
         <DialogTrigger asChild>
           <button
             type="button"
-            aria-label="Ver el logo en grande"
+            aria-label="Ampliar el logo"
             className="flex h-24 min-w-0 flex-1 cursor-zoom-in items-center justify-center rounded-md border bg-background p-2 outline-hidden transition-interactive hover:bg-accent focus-ring"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -21,7 +21,7 @@ export function FacultyLogoPreview({ url, name, action }: { url: string; name: s
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Logo de {name}</DialogTitle>
-            <DialogDescription>Así se verá en los sílabos</DialogDescription>
+            <DialogDescription>Vista en los sílabos</DialogDescription>
           </DialogHeader>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={url} alt={`Logo de ${name}`} className="max-h-160 w-full object-contain" />

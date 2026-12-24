@@ -29,43 +29,43 @@ const ENTRIES: Record<SyllabusVisibleStatus, Entry> = {
     label: 'Sin iniciar',
     tone: 'neutral',
     responsible: 'docente',
-    hint: 'El docente todavía no empieza a llenarlo. Nadie más lo ve hasta que lo envíe.',
+    hint: 'El docente aún no inicia la elaboración. El contenido será visible cuando lo envíe.',
   },
   borrador: {
     label: 'Borrador',
     tone: 'neutral',
     responsible: 'docente',
-    hint: 'El docente lo está llenando. Nadie más lo ve hasta que lo envíe.',
+    hint: 'El docente lo está elaborando. El contenido será visible cuando lo envíe.',
   },
   en_coordinacion: {
     label: 'En coordinación',
     tone: 'info',
     responsible: 'coordinacion',
-    hint: 'El docente ya lo envió. Coordinación de la carrera lo revisa; si lo aprueba y lo firma, pasa a Biblioteca.',
+    hint: 'Enviado por el docente. Lo revisa la Coordinación de la carrera; con su firma pasa a Biblioteca.',
   },
   en_biblioteca: {
     label: 'En biblioteca',
     tone: 'info',
     responsible: 'biblioteca',
-    hint: 'Coordinación ya lo aprobó y firmó. Biblioteca revisa la bibliografía y la firma.',
+    hint: 'Aprobado y firmado por Coordinación. Biblioteca revisa la bibliografía y la firma.',
   },
   pendiente_firma_docente: {
     label: 'Pendiente de firma docente',
     tone: 'warning',
     responsible: 'docente',
-    hint: 'Coordinación y Biblioteca ya firmaron. Falta que el docente firme para que quede aprobado.',
+    hint: 'Coordinación y Biblioteca ya firmaron. Queda pendiente la firma del docente para su aprobación.',
   },
   correccion_coordinacion: {
     label: 'Corrección solicitada por Coordinación',
     tone: 'danger',
     responsible: 'docente',
-    hint: 'Coordinación pidió correcciones. El docente las atiende y vuelve a enviar el sílabo.',
+    hint: 'Coordinación solicitó correcciones. El docente las atiende y vuelve a enviar el sílabo.',
   },
   correccion_biblioteca: {
     label: 'Corrección solicitada por Biblioteca',
     tone: 'danger',
     responsible: 'docente',
-    hint: 'Biblioteca pidió correcciones en la bibliografía. Al reenviarlo, el sílabo vuelve a empezar en Coordinación.',
+    hint: 'Biblioteca solicitó correcciones en la bibliografía. Al reenviarlo, el sílabo vuelve a empezar en Coordinación.',
   },
   aprobado: {
     label: 'Aprobado',
@@ -77,13 +77,13 @@ const ENTRIES: Record<SyllabusVisibleStatus, Entry> = {
     label: 'En revisión',
     tone: 'info',
     responsible: null,
-    hint: 'Está en revisión, pero sus datos no dicen con quién. Avise a Administración.',
+    hint: 'En revisión, sin responsable registrado. Comuníquelo a Administración.',
   },
   correccion_solicitada: {
     label: 'Corrección solicitada',
     tone: 'danger',
     responsible: 'docente',
-    hint: 'Se pidieron correcciones, pero no consta quién las pidió. Avise a Administración.',
+    hint: 'Correcciones solicitadas, sin responsable registrado. Comuníquelo a Administración.',
   },
 };
 
@@ -139,7 +139,7 @@ const AVAILABILITY_LABELS: Record<ProcessAvailability, string> = {
 
 const AVAILABILITY_NOTES: Record<ProcessAvailability, string> = {
   disponible: '',
-  en_pausa: 'El proceso de sílabos está en pausa. Podrá seguir cuando se reanude.',
+  en_pausa: 'El proceso de sílabos está en pausa. Podrá continuar cuando se reanude.',
   cerrado: 'El proceso de sílabos está cerrado: el sílabo queda solo para consulta.',
   plazo_vencido: 'El plazo para entregar el sílabo ya terminó.',
 };

@@ -110,7 +110,7 @@ describe("la vista previa del docente", () => {
     it("avisa que el PDF se está preparando mientras el trabajo no termina", async () => {
       expect(await message(await teacherSyllabusPdfFor(session(), approved(), deps({ approvedPdf: async () => ({ state: "preparing" }) })))).toEqual([
         409,
-        "El PDF del sílabo aprobado se está preparando. Inténtalo de nuevo en un momento.",
+        "El PDF del sílabo aprobado se está preparando. Inténtelo de nuevo en un momento.",
       ])
       expect(printed).toEqual([])
     })
@@ -137,7 +137,7 @@ describe("la vista previa del docente", () => {
   it("dice si la plantilla no tiene documento o si el PDF no se pudo preparar", async () => {
     const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
     drafted = { answers: {} }
-    expect(await message(await teacherSyllabusPdfFor(session(), syllabus(), deps()))).toEqual([404, "Todavía no hay documento."])
+    expect(await message(await teacherSyllabusPdfFor(session(), syllabus(), deps()))).toEqual([404, "No hay documento guardado."])
     drafted = { word_document: WORD }
     expect(await message(await teacherSyllabusPdfFor(session(), syllabus(), deps({ pdf: () => Promise.reject(new Error("sin servicio")) })))).toEqual([503, "No se pudo preparar la vista previa"])
     expect(warned).toHaveBeenCalledOnce()

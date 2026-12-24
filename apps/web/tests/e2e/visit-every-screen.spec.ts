@@ -111,7 +111,7 @@ test.describe("screens reached from data", () => {
       const issues = watchPage(page)
       await page.goto("/docente/mis-silabos")
       const listed = page.getByRole("list", { name: "Mis sílabos" }).getByRole("heading").first()
-      const noConvocation = page.getByText("Todavía no hay un proceso de sílabos abierto")
+      const noConvocation = page.getByText("No hay un proceso de sílabos abierto")
       await expect(listed.or(noConvocation)).toBeVisible()
       if (await listed.isVisible()) await listed.click()
       else await page.goto(`/docente/mis-silabos/${await latestSyllabusOf(accounts.teacher.email)}`)

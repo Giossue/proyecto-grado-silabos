@@ -116,10 +116,10 @@ const cardChoiceOf = (kind: string, singleLine: boolean | undefined, display: st
 const DISPLAYS = RESPONSE_DISPLAYS.map((item) => ({ value: item.value, label: item.label }))
 const NO_IDS: string[] = []
 const CELL_NEEDED = "Haga clic en una celda vacía de la tabla y vuelva a elegir el tipo de respuesta"
-const FORMAT_HINT = "Encendido: el docente escribe con negrita, cursiva y listas. Apagado: un cuadro de texto simple"
-const PLAIN_BESIDE = "Va sin formato porque está junto a otro texto"
-const PLAIN_IN_CELL = "Va sin formato porque está en una celda de tabla"
-const PLAIN_CONDITIONED = "Va sin formato porque tiene «Mostrar solo si»"
+const FORMAT_HINT = "Activado: admite negrita, cursiva y listas. Desactivado: texto simple"
+const PLAIN_BESIDE = "Sin formato porque está junto a otro texto"
+const PLAIN_IN_CELL = "Sin formato porque está en una celda de tabla"
+const PLAIN_CONDITIONED = "Sin formato porque tiene «Mostrar solo si»"
 
 const hasTable = (editor: Editor): boolean => {
   let found = false
@@ -175,7 +175,7 @@ export function TemplateResponseTool({
   disabled = false,
   label = "Tipo de respuesta",
   icon: Icon = ListChecks,
-  hint = "Quien llena el campo solo responde: no cambia el tipo ni las opciones",
+  hint = "Quien responde no puede modificar el tipo ni las opciones",
   optionsHint = "Escriba las opciones que podrá elegir el docente",
   current = null,
   advanced = true,

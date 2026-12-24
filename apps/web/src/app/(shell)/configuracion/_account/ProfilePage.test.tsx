@@ -40,7 +40,7 @@ describe("ProfilePage — datos de la cuenta", () => {
     expect(screen.getByLabelText("Nombre completo")).toBeDisabled()
     expect(screen.getByLabelText("Correo electrónico")).toBeDisabled()
     expect(screen.queryByText("Consulte su nombre y correo")).toBeNull()
-    expect(screen.getByRole("button", { name: "Si su nombre o correo están mal, corríjalos en Usuarios" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "El nombre y el correo se modifican en «Usuarios y roles»" })).toBeInTheDocument()
   })
 
   it("quien no puede corregir sus datos ve en el tooltip que lo pida a Administración", () => {

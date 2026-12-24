@@ -74,7 +74,7 @@ export class CoordinationReviewsController {
   @ApiProduces("application/pdf")
   @ApiOkResponse({ description: "PDF de la revisión tal como saldrá: el Word de la plantilla con lo enviado, las firmas y las fechas que ya tiene. Si se aprobó, el PDF guardado." })
   @ApiForbiddenResponse({ description: "Solo para el coordinador de la carrera del sílabo.", type: MessageDto })
-  @ApiNotFoundResponse({ description: "La revisión no existe, o «Todavía no hay documento.».", type: MessageDto })
+  @ApiNotFoundResponse({ description: "La revisión no existe, o «No hay documento guardado.».", type: MessageDto })
   @ApiServiceUnavailableResponse({ description: "No se pudo preparar la vista previa.", type: MessageDto })
   pdf(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: RevisionWithSyllabus) {
     return respond(request, () => coordinationReviewPdfFor(session, bound, this.details, this.documents))

@@ -58,7 +58,7 @@ export function defaultDraftStartDeps(prisma: PrismaService): DraftStartDeps {
   }
 }
 
-const CONFLICT = "El borrador cambió en otra sesión. Recarga antes de continuar."
+const CONFLICT = "El borrador cambió en otra sesión. Recargue antes de continuar."
 
 class Rejected extends Error {
   constructor(readonly response: Response) {
@@ -126,7 +126,7 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
       const payload = await deps.transaction(async (tx) => {
         const locked = await tx.lockSyllabus(syllabus.id)
         if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
-        if (locked.state !== "sin_iniciar") throw new Rejected(validationError({ syllabus: ["El borrador ya fue iniciado o no está editable."] }))
+        if (locked.state !== "sin_iniciar") throw new Rejected(validationError({ syllabus: ["El borrador ya se inició o no se puede editar."] }))
         if (locked.started === true) return payloadWithin(tx, request, session, locked.id, deps)
         const form = await formOf(tx)
         await tx.saveAnswers(locked.id, { ...(await tx.storedAnswers(locked.id)), ...(await previousPeriodAnswers(tx, form, locked, session.user.id)) })
@@ -134,7 +134,7 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
         await tx.start(locked.id, now)
         return payloadWithin(tx, request, session, locked.id, deps)
       })
-      return apiJson(phpShape({ message: "Sílabo preparado con la plantilla y los datos maestros fijados.", syllabus: payload }))
+      return apiJson(phpShape({ message: "Sílabo preparado.", syllabus: payload }))
     })
 }
 
@@ -169,7 +169,7 @@ export async function copySyllabusContentFor(request: Request, auth: DraftStartB
         if (current === null) throw new Missing(MODELS.syllabus, locked.id)
         const sources = COPYABLE_STATES.includes(locked.state) ? await tx.detail.copySources(current, session.user.id) : []
         if (!sources.some((candidate) => candidate.id === source.id)) {
-          throw new Rejected(validationError({ syllabus: ["Solo puede copiar desde otro paralelo suyo de la misma asignatura que tenga algo escrito, y solo hacia un sílabo que todavía puede editar."] }))
+          throw new Rejected(validationError({ syllabus: ["Solo puede copiar el contenido de otro paralelo suyo de la misma asignatura a un sílabo editable."] }))
         }
         if (locked.version !== lockVersion) throw new Rejected(conflict(original, locked.version))
         await tx.saveAnswers(locked.id, acceptedAnswers(await formOf(tx), await tx.storedAnswers(source.id)))

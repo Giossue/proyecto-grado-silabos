@@ -101,8 +101,8 @@ describe("TemplateExampleControls", () => {
     expect(loading.container.querySelector('[data-skeleton="template-example-cases"]')).not.toBeNull()
     loading.unmount()
 
-    templateApi.getTemplateExampleCases.mockRejectedValue(new ApiError("Todavía no hay documento.", 404))
+    templateApi.getTemplateExampleCases.mockRejectedValue(new ApiError("No hay documento guardado.", 404))
     const failed = show({ start: true })
-    await waitFor(() => expect(failed.container.textContent).toContain("Todavía no hay documento"))
+    await waitFor(() => expect(failed.container.textContent).toContain("No hay documento guardado"))
   })
 })

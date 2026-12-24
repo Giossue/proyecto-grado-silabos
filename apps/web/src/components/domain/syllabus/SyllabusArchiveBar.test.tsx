@@ -81,7 +81,7 @@ describe("SyllabusArchiveBar", () => {
     press("Seleccionar")
     press("marcar")
     press("Descargar (1)")
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Ya hizo varias descargas seguidas. Espere un minuto e inténtelo de nuevo"))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Límite de descargas alcanzado. Espere un minuto e inténtelo de nuevo"))
     expect(bar()!.textContent).toContain("1 sílabo seleccionado")
   })
 })

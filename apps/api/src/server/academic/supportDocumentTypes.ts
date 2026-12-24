@@ -13,7 +13,7 @@ import { administratorSession, type SupportDocumentType } from "./supportDocumen
 import { removeStoredFiles, type SupportDocumentTx } from "./supportDocumentWrites"
 
 const TYPE_NAME_TAKEN = "Ya hay un documento con ese nombre."
-const TYPE_OWNER_FIXED = "Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."
+const TYPE_OWNER_FIXED = "El documento ya tiene archivos. Para cambiar el responsable, quítelo de la lista y agréguelo de nuevo."
 
 export interface SupportDocumentTypeStore {
   typeNameTaken(name: string, exceptId: string | null): Promise<boolean>

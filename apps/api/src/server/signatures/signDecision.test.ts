@@ -152,12 +152,12 @@ describe("holder check", () => {
   })
 
   it("rejects a certificate without cédula when the account has one", async () => {
-    expect(await signWith("when_registered", "0102030400", null)).toBe("El certificado no trae la cédula de su titular.")
+    expect(await signWith("when_registered", "0102030400", null)).toBe("El certificado no contiene la cédula de su titular.")
   })
 
   it("lets an account without cédula sign unless it is required", async () => {
     expect(await signWith("when_registered", null, "1710034065")).toBe("accepted")
-    expect(await signWith("required", null, "1710034065")).toBe("Su cuenta no tiene la cédula registrada. Pídala a Administración.")
+    expect(await signWith("required", null, "1710034065")).toBe("Su cuenta no tiene cédula registrada. Solicite el registro a Administración.")
   })
 
   it("reads the mode from the environment", () => {

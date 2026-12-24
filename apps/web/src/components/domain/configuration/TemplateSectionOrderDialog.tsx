@@ -64,7 +64,7 @@ export function TemplateSectionOrderDialog({ open, sections, onOpenChange, onSav
       <DialogContent data-order-dialog>
         <DialogHeader>
           <DialogTitle>Reordenar las secciones</DialogTitle>
-          <DialogDescription>Suba o baje cada sección hasta dejarlas en el orden que quiera</DialogDescription>
+          <DialogDescription>Use las flechas para definir el orden de las secciones</DialogDescription>
         </DialogHeader>
         {open ? <OrderList sections={sections} onCancel={() => onOpenChange(false)} onSave={(ids) => { onSave(ids); onOpenChange(false) }} /> : null}
       </DialogContent>

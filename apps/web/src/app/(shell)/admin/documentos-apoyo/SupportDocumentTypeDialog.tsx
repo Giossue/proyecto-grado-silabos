@@ -93,7 +93,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
           {hintError ? <FieldError errors={[hintError]} /> : null}
         </Field>
         <Field data-invalid={Boolean(ownerError)}>
-          <FieldTitle>¿Quién lo sube?</FieldTitle>
+          <FieldTitle>Responsable de la carga</FieldTitle>
           <Tabs
             value={institutional ? "institucion" : "carrera"}
             onValueChange={(value) => {
@@ -101,7 +101,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
               form.clearErrors("institutional")
             }}
           >
-            <TabsList className="justify-start" aria-label="¿Quién lo sube?">
+            <TabsList className="justify-start" aria-label="Responsable de la carga">
               {OWNERS.map((owner) => (
                 <TabsTrigger key={owner.value} value={owner.value} className="px-3">
                   {owner.label}
@@ -132,7 +132,7 @@ type SupportDocumentTypeDialogProps = { type: SupportDocumentType | null; open: 
 export function SupportDocumentTypeDialog({ type, open, onOpenChange, onRemove }: SupportDocumentTypeDialogProps) {
   const title = type === null ? "Agregar documento" : "Editar documento"
   return (
-    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel={title} title={title} description="Un PDF que se pide para los docentes y su asistente" showTrigger={false}>
+    <FormModal open={open} onOpenChange={onOpenChange} triggerLabel={title} title={title} description="PDF de referencia para los docentes y el asistente" showTrigger={false}>
       {({ close }) => <TypeForm key={type?.id ?? "nuevo"} type={type} close={close} onRemove={onRemove} />}
     </FormModal>
   )

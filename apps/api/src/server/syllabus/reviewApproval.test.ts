@@ -286,7 +286,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     stage = "biblioteca"
     expect(await approve(signature())).toEqual({
       status: 422,
-      text: '{"message":"La revisión ya no espera la decisión de coordinación.","errors":{"revision":["La revisión ya no espera la decisión de coordinación."]}}',
+      text: '{"message":"La revisión ya no está pendiente de decisión de Coordinación.","errors":{"revision":["La revisión ya no está pendiente de decisión de Coordinación."]}}',
     })
     stage = "coordinacion"
     latest = "70000000-0000-4000-8000-000000000002"

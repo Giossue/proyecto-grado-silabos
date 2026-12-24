@@ -203,11 +203,11 @@ describe("POST teacher/syllabi/{s}/signing-statement", () => {
     schedule = { ...schedule, startsOn: "2026-11-30" }
     expect((await statementOf({ version_bloqueo: 7 })).json).toMatchObject({ errors: { deadline: ["El proceso de sílabos todavía no inicia; podrá enviar a partir del 30/11/2026."] } })
     schedule = { ...schedule, startsOn: "2026-11-01", dueOn: "2026-11-20" }
-    expect((await statementOf({ version_bloqueo: 7 })).json).toMatchObject({ errors: { deadline: ["El plazo de entrega venció el 20/11/2026. Pida una prórroga a Administración."] } })
+    expect((await statementOf({ version_bloqueo: 7 })).json).toMatchObject({ errors: { deadline: ["El plazo de entrega venció el 20/11/2026. Solicite una prórroga a Administración."] } })
     schedule = { ...schedule, dueOn: "2026-12-01" }
     const conflict = await statementOf({ version_bloqueo: 6 })
     expect(conflict.status).toBe(409)
-    expect(conflict.json).toEqual({ message: "El borrador cambió en otra sesión. Recarga antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 7 })
+    expect(conflict.json).toEqual({ message: "El borrador cambió en otra sesión. Recargue antes de continuar.", code: "conflicto_version_borrador", version_bloqueo_actual: 7 })
   })
 
   it("answers Laravel's model 404 when the snapshot cannot be built because the template is gone", async () => {
@@ -240,7 +240,7 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     locked = { id: SYLLABUS, state: "en_revision", version: 7 }
     finalCandidate = { id: PREVIOUS, number: 2, fingerprint: FINGERPRINT, approvalId: KEY }
     const outside = "La fecha de entrega debe estar dentro del periodo: del 01/09/2026 al 26/02/2027."
-    const missing = "Elige la fecha de entrega en el calendario."
+    const missing = "Elija la fecha de entrega en el calendario."
     for (const [fecha_entrega, text] of [[undefined, missing], ["", missing], ["2026-02-30", missing], ["2026-08-31", outside], ["2027-02-27", outside]] as const) {
       expect((await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature(), fecha_entrega })).json).toEqual({ message: text, errors: { fecha_entrega: [text] } })
     }
@@ -273,8 +273,8 @@ describe("POST teacher/syllabi/{s}/submit", () => {
   it("stops when the validation still has blocking errors", async () => {
     blocking = 2
     expect((await submit({ version_bloqueo: 7, idempotency_key: KEY, signature: signature() })).json).toEqual({
-      message: "Corrija los errores determinísticos antes de enviar.",
-      errors: { validation: ["Corrija los errores determinísticos antes de enviar."] },
+      message: "Corrija los campos señalados antes de enviar.",
+      errors: { validation: ["Corrija los campos señalados antes de enviar."] },
     })
     expect(log).toEqual(["validate"])
   })
@@ -284,8 +284,8 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(await submit({ version_bloqueo: 7, idempotency_key: KEY })).toMatchObject({
       status: 422,
       json: {
-        message: "La plantilla todavía no tiene su documento. Avise a Administración.",
-        errors: { syllabus: ["La plantilla todavía no tiene su documento. Avise a Administración."] },
+        message: "La plantilla no tiene documento. Comuníquelo a Administración.",
+        errors: { syllabus: ["La plantilla no tiene documento. Comuníquelo a Administración."] },
       },
     })
     expect(log).toEqual([])
@@ -377,8 +377,8 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(conflict).toMatchObject({ status: 409, json: { version_bloqueo_actual: 9 } })
     locked = { id: SYLLABUS, state: "en_revision", version: 7 }
     expect((await submit({ version_bloqueo: 7, idempotency_key: KEY })).json).toEqual({
-      message: "La transición de envío ya no está permitida.",
-      errors: { syllabus: ["La transición de envío ya no está permitida."] },
+      message: "El sílabo ya no admite el envío.",
+      errors: { syllabus: ["El sílabo ya no admite el envío."] },
     })
     expect(revisions).toEqual([])
   })

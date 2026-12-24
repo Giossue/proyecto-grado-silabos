@@ -40,7 +40,7 @@ export function ParallelCodeField({ value, choices, label, id, invalid = false, 
         </SelectTrigger>
         <SelectContent onCloseAutoFocus={focusBox}>
           <SelectGroup>
-            {choices.length === 0 ? <SelectLabel>No quedan letras libres</SelectLabel> : null}
+            {choices.length === 0 ? <SelectLabel>Sin letras disponibles</SelectLabel> : null}
             {choices.map((choice) => (
               <SelectItem key={choice} value={choice}>
                 {choice}
