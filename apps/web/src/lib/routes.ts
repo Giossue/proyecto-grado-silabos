@@ -25,6 +25,7 @@ export const paths = {
     `/revisiones/${segment(revision)}/documentos`,
   admin: {
     root: '/admin',
+    home: '/admin/inicio',
     users: '/admin/usuarios',
     faculties: '/admin/facultades-y-carreras/facultades',
     convocations: '/admin/periodos',
@@ -52,6 +53,7 @@ export const paths = {
   },
   coordination: {
     root: '/coordinacion',
+    home: '/coordinacion/inicio',
     notifications: '/coordinacion/notificaciones',
     settings: '/coordinacion/configuracion',
 
@@ -70,6 +72,7 @@ export const paths = {
   },
   teacher: {
     root: '/docente',
+    home: '/docente/inicio',
     notifications: '/docente/notificaciones',
     settings: '/docente/configuracion',
     syllabi: '/docente/mis-silabos',
@@ -81,6 +84,7 @@ export const paths = {
   },
   library: {
     root: '/biblioteca',
+    home: '/biblioteca/inicio',
     notifications: '/biblioteca/notificaciones',
     settings: '/biblioteca/configuracion',
     reviews: '/biblioteca/revision/cola',
@@ -196,6 +200,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'settings', path: paths.configuration.settings, component: 'SettingsPage', shortcut: 'settings', ...authenticated },
   { name: 'documents', path: '/revisiones/:revision/documentos', component: 'DocumentsPage', shortcut: 'documents', ...authenticated },
 
+  { name: 'admin-home', path: paths.admin.home, component: 'HomePage', breadcrumb: 'Inicio', ...admin },
   { name: 'admin-users', path: paths.admin.users, component: 'AdminUsersPage', breadcrumb: 'Usuarios y roles', ...admin },
   { name: 'admin-faculties', path: paths.admin.faculties, component: 'AcademicGovernancePage', breadcrumb: 'Facultades', ...admin },
   { name: 'admin-careers', path: paths.admin.careers, component: 'AcademicGovernancePage', breadcrumb: 'Carreras', ...admin },
@@ -221,6 +226,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'admin-career-documents', path: '/admin/facultades-y-carreras/carreras/:career/documentos-apoyo', component: 'CoordinationSupportDocumentsPage', breadcrumb: 'Documentos de la carrera', ...admin },
   { name: 'admin-career-data', path: '/admin/facultades-y-carreras/carreras/:career/datos', component: 'CareerDataPage', breadcrumb: 'Datos de la carrera', ...admin },
 
+  { name: 'coordination-home', path: paths.coordination.home, component: 'HomePage', breadcrumb: 'Inicio', ...coordinator },
   { name: 'coordination-notifications', path: paths.coordination.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...coordinator },
   { name: 'coordination-settings', path: paths.coordination.settings, component: 'SettingsPage', breadcrumb: 'Configuración', ...coordinator },
 
@@ -234,6 +240,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'coordination-teachers', path: paths.coordination.teachers, component: 'CoordinationAcademicStructurePage', states: ['teachers'], breadcrumb: 'Docentes', ...coordinator },
   { name: 'coordination-documents', path: '/coordinacion/revision/cola/:revision/documentos', component: 'DocumentsPage', shortcut: 'documents', ...coordinator },
 
+  { name: 'teacher-home', path: paths.teacher.home, component: 'HomePage', breadcrumb: 'Inicio', ...teacher },
   { name: 'teacher-notifications', path: paths.teacher.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...teacher },
   { name: 'teacher-settings', path: paths.teacher.settings, component: 'SettingsPage', breadcrumb: 'Configuración', ...teacher },
   { name: 'teacher-syllabi', path: paths.teacher.syllabi, component: 'TeacherSyllabiPage', breadcrumb: 'Mis sílabos', ...teacher },
@@ -242,6 +249,7 @@ export const routeRegistry: readonly RouteDefinition[] = [
   { name: 'teacher-syllabus', path: '/docente/mis-silabos/:syllabus', component: 'TeacherSyllabusDetailPage', states: ['resumen', 'edicion', 'ia', 'envio'], breadcrumb: 'Mis sílabos', ...teacher },
   { name: 'teacher-documents', path: '/docente/revisiones/:revision/documentos', component: 'DocumentsPage', shortcut: 'documents', ...teacher },
 
+  { name: 'library-home', path: paths.library.home, component: 'HomePage', breadcrumb: 'Inicio', ...librarian },
   { name: 'library-notifications', path: paths.library.notifications, component: 'NotificationsPage', shortcut: 'notifications', ...librarian },
   { name: 'library-settings', path: paths.library.settings, component: 'SettingsPage', breadcrumb: 'Configuración', ...librarian },
   { name: 'library-reviews', path: paths.library.reviews, component: 'LibraryReviewsPage', breadcrumb: 'Revisiones de biblioteca', ...librarian },

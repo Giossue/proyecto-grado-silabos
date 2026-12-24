@@ -79,7 +79,7 @@ describe("menú lateral de Docente", () => {
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor({ active_role: { code: "docente" } } as unknown as Session)} /></SidebarProvider>)
 
     expect(screen.getByRole("button", { name: "Mis sílabos" }).getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Vigentes", "Historial"])
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Inicio", "Vigentes", "Historial"])
     expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
   })
 })
@@ -96,7 +96,7 @@ describe("menú lateral de Biblioteca", () => {
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(librarian)} /></SidebarProvider>)
 
     expect(screen.getByRole("button", { name: "Revisiones" }).getAttribute("aria-expanded")).toBe("true")
-    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Cola de revisión", "Historial"])
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Inicio", "Cola de revisión", "Historial"])
     expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
   })
 })
@@ -109,9 +109,16 @@ describe("punto rojo de lo pendiente", () => {
     (code, section, screenName) => {
       const items = mainNavItemsFor(as(code), { roles: [code] })
       expect(items.filter((item) => item.pending).map((item) => item.title)).toEqual([section])
-      expect(items[0]?.items?.filter((child) => child.pending).map((child) => child.title)).toEqual([screenName])
+      expect(items.find((item) => item.title === section)?.items?.filter((child) => child.pending).map((child) => child.title)).toEqual([screenName])
     },
   )
+
+  it.each(["administrador", "coordinador", "docente", "bibliotecario"])("%s: «Inicio» va primero, en su propia pantalla y sin punto rojo", (code) => {
+    const [first] = mainNavItemsFor(as(code), { roles: [code], documents_missing: true })
+    const area = { administrador: "admin", coordinador: "coordinacion", docente: "docente", bibliotecario: "biblioteca" }[code]
+    expect(first).toMatchObject({ title: "Inicio", href: `/${area}/inicio` })
+    expect(first?.pending).toBeUndefined()
+  })
 
   it("si a la carrera le falta un documento obligatorio, lo marca en «Documentos de apoyo», también junto a la cola", () => {
     const marked = (roles: string[]) =>

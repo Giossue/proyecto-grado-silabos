@@ -43,6 +43,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/configuracion', meta: { requiresAuth: true, shortcut: 'settings', title: 'Configuración' } },
   { path: '/revisiones/:revision/documentos', meta: { requiresAuth: true, shortcut: 'documents', title: 'Documentos' } },
 
+  { path: '/admin/inicio', meta: { ...admin, title: 'Inicio' } },
   { path: '/admin/panel', meta: {}, redirect: '/admin/periodos' },
   { path: '/admin/puesta-en-marcha', meta: {}, redirect: '/admin/periodos' },
   { path: '/admin/usuarios', meta: { ...admin, title: 'Usuarios y roles' } },
@@ -71,6 +72,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/facultades-y-carreras/carreras/:career/documentos-apoyo', meta: { ...admin, title: 'Documentos de la carrera' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/datos', meta: { ...admin, title: 'Datos de la carrera' } },
 
+  { path: '/coordinacion/inicio', meta: { ...coordinator, title: 'Inicio' } },
   { path: '/coordinacion/puesta-en-marcha', meta: {}, redirect: '/coordinacion/revision/cola' },
   { path: '/coordinacion/notificaciones', meta: { ...coordinator, title: 'Notificaciones' } },
   { path: '/coordinacion/configuracion', meta: { ...coordinator, title: 'Configuración' } },
@@ -86,6 +88,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/coordinacion/docentes', meta: { ...coordinator, title: 'Docentes' } },
   { path: '/coordinacion/revision/cola/:revision/documentos', meta: { ...coordinator, title: 'Documentos' } },
 
+  { path: '/docente/inicio', meta: { ...teacher, title: 'Inicio' } },
   { path: '/docente/notificaciones', meta: { ...teacher, title: 'Notificaciones' } },
   { path: '/docente/configuracion', meta: { ...teacher, title: 'Configuración' } },
   { path: '/docente/mis-silabos', meta: { ...teacher, title: 'Mis sílabos' } },
@@ -94,6 +97,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/docente/mis-silabos/:syllabus', meta: { ...teacher, title: 'Mis sílabos' } },
   { path: '/docente/revisiones/:revision/documentos', meta: { ...teacher, title: 'Documentos' } },
 
+  { path: '/biblioteca/inicio', meta: { ...librarian, title: 'Inicio' } },
   { path: '/biblioteca/notificaciones', meta: { ...librarian, title: 'Notificaciones' } },
   { path: '/biblioteca/configuracion', meta: { ...librarian, title: 'Configuración' } },
   { path: '/biblioteca/revision/cola', meta: { ...librarian, title: 'Revisiones de biblioteca' } },

@@ -184,7 +184,7 @@ describe("AppSidebarLayout", () => {
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Seguimiento", "Historial", "Malla", "Materias y asignaciones", "Docentes"])
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Inicio", "Cola de revisión", "Seguimiento", "Historial", "Malla", "Materias y asignaciones", "Docentes"])
     expect(sidebar.textContent).not.toContain("Antes de empezar")
     expect(sidebar.textContent).not.toContain("Fuentes académicas")
     expect(sidebar.querySelector('a[href="/coordinacion/fuentes"]')).toBeNull()
@@ -199,7 +199,7 @@ describe("AppSidebarLayout", () => {
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Cola de revisión", "Historial"])
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Inicio", "Cola de revisión", "Historial"])
     expect(sidebar.querySelector('a[href="/biblioteca/revision/historial"]')).not.toBeNull()
     expect(document.querySelector("header [data-app-logo]")).not.toBeNull()
   })
@@ -211,7 +211,7 @@ describe("AppSidebarLayout", () => {
     await mountShell()
 
     const sidebar = document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!
-    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Vigentes", "Historial"])
+    expect([...sidebar.querySelectorAll('[data-sidebar="content"] a')].map((link) => link.textContent)).toEqual(["Inicio", "Vigentes", "Historial"])
     expect(sidebar.querySelector('a[href="/docente/historial"]')).not.toBeNull()
     expect(document.querySelector("header [data-app-logo]")).not.toBeNull()
     expect(document.querySelector('header [role="progressbar"]')).toBeNull()

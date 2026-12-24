@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, Inbox, Library, ListChecks, Mail, SlidersHorizontal, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, House, Inbox, Library, ListChecks, Mail, SlidersHorizontal, UsersRound } from "lucide-react"
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { PendingWork } from '@/api/notifications';
@@ -10,6 +10,7 @@ import { useSession } from '@/state/session';
 import type { NavItem } from '@/types';
 
 const ROLES_WITH_PENDING = ['docente', 'coordinador', 'bibliotecario', 'administrador'];
+const QUEUE_SCREEN: Record<string, string> = { docente: paths.teacher.syllabi, coordinador: paths.coordination.reviews, bibliotecario: paths.library.reviews };
 const DOCUMENTS_SCREEN: Record<string, string> = { coordinador: paths.coordination.supportDocuments, administrador: paths.admin.supportDocuments };
 
 /** El punto rojo va en la pantalla donde está lo pendiente y en su sección. */
@@ -26,7 +27,7 @@ export const mainNavItemsFor = (session: Session | null, work: Partial<PendingWo
     const code = session?.active_role?.code;
     const items = navItemsOf(code);
     if (code === undefined || !ROLES_WITH_PENDING.includes(code)) return items;
-    const marked = work.roles?.includes(code) ? markPending(items, items[0]?.items?.[0]?.href) : items;
+    const marked = work.roles?.includes(code) && QUEUE_SCREEN[code] ? markPending(items, QUEUE_SCREEN[code]) : items;
 
     return work.documents_missing && DOCUMENTS_SCREEN[code] ? markPending(marked, DOCUMENTS_SCREEN[code]) : marked;
 };
@@ -35,6 +36,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
     return [
         ...(code === 'administrador'
             ? [
+                  { title: 'Inicio', href: paths.admin.home, icon: House },
                   { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },
                   {
                       title: 'Facultades y carreras',
@@ -63,6 +65,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
             : []),
         ...(code === 'coordinador'
             ? [
+                  { title: 'Inicio', href: paths.coordination.home, icon: House },
                   {
                       title: 'Revisión de sílabos',
                       href: paths.coordination.reviews,
@@ -89,6 +92,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
             : []),
         ...(code === 'docente'
             ? [
+                  { title: 'Inicio', href: paths.teacher.home, icon: House },
                   {
                       title: 'Mis sílabos',
                       href: paths.teacher.syllabi,
@@ -102,6 +106,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
             : []),
         ...(code === 'bibliotecario'
             ? [
+                  { title: 'Inicio', href: paths.library.home, icon: House },
                   {
                       title: 'Revisiones',
                       href: paths.library.reviews,
