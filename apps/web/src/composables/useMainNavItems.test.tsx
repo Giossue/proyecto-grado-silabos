@@ -144,4 +144,11 @@ describe("punto rojo de lo pendiente", () => {
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(as("coordinador"), { roles: ["coordinador"] })} /></SidebarProvider>)
     expect(screen.getAllByText("Tiene pendientes.", { exact: false }).length).toBeGreaterThan(0)
   })
+
+  it("con el punto, el ícono de la opción abierta también se pinta en rojo", () => {
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(as("coordinador"), { roles: ["coordinador"] })} /></SidebarProvider>)
+    const icons = [...document.querySelectorAll("[data-pending-icon]")]
+    expect(icons.length).toBeGreaterThan(0)
+    for (const icon of icons) expect(icon).toHaveClass("in-data-active:text-sidebar-active-icon")
+  })
 })

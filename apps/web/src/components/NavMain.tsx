@@ -26,8 +26,8 @@ function NavIcon({ item }: { item: NavItem }) {
   if (!Icon) return null
   if (!item.pending) return <Icon aria-hidden="true" />
   return (
-    <span className="relative inline-flex shrink-0">
-      <Icon className="size-4" aria-hidden="true" />
+    <span data-pending-icon="" className="relative inline-flex shrink-0 transition-surface in-data-active:text-sidebar-active-icon [:is(a,button):hover>&]:translate-x-0.5">
+      <Icon className="size-4.5" aria-hidden="true" />
       <span aria-hidden="true" className="absolute -top-1 -right-1 size-2 rounded-full bg-destructive ring-1 ring-sidebar" />
       <span className="sr-only">Tiene pendientes. </span>
     </span>
