@@ -42,10 +42,10 @@ describe("screen help about what the teacher assistant may read", () => {
     for (const part of ["«Más opciones de la sección»", "«La IA puede leerla»", "o para cambiar lo que lee la IA, pause el proceso de sílabos", "estudiantes con discapacidad"]) expect(text).toContain(part)
   })
 
-  it("names the general switch of the teacher assistant on the system settings screen", () => {
-    expect(catalog["/admin/configuracion"].content).toContain("«Asistente del docente»")
-    expect(catalog["/admin/configuracion"].content).toContain("apagado")
-    expect(catalog["/admin/configuracion"].content).toContain("«Páginas confiables»")
+  it("explains the general switch of the teacher assistant on its own settings screen", () => {
+    const text = catalog["/admin/asistente/configuracion"].content
+    for (const part of ["«Asistente»", "apagado", "«Páginas confiables»"]) expect(text).toContain(part)
+    expect(catalog["/admin/configuracion"].content).not.toContain("asistente")
   })
 
   it("never names the removed template assistant", () => {

@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, Inbox, Library, ListChecks, MessagesSquare, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, Inbox, Library, ListChecks, MessagesSquare, SlidersHorizontal, UsersRound } from "lucide-react"
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { Session } from '@/api/session';
@@ -45,6 +45,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
                       items: [
                           { title: 'Gasto', href: paths.admin.assistantSpending, icon: CircleDollarSign },
                           { title: 'Chats', href: paths.admin.assistantChats, icon: MessagesSquare },
+                          { title: 'Configuración', href: paths.admin.assistantSettings, icon: SlidersHorizontal },
                       ],
                   },
               ]

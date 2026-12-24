@@ -1,7 +1,7 @@
 {
     "/admin/configuracion": {
         "title": "Configuración",
-        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, corríjalos en Usuarios) y puede pedir un enlace por correo para crear otra contraseña; al cambiarla, se cierra la sesión en todos los dispositivos.\n\nAquí se configuran el resumen diario por correo y el asistente del docente.\n\n«Asistente del docente» muestra en un dibujo cómo trabaja la ayuda con IA del sílabo. Pulse un recuadro con lápiz para cambiarlo y luego «Guardar»:\n\n- «Asistente»: lo activa o lo apaga; empieza apagado.\n- «Modelo de IA»: con qué IA y modelo responde, y cuánto razona antes.\n- «Instrucciones»: lo que la IA sigue al responder, por partes; una parte vacía no se envía.\n- «Internet»: las «Páginas confiables» donde puede buscar (por ejemplo scielo.org); sin páginas, no busca.\n\nLo que puede leer del sílabo se elige en cada sección de la plantilla."
+        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, corríjalos en Usuarios) y puede pedir un enlace por correo para crear otra contraseña; al cambiarla, se cierra la sesión en todos los dispositivos.\n\nTambién elige si se envía por correo el resumen diario de pendientes y a qué hora."
     },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",
@@ -54,6 +54,10 @@
     "/admin/asistente/chats/:chat": {
         "title": "Chat del asistente",
         "content": "Aquí lee un chat completo. En cada respuesta, «Consulto…» dice qué revisó: púlselo para ver el detalle. Debajo ve el modelo que la dio, cuánto tardó, cuántos tokens usó y su costo.\n\nEl estado dice si sigue abierto o qué pasó con su sílabo, cuándo y por qué. Las respuestas anteriores al registro del gasto muestran «—»."
+    },
+    "/admin/asistente/configuracion": {
+        "title": "Configuración del asistente",
+        "content": "El dibujo muestra cómo trabaja la ayuda con IA del sílabo. Pulse un recuadro con lápiz para cambiarlo:\n\n• «Asistente»: lo activa o lo apaga; empieza apagado.\n• «Modelo de IA»: con cuál responde y cuánto razona.\n• «Instrucciones»: lo que sigue al responder.\n• «Internet»: las «Páginas confiables» donde busca; sin páginas, no busca.\n\nLo que puede leer del sílabo se elige en la plantilla."
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",

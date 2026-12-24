@@ -40,14 +40,13 @@ describe("LoadingSkeleton", () => {
     expect(container.querySelector('[data-skeleton="metrics"]')).toBeNull()
   })
 
-  it("muestra los ajustes del sistema como una tarjeta por sección, con todo a la vista", () => {
-    const { container } = render(<LoadingSkeleton variant="settings" settingsSection="system" />)
+  it("muestra las notificaciones del sistema en una tarjeta y el dibujo del asistente en la suya", () => {
+    const system = render(<LoadingSkeleton variant="settings" settingsSection="system" />).container
+    const assistant = render(<LoadingSkeleton variant="settings" settingsSection="assistant" />).container
 
-    const items = all(container, '[data-skeleton="settings-accordion-item"]')
-    expect(items).toHaveLength(2)
-    expect(all(container, '[data-skeleton="settings-accordion-content"]')).toHaveLength(2)
-    expect(items[1]!.querySelector('[data-skeleton="settings-assistant-flow"]')).not.toBeNull()
-    expect(container.querySelector('[data-skeleton="settings-field"]')).toBeNull()
+    expect(all(system, '[data-settings-section="system"]')).toHaveLength(1)
+    expect(system.querySelector('[data-skeleton="settings-assistant-flow"], [data-skeleton="settings-field"]')).toBeNull()
+    expect(assistant.querySelector('[data-settings-section="assistant"] [data-skeleton="settings-assistant-flow"]')).not.toBeNull()
   })
 
   it("las tarjetas de sílabo llevan la paginación de la pantalla", () => {

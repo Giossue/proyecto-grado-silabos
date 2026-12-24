@@ -2,9 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useState } from "react"
-import { assistantInstructionsFrom } from "@silabos/shared/lib/assistantInstructions"
-import { assistantChoiceFrom } from "@silabos/shared/lib/assistantProviders"
-import { trustedSitesFrom } from "@silabos/shared/schemas/operations"
 import { updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -16,23 +13,13 @@ import { Switch } from "@/components/ui/switch"
 import { toast } from "@/lib/toast"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
-import type { TeacherAssistantForm } from "./AssistantNodeForm"
 import { NO_FAILURE, settingsFailure } from "./settingsFailure"
-import { TeacherAssistantSettings } from "./TeacherAssistantSettings"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
 
 const notificationsFrom = ({ notifications }: SystemSettings): NotificationsForm => ({
   emails: notifications.emails.value ?? true,
   digest_time: notifications.digest_time.value ?? "08:00",
-})
-
-// The Koha catalogue is configured on the server (CATALOG_DRIVER, KOHA_BASE_URL); this screen no longer shows it.
-const teacherAssistantFrom = ({ teacher_assistant: assistant }: SystemSettings): TeacherAssistantForm => ({
-  enabled: assistant.enabled.value === true,
-  trusted_sites: trustedSitesFrom(assistant.trusted_sites?.value),
-  ...assistantChoiceFrom({ provider: assistant.provider?.value, model: assistant.model?.value, reasoning: assistant.reasoning?.value }),
-  instructions: assistantInstructionsFrom(assistant.instructions?.value),
 })
 
 const NOTIFICATIONS_DELAY_MS = 600
@@ -108,14 +95,6 @@ export default function AdminSystemSettingsPage() {
                 />
                 {failure.fields.digest_time ? <FieldError errors={[failure.fields.digest_time]} /> : null}
               </Field>
-            </SettingsAccordionSection>
-
-            <SettingsAccordionSection
-              value="asistente-docente"
-              data-tour="settings-teacher-ai"
-              title="Asistente del docente"
-            >
-              <TeacherAssistantSettings value={teacherAssistantFrom(settings)} providersReady={settings.teacher_assistant.provider?.available ?? []} />
             </SettingsAccordionSection>
           </div>
         </>

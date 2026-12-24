@@ -281,8 +281,11 @@ test.describe.serial("administration: convocations, settings and template", () =
       await page.reload()
       await expect(hour).toHaveValue(value)
     }
-    await expect(page.getByRole("region", { name: "Asistente del docente" })).toBeVisible()
     await expect(page.getByRole("region", { name: /Koha/ })).toHaveCount(0)
+    await page.getByRole("button", { name: "Asistente IA" }).click()
+    await page.getByRole("link", { name: "Configuración", exact: true }).click()
+    await expect(page.getByRole("heading", { level: 1, name: "Configuración del asistente" })).toBeVisible()
+    await expect(page.getByRole("group", { name: "Cómo trabaja el asistente" })).toBeVisible()
     issues.expectClean()
   })
 

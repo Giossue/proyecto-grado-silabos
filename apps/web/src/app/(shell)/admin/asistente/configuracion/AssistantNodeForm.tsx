@@ -20,7 +20,7 @@ import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
 import { configurationKeys } from "@/queries/configuration"
 import { AssistantModelFields } from "./AssistantModelFields"
-import { NO_FAILURE, settingsFailure } from "./settingsFailure"
+import { NO_FAILURE, settingsFailure } from "@/app/(shell)/admin/configuracion/sistema/settingsFailure"
 
 export type TeacherAssistantForm = AssistantChoice & { enabled: boolean; trusted_sites: string[]; instructions: AssistantInstructions }
 

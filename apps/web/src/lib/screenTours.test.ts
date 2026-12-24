@@ -42,12 +42,12 @@ describe('screenTours', () => {
   });
 
   it('la guía de «Sistema» ya no habla de conectar un proveedor de IA', () => {
-    expect((screenTours['/admin/configuracion'] ?? []).map((item) => item.title)).toEqual(['Sus datos', 'Por correo', 'Correos', 'Asistente del docente']);
+    expect((screenTours['/admin/configuracion'] ?? []).map((item) => item.title)).toEqual(['Sus datos', 'Por correo', 'Correos']);
   });
 
   it('en «Sistema» se señala el interruptor del asistente del docente', () => {
-    expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('empieza apagado');
-    expect(stepOf('/admin/configuracion', '[data-tour="settings-teacher-ai"]')?.description).toContain('«Páginas confiables»');
+    expect(stepOf('/admin/asistente/configuracion', '[data-tour="assistant-settings"]')?.description).toContain('empieza apagado');
+    expect(stepOf('/admin/asistente/configuracion', '[data-tour="assistant-settings"]')?.description).toContain('«Páginas confiables»');
   });
 
   it('en la plantilla se explican «Formato» y «Ver como docente»', () => {

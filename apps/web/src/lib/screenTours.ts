@@ -65,6 +65,9 @@ export const screenTours: Record<string, TourStep[]> = {
     step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad, carrera o estado', 'bottom'),
     step(TABLE, 'Chats', 'Pulse un chat para leer sus preguntas y respuestas, y lo que costó cada una. Si su sílabo se reinicia o se elimina, el chat se conserva y su estado lo dice', 'top'),
   ],
+  '/admin/asistente/configuracion': [
+    step('[data-tour="assistant-settings"]', 'Asistente del docente', 'El dibujo muestra cómo trabaja. Pulse un recuadro con lápiz para cambiarlo: «Asistente» lo enciende (empieza apagado), «Modelo de IA» elige con cuál responde y cuánto razona, «Instrucciones» dice cómo responde e «Internet» guarda las «Páginas confiables» donde puede buscar', 'top'),
+  ],
   '/admin/asistente/chats/:chat': [
     step('[data-tour="assistant-chat"]', 'Chat', 'En cada respuesta, «Consulto…» dice qué revisó; debajo ve el modelo, cuánto tardó, cuántos tokens usó y su costo. El estado, bajo el título, dice si sigue abierto o qué pasó con su sílabo', 'top'),
   ],
@@ -87,7 +90,6 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/configuracion': [
     ...settingsTour.slice(0, 2),
     step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
-    step('[data-tour="settings-teacher-ai"]', 'Asistente del docente', 'El dibujo muestra cómo trabaja. Pulse un recuadro con lápiz para cambiarlo: «Asistente» lo enciende (empieza apagado), «Modelo de IA» elige con cuál responde y cuánto razona, «Instrucciones» dice cómo responde e «Internet» guarda las «Páginas confiables» donde puede buscar', 'bottom'),
   ],
   '/coordinacion/revision/cola': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),

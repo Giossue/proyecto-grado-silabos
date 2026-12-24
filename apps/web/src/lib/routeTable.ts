@@ -57,6 +57,7 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/admin/notificaciones', meta: { ...admin, title: 'Notificaciones' } },
   { path: '/admin/asistente/gasto', meta: { ...admin, title: 'Gasto del asistente' } },
   { path: '/admin/asistente/chats', meta: { ...admin, title: 'Chats del asistente' } },
+  { path: '/admin/asistente/configuracion', meta: { ...admin, title: 'Configuración del asistente' } },
   { path: '/admin/asistente/chats/:chat', meta: { ...admin, title: 'Chat del asistente' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/malla', meta: { ...admin, title: 'Malla de la carrera' } },
   { path: '/admin/facultades-y-carreras/carreras/:career/materias-asignaciones', meta: { ...admin, title: 'Paralelos de la carrera' } },
