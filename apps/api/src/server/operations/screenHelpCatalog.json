@@ -21,7 +21,7 @@
     },
     "/admin/facultades-y-carreras/carreras/:career/materias-asignaciones": {
         "title": "Materias y paralelos de la carrera",
-        "content": "Aquí prepara los paralelos de la carrera que eligió, su jornada y el docente de cada uno.\n\nAl entrar está en «Todas las mallas»; en la lista de arriba puede elegir una sola. Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado.\n\nEl paralelo se elige de una lista con las letras que la materia todavía no usa. Un paralelo que ya tenía otro código conserva su código si no lo cambia.\n\nSi cambia el docente de un paralelo, su sílabo empieza de cero. El sistema le pregunta antes.\n\nLa revisión y la aprobación de los sílabos siguen siendo de la coordinación."
+        "content": "Aquí prepara los paralelos de la carrera que eligió, su jornada y el docente de cada uno.\n\nAl entrar está en «Todas las mallas»; en la lista de arriba puede elegir una sola. Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado.\n\nEl paralelo se elige de una lista con las letras que la materia todavía no usa. Si necesita uno distinto, elija «Otro» y escríbalo.\n\nSi cambia el docente de un paralelo, su sílabo empieza de cero. El sistema le pregunta antes.\n\nLa revisión y la aprobación de los sílabos siguen siendo de la coordinación."
     },
     "/admin/facultades-y-carreras/carreras/:career/docentes": {
         "title": "Docentes de la carrera",
@@ -89,7 +89,7 @@
     },
     "/coordinacion/materias-asignaciones": {
         "title": "Materias y asignaciones",
-        "content": "Aquí prepara las materias del período: sus paralelos, su jornada y el docente de cada uno.\n\nAl entrar está en «Todas las mallas»; en la lista de arriba puede elegir una sola. Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado.\n\nEl paralelo se elige de una lista con las letras que la materia todavía no usa. Un paralelo que ya tenía otro código conserva su código si no lo cambia.\n\nMarque una o varias materias para hacer cambios a la vez, o pulse una para cambiar sus paralelos.\n\nSi cambia el docente de un paralelo, su sílabo empieza de cero. El sistema le pregunta antes."
+        "content": "Aquí prepara las materias del período: sus paralelos, su jornada y el docente de cada uno.\n\nAl entrar está en «Todas las mallas»; en la lista de arriba puede elegir una sola. Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado.\n\nEl paralelo se elige de una lista con las letras que la materia todavía no usa. Si necesita uno distinto, elija «Otro» y escríbalo.\n\nMarque una o varias materias para hacer cambios a la vez, o pulse una para cambiar sus paralelos.\n\nSi cambia el docente de un paralelo, su sílabo empieza de cero. El sistema le pregunta antes."
     },
     "/coordinacion/notificaciones": {
         "title": "Notificaciones",

@@ -58,6 +58,7 @@ const offeredCodes = async (label: string): Promise<string[]> => {
   const names = within(await screen.findByRole("listbox"))
     .queryAllByRole("option")
     .map((option) => option.textContent ?? "")
+  expect(names.pop()).toBe("Otro")
   await actor.keyboard("{Escape}")
   await flush()
 
@@ -177,11 +178,11 @@ describe("ParallelCreationDialog", () => {
     expect(api.createParallels).toHaveBeenCalledTimes(1)
   })
 
-  it("el paralelo se elige de una lista, sin casilla de texto, con las letras de la A a la D que la materia no usa", async () => {
+  it("el paralelo se elige de una lista con las letras de la A a la D que la materia no usa y, al final, «Otro»", async () => {
     await mountDialog()
     await openAddRow()
 
-    expect(screen.queryByRole("textbox", { name: ADD_CODE })).toBeNull()
+    expect(screen.queryByRole("textbox", { name: `${ADD_CODE}: escríbalo` })).toBeNull()
     expect(codeBox(ADD_CODE).textContent).toBe("Elija el paralelo")
     expect(await offeredCodes(ADD_CODE)).toEqual(lettersBut("A", "B"))
   })
@@ -193,16 +194,59 @@ describe("ParallelCreationDialog", () => {
     expect(await offeredCodes(ADD_CODE)).toEqual(lettersBut("A", "C"))
   })
 
-  it("sin letras libres la lista lo dice y no se envía nada", async () => {
+  it("sin letras libres la lista lo dice y queda «Otro»", async () => {
     await mountDialog({ parallels: withCodes(...ALPHABET) })
     await openAddRow()
     const actor = userEvent.setup()
     await actor.click(codeBox(ADD_CODE))
     const list = await screen.findByRole("listbox")
 
-    expect(within(list).queryAllByRole("option")).toHaveLength(0)
+    expect(within(list).getAllByRole("option").map((option) => option.textContent)).toEqual(["Otro"])
     expect(list.textContent).toContain("No quedan letras libres")
     await actor.keyboard("{Escape}")
+  })
+
+  it("con «Otro» se escribe el paralelo: solo letras y números, en mayúsculas, y Enter guarda", async () => {
+    api.createParallels.mockResolvedValue({ message: "Creado" })
+    await mountDialog()
+    await openAddRow()
+    await chooseCode(ADD_CODE, "Otro")
+    const actor = userEvent.setup()
+    const box = screen.getByRole("textbox", { name: `${ADD_CODE}: escríbalo` })
+    expect(box).toHaveFocus()
+    await chooseNewTeacher()
+    await actor.type(box, "e-1 ñ{Enter}")
+    await flush()
+
+    expect(api.createParallels).toHaveBeenCalledWith({ subject_id: "subject-1", codes: ["E1"], shift: "matutina", user_id: "teacher-1" })
+  })
+
+  it("«Otro» sin escribir nada no se envía, y al volver a una letra se quita la casilla", async () => {
+    await mountDialog()
+    await openAddRow()
+    await chooseCode(ADD_CODE, "Otro")
+    await chooseNewTeacher()
+    fireEvent.click(button("Guardar nuevo paralelo")!)
+    await flush()
+    expect(api.createParallels).not.toHaveBeenCalled()
+    expect(screen.getByRole("textbox", { name: `${ADD_CODE}: escríbalo` })).toHaveFocus()
+
+    await chooseCode(ADD_CODE, "D")
+    expect(screen.queryByRole("textbox", { name: `${ADD_CODE}: escríbalo` })).toBeNull()
+    expect(codeBox(ADD_CODE).textContent).toBe("D")
+  })
+
+  it("al editar también se puede escribir otro", async () => {
+    api.updateParallel.mockResolvedValue({ message: "Paralelo actualizado." })
+    await mountDialog()
+    fireEvent.click(button("Editar paralelo B")!)
+    await flush()
+    await chooseCode("Código del paralelo B", "Otro")
+    await userEvent.setup().type(screen.getByRole("textbox", { name: "Código del paralelo B: escríbalo" }), "g")
+    fireEvent.click(button("Guardar paralelo B")!)
+    await flush()
+
+    expect(api.updateParallel.mock.calls).toEqual([["p-b", { code: "G", shift: "vespertina" }]])
   })
 
   it("la letra de un paralelo eliminado vuelve a ofrecerse", async () => {

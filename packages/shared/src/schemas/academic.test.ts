@@ -63,9 +63,11 @@ describe("academic schemas", () => {
       "codes.0": ["El campo código de paralelo tiene un valor duplicado."],
       "codes.1": ["El campo código de paralelo tiene un valor duplicado."],
     })
-    expect(await schemaErrors(parallelsSchema(), { subject_id: UUID, codes: ["d", "E", "A1"], shift: "matutina", user_id: UUID })).toEqual({
-      "codes.1": ["Elija un paralelo de la A a la D."],
-      "codes.2": ["Elija un paralelo de la A a la D."],
+    expect(await schemaErrors(parallelsSchema(), { subject_id: UUID, codes: ["d", "E", "A1", "NOCTURNO10"], shift: "matutina", user_id: UUID })).toEqual({})
+    expect(await schemaErrors(parallelsSchema(), { subject_id: UUID, codes: ["A", "Ñ", "A 1", "NOCTURNO101"], shift: "matutina", user_id: UUID })).toEqual({
+      "codes.1": ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."],
+      "codes.2": ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."],
+      "codes.3": ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."],
     })
   })
 

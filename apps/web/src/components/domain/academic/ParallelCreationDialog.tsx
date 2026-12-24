@@ -4,6 +4,7 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react"
 import { useState } from "react"
 import { createCareerRecord, createParallels, deleteCareerRecord, deleteParallel, replaceParallelTeacher, updateParallel } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { ParallelCodeField } from "@/components/domain/academic/ParallelCodeField"
 import { TeacherSelect } from "@/components/domain/academic/TeacherSelect"
 import { FormDialog } from "@/components/domain/FormDialog"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -13,7 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
@@ -191,24 +192,6 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
     }
   }
 
-  const codeSelect = (value: string, onChange: (value: string) => void, label: string, choices: string[], field: { id?: string; invalid?: boolean } = {}) => (
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger id={field.id} className="min-w-24" aria-label={label} aria-invalid={field.invalid || undefined}>
-        <SelectValue placeholder="Elija el paralelo" />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectGroup>
-          {choices.length === 0 ? <SelectLabel>No quedan letras libres</SelectLabel> : null}
-          {choices.map((choice) => (
-            <SelectItem key={choice} value={choice}>
-              {choice}
-            </SelectItem>
-          ))}
-        </SelectGroup>
-      </SelectContent>
-    </Select>
-  )
-
   const shiftSelect = (value: string, onChange: (value: string) => void, label: string, field: { id?: string; invalid?: boolean } = {}) => (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger id={field.id} className="w-36" aria-label={label} aria-invalid={field.invalid || undefined}>
@@ -271,15 +254,16 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                             <TableCell>{parallel.code}</TableCell>
                           ) : (
                             <TableCell>
-                              {codeSelect(
-                                editCode,
-                                setEditCode,
-                                `Código del paralelo ${parallel.code}`,
-                                parallelCodeChoices(
+                              <ParallelCodeField
+                                value={editCode}
+                                choices={parallelCodeChoices(
                                   parallels.filter((item) => item.id !== parallel.id),
                                   parallel.code,
-                                ),
-                              )}
+                                )}
+                                label={`Código del paralelo ${parallel.code}`}
+                                onChange={setEditCode}
+                                onEnter={() => void saveEdit()}
+                              />
                             </TableCell>
                           )}
                           {parallel.editable === false ? (
@@ -352,7 +336,7 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                   {adding ? (
                     <TableRow>
                       <TableCell>
-                        {codeSelect(code, setCode, "Código del nuevo paralelo", parallelCodeChoices(parallels), { id: newCodeId, invalid: Boolean(error) && !code })}
+                        <ParallelCodeField value={code} choices={parallelCodeChoices(parallels)} label="Código del nuevo paralelo" id={newCodeId} invalid={Boolean(error) && !code} onChange={setCode} onEnter={() => void submit()} />
                       </TableCell>
                       <TableCell>{shiftSelect(shift, setShift, "Jornada del nuevo paralelo", { id: newShiftId, invalid: Boolean(error) && !shift })}</TableCell>
                       <TableCell>

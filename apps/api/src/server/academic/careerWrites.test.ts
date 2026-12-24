@@ -493,8 +493,8 @@ describe("POST /api/v1/coordination/academic/parallels", () => {
       shift: ["El valor seleccionado en jornada no es válido."],
       user_id: ["Elija un docente activo."],
     })
-    expect((await storeParallels({ subject_id: SUBJECT, codes: ["E"], shift: "matutina", user_id: TEACHER })).json?.errors).toEqual({
-      "codes.0": ["Elija un paralelo de la A a la D."],
+    expect((await storeParallels({ subject_id: SUBJECT, codes: ["E-1"], shift: "matutina", user_id: TEACHER })).json?.errors).toEqual({
+      "codes.0": ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."],
     })
     expect((await storeParallels({ subject_id: SUBJECT, codes: ["a", "D"], shift: "matutina", user_id: TEACHER })).json?.errors).toEqual({
       codes: ["Ya existe el paralelo A para esta materia."],
@@ -599,7 +599,7 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
     parallels.set("01a2dddd-0000-7000-8000-000000000001", { id: "01a2dddd-0000-7000-8000-000000000001", subjectId: SUBJECT, code: "C", shift: "matutina", active: true })
     expect((await editParallel(PARALLEL, { code: "c", shift: "nocturna" })).json?.errors).toEqual({ code: ["Ya existe el paralelo c en esta materia."] })
     expect((await editParallel(PARALLEL, { code: "D", shift: null })).json?.errors).toEqual({ shift: ["El campo jornada es obligatorio."] })
-    expect((await editParallel(PARALLEL, { code: "E", shift: "matutina" })).json?.errors).toEqual({ code: ["Elija un paralelo de la A a la D."] })
+    expect((await editParallel(PARALLEL, { code: "E 1", shift: "matutina" })).json?.errors).toEqual({ code: ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."] })
     log = []
     expect((await editParallel(PARALLEL, { code: " D ", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:D:nocturna`, `refresh:${PARALLEL}`, "commit"])
@@ -622,12 +622,13 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, "commit"])
   })
 
-  it("a parallel created before the A–D rule keeps its code when only its shift changes", async () => {
-    parallels.set(PARALLEL, { id: PARALLEL, subjectId: SUBJECT, code: "E", shift: "matutina", active: true })
+  it("a parallel with a code outside today's rule keeps it when only its shift changes, and another code can be typed", async () => {
+    parallels.set(PARALLEL, { id: PARALLEL, subjectId: SUBJECT, code: "Turno E", shift: "matutina", active: true })
     log = []
-    expect((await editParallel(PARALLEL, { code: "E", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
-    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:E:nocturna`, `refresh:${PARALLEL}`, "commit"])
-    expect((await editParallel(PARALLEL, { code: "F", shift: "nocturna" })).json?.errors).toEqual({ code: ["Elija un paralelo de la A a la D."] })
+    expect((await editParallel(PARALLEL, { code: "Turno E", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
+    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:Turno E:nocturna`, `refresh:${PARALLEL}`, "commit"])
+    expect((await editParallel(PARALLEL, { code: "Turno F", shift: "nocturna" })).json?.errors).toEqual({ code: ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."] })
+    expect((await editParallel(PARALLEL, { code: "F", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
   })
 
   it("a parallel of another career answers Laravel's model 404 and a malformed one the router 404", async () => {

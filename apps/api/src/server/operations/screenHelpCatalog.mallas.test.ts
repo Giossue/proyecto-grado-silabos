@@ -8,7 +8,7 @@ describe("screen help about choosing a malla", () => {
   })
 
   it.each(["/coordinacion/materias-asignaciones", "/admin/facultades-y-carreras/carreras/:career/materias-asignaciones"] as const)("%s explains the list, what switching clears and how a parallel is chosen", (path) => {
-    for (const part of ["«Todas las mallas»", "puede elegir una sola", "Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado", "El paralelo se elige de una lista", "conserva su código"]) {
+    for (const part of ["«Todas las mallas»", "puede elegir una sola", "Al cambiar de malla se quitan la búsqueda, los filtros y lo marcado", "El paralelo se elige de una lista", "elija «Otro»"]) {
       expect(catalog[path].content, part).toContain(part)
     }
   })
