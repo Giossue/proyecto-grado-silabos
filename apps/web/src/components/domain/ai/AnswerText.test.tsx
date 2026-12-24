@@ -52,6 +52,20 @@ describe("el texto de una respuesta del asistente", () => {
     expect(textsOf(view("Temas:\n\n• Redes\n• Protocolos"), "ul > li")).toEqual(["Redes", "Protocolos"])
   })
 
+  it("separa lo que va pegado debajo de una lista o de una tabla, para que no quede dentro", () => {
+    const list = view("1. Analizar redes\n2. Diseñar redes\n**Resultados**\n\n1. Explica una red")
+    expect(textsOf(list, "li")).toEqual(["Analizar redes", "Diseñar redes", "Explica una red"])
+    expect(textsOf(list, "p")).toContain("Resultados")
+
+    const table = view("| Unidad | Horas |\n|---|---|\n| Límites | 40 |\nSuman 40 horas.")
+    expect(textsOf(table, "td")).toEqual(["Límites", "40"])
+    expect(textsOf(table, "p")).toEqual(["Suman 40 horas."])
+  })
+
+  it("una respuesta que repite miles de marcas seguidas se dibuja igual, sin tumbar la pantalla", () => {
+    for (const mark of [">", "> ", "- ", "1. "]) expect(view(`${mark.repeat(Math.floor(11_000 / mark.length))}Fin`).textContent).toContain("Fin")
+  })
+
   it("pinta *texto* en cursiva, sin confundirlo con la negrita, una viñeta o un asterisco suelto", () => {
     const container = view("Límites *(scielo.org)* y **Derivadas**\n\n* Tema con *nota*.\n\n2 * 3 * 4 y un * solo")
 

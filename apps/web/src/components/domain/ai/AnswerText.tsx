@@ -54,9 +54,14 @@ const citedNumbers = () => (tree: TreeNode) => {
   })
 }
 
+const NESTED_TOO_DEEP = /^((?:[ \t]*(?:>|[-*+][ \t]|\d{1,9}[.)][ \t])){4})(?:[ \t]*(?:>|[-*+][ \t]|\d{1,9}[.)][ \t]))+/gmu
+const GLUED_AFTER_LIST_OR_TABLE = /^((?:[ \t]*(?:[-*+]|\d{1,3}[.)]) |\|).*)\n(?![\s|]|[-*+] |\d{1,3}[.)] )/gmu
+
 const readable = (text: string): string =>
   text
     .replace(/^([ \t]*)•[ \t]+/gmu, "$1- ")
+    .replace(NESTED_TOO_DEEP, "$1")
+    .replace(GLUED_AFTER_LIST_OR_TABLE, "$1\n\n")
     .replace(/^(\d{1,3}[.)] .*)((?:\n {2}\S.*)+)/gmu, (_match, item: string, nested: string) => item + nested.replaceAll("\n  ", "\n    "))
 
 function Cite({ children }: { children?: ReactNode }) {

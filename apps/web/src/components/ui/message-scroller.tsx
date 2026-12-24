@@ -34,9 +34,14 @@ function MessageScroller({
   )
 }
 
-const followScrollbar = (event: React.PointerEvent<HTMLDivElement>): void => {
-  if (event.target !== event.currentTarget) return
+const READING_KEYS = new Set(["Tab", "Enter", " "])
+
+const keepReaderPlace = (event: React.SyntheticEvent<HTMLDivElement>): void => {
   event.currentTarget.dispatchEvent(new WheelEvent("wheel", { bubbles: true }))
+}
+
+const keepReaderPlaceOnKey = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+  if (READING_KEYS.has(event.key)) keepReaderPlace(event)
 }
 
 function MessageScrollerViewport({
@@ -44,11 +49,12 @@ function MessageScrollerViewport({
   ...props
 }: Omit<
   React.ComponentProps<typeof MessageScrollerPrimitive.Viewport>,
-  "onPointerDown"
+  "onPointerDown" | "onKeyDown"
 >) {
   return (
     <MessageScrollerPrimitive.Viewport
-      onPointerDown={followScrollbar}
+      onPointerDown={keepReaderPlace}
+      onKeyDown={keepReaderPlaceOnKey}
       data-slot="message-scroller-viewport"
       className={cn(
         "size-full min-h-0 min-w-0 scroll-fade-b outline-hidden focus-ring-inset scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-thumb-transparent data-autoscrolling:scrollbar-track-transparent data-pending-scroll:invisible",

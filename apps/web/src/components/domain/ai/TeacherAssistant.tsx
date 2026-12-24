@@ -239,7 +239,7 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
                     const working = item.status === "pendiente" || item.status === "en_ejecucion"
                     const retry = index === messages.length - 1 && !asked && item.status === "fallido" ? questionBefore(messages, index) : null
                     return (
-                      <MessageScrollerItem key={item.id} messageId={item.id} scrollAnchor={asked}>
+                      <MessageScrollerItem key={item.id} messageId={item.id} scrollAnchor={asked && index >= messages.length - 2}>
                         <ChatBubble asked={asked} label={asked ? "Yo" : "Asistente IA"}>
                           {!asked && item.status !== "fallido" ? <AnswerSteps steps={item.steps ?? []} since={working ? item.created_at : null} /> : null}
                           {item.content && !asked ? (

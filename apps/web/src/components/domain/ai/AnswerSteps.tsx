@@ -42,7 +42,7 @@ function Elapsed({ since }: { since: string }) {
     return () => clearInterval(timer)
   }, [])
 
-  return <TraceDescription aria-hidden="true">{Math.max(0, Math.floor((now - Date.parse(since)) / 1000))} s</TraceDescription>
+  return <TraceDescription aria-hidden="true" className="text-muted-foreground">{Math.max(0, Math.floor((now - Date.parse(since)) / 1000))} s</TraceDescription>
 }
 
 function Step({ step }: { step: KnownStep }) {

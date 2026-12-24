@@ -14,14 +14,16 @@ const LONG_ANSWER = [
   ...Array.from({ length: 14 }, (_, index) => `**Tema ${index + 1}**\n\n- Concepto y propiedades [1]\n- Ejercicios de aplicación`),
 ].join("\n\n")
 
-async function openChat(page: Page): Promise<{ messages: Message[]; viewport: Locator; field: Locator }> {
-  const messages = [message("q1", "usuario", "¿Cuál es el prerrequisito?"), message("a1", "asistente", "Es **Álgebra lineal**.")]
+const FIRST = [message("q1", "usuario", "¿Cuál es el prerrequisito?"), message("a1", "asistente", "Es **Álgebra lineal**.")]
+const SHOWN_AT_MOST = 100
+
+async function openChat(page: Page, messages: Message[] = [...FIRST]): Promise<{ messages: Message[]; viewport: Locator; field: Locator }> {
   await page.route(/\/teacher\/syllabi\/[^/]+\/assistant(\/messages)?$/, async (route) => {
     if (route.request().method() === "POST") {
       messages.push(message("q2", "usuario", (route.request().postDataJSON() as { message: string }).message), message("a2", "asistente", "", { status: "pendiente" }))
       return route.fulfill({ status: 202, json: { message: "El pedido quedó registrado.", assistant_message_id: "a2" } })
     }
-    return route.fulfill({ json: { available: true, busy: messages.some(({ status }) => status !== "completado"), messages } })
+    return route.fulfill({ json: { available: true, busy: messages.some(({ status }) => status !== "completado"), messages: messages.slice(-SHOWN_AT_MOST) } })
   })
   await page.goto(`/docente/mis-silabos/${await editableSyllabusOf(accounts.teacher.email)}`)
   await page.getByRole("button", { name: "Asistente IA" }).click()
@@ -88,5 +90,68 @@ test.describe("teacher assistant chat", () => {
     await expect(sources).toBeFocused()
     expect(await scrolled(viewport)).toBe(before)
     issues.expectClean()
+  })
+
+  test("after selecting text, or opening the steps of an earlier answer with the keyboard, the chat keeps its place, and the next question comes into view", async ({ page, issues }) => {
+    const steps = [{ tool: "leer_campos", ok: true, detail: ["Unidades curriculares"] }]
+    const { messages, viewport, field } = await openChat(page, [message("q0", "usuario", "¿Qué temas van?"), message("a0", "asistente", LONG_ANSWER, { steps }), ...FIRST])
+    await field.fill("Reparta las horas")
+    await field.press("Enter")
+    answerWith(messages, { status: "completado", content: LONG_ANSWER })
+    const answer = viewport.getByText("Le sugiero este reparto.").last()
+    await expect(answer).toBeInViewport()
+
+    const start = await scrolled(viewport)
+    const box = (await viewport.boundingBox())!
+    await answer.hover()
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 30, { steps: 6 })
+    await expect.poll(() => scrolled(viewport)).toBeGreaterThan(start + 100)
+    await page.mouse.up()
+    const reading = await scrolled(viewport)
+    await field.click()
+    for (let line = 0; line < 5; line += 1) await page.keyboard.press("Shift+Enter")
+    await expect.poll(() => field.evaluate((element) => element.clientHeight)).toBeGreaterThan(100)
+    expect(await scrolled(viewport)).toBe(reading)
+
+    const earlier = viewport.getByRole("button", { name: "Consulto el sílabo" }).first()
+    await earlier.focus()
+    await page.keyboard.press("Enter")
+    await expect(viewport.getByText("Unidades curriculares").first()).toBeInViewport()
+    await page.waitForTimeout(300)
+    await expect(earlier).toBeInViewport()
+
+    await field.fill("Y ahora la bibliografía")
+    await field.press("Enter")
+    await expect(viewport.getByText("Y ahora la bibliografía")).toBeInViewport()
+    issues.expectClean()
+  })
+
+  test("in a chat with more messages than are shown, a new question still comes into view", async ({ page, issues }) => {
+    const long = Array.from({ length: SHOWN_AT_MOST / 2 }, (_, index) => [message(`p${index}`, "usuario", `Pregunta ${index + 1}`), message(`r${index}`, "asistente", `Respuesta ${index + 1}`)]).flat()
+    const { messages, viewport, field } = await openChat(page, long)
+    await expect(viewport.getByText("Pregunta 50")).toBeInViewport()
+    for (const question of ["Primera de más", "Segunda de más"]) {
+      await field.fill(question)
+      await field.press("Enter")
+      await expect(viewport.getByText(question)).toBeInViewport()
+      answerWith(messages, { status: "completado", content: LONG_ANSWER, id: `fin-${question}` })
+      await expect(viewport.getByText("Le sugiero este reparto.").last()).toBeInViewport()
+      await expect(viewport.getByText(question)).toBeInViewport()
+    }
+    issues.expectClean()
+  })
+
+  test("if the assistant cannot be downloaded the syllabus stays on screen and says so", async ({ page }) => {
+    await page.route(/\/teacher\/syllabi\/[^/]+\/assistant$/, (route) => route.fulfill({ json: { available: true, busy: false, messages: [] } }))
+    await page.goto(`/docente/mis-silabos/${await editableSyllabusOf(accounts.teacher.email)}`)
+    const button = page.getByRole("button", { name: "Asistente IA" })
+    await expect(button).toBeVisible()
+    const title = await page.getByRole("heading", { level: 1 }).textContent()
+    await page.route(/\/_next\/static\/.*\.(js|css)/, (route) => route.abort())
+    await button.click()
+    await expect(page.getByText("No se pudo abrir el asistente")).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title!)
+    await expect(button).toHaveAttribute("aria-expanded", "false")
   })
 })

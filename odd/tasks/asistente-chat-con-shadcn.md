@@ -22,7 +22,7 @@ El chat del docente deja de usar piezas propias donde shadcn/ui ya tiene una: lo
 - [x] T4 (S4) — web: `react-markdown`.
 - [x] T5 (S3, S5, S6, S7) — web: desplazamiento, mensajes, cuadro para escribir y limpieza.
 - [x] T7 (S9) — instrucciones, pasos y textos de la ventana.
-- [ ] T6 — guía, ayuda, `temp/sistema.md`, prueba en el navegador, prueba con la IA real y revisión independiente.
+- [x] T6 — guía, ayuda, `temp/sistema.md`, prueba en el navegador, prueba con la IA real y revisión independiente.
 
 ## Log
 
@@ -34,3 +34,4 @@ El chat del docente deja de usar piezas propias donde shadcn/ui ya tiene una: lo
 - L6 (2026-12-24) — En el chat local del usuario una respuesta venía envuelta en `<responder>…</responder>`: la IA escribió la llamada como texto. `answerText` quita esas etiquetas en la pantalla y en lo que la IA vuelve a leer, para que no las repita.
 - L7 (2026-12-24) — Suites completas: web 2.010, API 3.367, shared 489. Prueba de navegador nueva, `assistant-chat.spec.ts`, con el asistente simulado: la respuesta larga se lee desde el principio y la conversación no se mueve al arrastrar la barra y escribir, ni al volver de las fuentes.
 - L8 (2026-12-24) — Corrección del usuario, textual: «Puedes quitar de la IA en el promtp como se refiere a ud al usuario y cuando el agente hace algo sale como que hizó, no se refiere a él mismo, pero debería ser así, por ejemplo: Consulto, no consultó». Las instrucciones pedían tratar de usted; ahora piden tratar de tú, también si Administración había guardado esa parte. Los pasos dicen «Consulto», «Leo», «Reviso», «Busco» y, si algo falla, «No pude…». Para no mezclar tratos cambian también el saludo, las sugerencias y los avisos de esa ventana. Supuesto: quitar el «usted» es pasar al «tú».
+- L9 (2026-12-24) — Revisión independiente: siete avisos, seis atendidos. (1) Si la ventana no se podía descargar (sin red, o tras un despliegue), desaparecía toda la pantalla del sílabo: `AssistantGuard` la cierra, avisa que recargue y el sílabo sigue. (2) Una respuesta con miles de marcas anidadas tumbaba la pantalla cada vez que se abría: se dejan cuatro niveles. (3) Desde la pregunta 51 cada envío saltaba a la más antigua: solo ancla la última. (4) Lo escrito justo debajo de una lista o tabla quedaba dentro de ella: se separa. (5) Seleccionar texto o abrir los pasos con el teclado perdía el sitio: también cuentan como leer. (6) El contador de segundos no llegaba al contraste mínimo. Sin cambiar: (7) si Administración guarda tal cual la frase antigua de «usted» o la que prohibía tablas, se cambia por la nueva; cualquier otra redacción se respeta. Web 2.014; los casos 1, 3 y 5 se probaron en el navegador, cuatro veces cada uno.

@@ -20,6 +20,7 @@ import {
   type SyllabusDetail,
   type SyllabusField,
 } from "@/api/syllabi"
+import { AssistantGuard } from "@/components/domain/ai/AssistantGuard"
 import { TeacherAssistantButton } from "@/components/domain/ai/TeacherAssistantButton"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
@@ -478,6 +479,12 @@ export default function TeacherSyllabusDetailPage() {
     void flushAutosave().then(() => queryClient.invalidateQueries({ queryKey: teacherAssistantKeys.chat(syllabusId) }))
   }
 
+  const closeFailedAssistant = (): void => {
+    setAssistantOpen(false)
+    setAssistantUsed(false)
+    toast.error("No se pudo abrir el asistente. Recargue la página para intentarlo otra vez")
+  }
+
   const reloadDraft = (): Promise<void> => {
     saveTimers.current.forEach((timer) => clearTimeout(timer))
     saveTimers.current.clear()
@@ -738,7 +745,7 @@ export default function TeacherSyllabusDetailPage() {
                 chat={assistantChat}
                 open={assistantOpen}
                 onClick={() => (assistantOpen ? setAssistantOpen(false) : openAssistant())}
-                onIntent={() => void loadAssistant()}
+                onIntent={() => void loadAssistant().catch(() => undefined)}
               />
             ) : null}
             {syllabus && showEditor ? (
@@ -883,18 +890,20 @@ export default function TeacherSyllabusDetailPage() {
           </DialogContent>
         </Dialog>
         {assistantShown && assistantUsed ? (
-          <Suspense>
-            <TeacherAssistant
-              syllabusId={syllabusId}
-              chat={assistantChat}
-              returned={anchoredSource !== undefined}
-              open={assistantOpen}
-              onOpenChange={(next) => (next ? openAssistant() : setAssistantOpen(false))}
-              onBeforeSend={flushAutosave}
-              onForbidden={blockFromAssistant}
-              opener={assistantButton}
-            />
-          </Suspense>
+          <AssistantGuard onFailure={closeFailedAssistant}>
+            <Suspense>
+              <TeacherAssistant
+                syllabusId={syllabusId}
+                chat={assistantChat}
+                returned={anchoredSource !== undefined}
+                open={assistantOpen}
+                onOpenChange={(next) => (next ? openAssistant() : setAssistantOpen(false))}
+                onBeforeSend={flushAutosave}
+                onForbidden={blockFromAssistant}
+                opener={assistantButton}
+              />
+            </Suspense>
+          </AssistantGuard>
         ) : null}
         <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y finalizar" confirmLabel="Firmar y finalizar" run={(sign, date) => submit(sign, date)} date={{ label: "Fecha de entrega", period: syllabus?.period_dates }} />
         <Dialog
