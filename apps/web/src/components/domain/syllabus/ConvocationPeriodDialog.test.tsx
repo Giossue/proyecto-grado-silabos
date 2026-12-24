@@ -218,7 +218,7 @@ describe("ConvocationPeriodDialog", () => {
   it("al enviar el segundo paso abre el periodo directo, sin frase", async () => {
     const { unmount } = await mountDialog()
     await fillSteps()
-    expect(document.body.textContent).toContain("Al abrirlo, el periodo y sus fechas ya no se pueden editar")
+    expect(document.body.textContent).not.toContain("ya no se pueden editar")
     await submitForm()
 
     expect(document.querySelector("#convocation-open-confirm")).toBeNull()

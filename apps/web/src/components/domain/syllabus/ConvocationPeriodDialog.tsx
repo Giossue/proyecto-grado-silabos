@@ -169,7 +169,6 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
                       <FieldError errors={errors.due_at} />
                     </Field>
                   </div>
-                  <p className="text-sm text-muted-foreground">Al abrirlo, el periodo y sus fechas ya no se pueden editar</p>
                 </FieldSet>
               )}
             </div>
