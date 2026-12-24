@@ -35,6 +35,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
     return [
         ...(code === 'administrador'
             ? [
+                  { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },
                   {
                       title: 'Facultades y carreras',
                       href: paths.admin.faculties,
@@ -47,7 +48,6 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
                   { title: 'Usuarios y roles', href: paths.admin.users, icon: UsersRound },
                   { title: 'Plantilla de sílabo', href: paths.admin.template, icon: FileStack },
                   { title: 'Documentos de apoyo', href: paths.admin.supportDocuments, icon: FileText },
-                  { title: 'Periodos académicos', href: paths.admin.convocations, icon: CalendarRange },
                   {
                       title: 'Asistente IA',
                       href: paths.admin.assistantSpending,
@@ -73,6 +73,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
                           { title: 'Historial', href: paths.coordination.periodHistory, icon: History },
                       ],
                   },
+                  { title: 'Malla', href: paths.coordination.curriculum, icon: BookOpenCheck },
                   { title: 'Materias y asignaciones', href: paths.coordination.scheduledSubjects, icon: Building2 },
                   { title: 'Docentes', href: paths.coordination.teachers, icon: UsersRound },
                   {
@@ -84,7 +85,6 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
                           { title: 'Documentos de apoyo', href: paths.coordination.supportDocuments, icon: FileText },
                       ],
                   },
-                  { title: 'Malla', href: paths.coordination.curriculum, icon: BookOpenCheck },
               ]
             : []),
         ...(code === 'docente'
