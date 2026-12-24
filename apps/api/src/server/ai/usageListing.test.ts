@@ -15,7 +15,7 @@ function repository(overrides: Partial<AssistantUsageRepository> = {}) {
   const asked: { filters: UsageFilters; page?: number; sort?: unknown; group?: string }[] = []
   const usage: AssistantUsageRepository = {
     chats: async (filters, page, _perPage, sort) => (asked.push({ filters, page, sort }), { total: 1, items: [row] }),
-    spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25 }, { id: null, name: null, chats: 1, questions: 0, usd: 0 }] }),
+    spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25, average: 0.05 }, { id: null, name: null, chats: 1, questions: 2, usd: null, average: null }] }),
     totals: async () => ({ chats: 4, questions: 10, usd: 0.25 }),
     cards: async () => ({ documents: 3, usd: 0.206 }),
     options: async () => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [] }),
@@ -90,14 +90,14 @@ describe("what the assistant costs, as Administration sees it", () => {
     expect(asked[0]).toMatchObject({ group: "carrera", sort: null })
     expect(listed.group).toBe("carrera")
     expect(listed.spending.data).toEqual([
-      { id: CAREER, name: "Software", chats: 3, questions: 10, average_usd: 0.025, cost_usd: 0.25 },
-      { id: null, name: "Sin registro", chats: 1, questions: 0, average_usd: null, cost_usd: 0 },
+      { id: CAREER, name: "Software", chats: 3, questions: 10, average_usd: 0.05, cost_usd: 0.25 },
+      { id: null, name: "Sin registro", chats: 1, questions: 2, average_usd: null, cost_usd: null },
     ])
     expect(listed.cards).toEqual({ documents: 3, cost_usd: 0.206 })
   })
 
   it("names the models as Administration chooses them", async () => {
-    const { usage } = repository({ spending: async () => ({ total: 3, items: ["gemini:gemini-helium", "teacher-simulator-v1", "deepseek:retirado"].map((name) => ({ id: name, name, chats: 1, questions: 1, usd: 0 })) }) })
+    const { usage } = repository({ spending: async () => ({ total: 3, items: ["gemini:gemini-helium", "teacher-simulator-v1", "deepseek:retirado"].map((name) => ({ id: name, name, chats: 1, questions: 1, usd: 0, average: 0 })) }) })
 
     const listed = await spendingListing(usage, links, { group: "modelo" })
 

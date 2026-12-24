@@ -42,6 +42,15 @@ describe("chats del asistente", () => {
     expect(navigation.fullPath).toBe("/admin/asistente/chats?career=c1")
   })
 
+  it("un chat anterior al registro del gasto lleva «—», no cero", async () => {
+    const { chats: listed, ...rest } = chats()
+    vi.mocked(getAssistantChats).mockResolvedValue({ ...rest, totals: { ...rest.totals, cost_usd: null }, chats: { ...listed, data: [{ ...listed.data[0]!, cost_usd: null }] } })
+    const { container } = await mountPage()
+
+    expect(container.querySelector("tbody tr")!.textContent).toContain("—")
+    expect(container.querySelector("[data-usage-totals]")!.textContent).toBe("4 preguntas en 1 chat")
+  })
+
   it("abre el chat al pulsar su fila, y su enlace lleva al mismo lugar", async () => {
     const { container } = await mountPage()
 

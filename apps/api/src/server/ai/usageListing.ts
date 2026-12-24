@@ -21,15 +21,15 @@ export type ChatRow = {
   faculty: string | null
   period: string
   questions: number
-  usd: number
+  usd: number | null
   startedAt: string
   lastAt: string
   closed: boolean
 }
 
 export type TimedMessage = TeacherMessage & { seconds: number | null }
-export type SpendingRow = { id: string | null; name: string | null; chats: number; questions: number; usd: number }
-export type UsageTotals = { chats: number; questions: number; usd: number }
+export type SpendingRow = { id: string | null; name: string | null; chats: number; questions: number; usd: number | null; average: number | null }
+export type UsageTotals = { chats: number; questions: number; usd: number | null }
 export type UsageOptions = { periods: { id: string; code: string }[]; faculties: { id: string; name: string }[]; careers: { id: string; name: string }[] }
 
 export interface AssistantUsageRepository {
@@ -75,7 +75,7 @@ export async function spendingListing(usage: AssistantUsageRepository, { path, q
     usage.cards(filters),
     usage.options(),
   ])
-  const data = items.map(({ id, name, chats, questions, usd }) => ({ id, name: nameOf(group, name), chats, questions, average_usd: questions === 0 ? null : usd / questions, cost_usd: usd }))
+  const data = items.map(({ id, name, chats, questions, usd, average }) => ({ id, name: nameOf(group, name), chats, questions, average_usd: average, cost_usd: usd }))
   return {
     group,
     spending: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path, query }),

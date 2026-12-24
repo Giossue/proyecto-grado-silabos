@@ -96,7 +96,7 @@ export default function AssistantChatPage() {
         data
           ? [
               joined([data.chat.teacher, `Paralelo ${data.chat.parallel}`, data.chat.career, data.chat.period]),
-              joined([counted(data.chat.questions, "pregunta", "preguntas"), formatDollars(data.chat.cost_usd)]),
+              joined([counted(data.chat.questions, "pregunta", "preguntas"), data.chat.cost_usd === null ? null : formatDollars(data.chat.cost_usd)]),
             ]
           : undefined
       }

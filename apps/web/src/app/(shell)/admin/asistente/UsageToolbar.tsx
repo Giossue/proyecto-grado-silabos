@@ -8,8 +8,10 @@ import { SortSelect } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { TableCell } from "@/components/ui/table"
 import type { TableSort } from "@/composables/useTableSort"
 import { counted, formatDollars } from "@/lib/numberDisplay"
+import { cn } from "@/lib/utils"
 import type { UsageFilters } from "./useUsageFilters"
 
 type Choice = { value: string; label: string }
@@ -85,11 +87,16 @@ export function UsageToolbar({ id, filters, options, active, sort, actions, onSu
   )
 }
 
+export function CostCell({ usd }: { usd: number | null }) {
+  return <TableCell className={cn("text-right whitespace-nowrap tabular-nums", usd === null && "text-muted-foreground")}>{formatDollars(usd)}</TableCell>
+}
+
 export function UsageTotals({ totals, children }: { totals: AssistantTotals; children?: ReactNode }) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1" data-usage-totals="">
       <span className="font-medium">
-        {counted(totals.questions, "pregunta", "preguntas")} en {counted(totals.chats, "chat", "chats")} · {formatDollars(totals.cost_usd)}
+        {counted(totals.questions, "pregunta", "preguntas")} en {counted(totals.chats, "chat", "chats")}
+        {totals.cost_usd === null ? "" : ` · ${formatDollars(totals.cost_usd)}`}
       </span>
       {children}
     </p>

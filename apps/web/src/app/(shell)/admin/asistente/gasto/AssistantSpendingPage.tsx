@@ -20,7 +20,7 @@ import { queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { assistantSpendingQuery } from "@/queries/assistantUsage"
-import { UsageToolbar, UsageTotals } from "../UsageToolbar"
+import { CostCell, UsageToolbar, UsageTotals } from "../UsageToolbar"
 import { useFiltersInAddress, useUsageFilters } from "../useUsageFilters"
 
 const GROUP_LABELS: Record<SpendingGroup, string> = { periodo: "Período", facultad: "Facultad", carrera: "Carrera", docente: "Docente", modelo: "Modelo" }
@@ -126,8 +126,8 @@ export default function AssistantSpendingPage() {
                       </TableCell>
                       <TableCell className="text-right tabular-nums" data-card-hide="true">{formatCount(item.chats)}</TableCell>
                       <TableCell className="text-right tabular-nums" data-card-hide="true">{formatCount(item.questions)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatDollars(item.average_usd)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatDollars(item.cost_usd)}</TableCell>
+                      <CostCell usd={item.average_usd} />
+                      <CostCell usd={item.cost_usd} />
                     </TableRow>
                   )
                 })}

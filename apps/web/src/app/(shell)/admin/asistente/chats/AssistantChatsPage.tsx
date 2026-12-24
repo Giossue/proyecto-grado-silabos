@@ -13,12 +13,12 @@ import { SortableHead, SortStatus } from "@/components/domain/TableSort"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { useServerSort, type ServerSortColumns } from "@/composables/useServerSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
-import { formatCount, formatDollars } from "@/lib/numberDisplay"
+import { formatCount } from "@/lib/numberDisplay"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { assistantChatsQuery } from "@/queries/assistantUsage"
-import { UsageToolbar, UsageTotals } from "../UsageToolbar"
+import { CostCell, UsageToolbar, UsageTotals } from "../UsageToolbar"
 import { useFiltersInAddress, useUsageFilters } from "../useUsageFilters"
 
 const SORT_COLUMNS = {
@@ -85,7 +85,7 @@ export default function AssistantChatsPage() {
                       <TableCell data-card-hide="true">{chat.career}</TableCell>
                       <TableCell data-card-hide="true">{chat.period}</TableCell>
                       <TableCell className="text-right tabular-nums">{formatCount(chat.questions)}</TableCell>
-                      <TableCell className="text-right whitespace-nowrap tabular-nums">{formatDollars(chat.cost_usd)}</TableCell>
+                      <CostCell usd={chat.cost_usd} />
                       <TableCell data-card-hide="true">{formatDateDisplay(chat.last_at)}</TableCell>
                     </TableRow>
                   )

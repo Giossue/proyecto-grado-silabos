@@ -3,7 +3,7 @@ import type { TeacherAssistantMessage } from "@/api/teacherAssistant"
 import type { PaginationMeta } from "@/types/pagination"
 import type { SpendingGroup } from "@silabos/shared/schemas/assistantUsage"
 
-export type AssistantTotals = { chats: number; questions: number; cost_usd: number }
+export type AssistantTotals = { chats: number; questions: number; cost_usd: number | null }
 
 export type AssistantUsageOptions = {
   periods: Array<{ id: string; code: string }>
@@ -21,7 +21,7 @@ export type AssistantChat = {
   faculty: string | null
   period: string
   questions: number
-  cost_usd: number
+  cost_usd: number | null
   started_at: string
   last_at: string
   closed: boolean
@@ -40,7 +40,7 @@ export type AssistantAnswerUsage = {
 
 export type AssistantChatMessage = TeacherAssistantMessage & { usage: AssistantAnswerUsage | null }
 
-export type AssistantSpendingItem = { id: string | null; name: string; chats: number; questions: number; average_usd: number | null; cost_usd: number }
+export type AssistantSpendingItem = { id: string | null; name: string; chats: number; questions: number; average_usd: number | null; cost_usd: number | null }
 
 export type AssistantChatsPage = AssistantUsageOptions & { chats: PaginationMeta & { data: AssistantChat[] }; totals: AssistantTotals }
 

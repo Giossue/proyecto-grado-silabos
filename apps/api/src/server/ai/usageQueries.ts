@@ -11,7 +11,7 @@ const SUBJECT = Prisma.raw(`case when jsonb_typeof(silabo.datos_academicos_silab
 const CAREER = Prisma.raw(`case when (select count(*) from carreras igual where igual.nombre_carrera = carrera.nombre_carrera) > 1
   then carrera.nombre_carrera || ' · ' || carrera.codigo_carrera else carrera.nombre_carrera end`)
 const MODEL = Prisma.raw("nullif(respuesta.contenido_mensaje ->> 'version_pasarela', '')")
-const COST = "coalesce((respuesta.contenido_mensaje ->> 'costo_usd')::numeric, 0)"
+const COST = "(respuesta.contenido_mensaje ->> 'costo_usd')::numeric"
 
 const SCOPE = `from sesiones_ia sesion
   inner join silabos silabo on silabo.silabo_id = sesion.silabo_id
@@ -58,7 +58,7 @@ const SPENDING_ORDER: Record<AssistantSpendingSort, Prisma.Sql> = {
   name: Prisma.raw("name"),
   chats: Prisma.raw("chats"),
   questions: Prisma.raw("questions"),
-  average: Prisma.raw("usd / nullif(questions, 0)"),
+  average: Prisma.raw("average"),
   cost: Prisma.raw("usd"),
 }
 
@@ -90,17 +90,17 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
     },
     async spending(group, filters, page, perPage, sort: ListSort<AssistantSpendingSort>) {
       const { id, name } = GROUPS[group]
-      const grouped = Prisma.sql`select ${id} as id, ${name} as name, count(distinct sesion.sesion_ia_id)::int as chats, count(*)::int as questions, sum(${Prisma.raw(COST)})::float8 as usd
+      const grouped = Prisma.sql`select ${id} as id, ${name} as name, count(distinct sesion.sesion_ia_id)::int as chats, count(*)::int as questions, sum(${Prisma.raw(COST)})::float8 as usd, avg(${Prisma.raw(COST)})::float8 as average
         ${ANSWERS} where ${conditions(filters)} group by 1, 2`
       const [counted] = await db.$queryRaw<{ total: number }[]>`select count(*)::int as total from (${grouped}) grupos`
-      const order = sort === null ? Prisma.sql`usd desc` : Prisma.sql`${SPENDING_ORDER[sort.column]} ${direction(sort)} nulls last`
+      const order = sort === null ? Prisma.sql`usd desc nulls last` : Prisma.sql`${SPENDING_ORDER[sort.column]} ${direction(sort)} nulls last`
       const items = await db.$queryRaw<SpendingRow[]>`select * from (${grouped}) grupos order by ${order}, name asc, id asc limit ${perPage} offset ${(page - 1) * perPage}`
       return { total: counted?.total ?? 0, items }
     },
     async totals(filters) {
-      const [row] = await db.$queryRaw<UsageTotals[]>`select count(distinct sesion.sesion_ia_id)::int as chats, count(*)::int as questions, coalesce(sum(${Prisma.raw(COST)}), 0)::float8 as usd
+      const [row] = await db.$queryRaw<UsageTotals[]>`select count(distinct sesion.sesion_ia_id)::int as chats, count(*)::int as questions, sum(${Prisma.raw(COST)})::float8 as usd
         ${ANSWERS} where ${conditions(filters)}`
-      return row ?? { chats: 0, questions: 0, usd: 0 }
+      return row ?? { chats: 0, questions: 0, usd: null }
     },
     async cards({ facultyId, careerId }) {
       const [row] = await db.$queryRaw<{ documents: number; usd: number }[]>`select count(*)::int as documents, coalesce(sum((documento.indice_documento ->> 'costo_usd')::numeric), 0)::float8 as usd

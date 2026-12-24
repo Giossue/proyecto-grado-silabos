@@ -18,7 +18,7 @@ const spending = (extra: Partial<Payload> = {}): Payload => ({
   spending: {
     data: [
       { id: "c1", name: "Software", chats: 3, questions: 10, average_usd: 0.0251, cost_usd: 0.251 },
-      { id: "c2", name: "Turismo", chats: 1, questions: 0, average_usd: null, cost_usd: 0 },
+      { id: "c2", name: "Turismo", chats: 1, questions: 2, average_usd: null, cost_usd: null },
     ],
     current_page: 1, last_page: 1, per_page: 20, from: 1, to: 2, total: 2,
   },
@@ -45,7 +45,7 @@ describe("gasto del asistente", () => {
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Chats", "Preguntas", "Costo por pregunta", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")]
     expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "0,025 USD", "0,251 USD"])
-    expect(cells(rows[1]!)).toEqual(["Turismo", "1", "0", "—", "0,000 USD"])
+    expect(cells(rows[1]!)).toEqual(["Turismo", "1", "2", "—", "—"])
     expect(container.textContent).toContain("12.500 preguntas en 1.310 chats · 214,500 USD")
     expect(container.textContent).toContain("Las fichas de 3 documentos de apoyo costaron 0,206 USD")
   })
