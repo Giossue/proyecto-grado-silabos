@@ -1194,6 +1194,11 @@ html[data-motion='none'] .ai-button {
         --document-table-total-background: var(--muted);
         --document-table-header-color: var(--foreground);
         --form-table-header-background: color-mix(in oklab, var(--muted) 60%, var(--card));
+        --error-halo: color-mix(in oklab, var(--destructive) 20%, transparent);
+    }
+
+    .dark .teacher-form {
+        --error-halo: color-mix(in oklab, var(--destructive) 40%, transparent);
     }
 
     .teacher-form table:not([data-slot='table']) {
@@ -1315,18 +1320,17 @@ html[data-motion='none'] .ai-button {
             box-shadow: var(--input-focus-shadow) !important;
         }
         &:focus-within {
-            z-index: 4;
             border-color: transparent !important;
             outline: none;
         }
-        &:focus-within::before {
-            box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 10%, transparent);
-        }
         &:focus-within::after {
+            z-index: 4;
             inset: -1px;
             border: 2px solid var(--ring);
-            background-color: transparent;
             box-shadow: none;
+        }
+        &:focus-within > div {
+            z-index: 5;
         }
     }
 }
@@ -1346,8 +1350,8 @@ html[data-motion='none'] .ai-button {
     &:is(:focus-visible, [aria-expanded='true']):not([aria-invalid='true']) {
         box-shadow: none;
     }
-    &:is([data-invalid]:focus-within) {
-        box-shadow: var(--input-focus-shadow);
+    &[aria-invalid='true']:is(:focus-visible, [aria-expanded='true']) {
+        box-shadow: 0 0 0 3px var(--error-halo);
     }
     &:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
         background-color: var(--control-hover);

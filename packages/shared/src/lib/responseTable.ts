@@ -82,9 +82,9 @@ const markedCells = (line: TableLine): CellAnswer[] =>
     return { ...cell, answer: marked.find((answer) => answer !== null) ?? null }
   })
 
-export const requiredCells = (copies: TableCopy[]): CellAnswer[] =>
+export const requiredCells = (copies: TableCopy[], blankCopies = false): CellAnswer[] =>
   copies
-    .filter(({ index, answers }) => index === 0 || tableAnswered(answers))
+    .filter(({ index, answers }) => blankCopies || index === 0 || tableAnswered(answers))
     .flatMap(({ lines }) => {
       const asked = lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers))
       const answeredAbove = (line: TableLine, id: string): boolean => joinedCells(line).includes(id) && asked.includes(joinHead(lines, line, id))

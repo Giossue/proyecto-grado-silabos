@@ -56,7 +56,6 @@ import { toast } from "@/lib/toast"
 import { handleUnauthorized } from "@/lib/unauthorized"
 import { teacherKeys, teacherSyllabusQuery } from "@/queries/teacher"
 import { assistantRefused, teacherAssistantKeys, teacherAssistantQuery } from "@/queries/teacherAssistant"
-import { scrollBehavior } from "@/lib/motion"
 import { COPYABLE_STATES } from "@silabos/shared/lib/syllabusStates"
 
 type ValidationResult = { field_id: string | null; code: string; severity: string; message: string }
@@ -497,9 +496,7 @@ export default function TeacherSyllabusDetailPage() {
     const owner = fieldId ? sections.find((section) => section.fields.some((field) => field.id === fieldId)) : null
     if (owner && canEditNow()) flushSync(() => chooseSection(owner.id))
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
-    if (!target) return
-    target.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    focusWritable(target)
+    if (target) focusWritable(target)
   }
 
   const goToMissingPart = (fieldId: string | null): void => {

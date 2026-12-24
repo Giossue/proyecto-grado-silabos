@@ -85,6 +85,24 @@ describe("Responder una tabla", () => {
     expect(red()).toEqual([false, false, false, false])
   })
 
+  it("con un error se abren las tablas donde falta algo, también una agregada en blanco, y su título lleva cuántas", () => {
+    const units: DocumentNode = { type: "table", attrs: { repeat: { id: "unidades" } }, content: [row(text("Nombre"), cell("nombre")), row(text("Resultados"), cell("resultados"))] }
+    const value = { unidades: [{ nombre: "Uno", resultados: "Listo" }, { nombre: "Dos" }, {}] }
+    const answer = (invalid: boolean) => (
+      <Field data-invalid={invalid}>
+        <ResponseAnswer attrs={responseAttrs({ type: "response", attrs: { kind: "tabla", options: [], value: value as never, table: units as never } })} label="Unidades" onValueChange={() => undefined} />
+      </Field>
+    )
+    const { container, rerender } = render(answer(false))
+    const opened = () => [...container.querySelectorAll("[data-fold]")].map((fold) => !fold.hasAttribute("hidden"))
+    expect(opened()).toEqual([false, false, false])
+
+    rerender(answer(true))
+    expect(opened()).toEqual([false, true, true])
+    expect(container.querySelectorAll("[data-missing-cell]")).toHaveLength(3)
+    expect([...container.querySelectorAll("[data-missing-count]")].map((count) => count.textContent)).toEqual(["1 por completar", "2 por completar"])
+  })
+
   it("sin error ninguna celda va en rojo", () => {
     const { container } = mount({}, { invalid: false })
     expect(container.querySelector("[data-missing-cell], [aria-invalid='true']")).toBeNull()

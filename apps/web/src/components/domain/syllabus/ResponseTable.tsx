@@ -10,6 +10,7 @@ import { LibraryCatalogSearch } from "@/components/domain/syllabus/LibraryCatalo
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { FieldContext, useFieldError } from "@/components/ui/field-context"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
@@ -82,6 +83,15 @@ const withAnswer = (answers: TableAnswers, cell: ResponseAttrs, id: string, next
   return responseAnswered({ ...cell, value: next }) ? { ...others, [id]: next } : others
 }
 
+const missingCount = (copy: TableCopy, missing: CellAnswer[]): number =>
+  new Set(
+    missing.flatMap(({ line, response }) => {
+      const position = copy.lines.indexOf(line)
+      const id = responseId(response)
+      return position < 0 ? [] : [`${position} ${isMark(response) ? marksWith(line.row, id)[0] : id}`]
+    }),
+  ).size
+
 function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAnswersChange }: CopyProps) {
   const field = useFieldError()
   const repeats = (table.content ?? []).map(repeatOf).filter((repeat) => repeat !== null)
@@ -148,7 +158,7 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-container]]:p-1 [&_[data-slot=table-container]]:shadow-none! [&_[data-slot=table-container]]:ring-0" data-table-copy>
+    <div className="flex min-w-0 flex-col gap-3 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-container]]:isolate [&_[data-slot=table-container]]:p-1 [&_[data-slot=table-container]]:shadow-none! [&_[data-slot=table-container]]:ring-0" data-table-copy>
       <div className="-m-1">
         <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
           <colgroup>
@@ -212,8 +222,14 @@ export function ResponseTable({ table, value, required = true, onValueChange, ..
   const repeat = repeatOf(table)
   const copies = tableCopies(table, value)
   const invalid = useFieldError()?.invalid === true
-  const missing = invalid && required ? missingCells(copies) : []
-  const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : []))
+  const missing = invalid && required ? missingCells(copies, true) : []
+  const lacking = (): string[] => copies.filter((copy) => missingCount(copy, missing) > 0).map(({ index }) => String(index))
+  const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : lacking()))
+  const [warned, setWarned] = useState(invalid)
+  if (warned !== invalid) {
+    setWarned(invalid)
+    if (invalid) setOpen((held) => [...new Set([...held, ...lacking()])])
+  }
   const answers = copies.map((copy) => copy.answers)
   const budgets = tableChecks(table, value, templateRuntime().variables).filter(budgetShown)
 
@@ -242,13 +258,20 @@ export function ResponseTable({ table, value, required = true, onValueChange, ..
         <Accordion type="multiple" value={open} onValueChange={setOpen} className="flex min-w-0 flex-col" data-table-copies="">
           {copies.map((copy) => {
             const summary = copySummary(copy)
+            const count = missingCount(copy, missing)
             return (
               <AccordionItem key={copy.index} value={String(copy.index)} className="min-w-0">
                 <div className="flex min-w-0 items-center gap-2 [&>h3]:min-w-0 [&>h3]:flex-1">
                   <AccordionTrigger className="min-w-0 py-2 hover:no-underline">
-                    <span className="flex min-w-0 items-baseline gap-2">
+                    <span className="flex min-w-0 items-center gap-2">
                       <span className="shrink-0">Tabla {copy.index + 1}</span>
                       {summary ? <span className="truncate font-normal text-muted-foreground">{summary}</span> : null}
+                      {count > 0 ? (
+                        <Badge variant="destructive" data-missing-count="">
+                          {count}
+                          <span className="sr-only"> por completar</span>
+                        </Badge>
+                      ) : null}
                     </span>
                   </AccordionTrigger>
                   {copies.length > 1 ? (

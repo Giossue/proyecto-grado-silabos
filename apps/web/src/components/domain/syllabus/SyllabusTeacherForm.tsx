@@ -57,7 +57,7 @@ export const documentOf = (field: { template?: DocumentNode | null; value: Docum
 const awaitsAnswer = (response: DocumentNode): boolean => {
   const attrs = responseAttrs(response)
   if (responseNeedsOptions(attrs)) return false
-  if (attrs.kind === TABLE_KIND && responseAnswered(attrs)) return pendingCells(attrs).length > 0
+  if (attrs.kind === TABLE_KIND && responseAnswered(attrs)) return pendingCells(attrs, true).length > 0
   return responseRequired(attrs) && !responseAnswered(attrs)
 }
 
@@ -180,9 +180,7 @@ export function SyllabusTeacherForm({
     flushSync(() => setHeld(current.id))
     const first = emptyIn(current)[0]
     const spot = first ? document.getElementById(`field-${first.id}`) : null
-    if (!spot) return
-    spot.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    focusWritable(spot)
+    if (spot) focusWritable(spot)
   }
 
   return (

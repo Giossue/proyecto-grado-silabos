@@ -254,6 +254,12 @@ describe("una tabla que se repite", () => {
     expect(missing({ tabla_unidades: [{ nombre: "Uno", fila_semanas: [{ acd: 1 }] }, {}, { fila_semanas: [{ ape: 2 }] }] })).toEqual(["nombre", "acd"])
   })
 
+  it("mientras se llena también pide lo de las tablas agregadas en blanco", () => {
+    const missing = (value: unknown) => pendingCells(asUnits(value), true).map((cell) => cell.id)
+    expect(missing({ tabla_unidades: [{ nombre: "Uno", fila_semanas: [{ acd: 1 }] }, {}] })).toEqual(["nombre", "acd"])
+    expect(missing({ tabla_unidades: [{ nombre: "Uno", fila_semanas: [{ acd: 1 }, {}] }] })).toEqual([])
+  })
+
   it("tablas en blanco no cuentan como contestada", () => {
     expect(responseAnswered(asUnits({ tabla_unidades: [{}, { fila_semanas: [{}, {}] }] }))).toBe(false)
     expect(responseAnswered(asUnits({ tabla_unidades: [{}, { fila_semanas: [{}, { acd: 0 }] }] }))).toBe(true)

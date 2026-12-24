@@ -241,12 +241,12 @@ export const responseAnswered = (attrs: ResponseAttrs): boolean =>
 
 const cellAttrs = ({ response, answer }: CellAnswer): ResponseAttrs => ({ ...responseAttrs(response), value: answer });
 
-export const missingCells = (copies: TableCopy[]): CellAnswer[] =>
-    requiredCells(copies).filter((cell) => responseRequired(cellAttrs(cell)) && !responseAnswered(cellAttrs(cell)));
+export const missingCells = (copies: TableCopy[], blankCopies = false): CellAnswer[] =>
+    requiredCells(copies, blankCopies).filter((cell) => responseRequired(cellAttrs(cell)) && !responseAnswered(cellAttrs(cell)));
 
-export const pendingCells = (attrs: ResponseAttrs): ResponseAttrs[] => {
+export const pendingCells = (attrs: ResponseAttrs, blankCopies = false): ResponseAttrs[] => {
     if (attrs.kind !== TABLE_KIND || !attrs.table || !responseRequired(attrs)) return [];
-    return missingCells(tableCopies(attrs.table, attrs.value)).map(cellAttrs);
+    return missingCells(tableCopies(attrs.table, attrs.value), blankCopies).map(cellAttrs);
 };
 
 export const responseNeedsOptions = (attrs: ResponseAttrs): boolean => responseHasOptions(attrs.kind) && attrs.options.length === 0;
