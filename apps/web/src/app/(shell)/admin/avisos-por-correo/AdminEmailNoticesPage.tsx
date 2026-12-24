@@ -6,14 +6,15 @@ import { updateSystemSettings, type SystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { SettingsAccordionSection } from "@/components/domain/SettingsAccordionSection"
-import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { PageFrame } from "@/components/domain/PageFrame"
+import { Card, CardContent } from "@/components/ui/card"
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
 import { toast } from "@/lib/toast"
 import { queryErrorMessage } from "@/lib/queryClient"
+import { NO_FAILURE, settingsFailure } from "@/lib/settingsFailure"
 import { configurationKeys, systemSettingsQuery } from "@/queries/configuration"
-import { NO_FAILURE, settingsFailure } from "./settingsFailure"
 
 type NotificationsForm = { emails: boolean; digest_time: string }
 
@@ -24,11 +25,11 @@ const notificationsFrom = ({ notifications }: SystemSettings): NotificationsForm
 
 const NOTIFICATIONS_DELAY_MS = 600
 
-export default function AdminSystemSettingsPage() {
+export default function AdminEmailNoticesPage() {
   const queryClient = useQueryClient()
   const query = useQuery(systemSettingsQuery())
   const [settings, setSettings] = useState<SystemSettings | null>(null)
-  const loadError = queryErrorMessage(query, "No se pudo cargar la configuración del sistema")
+  const loadError = queryErrorMessage(query, "No se pudieron cargar los avisos por correo")
   const [failure, setFailure] = useState(NO_FAILURE)
   const [notifications, setNotifications] = useState<NotificationsForm>({ emails: true, digest_time: "08:00" })
 
@@ -60,28 +61,24 @@ export default function AdminSystemSettingsPage() {
   }, [notificationsChanged, digestTime, emails])
 
   return (
-    <>
+    <PageFrame title="Avisos por correo" size="wide">
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={load} />
       ) : !settings ? (
-        <LoadingSkeleton variant="settings" settingsSection="system" />
+        <LoadingSkeleton variant="settings" settingsSection="notices" />
       ) : (
         <>
           {failure.message ? <FeedbackAlert message={failure.message} /> : null}
-
-          <div className="flex flex-col gap-4">
-            <SettingsAccordionSection
-              value="notificaciones"
-              data-tour="settings-notices"
-              title="Notificaciones"
-            >
-              <Field orientation="horizontal" className="items-center">
-                <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
-                <FieldLabel htmlFor="settings-emails">
-                  Enviar el resumen diario por correo
-                </FieldLabel>
+          <Card data-tour="email-notices">
+            <CardContent className="flex flex-col gap-6">
+              <Field>
+                <Field orientation="horizontal" className="items-center">
+                  <Switch id="settings-emails" checked={notifications.emails} onCheckedChange={(emails) => setNotifications((previous) => ({ ...previous, emails }))} />
+                  <FieldLabel htmlFor="settings-emails">Enviar el resumen diario por correo</FieldLabel>
+                </Field>
+                <FieldDescription>De lunes a viernes, un solo correo a cada persona que tenga algo pendiente. Vale para todos los usuarios</FieldDescription>
               </Field>
-              <Field data-invalid={Boolean(failure.fields.digest_time)}>
+              <Field className="max-w-48" data-invalid={Boolean(failure.fields.digest_time)}>
                 <FieldLabel htmlFor="settings-digest-time" required>
                   Hora del resumen
                 </FieldLabel>
@@ -90,15 +87,14 @@ export default function AdminSystemSettingsPage() {
                   value={notifications.digest_time}
                   onChange={(event) => setNotifications((previous) => ({ ...previous, digest_time: event.target.value }))}
                   type="time"
-                  className="w-32"
                   aria-required="true"
                 />
                 {failure.fields.digest_time ? <FieldError errors={[failure.fields.digest_time]} /> : null}
               </Field>
-            </SettingsAccordionSection>
-          </div>
+            </CardContent>
+          </Card>
         </>
       )}
-    </>
+    </PageFrame>
   )
 }

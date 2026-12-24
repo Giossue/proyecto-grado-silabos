@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { range } from "./range"
 
-export type SettingsSection = "profile" | "system" | "email" | "assistant"
+export type SettingsSection = "profile" | "notices" | "email" | "assistant"
 
 type SettingsLoadingSkeletonProps = {
   section?: SettingsSection
@@ -35,18 +35,20 @@ const SwitchSkeleton = ({ width, "data-skeleton": name }: { width: string; "data
 )
 
 export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: SettingsLoadingSkeletonProps) {
-  if (section === "system") {
+  if (section === "notices") {
     return (
-      <div className={CARD} data-settings-section="system">
-        <TitleSkeleton width="w-28" />
-        <ContentSkeleton>
-          <SwitchSkeleton width="w-64" />
+      <Card data-settings-section="notices">
+        <CardContent className="flex flex-col gap-6">
+          <div className="flex min-w-0 flex-col gap-3">
+            <SwitchSkeleton width="w-64" />
+            <Skeleton className="h-3.5 w-120 max-w-full" />
+          </div>
           <div className="flex min-w-0 flex-col gap-3">
             <Skeleton className="h-3.5 w-32" />
-            <Skeleton className="h-(--control-height) w-32" />
+            <Skeleton className="h-(--control-height) w-48" />
           </div>
-        </ContentSkeleton>
-      </div>
+        </CardContent>
+      </Card>
     )
   }
 

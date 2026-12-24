@@ -9,7 +9,7 @@ import { roleHome } from "@/lib/routes"
 import { sessionState } from "@/state/session"
 import { settingsReturn } from "@/state/settingsReturn"
 
-export function SettingsLayout({ children }: { children?: ReactNode }) {
+export function SettingsLayout({ notices = true, children }: { notices?: boolean; children?: ReactNode }) {
   const router = useRouter()
   const goBack = (): void => {
     router.push(settingsReturn.value ?? roleHome(sessionState.current.value?.active_role?.code))
@@ -18,7 +18,7 @@ export function SettingsLayout({ children }: { children?: ReactNode }) {
   return (
     <PageFrame
       title="Configuración"
-      description="Administre su cuenta, su seguridad y sus avisos"
+      description={notices ? "Administre su cuenta, su seguridad y sus avisos" : "Administre su cuenta y su seguridad"}
       size="wide"
       eyebrow={<Button type="button" variant="link" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
     >

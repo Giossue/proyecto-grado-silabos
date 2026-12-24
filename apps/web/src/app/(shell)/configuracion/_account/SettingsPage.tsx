@@ -1,7 +1,6 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import AdminSystemSettingsPage from "@/app/(shell)/admin/configuracion/sistema/AdminSystemSettingsPage"
 import EmailPreferencesPage from "@/app/(shell)/configuracion/_account/EmailPreferencesPage"
 import ProfilePage from "@/app/(shell)/configuracion/_account/ProfilePage"
 import SecurityPage from "@/app/(shell)/configuracion/_account/SecurityPage"
@@ -10,13 +9,13 @@ import { areaForPath, areaHasEmailNotices } from "@/lib/routes"
 
 export default function SettingsPage() {
   const area = areaForPath(usePathname())
+  const notices = area !== null && areaHasEmailNotices(area)
 
   return (
-    <SettingsLayout>
+    <SettingsLayout notices={notices}>
       <ProfilePage />
       <SecurityPage />
-      {area && areaHasEmailNotices(area) ? <EmailPreferencesPage /> : null}
-      {area === "admin" ? <AdminSystemSettingsPage /> : null}
+      {notices ? <EmailPreferencesPage /> : null}
     </SettingsLayout>
   )
 }

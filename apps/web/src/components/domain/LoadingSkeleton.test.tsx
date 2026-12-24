@@ -40,12 +40,12 @@ describe("LoadingSkeleton", () => {
     expect(container.querySelector('[data-skeleton="metrics"]')).toBeNull()
   })
 
-  it("muestra las notificaciones del sistema en una tarjeta y el dibujo del asistente en la suya", () => {
-    const system = render(<LoadingSkeleton variant="settings" settingsSection="system" />).container
+  it("muestra los avisos por correo en una tarjeta y el dibujo del asistente en la suya", () => {
+    const notices = render(<LoadingSkeleton variant="settings" settingsSection="notices" />).container
     const assistant = render(<LoadingSkeleton variant="settings" settingsSection="assistant" />).container
 
-    expect(all(system, '[data-settings-section="system"]')).toHaveLength(1)
-    expect(system.querySelector('[data-skeleton="settings-assistant-flow"], [data-skeleton="settings-field"]')).toBeNull()
+    expect(all(notices, '[data-settings-section="notices"]')).toHaveLength(1)
+    expect(notices.querySelector('[data-skeleton="settings-assistant-flow"], [data-skeleton="settings-field"]')).toBeNull()
     expect(assistant.querySelector('[data-settings-section="assistant"] [data-skeleton="settings-assistant-flow"]')).not.toBeNull()
   })
 

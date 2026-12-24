@@ -1,7 +1,11 @@
 {
     "/admin/configuracion": {
         "title": "Configuración",
-        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, corríjalos en Usuarios) y puede pedir un enlace por correo para crear otra contraseña; al cambiarla, se cierra la sesión en todos los dispositivos.\n\nTambién elige si se envía por correo el resumen diario de pendientes y a qué hora."
+        "content": "Aquí ve los datos de su cuenta (si su nombre o correo están mal, corríjalos en Usuarios) y puede pedir un enlace por correo para crear otra contraseña; al cambiarla, se cierra la sesión en todos los dispositivos."
+    },
+    "/admin/avisos-por-correo": {
+        "title": "Avisos por correo",
+        "content": "Aquí decide si el sistema envía el resumen diario de pendientes. Vale para todos los usuarios.\n\n• De lunes a viernes, a la hora que elija, cada docente, coordinador y bibliotecario con algo pendiente recibe un solo correo.\n• Con el plazo vencido no se envía.\n• Cada persona puede apagar el suyo en su Configuración.\n• Los cambios se guardan solos."
     },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",

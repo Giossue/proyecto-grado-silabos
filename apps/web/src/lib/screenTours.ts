@@ -87,10 +87,10 @@ export const screenTours: Record<string, TourStep[]> = {
     step(ACTIONS, 'Agregar documento', 'Póngale nombre, diga qué archivo se debe subir y elija quién lo sube: cada carrera, o Administración uno solo para todas', 'left'),
     step('[data-tour="support-document-types"]', 'Documentos que se piden', 'El asterisco marca los obligatorios. En los de cada carrera ve cuántas ya lo subieron; los institucionales los sube usted aquí mismo. Con el lápiz cambia sus datos o lo quita de la lista', 'top'),
   ],
-  '/admin/configuracion': [
-    ...settingsTour.slice(0, 2),
-    step('[data-tour="settings-notices"]', 'Correos', 'Active o apague el resumen de pendientes y elija a qué hora llega', 'bottom'),
+  '/admin/avisos-por-correo': [
+    step('[data-tour="email-notices"]', 'Avisos por correo', 'Active o apague el resumen de pendientes de todos los usuarios y elija a qué hora llega. Los cambios se guardan solos', 'bottom'),
   ],
+  '/admin/configuracion': settingsTour.slice(0, 2),
   '/coordinacion/revision/cola': [
     step(DEADLINE, 'Plazo', 'Hasta cuándo pueden entregar los docentes', 'bottom'),
     step(FILTERS, 'Buscar', 'Arriba elija una malla para ver solo sus sílabos. Aquí busque una materia por su nombre', 'bottom'),
