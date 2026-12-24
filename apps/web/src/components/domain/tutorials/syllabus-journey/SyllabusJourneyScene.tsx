@@ -1,6 +1,6 @@
 import { BookOpen, Check, ClipboardCheck, Download, FileKey, FileSignature, Library, PencilLine, Send, Undo2 } from "lucide-react"
 import type { ReactNode } from "react"
-import { SceneBars, SceneButton, SceneHeader, ScenePaper, SceneRoute, SceneSignature, SceneStatus, SceneSteps, SceneWindow, type Station } from "@/components/domain/tutorials/pieces"
+import { SceneBars, SceneButton, SceneFooter, SceneHeader, ScenePaper, SceneRoute, SceneSignature, SceneStatus, SceneSteps, SceneWindow, type Station } from "@/components/domain/tutorials/pieces"
 import { cn } from "@/lib/utils"
 
 const SUBJECT = "Algoritmos"
@@ -59,11 +59,6 @@ export function SyllabusJourneyScene() {
         <SceneHeader
           title={SUBJECT}
           status={<SceneStatus part="draft-status" statuses={["borrador", "en_coordinacion"]} />}
-          actions={
-            <SceneButton part="send" icon={Send}>
-              Enviar
-            </SceneButton>
-          }
         />
         <SceneSteps part="step" count={4} />
         <div className="grid">
@@ -93,6 +88,11 @@ export function SyllabusJourneyScene() {
             ))}
           </Section>
         </div>
+        <SceneFooter>
+          <SceneButton part="send" icon={Send}>
+            Enviar
+          </SceneButton>
+        </SceneFooter>
       </SceneWindow>
 
       <SceneWindow part="review">

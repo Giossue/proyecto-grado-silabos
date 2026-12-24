@@ -18,7 +18,8 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - [x] T1 (S1) — pantalla vacía en los cuatro roles, commit `5d152472`.
 - [x] T2 (S2) — bienvenida, commit `f7fb70c5`.
 - [x] T3 (S3–S8) — piezas comunes, reproductor, «Recorrido del sílabo», y ayuda y guía de «Inicio».
-- [ ] T4 — visto bueno del usuario al estilo y lista de los demás tutoriales.
+- [x] T4 — visto bueno del usuario al estilo (L5).
+- [x] T5 — un tutorial por rol, propuesto por el asistente y aceptado con «ok, sigue con el resto» (L6).
 
 ## Log
 
@@ -27,3 +28,4 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - L3 (2026-12-24) — «Recorrido del sílabo» dura unos 43 segundos. Revisado cuadro por cuadro en pantalla ancha (claro y oscuro) y en celular, con saltos entre etapas, pausa, cambio de ancho a mitad de la reproducción y movimiento reducido. La revisión descubrió que con movimiento reducido la etapa de Biblioteca salía sin sus libros; corregido y con prueba.
 - L4 (2026-12-24) — Para agregar un tutorial: crear su carpeta con la escena y el guion (`Tutorial` en `types.ts`), y sumarlo en `HomeTutorials.tsx`. Cada etapa devuelve `main` y, si pasa a otra, `exit`; la imagen fija es el final de `main`. En los guiones se usa `fromTo` y no `from`: con saltos, `from` puede dejar piezas ocultas.
 - L5 (2026-12-24) — Visto bueno al estilo y dos cambios, textual: «me gusta como va, no se puede poner sonidos? y me gustaría que el texto descriptivo de cada etapa saliera acá arriba […] por lo tanto de acá se hará un poco más pequeño». El texto va dentro de la animación, entre el recorrido (más pequeño) y la ventana. Los sonidos se generan con Web Audio (`sound.ts`), sin archivos; suenan solo al reproducir, no al saltar de etapa, y «Silenciar» se recuerda en el navegador.
+- L6 (2026-12-24) — Textual: «ok, sigue con el resto». Un tutorial por rol, de cuatro etapas: Docente «Elaboración de un sílabo», Coordinación «Solicitud de corrección», Biblioteca «Verificación de la bibliografía» y Administración «Apertura del proceso de sílabos». Cada rol ve en pestañas el recorrido general y el suyo (`tutorialsByRole.ts`; reemplaza a lo dicho en L4 sobre `HomeTutorials.tsx`). Los movimientos de una tarea por pasos están en `taskMotion.ts`. En «Recorrido del sílabo», «Enviar» pasó al final de la última sección, donde está de verdad.

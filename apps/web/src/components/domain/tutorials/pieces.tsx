@@ -1,4 +1,4 @@
-import { Check, type LucideIcon } from "lucide-react"
+import { Calendar, Check, type LucideIcon } from "lucide-react"
 import { Fragment, type ReactNode } from "react"
 import { visibleStatusLabel, visibleStatusTone, type SyllabusVisibleStatus } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { cn } from "@/lib/utils"
@@ -71,7 +71,7 @@ export function ScenePaper() {
 export function SceneHeader({ title, status, actions, stacked = false }: { title: string; status: ReactNode; actions?: ReactNode; stacked?: boolean }) {
   return (
     <div className={cn("flex items-start justify-between gap-[1em]", stacked && "group-data-compact/stage:flex-col")}>
-      <div className="flex flex-col gap-[0.4em]">
+      <div className={cn("flex flex-col gap-[0.4em]", stacked && "w-0 flex-1 gap-[0.75em] group-data-compact/stage:w-auto")}>
         <div className="font-heading text-[1.35em] leading-tight font-semibold">{title}</div>
         {status}
       </div>
@@ -108,13 +108,13 @@ export function SceneStatus({ part, statuses }: { part: string; statuses: Syllab
   )
 }
 
-export function SceneButton({ part, icon: Icon, outline = false, children }: { part?: string; icon?: LucideIcon; outline?: boolean; children: ReactNode }) {
+export function SceneButton({ part, icon: Icon, outline = false, destructive = false, children }: { part?: string; icon?: LucideIcon; outline?: boolean; destructive?: boolean; children: ReactNode }) {
   return (
     <span
       data-part={part}
       className={cn(
         "inline-flex h-[2.3em] shrink-0 items-center gap-[0.45em] rounded-[0.3em] border-[0.08em] px-[0.8em] text-[0.95em] font-medium whitespace-nowrap",
-        outline ? "border-border bg-control" : "border-transparent bg-button-primary text-button-primary-foreground",
+        outline ? "border-border bg-control" : destructive ? "border-transparent bg-destructive text-destructive-foreground" : "border-transparent bg-button-primary text-button-primary-foreground",
       )}
     >
       {Icon ? <Icon className="size-[1.15em]" /> : null}
@@ -123,19 +123,19 @@ export function SceneButton({ part, icon: Icon, outline = false, children }: { p
   )
 }
 
-export function SceneSteps({ part, count }: { part: string; count: number }) {
+export function SceneSteps({ part, count, done = 0 }: { part: string; count: number; done?: number }) {
   return (
     <div className="flex items-center">
       {Array.from({ length: count }, (_, index) => (
         <Fragment key={index}>
           {index > 0 ? (
             <span className="relative h-[0.14em] flex-1 bg-input">
-              <span data-part={`${part}-link`} className="absolute inset-0 origin-left scale-x-0 bg-primary" />
+              <span data-part={`${part}-link`} className={cn("absolute inset-0 origin-left bg-primary", index > done && "scale-x-0")} />
             </span>
           ) : null}
           <span className="relative flex size-[2.1em] items-center justify-center rounded-full border-[0.1em] border-input text-[0.95em] font-semibold tabular-nums">
             {index + 1}
-            <span data-part={`${part}-done`} className="invisible absolute -inset-[0.1em] flex items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <span data-part={`${part}-done`} className={cn("absolute -inset-[0.1em] flex items-center justify-center rounded-full bg-primary text-primary-foreground", index >= done && "invisible")}>
               <Check className="size-[1.2em]" strokeWidth={3} />
             </span>
           </span>
@@ -180,5 +180,99 @@ export function SceneCursor() {
         <path d="M1 1 L1 18.5 L5.8 14.2 L9 21.5 L12.4 20 L9.2 12.9 L15.6 12.6 Z" className="fill-foreground stroke-card" strokeWidth={1.5} strokeLinejoin="round" />
       </svg>
     </>
+  )
+}
+
+export function SceneTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-[1em]">
+      <div className="font-heading text-[1.3em] leading-tight font-semibold">{children}</div>
+      {action}
+    </div>
+  )
+}
+
+export function SceneFooter({ children }: { children: ReactNode }) {
+  return <div className="flex justify-end gap-[0.6em]">{children}</div>
+}
+
+export function SceneField({ label, required = false, aside, className, children }: { label: string; required?: boolean; aside?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-[0.45em]">
+      <div className="flex min-h-[1.5em] items-center justify-between gap-[0.6em]">
+        <span className="text-[0.95em] font-semibold">
+          {label}
+          {required ? <span className="text-destructive-text"> *</span> : null}
+        </span>
+        {aside}
+      </div>
+      <div className={cn("flex h-[4.6em] flex-col justify-center gap-[0.35em] rounded-[0.3em] border-[0.08em] border-input bg-control px-[0.9em]", className)}>{children}</div>
+    </div>
+  )
+}
+
+export function SceneTyped({ part, children }: { part: string; children: string }) {
+  return (
+    <span data-part={part} className="w-fit whitespace-nowrap">
+      {children}
+    </span>
+  )
+}
+
+export function SceneDate({ part, label, value }: { part: string; label: string; value: string }) {
+  return (
+    <SceneField label={label} required className="h-[2.5em] flex-row items-center justify-start gap-[0.6em]">
+      <Calendar className="size-[1.1em] shrink-0 text-muted-foreground" />
+      <span data-part={part} className="invisible flex-1 whitespace-nowrap">
+        {value}
+      </span>
+    </SceneField>
+  )
+}
+
+export function SceneCheckbox({ part, children }: { part: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-[0.6em]">
+      <span className="relative size-[1.3em] shrink-0 rounded-[0.2em] border-[0.1em] border-input">
+        <span data-part={part} className="invisible absolute -inset-[0.1em] flex items-center justify-center rounded-[0.2em] bg-primary text-primary-foreground">
+          <Check className="size-[1em]" strokeWidth={3} />
+        </span>
+      </span>
+      <span>{children}</span>
+    </div>
+  )
+}
+
+export function SceneMark({ part, icon: Icon = Check, tone = "success", className }: { part: string; icon?: LucideIcon; tone?: "success" | "danger"; className?: string }) {
+  return (
+    <span data-part={part} className={cn("invisible flex size-[1.7em] shrink-0 items-center justify-center rounded-full", TONES[tone], className)}>
+      <Icon className="size-[1.1em]" strokeWidth={2.6} />
+    </span>
+  )
+}
+
+export function SceneChip({ tone, children }: { tone: keyof typeof TONES; children: ReactNode }) {
+  return <span className={cn("w-fit rounded-full border-[0.08em] px-[0.8em] py-[0.15em] text-[0.85em] font-medium whitespace-nowrap", TONES[tone])}>{children}</span>
+}
+
+export function SceneTable({ part, heads, rows }: { part: string; heads: string[]; rows: ReactNode[][] }) {
+  const columns = { gridTemplateColumns: `1.3fr ${heads.slice(1).map(() => "1fr").join(" ")}` }
+  return (
+    <div className="overflow-hidden rounded-[0.3em] border-[0.08em] border-border">
+      <div className="grid gap-[0.8em] bg-muted px-[1em] py-[0.6em] text-[0.9em] font-semibold" style={columns}>
+        {heads.map((head) => (
+          <span key={head}>{head}</span>
+        ))}
+      </div>
+      {rows.map((cells, index) => (
+        <div key={index} data-part={`${part}-${index}`} className="grid min-h-[3em] items-center gap-[0.8em] border-t-[0.08em] border-border bg-card px-[1em]" style={columns}>
+          {cells.map((cell, column) => (
+            <span key={column} className={cn("min-w-0", column === 0 && "font-medium")}>
+              {cell}
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
   )
 }

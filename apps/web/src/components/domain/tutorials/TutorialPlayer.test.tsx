@@ -7,7 +7,12 @@ import { renderWithProviders } from "@/test/render"
 import { buildTutorial, chapterAt, chapterProgress } from "./buildTutorial"
 import { sceneTools } from "./motion"
 import { syllabusJourney } from "./syllabus-journey"
+import { adminProcess } from "./admin-process"
+import { coordinationCorrection } from "./coordination-correction"
+import { libraryVerification } from "./library-verification"
+import { teacherSyllabus } from "./teacher-syllabus"
 import TutorialPlayer from "./TutorialPlayer"
+import { tutorialsFor } from "./tutorialsByRole"
 
 const stage = (): HTMLElement => document.querySelector<HTMLElement>("[data-tutorial-stage]")!
 const part = (name: string): HTMLElement => stage().querySelector<HTMLElement>(`[data-part="${name}"]`)!
@@ -100,6 +105,34 @@ describe("reproductor de tutoriales", () => {
 
     unmount()
     expect(gsap.globalTimeline.getChildren(true, true, true).filter((animation) => animation.isActive())).toEqual([])
+  })
+})
+
+describe.each([teacherSyllabus, coordinationCorrection, libraryVerification, adminProcess])("tutorial $title", (tutorial) => {
+  it("tiene todas sus piezas, sus etapas en orden y un final con sonido", () => {
+    renderWithProviders(<TutorialPlayer tutorial={tutorial} />)
+    const played: string[] = []
+    const { timeline, spans } = buildTutorial(tutorial, sceneTools(stage(), (name) => played.push(name)))
+
+    expect(Object.keys(tutorial.motions)).toEqual(tutorial.chapters.map((chapter) => chapter.id))
+    expect(spans.every((span) => span.still > span.start + 3)).toBe(true)
+    expect(timeline.duration()).toBeLessThan(45)
+    for (let at = 0; at <= timeline.duration() + 0.05; at += 0.05) timeline.time(at)
+    expect(played).toContain("click")
+    expect(played.at(-1)).toBe("success")
+    timeline.kill()
+  })
+})
+
+describe("tutoriales por rol", () => {
+  const titles = (role: string | undefined): string[] => tutorialsFor(role).map((tutorial) => tutorial.title)
+
+  it("cada rol ve el recorrido general y el suyo", () => {
+    expect(titles("docente")).toEqual(["Recorrido del sílabo", "Elaboración de un sílabo"])
+    expect(titles("coordinador")).toEqual(["Recorrido del sílabo", "Solicitud de corrección"])
+    expect(titles("bibliotecario")).toEqual(["Recorrido del sílabo", "Verificación de la bibliografía"])
+    expect(titles("administrador")).toEqual(["Recorrido del sílabo", "Apertura del proceso de sílabos"])
+    expect(titles(undefined)).toEqual(["Recorrido del sílabo"])
   })
 })
 
