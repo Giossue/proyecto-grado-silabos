@@ -213,7 +213,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton columns={6} filters selection centered={[3]} actions={1} cardFields={2} />
+        <LoadingSkeleton columns={6} filters="mobile" selection centered={[3]} actions={1} cardFields={2} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
@@ -236,7 +236,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
                   />
                 </Field>
               }
-              filters={<SortSelect sort={sort} inputId="coordination-history-sort" />}
+              sort={<SortSelect sort={sort} inputId="coordination-history-sort" />}
               actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
             />
           </form>

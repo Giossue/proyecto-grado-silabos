@@ -124,7 +124,7 @@ export default function CoordinationReviewsPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load(1, true)} />
       ) : loading && !data ? (
-        <LoadingSkeleton columns={5} malla filters centered={[4]} cardLines={3} />
+        <LoadingSkeleton columns={5} malla filters="mobile" centered={[4]} cardLines={3} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
@@ -141,7 +141,7 @@ export default function CoordinationReviewsPage() {
                   <Input id="review-search" value={search} type="search" maxLength={120} placeholder="Buscar por asignatura" onChange={(event) => setSearch(event.target.value)} />
                 </Field>
               }
-              filters={<SortSelect sort={sort} inputId="review-sort" />}
+              sort={<SortSelect sort={sort} inputId="review-sort" />}
             />
           </form>
           <SortStatus sort={sort} />

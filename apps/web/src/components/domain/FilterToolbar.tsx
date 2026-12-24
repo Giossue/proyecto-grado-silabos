@@ -15,13 +15,15 @@ type FilterToolbarProps = {
   onClear: () => void
   search?: ReactNode
   filters?: ReactNode
+  /** Ordenar por, que solo se usa en celular. Sin `filters`, «Filtros» no sale en pantalla ancha: abriría vacío. */
+  sort?: ReactNode
   applied?: AppliedFilter[]
   actions?: ReactNode
 }
 
 const formFor = (target: EventTarget | null): HTMLFormElement | null => (target instanceof HTMLElement ? target.closest("form") : null)
 
-export function FilterToolbar({ delay = 400, active, onClear, search, filters, applied = [], actions }: FilterToolbarProps) {
+export function FilterToolbar({ delay = 400, active, onClear, search, filters, sort, applied = [], actions }: FilterToolbarProps) {
   const root = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -69,7 +71,8 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, a
   return (
     <FieldGroup ref={root} data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
       {search ? <div className={searchWidthClass}>{search}</div> : null}
-      <MobileFilterSheet>
+      <MobileFilterSheet desktop={Boolean(filters)}>
+        {sort}
         {filters}
         {active && applied.length === 0 ? (
           <Button type="button" variant="outline" onClick={clear}>
