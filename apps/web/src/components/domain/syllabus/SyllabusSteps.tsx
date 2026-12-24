@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, ChevronLeft, ChevronRight } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, Lock } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
@@ -90,11 +90,12 @@ export function SyllabusSteps({ steps, current, label, lockedHint, onOpen }: Syl
                 data-step-number=""
                 aria-hidden="true"
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-full border bg-card text-sm font-semibold tabular-nums outline-ring group-focus-visible/step:outline-2 group-focus-visible/step:outline-offset-2",
+                  "relative flex size-8 shrink-0 items-center justify-center rounded-full border bg-card text-sm font-semibold tabular-nums outline-ring group-focus-visible/step:outline-2 group-focus-visible/step:outline-offset-2",
                   selected ? "border-primary bg-primary text-primary-foreground" : step.done ? "border-primary text-primary" : step.locked ? "border-border" : "border-input text-foreground",
                 )}
               >
                 {step.done && !selected ? <Check /> : number}
+                {step.locked ? <Lock className="absolute -right-1.5 -bottom-1 size-4.5 rounded-full bg-card p-0.5" /> : null}
               </span>
               <span data-step-name="" aria-hidden="true" className="line-clamp-2 text-sm">
                 {name}

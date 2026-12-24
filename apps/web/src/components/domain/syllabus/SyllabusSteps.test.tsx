@@ -27,7 +27,7 @@ describe("pasos de las secciones del sílabo", () => {
     expect(stepName("2 horas de práctica", 0)).toEqual({ number: "1", name: "2 horas de práctica" })
   })
 
-  it("la abierta va marcada, las completas llevan un visto y las que siguen a la incompleta no se abren", async () => {
+  it("la abierta va marcada, las completas llevan un visto y las que siguen a la incompleta llevan candado y no se abren", async () => {
     const onActiveChange = vi.fn()
     renderWithProviders(<SyllabusTeacherForm sections={SECTIONS} sequential active="s1" onActiveChange={onActiveChange} />)
     await flush()
@@ -35,6 +35,7 @@ describe("pasos de las secciones del sílabo", () => {
     expect(circles()).toEqual(["1", "", "3", "4"])
     expect(checked()).toEqual([false, true, false, false])
     expect(screen.getAllByRole("tab").map((tab) => tab.hasAttribute("disabled"))).toEqual([false, false, false, true])
+    expect(screen.getAllByRole("tab").map((tab) => tab.querySelector(".lucide-lock") !== null)).toEqual([false, false, false, true])
     fireEvent.mouseDown(screen.getByRole("tab", { name: /^2\. Objetivos/ }), { button: 0 })
     expect(onActiveChange).toHaveBeenCalledWith("s2")
   })
