@@ -15,7 +15,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
 import { useServerSort, type ServerSortColumns } from "@/composables/useServerSort"
-import { counted, formatCount, formatDollars } from "@/lib/numberDisplay"
+import { counted, formatCount } from "@/lib/numberDisplay"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
@@ -89,13 +89,7 @@ export default function AssistantSpendingPage() {
               </Field>
             }
           />
-          <UsageTotals totals={data.totals}>
-            {data.cards.documents > 0 ? (
-              <span className="text-muted-foreground">
-                {data.cards.documents === 1 ? "La ficha de 1 documento de apoyo costó" : `Las fichas de ${formatCount(data.cards.documents)} documentos de apoyo costaron`} {formatDollars(data.cards.cost_usd)}
-              </span>
-            ) : null}
-          </UsageTotals>
+          <UsageTotals totals={data.totals} />
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
             <Table label="Gasto del asistente">

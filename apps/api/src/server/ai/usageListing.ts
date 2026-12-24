@@ -39,7 +39,6 @@ export interface AssistantUsageRepository {
   chats(filters: UsageFilters, page: number, perPage: number, sort: ListSort<AssistantChatSort>): Promise<{ total: number; items: ChatRow[] }>
   spending(group: SpendingGroup, filters: UsageFilters, page: number, perPage: number, sort: ListSort<AssistantSpendingSort>): Promise<{ total: number; items: SpendingRow[] }>
   totals(filters: UsageFilters): Promise<UsageTotals>
-  cards(filters: UsageFilters): Promise<{ documents: number; usd: number }>
   options(teacherId: string | null): Promise<UsageOptions>
   chat(id: string): Promise<(ChatRow & { messages: TimedMessage[] }) | null>
 }
@@ -79,10 +78,9 @@ export async function spendingListing(usage: AssistantUsageRepository, { path, q
   const filters = filtersOf(input)
   const group = spendingGroupFrom(input.group)
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
-  const [{ total, items }, totals, cards, options] = await Promise.all([
+  const [{ total, items }, totals, options] = await Promise.all([
     usage.spending(group, filters, currentPage, PER_PAGE, listSortOf(ASSISTANT_SPENDING_SORTS, input.sort, input.dir)),
     usage.totals(filters),
-    usage.cards(filters),
     usage.options(filters.teacherId),
   ])
   const data = items.map(({ id, name, chats, questions, usd, average }) => ({ id, name: nameOf(group, name), chats, questions, average_usd: average, cost_usd: usd }))
@@ -90,7 +88,6 @@ export async function spendingListing(usage: AssistantUsageRepository, { path, q
     group,
     spending: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path, query }),
     totals: totalsView(totals),
-    cards: { documents: cards.documents, cost_usd: cards.usd },
     ...options,
   }
 }

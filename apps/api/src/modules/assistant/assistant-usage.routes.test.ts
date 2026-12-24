@@ -31,7 +31,6 @@ const usage: AssistantUsageRepository = {
   chats: async (filters) => (asked.push(filters), { total: 1, items: [row] }),
   spending: async (_group, filters) => (asked.push(filters), { total: 0, items: [] }),
   totals: async () => ({ chats: 1, questions: 1, usd: 0.01 }),
-  cards: async () => ({ documents: 0, usd: 0 }),
   options: async (teacherId) => ({ periods: [], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa" } }),
   chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
 }

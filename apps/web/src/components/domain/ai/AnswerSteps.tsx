@@ -12,6 +12,7 @@ const TOOLS: Record<string, ToolText> = {
   leer_campos: { place: "el sílabo", done: "Leo lo que escribiste en el sílabo", failed: "No pude leer el sílabo" },
   leer_malla: { place: "la malla", done: "Reviso la malla", failed: "No pude revisar la malla" },
   ver_fichas: { place: "los documentos de apoyo", done: "Reviso las fichas de los documentos de apoyo", failed: "No pude revisar las fichas de los documentos de apoyo" },
+  ver_tablas: { place: "los documentos de apoyo", done: "Abro las tablas de los documentos de apoyo", failed: "No pude abrir las tablas de los documentos de apoyo" },
   leer_documentos: { place: "los documentos de apoyo", done: "Leo los documentos de apoyo", failed: "No pude leer los documentos de apoyo" },
   buscar_en_internet: { place: "internet", done: "Busco en internet", failed: "No pude buscar en internet" },
   leer_pagina: { place: "internet", done: "Leo páginas de internet", failed: "No pude leer páginas de internet" },

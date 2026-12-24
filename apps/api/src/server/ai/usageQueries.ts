@@ -106,12 +106,6 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
         ${ANSWERS} where ${conditions(filters)}`
       return row ?? { chats: 0, questions: 0, usd: null }
     },
-    async cards({ facultyId, careerId }) {
-      const [row] = await db.$queryRaw<{ documents: number; usd: number }[]>`select count(*)::int as documents, coalesce(sum((documento.indice_documento ->> 'costo_usd')::numeric), 0)::float8 as usd
-        from documentos_apoyo documento left join carreras carrera on carrera.carrera_id = documento.carrera_id
-        where jsonb_exists(documento.indice_documento, 'costo_usd') and ${conditions({ search: null, periodId: null, facultyId, careerId, teacherId: null, state: null })}`
-      return row ?? { documents: 0, usd: 0 }
-    },
     async options(teacherId) {
       const [teacher] = teacherId === null ? [] : await db.$queryRaw<{ id: string; name: string }[]>`select usuario_id::text as id, nombre_usuario as name from usuarios where usuario_id = ${teacherId}::uuid`
       const rows = await db.$queryRaw<OptionRow[]>`select distinct asunto.periodo_academico_id::text as period, ${PERIOD_CODE} as code, periodo.fecha_fin_periodo,

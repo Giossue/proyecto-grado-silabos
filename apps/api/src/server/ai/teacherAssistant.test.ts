@@ -164,7 +164,7 @@ describe("reading the support documents", () => {
       { title: "Reglamento de evaluación", summary: "Cómo se califica.", bytes: 1000, fileId: "v-1" },
       { title: "Perfil de egreso", summary: "", bytes: 2000, fileId: "v-2" },
     ],
-    card: (number) => (number === 1 ? { facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }], sections: [{ title: "Capítulo 1", from: 1, to: 4 }, { title: "Anexo", from: 20, to: 20 }] } : { facts: [], sections: [] }),
+    card: (number) => (number === 1 ? { facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }], tables: [], sections: [{ title: "Capítulo 1", from: 1, to: 4 }, { title: "Anexo", from: 20, to: 20 }] } : { facts: [], tables: [], sections: [] }),
     file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from(`PDF ${number}`) }),
     ...extra,
   })
@@ -288,7 +288,7 @@ describe("reading the support documents", () => {
       { text: "Habilidad: Liderazgo", page: 3, subjects: ["Cálculo I", "REDES DE COMPUTADORAS."] },
       { text: "Habilidad: Empatía", page: 3, subjects: ["Ética"] },
     ]
-    world.documents = documents({ card: (number) => ({ facts: number === 1 ? facts : facts.slice(2), sections: [] }) })
+    world.documents = documents({ card: (number) => ({ facts: number === 1 ? facts : facts.slice(2), tables: [], sections: [] }) })
     script([cardsOf([1, 2]), answer("Listo.")])
     await run("Hola", [], { reader: reading().reader })
 
@@ -331,10 +331,29 @@ describe("reading the support documents", () => {
     expect(everythingSent()).not.toContain("RETIRADO")
   })
 
+  it("lists the tables of a document in its card and opens the chosen ones whole, only when some document has tables", async () => {
+    const rubric = { title: "Rúbrica oral", from: 16, to: 19, columns: ["Criterio", "Nivel 1", "Nivel 5"], rows: [["Claridad", "No se entiende", "Se entiende"]] }
+    const scale = { title: "Escala", from: 20, to: 20, columns: ["Nivel", "Nota"], rows: [["1", "2"]] }
+    const tablesOf = (documento: unknown, tablas: unknown) => call("ver_tablas", { documento, tablas })
+    world.documents = documents({ card: (number) => ({ facts: [], tables: number === 1 ? [rubric, scale] : [], sections: [] }) })
+    script([cardsOf([1]), tablesOf(1, [1, 1]), answer("Listo.")])
+    await run("Dame la rúbrica", [], { reader: reading().reader })
+
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("ver_tablas")
+    expect((resultOf(1).fichas as PhpRecord[])[0].tablas).toEqual(["1. Rúbrica oral (páginas 16 a 19): Criterio | Nivel 1 | Nivel 5", "2. Escala (página 20): Nivel | Nota"])
+    expect(resultOf(2)).toEqual({ documento: "Reglamento de evaluación", tablas: [{ titulo: "Rúbrica oral", paginas: "páginas 16 a 19", columnas: rubric.columns, filas: rubric.rows }] })
+
+    for (const [documento, tablas, error] of [[3, [1], "«documento» debe ser"], [1, [], "«tablas» debe ser"], [1, [1, 3], "«tablas» debe ser"], [2, [1], "«tablas» debe ser"], [1, "1", "«tablas» debe ser"]] as const) {
+      script([tablesOf(documento, tablas), answer("Listo.")])
+      await run("Hola", [], { reader: reading().reader })
+      expect(resultOf(1).error).toContain(error)
+    }
+  })
+
   it("never sends the model document text that carries disability data", async () => {
     const secret = '<div data-block="identificacion">SECRETO</div>'
-    world.documents = documents({ list: [{ title: secret, summary: secret, bytes: 1, fileId: "v-1" }], card: () => ({ facts: [{ text: secret, page: 1, subjects: [] }], sections: [{ title: secret, from: 1, to: 1 }] }) })
-    script([readingOf([1]), cardsOf([1]), answer("Listo.")])
+    world.documents = documents({ list: [{ title: secret, summary: secret, bytes: 1, fileId: "v-1" }], card: () => ({ facts: [{ text: secret, page: 1, subjects: [] }], tables: [{ title: secret, from: 1, to: 1, columns: [secret, "B"], rows: [[secret, "b"]] }], sections: [{ title: secret, from: 1, to: 1 }] }) })
+    script([readingOf([1]), cardsOf([1]), call("ver_tablas", { documento: 1, tablas: [1] }), answer("Listo.")])
     await run("Hola", [], { reader: reading(secret).reader })
     expect(everythingSent()).not.toContain("SECRETO")
     expect(resultOf(1)).toEqual({ documentos: [{ numero: 1, titulo: OMITTED }], respuesta: OMITTED })
@@ -542,7 +561,7 @@ describe("the answer", () => {
         { title: "Reglamento", summary: "", bytes: 1, fileId: "v-1" },
         { title: "Guía ".repeat(60).trim(), summary: "", bytes: 1, fileId: "v-2" },
       ],
-      card: () => ({ facts: [], sections: [] }),
+      card: () => ({ facts: [], tables: [], sections: [] }),
       file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from("PDF") }),
     }
     const page = { titulo: "Redes", url: "https://www.scielo.org/redes", contenido: "Modelo OSI." }

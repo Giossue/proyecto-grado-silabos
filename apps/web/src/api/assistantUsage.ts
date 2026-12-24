@@ -51,7 +51,6 @@ export type AssistantSpendingPage = AssistantUsageOptions & {
   group: SpendingGroup
   spending: PaginationMeta & { data: AssistantSpendingItem[] }
   totals: AssistantTotals
-  cards: { documents: number; cost_usd: number }
 }
 
 export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; state?: string; group?: string; sort?: string; dir?: string; page?: number }

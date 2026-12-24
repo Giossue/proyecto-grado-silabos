@@ -12,6 +12,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - S6 — Transparencia (supuesto): como Administración podrá leer los chats, la guía de la pantalla del docente se lo dice.
 - S7 — El gasto va en `mensajes_ia.contenido_mensaje` y la ficha en `documentos_apoyo.indice_documento`, sin tablas nuevas. Los chats nunca se borran: si su sílabo se reinicia o se elimina (también al eliminar su paralelo o el proceso), el chat se conserva con su gasto y muestra un estado con lo que pasó, por qué y cuándo. Para eso, `sesiones_ia` tiene una columna, `silabo_anterior`, con los datos del sílabo que ya no existe. El docente empieza el sílabo nuevo con un chat vacío, como hasta ahora.
 - S8 — Comparar DeepSeek Flash con V4 Pro queda para después; por ahora se usa Gemini.
+- S9 — Tablas en la ficha (2026-12-24), textual: «pero no pongas costo usd en el json y no podemos completar más cosas para que se pueda como guardar como tabla? para datosc complejos». La ficha guarda en `tablas` las que no caben en una frase, con sus columnas y filas, y el asistente las abre con `ver_tablas`. El costo de armar la ficha sale del JSON y de «Gasto», sin migración: «ya veremos que poner de manera general, porque no es solo el agente de IA, sino otra cosas que agregaré». Cambia la parte de S2 sobre el costo de cada ficha.
 
 ## Tasks
 
@@ -22,6 +23,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - [x] T5 (S2–S6) — prueba real con Gemini y los PDF de Software, documentación (`temp/sistema.md`) y revisión independiente.
 - [ ] T6 (S8) — comparación de modelos, aplazada.
 - [x] T7 (S7) — conservar los chats con su estado: migración `20261224070000_conserva_chats_del_asistente`, los seis caminos que borran sílabos, API y pantallas. Commits `7856e8f0` y `9c5b70c2`.
+- [ ] T8 (S9) — tablas en la ficha, `ver_tablas` y costo fuera del JSON; falta la revisión independiente.
 
 ## Log
 
@@ -56,3 +58,4 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
   - Con todas las páginas como imagen, el Proyecto de Carrera gastaría lo mismo que hoy (34 × 1024 tokens contra 34.028), sin probar si copia igual de bien el texto.
   - Propuesta, sin decidir: las páginas con texto siguen como PDF y las que son foto o escaneo van como imagen, en trozos. Hace falta una herramienta que saque la imagen de la página (la imagen de la API ya no lleva poppler).
 - L18 (2026-12-24) — El usuario aprobó la combinación de texto e imagen con DeepSeek. Sigue en `lector-combinado.md`; con ella, las propuestas de L15, L16 y L17 quedan resueltas.
+- L19 (2026-12-24) — S9 hecho y probado con DeepSeek Flash sobre los PDF de Software, sin tocar la base: guía de habilidades (68 s, 1,5 centavos) con sus dos tablas, actividades (11 filas) y rúbrica de cinco niveles (12 filas); reglamento (35 s, 0,7 centavos) con los puntajes del parcial y la escala. Todas las palabras de las tablas están en el PDF; las 11 que no salían igual son palabras cortadas por un salto de línea, bien unidas. Tres preguntas reales al asistente (la rúbrica de trabajo en equipo, actividades y la escala) salieron en 3 a 6 segundos con `ver_tablas`, sin abrir ningún PDF. En el chat, una tabla de cinco columnas o más se mueve de lado con columnas de ancho parejo. Suites: API 3.371, web 2.016, shared 490.

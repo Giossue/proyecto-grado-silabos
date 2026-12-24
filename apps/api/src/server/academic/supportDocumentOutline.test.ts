@@ -7,6 +7,7 @@ import { createSupportDocumentOutlineJob } from "./supportDocumentOutlineJob"
 
 const section = (titulo: string, desde: number, hasta: number, resumen = `Resumen de ${titulo}.`) => ({ titulo, desde, hasta, resumen })
 const fact = (dato: string, pagina: number, ...asignaturas: string[]) => ({ dato, pagina, ...(asignaturas.length === 0 ? {} : { asignaturas }) })
+const grid = (titulo: string, desde: number, hasta: number, filas: unknown[] = [["Claridad", "Bajo"]], columnas: unknown[] = ["Criterio", "Nivel 1"]) => ({ titulo, desde, hasta, columnas, filas })
 const written = (outline: object) => JSON.stringify({ datos: [], ...outline })
 const PDF = Buffer.from("%PDF")
 
@@ -35,7 +36,6 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
     })),
     file: vi.fn(async () => PDF),
     pageCount: async () => 9,
-    now: () => Date.UTC(2026, 11, 24, 15),
     warn: vi.fn(),
   }
   return { deps, saved, asked, state }
@@ -44,8 +44,26 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
 const build = (deps: SupportDocumentOutlineDeps) => buildSupportDocumentOutline("d-1", "o-1", deps)
 
 describe("building the card of a support document", () => {
-  it("asks the chosen reader for the card of the whole PDF and saves its summary, facts and sections for that file, with what it cost", async () => {
-    const { deps, saved, asked } = world("Aquí está:\n```json\n" + written({ resumen: " Regula las\nprácticas. ", datos: [fact(" Nota mínima:\n7 sobre 10 ", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 2", 4, 9), section("Capítulo 1", 1, 3)] }) + "\n```")
+  const pagesAsked = (question: string) => /páginas (\d+) a (\d+);/.exec(question)?.slice(1).map(Number) ?? "todo"
+
+  function reading(pages: number, answer: (pages: number[] | "todo", question: string) => string | Error) {
+    const { deps, saved } = world()
+    const questions: string[] = []
+    deps.pageCount = async () => pages
+    deps.reader = async () => ({
+      read: async ({ question }, spent) => {
+        questions.push(question)
+        spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
+        const given = answer(pagesAsked(question), question)
+        if (given instanceof Error) throw given
+        return given
+      },
+    })
+    return { deps, saved, questions }
+  }
+
+  it("asks the chosen reader for the card of the whole PDF and saves its summary, facts, tables and sections for that file", async () => {
+    const { deps, saved, asked } = world("Aquí está:\n```json\n" + written({ resumen: " Regula las\nprácticas. ", datos: [fact(" Nota mínima:\n7 sobre 10 ", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 2", 4, 9), section("Capítulo 1", 1, 3)], tablas: [grid(" Rúbrica\noral ", 4, 5, [["Claridad", 1], ["Orden\n", null]])] }) + "\n```")
 
     await build(deps)
 
@@ -56,7 +74,7 @@ describe("building the card of a support document", () => {
     expect(asked[0].question).toContain("solo con un objeto JSON")
     expect(asked[0]).toMatchObject({ json: true, output: OUTLINE_OUTPUT })
     expect(asked[0].question).not.toContain("Esta vez pon solo")
-    expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", datos: [fact("Nota mínima: 7 sobre 10", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)], costo_usd: 0.03 } }])
+    expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", datos: [fact("Nota mínima: 7 sobre 10", 8), fact("Asistencia: 75 %", 2)], tablas: [grid("Rúbrica oral", 4, 5, [["Claridad", "1"], ["Orden", ""]])], secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)] } }])
   })
 
   it("drops malformed sections and those outside the document, and keeps at most eighty", async () => {
@@ -91,6 +109,30 @@ describe("building the card of a support document", () => {
     expect(saved[0].outline.datos[1]).toEqual(fact("Dato 0", 1))
   })
 
+  it("keeps no table that is broken, too large or outside the document, and says where the broken ones were", async () => {
+    const tablas = [
+      grid("Buena", 1, 2), grid("Fuera", 8, 10), grid("Al revés", 4, 2), { titulo: "Sin páginas" }, 5,
+      grid(" ", 3, 3), grid("Fila corta", 3, 3, [["Claridad"]]), grid("Fila larga", 3, 3, [["a", "b", "c"]]), grid("Sin filas", 3, 3, []), grid("Una columna", 3, 3, [["a"]], ["A"]),
+      grid("Casilla rara", 3, 3, [["a", { b: 1 }]]), grid("Muchas filas", 3, 3, Array.from({ length: 101 }, () => ["a", "b"])), grid("Enorme", 3, 3, [["a", "x".repeat(20_000)]]),
+    ]
+    const { deps, saved } = world(written({ resumen: "x", secciones: [], tablas }))
+
+    await build(deps)
+
+    expect(saved[0].outline.tablas).toEqual([grid("Buena", 1, 2)])
+    expect(vi.mocked(deps.warn).mock.calls).toEqual(Array.from({ length: 8 }, () => [expect.stringContaining("no se guardó"), { documento_apoyo_id: "d-1", paginas: "3-3" }]))
+  })
+
+  it("joins a table that crosses two batches, without repeating its rows", async () => {
+    const { deps, saved } = reading(60, (pages) =>
+      written({ resumen: "Guía.", secciones: [], tablas: pages[0] === 1 ? [grid("Rúbrica", 28, 30, [["a", "1"], ["b", "2"]])] : [grid("Rúbrica", 31, 33, [["b", "2"], ["c", "3"]]), grid("Rúbrica", 50, 50, [["z", "9"]])] }),
+    )
+
+    await build(deps)
+
+    expect(saved[0].outline.tablas).toEqual([grid("Rúbrica", 28, 33, [["a", "1"], ["b", "2"], ["c", "3"]]), grid("Rúbrica", 50, 50, [["z", "9"]])])
+  })
+
   it("fails, so the job tries again, when the answer has no usable index or the reader does not answer", async () => {
     for (const answer of ["No puedo.", "{roto", "[]", written({ resumen: "", secciones: [] }), new Error("caído")]) {
       const { deps, saved } = world(answer)
@@ -99,25 +141,7 @@ describe("building the card of a support document", () => {
     }
   })
 
-  const pagesAsked = (question: string) => /páginas (\d+) a (\d+);/.exec(question)?.slice(1).map(Number) ?? "todo"
-
-  function reading(pages: number, answer: (pages: number[] | "todo", question: string) => string | Error) {
-    const { deps, saved } = world()
-    const questions: string[] = []
-    deps.pageCount = async () => pages
-    deps.reader = async () => ({
-      read: async ({ question }, spent) => {
-        questions.push(question)
-        spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
-        const given = answer(pagesAsked(question), question)
-        if (given instanceof Error) throw given
-        return given
-      },
-    })
-    return { deps, saved, questions }
-  }
-
-  it("asks again without the data by subject when the card comes broken, or cut in a short document, and adds up what both cost", async () => {
+  it("asks again without the data by subject when the card comes broken, or cut in a short document", async () => {
     for (const first of [new DocumentReaderCut(), "{\"resumen\": \"a medias"]) {
       const { deps, saved, questions } = reading(8, () => (questions.length > 1 ? written({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [] }) : first))
 
@@ -125,9 +149,11 @@ describe("building the card of a support document", () => {
 
       expect(questions).toHaveLength(2)
       expect(questions[0]).toContain("Pasa completas las tablas por asignatura")
+      expect(questions[0]).toContain("En «tablas» copia completas")
       expect(questions[1]).not.toContain("asignaturas\"")
+      expect(questions[1]).not.toContain("tablas\"")
       expect(questions[1]).toContain("Deja fuera los datos que valen solo para algunas asignaturas")
-      expect(saved[0].outline).toEqual({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [], costo_usd: 0.06 })
+      expect(saved[0].outline).toEqual({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], tablas: [], secciones: [] })
     }
   })
 
@@ -140,7 +166,7 @@ describe("building the card of a support document", () => {
     await build(deps)
 
     expect(questions.map(pagesAsked)).toEqual(["todo", [1, 15], [16, 30]])
-    expect(saved[0].outline).toEqual({ resumen: "Proyecto.", datos: [fact("Desde 1", 1, "Cálculo I"), fact("Desde 16", 16, "Cálculo I")], secciones: [section("Parte 1", 1, 15), section("Parte 16", 16, 30)], costo_usd: 0.09 })
+    expect(saved[0].outline).toEqual({ resumen: "Proyecto.", datos: [fact("Desde 1", 1, "Cálculo I"), fact("Desde 16", 16, "Cálculo I")], tablas: [], secciones: [section("Parte 1", 1, 15), section("Parte 16", 16, 30)] })
   })
 
   it("never asks more than five times for the same pages, however many times it comes cut", async () => {

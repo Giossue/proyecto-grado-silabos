@@ -50,10 +50,10 @@ describe("lo que el asistente consultó", () => {
   })
 
   it("nombra una sola vez los documentos, y lo que no pudo consultar solo sale al abrir", () => {
-    render(<AnswerSteps steps={[step("ver_fichas", ["Reglamento"]), step("leer_documentos", ["Reglamento"]), step("buscar_en_internet", ["redes"], false)]} />)
+    render(<AnswerSteps steps={[step("ver_fichas", ["Reglamento"]), step("ver_tablas", ["Rúbrica"]), step("leer_documentos", ["Reglamento"]), step("buscar_en_internet", ["redes"], false)]} />)
     fireEvent.click(screen.getByRole("button", { name: "Consulto los documentos de apoyo" }))
 
-    expect(items()).toEqual(["Reviso las fichas de los documentos de apoyoReglamento", "Leo los documentos de apoyoReglamento", "No pude buscar en internet«redes»"])
+    expect(items()).toEqual(["Reviso las fichas de los documentos de apoyoReglamento", "Abro las tablas de los documentos de apoyoRúbrica", "Leo los documentos de apoyoReglamento", "No pude buscar en internet«redes»"])
     expect(screen.getByText("No pude buscar en internet").closest("[data-status]")!.getAttribute("data-status")).toBe("error")
   })
 

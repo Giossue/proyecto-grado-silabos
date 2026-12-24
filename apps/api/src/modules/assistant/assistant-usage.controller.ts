@@ -59,7 +59,7 @@ export class AssistantUsageController {
   @Roles(ROLE_ADMINISTRATOR)
   @FilterQueries(ASSISTANT_SPENDING_SORTS)
   @ApiQuery({ name: "group", required: false, enum: SPENDING_GROUPS })
-  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, docente o modelo; `cards` es lo que costó armar las fichas de los documentos de apoyo." })
+  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, docente o modelo. No incluye lo que cuesta armar las fichas de los documentos de apoyo." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   spending(@QueryInput() filters: AssistantSpendingFiltersDto, @PageContext() links: PageLinks) {
     return spendingListing(this.usage, links, filters)

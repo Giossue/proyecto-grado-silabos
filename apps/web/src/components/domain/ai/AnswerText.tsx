@@ -85,7 +85,7 @@ const COMPONENTS: Components = {
   img: ({ alt }) => alt ?? null,
   ol: ({ children, start }) => <ol start={start} className="list-decimal pl-8 [&_ol]:pl-6">{children}</ol>,
   pre: ({ children }) => <pre className="overflow-x-auto rounded-md bg-muted p-2">{children}</pre>,
-  table: ({ children }) => <Table cards={false} label="Tabla de la respuesta" className="text-sm">{children}</Table>,
+  table: ({ children }) => <Table cards={false} label="Tabla de la respuesta" className="text-sm has-[th:nth-child(5)]:[&_td]:min-w-40">{children}</Table>,
   tbody: ({ children }) => <TableBody>{children}</TableBody>,
   td: ({ children, style }) => <TableCell style={style} className="align-top">{children}</TableCell>,
   th: ({ children, style }) => <TableHead style={style} className="h-auto py-2 align-bottom whitespace-normal">{children}</TableHead>,

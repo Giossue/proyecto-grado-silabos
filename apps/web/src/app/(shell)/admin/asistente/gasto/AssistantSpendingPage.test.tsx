@@ -15,7 +15,6 @@ const spending = (extra: Partial<Payload> = {}): Payload => ({
   careers: [{ id: "c1", name: "Software" }],
   teacher: null,
   totals: { chats: 1310, questions: 12500, cost_usd: 214.5 },
-  cards: { documents: 3, cost_usd: 0.206 },
   spending: {
     data: [
       { id: "c1", name: "Software", chats: 3, questions: 10, average_usd: 0.0251, cost_usd: 0.251 },
@@ -48,7 +47,6 @@ describe("gasto del asistente", () => {
     expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "0,025 USD", "0,251 USD"])
     expect(cells(rows[1]!)).toEqual(["Turismo", "1", "2", "—", "—"])
     expect(container.textContent).toContain("12.500 preguntas en 1.310 chats · 214,500 USD")
-    expect(container.textContent).toContain("Las fichas de 3 documentos de apoyo costaron 0,206 USD")
   })
 
   it("al pulsar una fila abre sus chats, con los filtros que ya había", async () => {
@@ -83,12 +81,11 @@ describe("gasto del asistente", () => {
     expect(container.querySelector("tbody a")).toBeNull()
   })
 
-  it("sin uso todavía lo dice, y no habla de fichas si no hay", async () => {
-    vi.mocked(getAssistantSpending).mockResolvedValue(spending({ totals: { chats: 0, questions: 0, cost_usd: 0 }, cards: { documents: 0, cost_usd: 0 }, spending: { ...spending().spending, data: [], total: 0, from: null, to: null } }))
+  it("sin uso todavía lo dice", async () => {
+    vi.mocked(getAssistantSpending).mockResolvedValue(spending({ totals: { chats: 0, questions: 0, cost_usd: 0 }, spending: { ...spending().spending, data: [], total: 0, from: null, to: null } }))
     const { container } = await mountPage()
 
     expect(container.textContent).toContain("Nadie ha usado el asistente con estos filtros")
-    expect(container.textContent).not.toContain("fichas")
   })
 
   it("ordena desde el encabezado", async () => {

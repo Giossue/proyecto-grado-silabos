@@ -4,7 +4,7 @@ import type { AiToolCall, AiToolSpec } from "./gateway"
 import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
 import { DocumentReaderUnavailable, READER_BYTES, READER_DOCUMENTS, READER_INSTRUCTIONS, type DocumentReader, type Spent } from "./documentReader"
-import type { DocumentFact, ListedDocument } from "./teacherDocuments"
+import type { DocumentCard, DocumentFact, ListedDocument } from "./teacherDocuments"
 import { WebPageRefused, WebSearchUnavailable, type WebSearch, type WebSource } from "./webSearch"
 
 const FIELD_CHARACTERS = 20000
@@ -13,7 +13,7 @@ const MAX_KEYS = 20
 export const MESSAGE_CHARACTERS = 12000
 const OPTION_CHARACTERS = 1000
 const MESSAGE_FORMAT =
-  "Respuesta para el docente en Markdown, tratándolo de tú y contando lo que haces en primera persona. Como máximo, una frase corta de apertura. Si sugiere textos, un grupo por campo: el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**), una línea en blanco y el texto listo para pegar. Varios elementos siempre en lista, uno por línea, empezando con «- » o «1. », nunca unidos con «;» ni con comas. Una tabla solo para datos cortos, con cuatro columnas como mucho. No uses cursivas. Un tema con subtemas: el tema en su línea («- **Tema**») y cada subtema en su propia línea, con dos espacios antes de «- », aunque la ayuda del campo los muestre en una sola línea. Una línea en blanco entre grupos y entre párrafos. Si una idea sale de una página de internet, cita su número entre corchetes justo después de la idea, por ejemplo «Límites laterales [2]». Nunca escribas una lista de fuentes, títulos ni direcciones de páginas: el panel las muestra. No expliques los números entre corchetes."
+  "Respuesta para el docente en Markdown, tratándolo de tú y contando lo que haces en primera persona. Como máximo, una frase corta de apertura. Si sugiere textos, un grupo por campo: el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**), una línea en blanco y el texto listo para pegar. Varios elementos siempre en lista, uno por línea, empezando con «- » o «1. », nunca unidos con «;» ni con comas. Una tabla solo para datos cortos, con cuatro columnas como mucho; la que copia de un documento va con todas sus columnas. No uses cursivas. Un tema con subtemas: el tema en su línea («- **Tema**») y cada subtema en su propia línea, con dos espacios antes de «- », aunque la ayuda del campo los muestre en una sola línea. Una línea en blanco entre grupos y entre párrafos. Si una idea sale de una página de internet, cita su número entre corchetes justo después de la idea, por ejemplo «Límites laterales [2]». Nunca escribas una lista de fuentes, títulos ni direcciones de páginas: el panel las muestra. No expliques los números entre corchetes."
 
 export type DocumentNote = { documentos: { titulo: string; archivo: string }[]; respuesta: string }
 
@@ -154,8 +154,8 @@ const plainName = (name: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
 
-function cardNotice(facts: DocumentFact[], own: DocumentFact[], sections: number): string | null {
-  if (facts.length === 0 && sections === 0) return NO_CARD
+function cardNotice({ facts, tables, sections }: DocumentCard, own: DocumentFact[]): string | null {
+  if (facts.length === 0 && tables.length === 0 && sections.length === 0) return NO_CARD
   const others = facts.some(({ subjects }) => subjects.length > 0)
   if (!others) return null
   if (own.length === 0) return NOT_THIS_SUBJECT
@@ -167,7 +167,7 @@ const pagesOf = (from: number, to: number): string => (from === to ? `página ${
 const documentCards: TeacherTool = {
   spec: {
     name: "ver_fichas",
-    description: "Muestra la ficha de uno o varios documentos de apoyo: de qué tratan, los datos que más se usan en un sílabo con su página y sus secciones. Es rápida: mírela antes de abrir un documento con leer_documentos.",
+    description: "Muestra la ficha de uno o varios documentos de apoyo: de qué tratan, los datos que más se usan en un sílabo con su página, la lista de sus tablas y sus secciones. Es rápida: mírela antes de abrir un documento con leer_documentos.",
     parameters: object({ documentos: documentNumbers }),
   },
   available: withDocuments,
@@ -179,19 +179,52 @@ const documentCards: TeacherTool = {
     const name = plainName(subject.asignatura)
     return toolOk({
       fichas: asked.map(({ number, title, summary }) => {
-        const { facts, sections } = documents!.card(number)
+        const card = documents!.card(number)
+        const { facts, tables, sections } = card
         const own = facts.filter(({ subjects }) => subjects.some((given) => plainName(given) === name))
         const shown = facts.filter((fact) => fact.subjects.length === 0 || own.includes(fact))
-        const notice = cardNotice(facts, own, sections.length)
+        const notice = cardNotice(card, own)
         return {
           numero: number,
           titulo: safe(title),
           ...(summary === "" ? {} : { trata: safe(summary) }),
           ...(shown.length === 0 ? {} : { datos: shown.map((fact) => safe(`${own.includes(fact) ? "Para esta asignatura: " : ""}${fact.text} (página ${fact.page})`)) }),
+          ...(tables.length === 0 ? {} : { tablas: tables.map(({ title: table, from, to, columns }, index) => safe(`${index + 1}. ${table} (${pagesOf(from, to)}): ${columns.join(" | ")}`)) }),
           ...(sections.length === 0 ? {} : { secciones: sections.map(({ title: section, from, to }) => safe(`${section} (${pagesOf(from, to)})`)) }),
           ...(notice === null ? {} : { aviso: notice }),
         }
       }),
+    }, asked.map(({ title }) => safe(title)))
+  },
+}
+
+const MAX_TABLES = 5
+const withTables = (session: TeacherToolSession): boolean => {
+  const documents = session.snapshot.documents
+  return documents !== null && withDocuments(session) && documents.list.some((_, index) => documents.card(index + 1).tables.length > 0)
+}
+
+const documentTables: TeacherTool = {
+  spec: {
+    name: "ver_tablas",
+    description: "Muestra completas una o varias tablas de un documento de apoyo, con todas sus columnas y filas: rúbricas, actividades, escalas y similares. Es rápida: úsela cuando la ficha del documento liste una tabla con lo que necesita, antes de abrirlo con leer_documentos.",
+    parameters: object({
+      documento: { type: "integer", description: "Número del documento en la lista del pedido." },
+      tablas: { type: "array", items: { type: "integer" }, description: "Números de las tablas en la ficha de ese documento." },
+    }),
+  },
+  available: withTables,
+  run(args, session) {
+    const document = askedDocuments([args.documento], session)?.[0]
+    if (document === undefined) return toolError("«documento» debe ser el número de un documento de la lista del pedido.")
+    const tables = session.snapshot.documents!.card(document.number).tables
+    const numbers = [...new Set(items(args.tablas) ?? [])]
+    const asked = numbers.flatMap((number) => (typeof number === "number" && tables[number - 1] !== undefined ? [tables[number - 1]!] : []))
+    if (asked.length === 0 || asked.length < numbers.length || asked.length > MAX_TABLES) return toolError(`«tablas» debe ser una lista de 1 a ${MAX_TABLES} números de tablas de la ficha de ese documento.`)
+    const safe = (text: string): string => sendable(text, session.snapshot.template.definition)
+    return toolOk({
+      documento: safe(document.title),
+      tablas: asked.map(({ title, from, to, columns, rows }) => ({ titulo: safe(title), paginas: pagesOf(from, to), columnas: columns.map(safe), filas: rows.map((row) => row.map(safe)) })),
     }, asked.map(({ title }) => safe(title)))
   },
 }
@@ -276,7 +309,7 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, documentCards, readDocuments, searchWeb, readPage, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, documentCards, documentTables, readDocuments, searchWeb, readPage, respond]
 
 /** The tools this session offers the model, in order. */
 export function teacherToolsFor(session: TeacherToolSession): TeacherTool[] {

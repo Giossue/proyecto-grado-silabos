@@ -64,7 +64,6 @@ describe("the queries of the use of the assistant, against the real tables", () 
       await usage.chats(filters, 1, 20, null)
       await usage.spending("carrera", filters, 1, 20, null)
       await usage.totals(filters)
-      await usage.cards(filters)
     }
     await usage.options(null)
     await usage.options(ID)

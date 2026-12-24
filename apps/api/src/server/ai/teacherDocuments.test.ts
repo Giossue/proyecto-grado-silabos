@@ -6,6 +6,7 @@ import { supportDocumentsOn } from "./teacherDocuments"
 const outline = {
   resumen: "Cómo se califica.",
   datos: [{ dato: "Nota mínima: 7 sobre 10", pagina: 12 }, { dato: "Habilidad: Adaptabilidad", pagina: 3, asignaturas: ["Cálculo I", 5] }, { dato: "Sin página" }, { dato: " ", pagina: 1 }],
+  tablas: [{ titulo: "Rúbrica oral", desde: 5, hasta: 6, columnas: ["Criterio", "Nivel 1"], filas: [["Claridad", "Bajo"]] }, { titulo: "Sin filas", desde: 1, hasta: 1 }],
   secciones: [{ titulo: "Capítulo 1. Evaluación", desde: 1, hasta: 4, resumen: "Cada parcial." }, { titulo: "Sin páginas", resumen: "Falta." }],
 }
 const rows = [
@@ -37,11 +38,11 @@ describe("the support documents the assistant reads", () => {
     expect(await supportDocumentsOn(dbAnswering([]).db, "s-1")).toBeNull()
   })
 
-  it("gives the card of a document by its number, leaving out malformed facts and sections", async () => {
+  it("gives the card of a document by its number, leaving out malformed facts, tables and sections", async () => {
     const documents = (await supportDocumentsOn(dbAnswering(rows).db, "s-1"))!
-    expect(documents.card(2)).toEqual({ facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }, { text: "Habilidad: Adaptabilidad", page: 3, subjects: ["Cálculo I"] }], sections: [{ title: "Capítulo 1. Evaluación", from: 1, to: 4 }] })
-    expect(documents.card(1)).toEqual({ facts: [], sections: [] })
-    expect(documents.card(3)).toEqual({ facts: [], sections: [] })
+    expect(documents.card(2)).toEqual({ facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }, { text: "Habilidad: Adaptabilidad", page: 3, subjects: ["Cálculo I"] }], tables: [{ title: "Rúbrica oral", from: 5, to: 6, columns: ["Criterio", "Nivel 1"], rows: [["Claridad", "Bajo"]] }], sections: [{ title: "Capítulo 1. Evaluación", from: 1, to: 4 }] })
+    expect(documents.card(1)).toEqual({ facts: [], tables: [], sections: [] })
+    expect(documents.card(3)).toEqual({ facts: [], tables: [], sections: [] })
   })
 
   it("opens the PDF of a document from the storage only when it is asked for", async () => {

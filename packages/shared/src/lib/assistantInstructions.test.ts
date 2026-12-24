@@ -26,6 +26,7 @@ describe("the instructions of the teacher assistant", () => {
     expect(documentStep).toContain("Elige por su título y su resumen solo los que traten el tema")
     expect(documentStep).toContain("leer_documentos")
     expect(documentStep).toContain("mira primero su ficha con ver_fichas")
+    expect(documentStep).toContain("mírala con ver_tablas")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Si en esta conversación ya leíste el dato")
     for (const tool of ["buscar_en_documentos", "leer_paginas_documento", "ver_indice_documento"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toContain(tool)
   })

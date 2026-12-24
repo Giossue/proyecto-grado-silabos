@@ -98,14 +98,13 @@ export function CostCell({ usd }: { usd: number | null }) {
   return <TableCell className={cn("text-right whitespace-nowrap tabular-nums", usd === null && "text-muted-foreground")}>{formatDollars(usd)}</TableCell>
 }
 
-export function UsageTotals({ totals, children }: { totals: AssistantTotals; children?: ReactNode }) {
+export function UsageTotals({ totals }: { totals: AssistantTotals }) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1" data-usage-totals="">
       <span className="font-medium">
         {counted(totals.questions, "pregunta", "preguntas")} en {counted(totals.chats, "chat", "chats")}
         {totals.cost_usd === null ? "" : ` · ${formatDollars(totals.cost_usd)}`}
       </span>
-      {children}
     </p>
   )
 }

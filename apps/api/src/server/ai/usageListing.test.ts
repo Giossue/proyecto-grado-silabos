@@ -17,7 +17,6 @@ function repository(overrides: Partial<AssistantUsageRepository> = {}) {
     chats: async (filters, page, _perPage, sort) => (asked.push({ filters, page, sort }), { total: 1, items: [row] }),
     spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25, average: 0.05 }, { id: null, name: null, chats: 1, questions: 2, usd: null, average: null }] }),
     totals: async () => ({ chats: 4, questions: 10, usd: 0.25 }),
-    cards: async () => ({ documents: 3, usd: 0.206 }),
     options: async (teacherId) => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa Quintanilla" } }),
     chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
     ...overrides,
@@ -106,7 +105,7 @@ describe("the chats of the assistant that Administration sees", () => {
 })
 
 describe("what the assistant costs, as Administration sees it", () => {
-  it("is grouped by career unless another group is asked for, with the average per question and the cost of the cards", async () => {
+  it("is grouped by career unless another group is asked for, with the average per question", async () => {
     const { usage, asked } = repository()
 
     const listed = await spendingListing(usage, links, {})
@@ -116,7 +115,6 @@ describe("what the assistant costs, as Administration sees it", () => {
       { id: CAREER, name: "Software", chats: 3, questions: 10, average_usd: 0.05, cost_usd: 0.25 },
       { id: null, name: "Sin registro", chats: 1, questions: 2, average_usd: null, cost_usd: null },
     ])
-    expect(listed.cards).toEqual({ documents: 3, cost_usd: 0.206 })
   })
 
   it("names the models as Administration chooses them", async () => {

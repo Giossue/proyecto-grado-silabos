@@ -15,7 +15,6 @@ export function defaultSupportDocumentOutlineDeps(prisma: PrismaService): Suppor
     reader: () => assistantDocumentReaderOn(prisma),
     file: (disk, path) => storageWriter().get(disk, path),
     pageCount: async (pdf) => (await PDFDocument.load(pdf, { ignoreEncryption: true, updateMetadata: false })).getPageCount(),
-    now: Date.now,
     warn: (message, context) => console.warn(message, context),
   }
 }

@@ -96,7 +96,7 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   await tx.updateAnswer(open.id, { state: "fallido", content: failedContent(open.content, TEACHER_UNAVAILABLE), sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
-const STEP_TOOLS = ["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "buscar_en_internet", "leer_pagina"]
+const STEP_TOOLS = ["leer_campos", "leer_malla", "ver_fichas", "ver_tablas", "leer_documentos", "buscar_en_internet", "leer_pagina"]
 
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((text): text is string => typeof text === "string") : [])
 
