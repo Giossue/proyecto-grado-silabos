@@ -56,18 +56,19 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
       <div className="flex flex-col gap-5 p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-lg font-semibold">
-                Elaboración de sílabos: <DateRange from={process.starts_at} to={process.due_at} />
-              </h2>
-              {status}
-            </div>
+            <h2 className="text-lg font-semibold">
+              Elaboración de sílabos: <time dateTime={process.starts_at}>{formatDate(process.starts_at)}</time> →{" "}
+              <span className="whitespace-nowrap">
+                <time dateTime={process.due_at}>{formatDate(process.due_at)}</time>{" "}
+                <span className="ml-1 inline-flex align-middle font-sans" data-process-status>{status}</span>
+              </span>
+            </h2>
             <p className="text-sm text-muted-foreground">
               Periodo académico: <DateRange from={row.starts_on} to={row.ends_on} />
             </p>
           </div>
           {actions.length ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
               {visible.map((action) => {
                 const Icon = action.icon
                 const button = (
