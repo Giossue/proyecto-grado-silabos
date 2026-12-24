@@ -67,7 +67,7 @@ describe('tema visual', () => {
         const { updateAppearance } = await load();
 
         updateAppearance('dark');
-        expect(meta.content).toBe('#0f0f0f');
+        expect(meta.content).toBe('#0a0a0a');
         updateAppearance('light');
         expect(meta.content).toBe('#051729');
         meta.remove();

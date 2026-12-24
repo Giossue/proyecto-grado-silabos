@@ -14,7 +14,7 @@ export const DEFAULT_APPEARANCE: Appearance = 'light';
 const isAppearance = (value: unknown): value is Appearance =>
     value === 'light' || value === 'dark';
 
-const BROWSER_BAR: Record<Appearance, string> = { light: '#051729', dark: '#0f0f0f' };
+const BROWSER_BAR: Record<Appearance, string> = { light: '#051729', dark: '#0a0a0a' };
 
 export function updateTheme(value: Appearance): void {
     if (typeof window === 'undefined') {
