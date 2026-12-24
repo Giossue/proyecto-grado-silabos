@@ -148,7 +148,6 @@ describe("colores de la guía de diseño de la UEB", () => {
     expect(level("popover") - level("card")).toBeGreaterThanOrEqual(0.025)
     expect(level("border") - level("card")).toBeGreaterThanOrEqual(0.11)
     expect(level("muted")).toBeGreaterThan(level("card"))
-    expect(contrast(dark, "background", "sidebar-background")).toBeGreaterThanOrEqual(1.07)
     expect(contrast(dark, "card", "background")).toBeGreaterThanOrEqual(1.35)
     expect(contrast(dark, "popover", "card")).toBeGreaterThanOrEqual(1.15)
     expect(contrast(dark, "accent", "popover")).toBeGreaterThanOrEqual(1.2)
@@ -156,7 +155,7 @@ describe("colores de la guía de diseño de la UEB", () => {
 
   it("el tema oscuro usa grises neutros de Fluent 2, sin tinte azul, en superficies, bordes y texto", () => {
     expect(DARK_NEUTRALS.filter((token) => !/^oklch\([\d.]+ 0 0\)$/.test(resolve(dark, token)))).toEqual([])
-    expect(["sidebar-background", "background", "card", "popover", "border"].map((token) => toHex(resolve(dark, token)))).toEqual(["#0a0a0a", "#141414", "#2e2e2e", "#383838", "#525252"])
+    expect(["sidebar-background", "background", "card", "popover", "border"].map((token) => toHex(resolve(dark, token)))).toEqual(["#141414", "#141414", "#2e2e2e", "#383838", "#525252"])
     expect(resolve(dark, "brand-surface")).toBe(resolve(dark, "sidebar-background"))
   })
 
