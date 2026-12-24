@@ -103,7 +103,7 @@ function usageOf({ role, content, seconds }: TimedMessage) {
   if (role !== "asistente" || content.uso === undefined) return null
   return {
     model: assistantModelLabel(phpString(content.version_pasarela ?? "")),
-    seconds: seconds === null ? null : Math.round(seconds),
+    seconds: seconds === null ? null : Math.max(0, Math.round(seconds)),
     tools: toolsOf(content),
     chat: tokensOf(content.uso),
     documents: content.uso_documentos === undefined ? null : { times: count(record(content.uso_documentos).veces), ...tokensOf(content.uso_documentos) },

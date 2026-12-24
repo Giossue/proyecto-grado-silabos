@@ -56,6 +56,18 @@ export const screenTours: Record<string, TourStep[]> = {
     step(FILTERS, 'Buscar', 'Busque por nombre o correo, o filtre por rol, carrera o estado', 'bottom'),
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
+  '/admin/asistente/gasto': [
+    step('[data-tour="assistant-group"]', 'Ver por', 'Elija si quiere ver el gasto por período, facultad, carrera, docente o modelo de IA', 'bottom'),
+    step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad o carrera. El total cambia con los filtros', 'bottom'),
+    step(TABLE, 'Gasto', 'Pulse una fila para ver los chats que suman ese gasto', 'top'),
+  ],
+  '/admin/asistente/chats': [
+    step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad o carrera', 'bottom'),
+    step(TABLE, 'Chats', 'Pulse un chat para leer sus preguntas y respuestas, y lo que costó cada una', 'top'),
+  ],
+  '/admin/asistente/chats/:chat': [
+    step('[data-tour="assistant-chat"]', 'Chat', 'Bajo cada respuesta ve el modelo, cuánto tardó, qué consultó, cuántos tokens usó y su costo', 'top'),
+  ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Formulario', 'Así lo verá el docente. Desde ahí, «Editar formulario» cambia las preguntas; con un proceso abierto, primero páuselo', 'bottom'),
     step('[data-tour="template-format"]', 'Formato', 'Así sale impreso. Desde ahí, «Editar documento» abre la hoja como en Word: escriba «{{» para poner lo que responde el docente', 'bottom'),
@@ -149,7 +161,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-review-comment]', 'Comentario', 'Lo que piden corregir en este campo', 'top'),
     step('[data-tour="syllabus-sections"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. Si no caben todas, use las flechas. «Enviar» está al final del último punto', 'bottom'),
     step('.teacher-form', 'Su parte', 'Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo y junto a cada una verá «Guardado»', 'top'),
-    step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Si le devuelven el sílabo, también le ayuda con las correcciones. Revise las respuestas y no escriba datos personales', 'bottom'),
+    step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Si le devuelven el sílabo, también le ayuda con las correcciones. Revise las respuestas y no escriba datos personales: Administración puede leer estos chats', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
     step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo de su coordinación y copiar desde otro paralelo', 'bottom'),
     step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo y elegir la fecha de entrega', 'top'),

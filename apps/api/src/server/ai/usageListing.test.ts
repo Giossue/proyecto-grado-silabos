@@ -58,7 +58,7 @@ describe("the chats of the assistant that Administration sees", () => {
               traza: [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }, { paso: 2, funcion: "leer_documentos", resultado: "ok" }, { paso: 3, funcion: "responder", resultado: "ok" }],
             },
           }),
-          message({ id: "old", content: { texto: "De antes.", uso: { prompt: 10, completion: 5, cached: 0 }, version_pasarela: "deepseek:deepseek-flash" } }),
+          message({ id: "old", content: { texto: "De antes.", uso: { prompt: 10, completion: 5, cached: 0 }, version_pasarela: "deepseek:deepseek-flash" }, seconds: -0.6 }),
         ],
       }),
     })
@@ -72,7 +72,7 @@ describe("the chats of the assistant that Administration sees", () => {
       model: "Gemini Helium", seconds: 8, tools: ["ver_fichas", "leer_documentos"], cost_usd: 0.0345,
       chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 },
     })
-    expect(detail.messages[2].usage).toMatchObject({ model: "DeepSeek Flash", cost_usd: null, documents: null })
+    expect(detail.messages[2].usage).toMatchObject({ model: "DeepSeek Flash", seconds: 0, cost_usd: null, documents: null })
   })
 
   it("answer nothing for a chat that does not exist or an id that is not one", async () => {

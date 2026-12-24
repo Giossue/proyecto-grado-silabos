@@ -1,0 +1,97 @@
+"use client"
+
+import type { FormEvent, ReactNode } from "react"
+import type { AssistantTotals, AssistantUsageOptions } from "@/api/assistantUsage"
+import { appliedFilter } from "@/components/domain/AppliedFilters"
+import { FilterToolbar } from "@/components/domain/FilterToolbar"
+import { SortSelect } from "@/components/domain/TableSort"
+import { Field, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import type { TableSort } from "@/composables/useTableSort"
+import { counted, formatDollars } from "@/lib/numberDisplay"
+import type { UsageFilters } from "./useUsageFilters"
+
+type Choice = { value: string; label: string }
+type FilterKey = "period" | "faculty" | "career"
+
+const FILTERS: { key: FilterKey; label: string; all: string }[] = [
+  { key: "period", label: "Período", all: "Todos los períodos" },
+  { key: "faculty", label: "Facultad", all: "Todas las facultades" },
+  { key: "career", label: "Carrera", all: "Todas las carreras" },
+]
+
+type UsageToolbarProps = {
+  id: string
+  filters: UsageFilters
+  options: AssistantUsageOptions
+  active: boolean
+  sort: Pick<TableSort, "options" | "selected" | "choose">
+  actions?: ReactNode
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void
+  onWrite: (next: Partial<UsageFilters>) => void
+  onRemove: (key: FilterKey) => void
+  onClear: () => void
+}
+
+export function UsageToolbar({ id, filters, options, active, sort, actions, onSubmit, onWrite, onRemove, onClear }: UsageToolbarProps) {
+  const named = (items: { id: string; name: string }[]): Choice[] => items.map((item) => ({ value: item.id, label: item.name }))
+  const choices: Record<FilterKey, Choice[]> = { period: options.periods.map((period) => ({ value: period.id, label: period.code })), faculty: named(options.faculties), career: named(options.careers) }
+
+  return (
+    <form onSubmit={onSubmit}>
+      <FilterToolbar
+        active={active}
+        onClear={onClear}
+        actions={actions}
+        applied={FILTERS.flatMap(({ key, label }) => appliedFilter(filters[key], choices[key], () => onRemove(key), label))}
+        search={
+          <Field>
+            <FieldLabel htmlFor={`${id}-search`} className="sr-only">
+              Buscar por docente o asignatura
+            </FieldLabel>
+            <Input id={`${id}-search`} value={filters.q} type="search" maxLength={120} placeholder="Buscar por docente o asignatura" onChange={(event) => onWrite({ q: event.target.value })} />
+          </Field>
+        }
+        filters={
+          <>
+            {FILTERS.map(({ key, label, all }) => (
+              <Field key={key}>
+                <FieldLabel htmlFor={`${id}-${key}`} className="sr-only">
+                  {label}
+                </FieldLabel>
+                <Select value={filters[key]} name={key} onValueChange={(value) => onWrite({ [key]: value })}>
+                  <SelectTrigger id={`${id}-${key}`}>
+                    <SelectValue placeholder={all} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="all">{all}</SelectItem>
+                      {choices[key].map((choice) => (
+                        <SelectItem key={choice.value} value={choice.value}>
+                          {choice.label}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </Field>
+            ))}
+            <SortSelect sort={sort} inputId={`${id}-sort`} />
+          </>
+        }
+      />
+    </form>
+  )
+}
+
+export function UsageTotals({ totals, children }: { totals: AssistantTotals; children?: ReactNode }) {
+  return (
+    <p className="flex flex-wrap gap-x-4 gap-y-1" data-usage-totals="">
+      <span className="font-medium">
+        {counted(totals.questions, "pregunta", "preguntas")} en {counted(totals.chats, "chat", "chats")} · {formatDollars(totals.cost_usd)}
+      </span>
+      {children}
+    </p>
+  )
+}

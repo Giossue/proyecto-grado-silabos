@@ -57,7 +57,7 @@ describe('screenTours', () => {
 
   it('el docente ve en la guía cómo responder y usar el asistente', () => {
     const assistant = stepOf('/docente/mis-silabos/:syllabus', '[data-tour="teacher-assistant"]')?.description;
-    expect(assistant).toContain('no escriba datos personales');
+    expect(assistant).toContain('no escriba datos personales: Administración puede leer estos chats');
     expect(assistant).not.toMatch(/DeepSeek|IA externa/i);
   });
 

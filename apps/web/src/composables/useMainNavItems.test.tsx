@@ -37,6 +37,20 @@ describe("menú lateral de Administración", () => {
   })
 })
 
+describe("menú lateral de Administración: el asistente", () => {
+  it.each([
+    ["/admin/asistente/gasto", "Gasto"],
+    ["/admin/asistente/chats", "Chats"],
+    ["/admin/asistente/chats/chat-1", "Chats"],
+  ])("en %s «Asistente IA» está desplegado y marca «%s»", (path, current) => {
+    navigation.reset(path)
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(administrator)} /></SidebarProvider>)
+
+    expect(screen.getByRole("button", { name: "Asistente IA" }).getAttribute("aria-expanded")).toBe("true")
+    expect([...document.querySelectorAll('[data-sidebar="menu-sub-button"][data-active]')].map((item) => item.textContent)).toEqual([current])
+  })
+})
+
 describe("menú lateral de Coordinación", () => {
   const coordinator = { active_role: { code: "coordinador" } } as unknown as Session
 
