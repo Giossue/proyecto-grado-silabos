@@ -148,6 +148,7 @@ describe("authentication on the registered routes", () => {
   it.each([
     "/api/v1/help",
     "/api/v1/help/available",
+    "/api/v1/help/tutorial-music",
     "/api/v1/admin/system-settings",
     "/api/v1/dashboard",
     "/api/v1/dashboard/deadline",

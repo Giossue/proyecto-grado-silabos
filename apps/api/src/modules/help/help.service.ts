@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common"
 import type { AppSession } from "../../server/auth/types"
 import type { PhpArray } from "../../server/http/input"
 import { availableScreenHelpFor, screenHelpFor } from "../../server/operations/screenHelp"
+import { tutorialMusic } from "../../server/operations/tutorialMusic"
 
 @Injectable()
 export class HelpService {
@@ -11,5 +12,9 @@ export class HelpService {
 
   available(session: AppSession): Response {
     return availableScreenHelpFor(session)
+  }
+
+  tutorialMusic(request: Request): Promise<Response> {
+    return tutorialMusic(request)
   }
 }

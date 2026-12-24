@@ -19,7 +19,8 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - [x] T2 (S2) — bienvenida, commit `f7fb70c5`.
 - [x] T3 (S3–S8) — piezas comunes, reproductor, «Recorrido del sílabo», y ayuda y guía de «Inicio».
 - [x] T4 — visto bueno del usuario al estilo (L5).
-- [ ] T6 (L11) — llevar la música a producción sin publicarla en el repositorio; espera la decisión del usuario.
+- [x] T6 (L12) — la música se guarda en el almacenamiento y la entrega la API.
+- [ ] T7 (L12) — subir `musica.mp3` al almacenamiento de producción, una sola vez.
 - [x] T5 — un tutorial por rol, propuesto por el asistente y aceptado con «ok, sigue con el resto» (L6).
 
 ## Log
@@ -35,4 +36,5 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - L9 (2026-12-24) — Textual: «Y pon mejor Bienvenido, Todo el nombre». El saludo es «Bienvenido, » y el nombre completo.
 - L10 (2026-12-24) — Textual: «No me gusta que se vea como un tab y que eso ocupe mucho espacio, porque en una derecha quería poner como una entrada para acciones rápidas o como un resumen de lo pendiente, dependiendo del rol». Los tutoriales pasan a tarjetas con miniatura y duración que se abren en una ventana; GSAP se descarga al acercarse a una tarjeta, ya no al abrir «Inicio». A la derecha va «Pendientes», distinto por rol, con enlace directo en cada fila. Sin cambios en la API ni en la base. Una prueba comprueba que la duración anunciada es la del guion.
 - L11 (2026-12-24) — Textual: «usa esta música para los tutoriales, ahi acomodale bien el volumen». Es «Tutorial Music» de Moonlight Sounds, descargada por el usuario (el nombre de la carpeta es el de Envato Elements). Fragmento de 57 s de la versión «loop», en mp3 de 80 kbps (0,7 MB), a -16 LUFS. Suena a unos -31 LUFS, por debajo de los efectos, que subieron de 0,35 a 0,55; entra en 0,8 s, se repite, se detiene con «Pausar» y se apaga en los 2 s finales. El archivo está en `apps/web/public/audio/tutoriales.mp3`, ignorado por git: el repositorio es público y la licencia no permite redistribuirla como archivo fuente (resumen de la ayuda de Envato; no se pudo leer el texto completo). Sin el archivo, el tutorial funciona igual, sin música.
-- Para volver a generarlo: `ffmpeg -i …_loop.wav -t 57.03 -af volume=-6dB -ar 44100 -c:a libmp3lame -b:a 80k -map_metadata -1 apps/web/public/audio/tutoriales.mp3`.
+- Para volver a generarlo: `ffmpeg -i …_loop.wav -t 57.03 -af volume=-6dB -ar 44100 -c:a libmp3lame -b:a 80k -map_metadata -1 musica.mp3`.
+- L12 (2026-12-24) — Dónde queda la música, textual: «en minio no?». Reemplaza la ubicación de L11: el archivo vive en `tutoriales/musica.mp3` del bucket privado y lo entrega `GET /api/v1/help/tutorial-music`, solo con sesión y rol activo; el navegador lo recuerda un día. Sin el archivo la API responde 204 y el tutorial suena solo con sus efectos. Ningún registro de la base lo nombra, por eso `reorganizar-bucket.ts` deja intacta la carpeta `tutoriales/`. Ya está en el almacenamiento local; la copia para producción quedó en `Descargas/tutoriales/musica.mp3`, y ahí se sube desde la consola de MinIO, porque su API S3 no está publicada.

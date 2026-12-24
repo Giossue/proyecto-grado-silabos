@@ -1,3 +1,5 @@
+import { apiFile } from "@/api/client"
+
 export type SoundName = "key" | "pop" | "click" | "paper" | "sign" | "status" | "success"
 
 export type PlaySound = (name: SoundName) => void
@@ -36,7 +38,7 @@ const EFFECTS_VOLUME = 0.55
 const MUSIC_VOLUME = 0.18
 const MUSIC_IN = 0.8
 export const MUSIC_OUT = 2
-const MUSIC_FILE = "/audio/tutoriales.mp3"
+const MUSIC_ADDRESS = "/help/tutorial-music"
 
 type Note = { from: number; to?: number; at?: number; length: number; volume: number; type?: OscillatorType }
 type Breath = { from: number; to: number; length: number; volume: number; sharpness: number }
@@ -140,8 +142,8 @@ export const createSoundboard = (muted: boolean): Soundboard => {
   }
 
   const loadMusic = async (): Promise<void> => {
-    const response = await fetch(MUSIC_FILE)
-    if (!response.ok) return
+    const response = await apiFile(MUSIC_ADDRESS)
+    if (response.status === 204) return
     track = await context.decodeAudioData(await response.arrayBuffer())
     startMusic()
   }

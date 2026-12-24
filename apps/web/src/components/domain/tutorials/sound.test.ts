@@ -76,7 +76,7 @@ describe("música de los tutoriales", () => {
   })
 
   it("sin el archivo, el tutorial sigue con sus efectos y sin música", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })))
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })))
     const sounds = createSoundboard(false)
     sounds.resume()
     await settle()

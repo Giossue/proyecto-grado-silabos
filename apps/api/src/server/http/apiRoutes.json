@@ -166,6 +166,15 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/help/tutorial-music",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/help",
     "wheres": {},
     "bindings": {}

@@ -2,6 +2,7 @@ import { INSTITUTION_LOGO_PATH } from "../configuration/templateLogo"
 import { PREVIEW_ROOT, previewOwnerOf, syllabusFile, type PreviewOwner } from "../documents/pdfCache"
 import { pathName } from "../documents/slug"
 import { supportDocumentsFolder } from "../documents/supportDocumentsFolder"
+import { TUTORIALS_FOLDER } from "../operations/tutorialMusic"
 
 export type StoredFileRow = { id: string; disk: string; path: string }
 export type SupportDocumentRow = { title: string; faculty: string; career: string | null; fileIds: string[] }
@@ -63,6 +64,6 @@ export function planBucketReorganization(input: ReorganizationInput): BucketPlan
   const kept = new Set([...files.values()].map((file) => targets.get(file.id) ?? file.path))
   const moves = [...targets].map(([id, to]) => ({ id, from: files.get(id)!.path, to })).filter((move) => move.from !== move.to)
   const moved = new Set(moves.map((move) => move.from))
-  const removedKeys = input.bucketKeys.filter((key) => key !== INSTITUTION_LOGO_PATH && !key.startsWith("public/") && !isNewPreview(key) && !kept.has(key) && !moved.has(key))
+  const removedKeys = input.bucketKeys.filter((key) => key !== INSTITUTION_LOGO_PATH && !key.startsWith("public/") && !key.startsWith(TUTORIALS_FOLDER) && !isNewPreview(key) && !kept.has(key) && !moved.has(key))
   return { moves, removedKeys }
 }

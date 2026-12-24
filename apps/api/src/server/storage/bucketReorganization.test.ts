@@ -33,6 +33,7 @@ describe("planBucketReorganization", () => {
         "logos/facultades/facultad-e2e-x/logo.png",
         "logos/institucion.png",
         "silabos/enero-mayo-2027/sw/biologia-a-revision-1-2026-12-18.pdf",
+        "tutoriales/musica.mp3",
         "vistas-previas/abc.pdf",
         "vistas-previas/enero-mayo-2027/ciencias/software/biologia-a/def.pdf",
       ],
