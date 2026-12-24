@@ -14,7 +14,7 @@ import {
 } from "@/api/support-documents"
 import { SupportDocumentsPanel } from "@/components/domain/academic/SupportDocumentsPanel"
 import { toast } from "@/lib/toast"
-import { flush, renderWithProviders } from "@/test/render"
+import { createTestQueryClient, flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/support-documents", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/support-documents")>()),
@@ -73,6 +73,19 @@ describe("Documentos de apoyo de la carrera", () => {
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
+  })
+
+  it("al subir un archivo vuelve a preguntar qué falta, para quitar el punto rojo del menú", async () => {
+    const queryClient = createTestQueryClient()
+    const refresh = vi.spyOn(queryClient, "invalidateQueries")
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: stored("d2", "Habilidades blandas") })
+    renderWithProviders(<SupportDocumentsPanel />, { queryClient })
+    await flush()
+    expect(refresh).not.toHaveBeenCalled()
+    fireEvent.change(input("Habilidades blandas"), { target: { files: [pdf()] } })
+    await flush()
+
+    expect(refresh).toHaveBeenCalledWith({ queryKey: ["notifications", "pending"] })
   })
 
   it("es un formulario con una entrada por cada documento que pide Administración", async () => {

@@ -33,7 +33,7 @@ export class NotificationsController {
 
   @Get("pending")
   @Authenticated({ verified: true, activeRole: "optional" })
-  @ApiOkResponse({ description: "Roles del usuario que tienen algo por hacer ahora (docente, coordinador o bibliotecario), con el mismo criterio del resumen diario." })
+  @ApiOkResponse({ description: "Roles del usuario que tienen algo por hacer ahora (docente, coordinador o bibliotecario), con el mismo criterio del resumen diario, y si a la carrera del coordinador le falta subir un documento de apoyo obligatorio (`documents_missing`)." })
   pending(@CurrentSession() session: AppSession) {
     return this.notifications.pending(session)
   }

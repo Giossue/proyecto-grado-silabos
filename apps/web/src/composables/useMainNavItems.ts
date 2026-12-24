@@ -1,24 +1,31 @@
 import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, Inbox, Library, ListChecks, Mail, MessagesSquare, SlidersHorizontal, UsersRound } from "lucide-react"
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import type { PendingWork } from '@/api/notifications';
 import type { Session } from '@/api/session';
 import { useCurrentFullPath, useCurrentUrl } from '@/composables/useCurrentUrl';
 import { paths } from '@/lib/routes';
-import { notificationKeys, pendingRolesQuery } from '@/queries/notifications';
+import { notificationKeys, pendingWorkQuery } from '@/queries/notifications';
 import { useSession } from '@/state/session';
 import type { NavItem } from '@/types';
 
 const ROLES_WITH_PENDING = ['docente', 'coordinador', 'bibliotecario'];
 
-/** El punto rojo va en la sección donde está lo pendiente (la primera de cada rol) y en su primera pantalla: la cola o la lista vigente. */
-const markPending = ([first, ...rest]: NavItem[]): NavItem[] =>
-    first === undefined ? [] : [{ ...first, pending: true, items: first.items?.map((child, index) => (index === 0 ? { ...child, pending: true } : child)) }, ...rest];
+/** El punto rojo va en la pantalla donde está lo pendiente y en su sección. */
+const markPending = (items: NavItem[], href: NavItem['href'] | undefined): NavItem[] =>
+    items.map((item) =>
+        item.items?.some((child) => child.href === href)
+            ? { ...item, pending: true, items: item.items.map((child) => (child.href === href ? { ...child, pending: true } : child)) }
+            : item,
+    );
 
-export const mainNavItemsFor = (session: Session | null, pendingRoles: string[] = []): NavItem[] => {
+export const mainNavItemsFor = (session: Session | null, work: Partial<PendingWork> = {}): NavItem[] => {
     const code = session?.active_role?.code;
     const items = navItemsOf(code);
+    if (code === undefined || !ROLES_WITH_PENDING.includes(code)) return items;
+    const marked = work.roles?.includes(code) ? markPending(items, items[0]?.items?.[0]?.href) : items;
 
-    return code !== undefined && ROLES_WITH_PENDING.includes(code) && pendingRoles.includes(code) ? markPending(items) : items;
+    return code === 'coordinador' && work.documents_missing ? markPending(marked, paths.coordination.supportDocuments) : marked;
 };
 
 export const navItemsOf = (code: string | undefined): NavItem[] => {
@@ -111,14 +118,14 @@ export function useMainNavItems(): NavItem[] {
     const queryClient = useQueryClient();
     const path = useCurrentFullPath();
     const code = session?.active_role?.code;
-    const pending = useQuery({ ...pendingRolesQuery(), enabled: code !== undefined && ROLES_WITH_PENDING.includes(code) });
+    const pending = useQuery({ ...pendingWorkQuery(), enabled: code !== undefined && ROLES_WITH_PENDING.includes(code) });
 
     // Lo pendiente cambia al enviar, aprobar o firmar: se vuelve a preguntar cada vez que el usuario cambia de pantalla.
     useEffect(() => {
         void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() });
     }, [path, queryClient]);
 
-    return mainNavItemsFor(session, pending.data ?? []);
+    return mainNavItemsFor(session, pending.data);
 }
 
 export function useActiveNavItem(): NavItem | null {

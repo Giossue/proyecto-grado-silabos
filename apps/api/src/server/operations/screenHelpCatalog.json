@@ -125,7 +125,7 @@
     },
     "/coordinacion/proyecto-carrera/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Aquí sube los PDF de su carrera que pide Administración.\n\n• El asterisco marca los obligatorios; si falta uno, sale en sus pendientes.\n• Pulse un archivo para verlo; con los tres puntos lo descarga, lo actualiza o lo elimina.\n• Los institucionales los sube Administración: usted solo los ve.\n• El asistente del docente también los lee: en cada uno ve si ya está listo."
+        "content": "Aquí sube los PDF de su carrera que pide Administración.\n\n• El asterisco marca los obligatorios; si falta uno, sale en sus pendientes y un punto rojo en el menú.\n• Pulse un archivo para verlo; con los tres puntos lo descarga, lo actualiza o lo elimina.\n• Los institucionales los sube Administración: usted solo los ve.\n• El asistente del docente también los lee: en cada uno ve si ya está listo."
     },
     "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",

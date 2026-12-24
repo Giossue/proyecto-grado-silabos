@@ -106,20 +106,28 @@ describe("punto rojo de lo pendiente", () => {
   it.each([["coordinador", "Revisión de sílabos", "Cola de revisión"], ["bibliotecario", "Revisiones", "Cola de revisión"], ["docente", "Mis sílabos", "Vigentes"]] as const)(
     "%s con algo pendiente: lo marca en %s y en %s, y solo ahí",
     (code, section, screenName) => {
-      const items = mainNavItemsFor(as(code), [code])
+      const items = mainNavItemsFor(as(code), { roles: [code] })
       expect(items.filter((item) => item.pending).map((item) => item.title)).toEqual([section])
       expect(items[0]?.items?.filter((child) => child.pending).map((child) => child.title)).toEqual([screenName])
     },
   )
 
+  it("si a la carrera le falta un documento obligatorio, lo marca en «Documentos de apoyo», también junto a la cola", () => {
+    const marked = (roles: string[]) =>
+      mainNavItemsFor(as("coordinador"), { roles, documents_missing: true }).filter((item) => item.pending).map((item) => [item.title, item.items?.filter((child) => child.pending).map((child) => child.title)])
+
+    expect(marked([])).toEqual([["Proyecto de carrera", ["Documentos de apoyo"]]])
+    expect(marked(["coordinador"])).toEqual([["Revisión de sílabos", ["Cola de revisión"]], ["Proyecto de carrera", ["Documentos de apoyo"]]])
+  })
+
   it("sin pendientes, o con pendientes de otro rol, no marca nada", () => {
-    expect(mainNavItemsFor(as("coordinador"), []).some((item) => item.pending)).toBe(false)
-    expect(mainNavItemsFor(as("coordinador"), ["docente"]).some((item) => item.pending)).toBe(false)
-    expect(mainNavItemsFor(as("administrador"), ["administrador"]).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("coordinador"), { roles: [], documents_missing: false }).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("coordinador"), { roles: ["docente"] }).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("administrador"), { roles: ["administrador"], documents_missing: true }).some((item) => item.pending)).toBe(false)
   })
 
   it("el punto avisa también a quien usa lector de pantalla", () => {
-    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(as("coordinador"), ["coordinador"])} /></SidebarProvider>)
+    renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(as("coordinador"), { roles: ["coordinador"] })} /></SidebarProvider>)
     expect(screen.getAllByText("Tiene pendientes.", { exact: false }).length).toBeGreaterThan(0)
   })
 })

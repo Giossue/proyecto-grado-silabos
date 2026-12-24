@@ -1,5 +1,5 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query"
-import { getNotifications, getPendingRoles } from "@/api/notifications"
+import { getNotifications, getPendingWork, type PendingWork } from "@/api/notifications"
 
 export type NotificationStatus = "all" | "unread"
 
@@ -32,9 +32,11 @@ export const notificationPreviewQuery = (client: QueryClient, status: Notificati
 export const notificationPageQuery = (status: NotificationStatus, page: number) =>
   queryOptions({ queryKey: notificationKeys.page(status, page), queryFn: () => getNotifications(status, page) })
 
-export const pendingRolesQuery = () =>
+const NOTHING_PENDING: PendingWork = { roles: [], documents_missing: false }
+
+export const pendingWorkQuery = () =>
   queryOptions({
     queryKey: notificationKeys.pending(),
-    queryFn: () => getPendingRoles().then((result) => result.roles, () => [] as string[]),
+    queryFn: () => getPendingWork().catch(() => NOTHING_PENDING),
     refetchInterval: 60_000,
   })

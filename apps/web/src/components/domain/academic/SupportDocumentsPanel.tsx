@@ -11,6 +11,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { SupportDocumentsLoadingSkeleton } from "@/components/domain/loading/SupportDocumentsLoadingSkeleton"
 import { Card } from "@/components/ui/card"
 import { queryErrorMessage } from "@/lib/queryClient"
+import { notificationKeys } from "@/queries/notifications"
 import { coordinationSupportDocumentsQuery } from "@/queries/supportDocuments"
 import { useSession } from "@/state/session"
 
@@ -24,6 +25,7 @@ export function SupportDocumentsPanel({ careerId = null }: { careerId?: string |
   const change = async (typeId: string, document: StoredSupportDocument | null): Promise<void> => {
     await queryClient.cancelQueries({ queryKey: listQuery.queryKey })
     queryClient.setQueryData(listQuery.queryKey, (current: CareerSupportDocuments | undefined) => current && { ...current, data: current.data.map((entry) => (entry.id === typeId ? { ...entry, document } : entry)) })
+    void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() })
   }
 
   if (!query.data) return loadError ? <LoadErrorState message={loadError} onRetry={() => void query.refetch()} /> : <SupportDocumentsLoadingSkeleton />
