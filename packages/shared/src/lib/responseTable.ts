@@ -13,7 +13,7 @@ export type TableAnswers = Record<string, unknown>
 export type Repeat = { id: string; library?: boolean }
 export type TableLine = { row: DocumentNode; position: number; repeat: Repeat | null; index: number; number: number | null; answers: TableAnswers }
 export type TableCopy = { index: number; answers: TableAnswers; lines: TableLine[] }
-type CellAnswer = { response: DocumentNode; answer: unknown }
+export type CellAnswer = { line: TableLine; response: DocumentNode; answer: unknown }
 type ReadRows = (answers: unknown, id: string) => TableAnswers[]
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
@@ -71,7 +71,7 @@ const copiesOf = (table: DocumentNode, value: unknown, read: ReadRows): TableCop
 
 export const tableCopies = (table: DocumentNode, value: unknown): TableCopy[] => copiesOf(table, value, shownRows)
 
-const cellsOf = (lines: TableLine[]): CellAnswer[] => lines.flatMap(({ row, answers }) => tableResponses(row).map((response) => ({ response, answer: answers[responseId(response)] ?? null })))
+const cellsOf = (lines: TableLine[]): CellAnswer[] => lines.flatMap((line) => tableResponses(line.row).map((response) => ({ line, response, answer: line.answers[responseId(response)] ?? null })))
 
 export const answeredCells = (table: DocumentNode, value: unknown): CellAnswer[] => copiesOf(table, value, repeatedRows).flatMap(({ lines }) => cellsOf(lines))
 
@@ -82,8 +82,8 @@ const markedCells = (line: TableLine): CellAnswer[] =>
     return { ...cell, answer: marked.find((answer) => answer !== null) ?? null }
   })
 
-export const requiredCells = (table: DocumentNode, value: unknown): CellAnswer[] =>
-  tableCopies(table, value)
+export const requiredCells = (copies: TableCopy[]): CellAnswer[] =>
+  copies
     .filter(({ index, answers }) => index === 0 || tableAnswered(answers))
     .flatMap(({ lines }) => {
       const asked = lines.filter(({ repeat, index, answers }) => !repeat || index === 0 || tableAnswered(answers))

@@ -4,6 +4,7 @@ import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { Field } from "@/components/ui/field"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { responseAttrs } from "@silabos/shared/lib/responseKinds"
@@ -22,7 +23,7 @@ const table: DocumentNode = {
   ],
 }
 
-const mount = (value: unknown = {}, props: { disabled?: boolean } = {}, design: DocumentNode = table) => {
+const mount = (value: unknown = {}, { invalid, ...props }: { disabled?: boolean; invalid?: boolean } = {}, design: DocumentNode = table) => {
   const written = vi.fn()
   const Harness = () => {
     const [current, setCurrent] = useState(value)
@@ -30,7 +31,8 @@ const mount = (value: unknown = {}, props: { disabled?: boolean } = {}, design: 
       written(next)
       setCurrent(next)
     }
-    return <ResponseAnswer attrs={responseAttrs({ type: "response", attrs: { kind: "tabla", options: [], value: current as never, table: design as never } })} label="Unidades" onValueChange={change} {...props} />
+    const answer = <ResponseAnswer attrs={responseAttrs({ type: "response", attrs: { kind: "tabla", options: [], value: current as never, table: design as never } })} label="Unidades" onValueChange={change} {...props} />
+    return invalid === undefined ? answer : <Field data-invalid={invalid}>{answer}</Field>
   }
   return { written, ...render(<Harness />) }
 }
@@ -62,6 +64,31 @@ describe("Responder una tabla", () => {
     expect(outside).toHaveLength(1)
     expect(outside[0]!.querySelector("button")).toHaveAccessibleName("Quitar fila 1")
     for (const line of container.querySelectorAll("tr")) expect(line).toHaveClass("border-0")
+  })
+
+  it("con un error el rojo va en el borde de cada celda obligatoria vacía, y se quita al llenarla sin perder el cursor", () => {
+    const mark = (id: string) => cell(id, "una", { options: [{ const: "x", title: "X" }], display: "marca" })
+    const levels: DocumentNode = { type: "table", content: [row(text("Resultado"), text("ALTA"), text("MEDIA"), text("Horas")), { ...row(cell("resultado"), mark("alta"), mark("media"), cell("horas", "numero", { required: false })), attrs: { repeat: { id: "fila" } } }] }
+    const { container } = mount({}, { invalid: true }, levels)
+    const red = () => [...container.querySelectorAll("[data-answer-cell]")].map((held) => held.hasAttribute("data-missing-cell"))
+    const written = screen.getByRole("textbox", { name: "Resultado, fila 1" })
+
+    expect(red()).toEqual([true, true, true, false])
+    expect(container.querySelector("[data-missing-cell]")).toHaveClass("border-destructive!")
+    expect(written).toHaveAttribute("aria-invalid", "true")
+    expect(screen.getByRole("textbox", { name: "Horas, fila 1" })).not.toHaveAttribute("aria-invalid")
+
+    written.focus()
+    fireEvent.change(written, { target: { value: "Diseña" } })
+    expect(red()).toEqual([false, true, true, false])
+    expect(screen.getByRole("textbox", { name: "Resultado, fila 1" })).toHaveFocus()
+    fireEvent.click(screen.getByRole("checkbox", { name: "MEDIA, fila 1" }))
+    expect(red()).toEqual([false, false, false, false])
+  })
+
+  it("sin error ninguna celda va en rojo", () => {
+    const { container } = mount({}, { invalid: false })
+    expect(container.querySelector("[data-missing-cell], [aria-invalid='true']")).toBeNull()
   })
 
   it("en las celdas de marcar con X se marca una sola por fila, y se quita volviendo a pulsar", () => {

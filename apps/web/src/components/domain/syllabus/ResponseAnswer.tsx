@@ -155,7 +155,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
       ) : attrs.kind === LIST_KIND ? (
         <ResponseEntries value={attrs.value} label={label} max={attrs.maxEntries ?? LIST_MAX_ENTRIES} disabled={disabled} onValueChange={onValueChange} />
       ) : attrs.kind === TABLE_KIND ? (
-        attrs.table ? <ResponseTable table={attrs.table} value={attrs.value} label={label} disabled={disabled} askFor={askFor} onValueChange={onValueChange} /> : null
+        attrs.table ? <ResponseTable table={attrs.table} value={attrs.value} label={label} required={!optional} disabled={disabled} askFor={askFor} onValueChange={onValueChange} /> : null
       ) : attrs.kind === NUMBER_KIND ? (
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} align={align} onValueChange={onValueChange} />
       ) : oneLine && !inCell ? (

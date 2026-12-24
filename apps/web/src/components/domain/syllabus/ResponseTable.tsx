@@ -11,12 +11,13 @@ import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { FieldContext, useFieldError } from "@/components/ui/field-context"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { withBook } from "@/lib/tableBooks"
 import { cn } from "@/lib/utils"
-import { RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
-import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, tableAnswered, tableChecks, tableCopies, tableResponses, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
+import { missingCells, RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, tableAnswered, tableChecks, tableCopies, tableResponses, type CellAnswer, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
 import { bookCells } from "@silabos/shared/lib/tableBooks"
 import { joinedBelow, joinedCells, joinedText, joinId, rowJoined, rowSeparated, withoutRow } from "@silabos/shared/lib/tableJoins"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -25,13 +26,15 @@ type ResponseTableProps = {
   table: DocumentNode
   value: unknown
   label: string
+  required?: boolean
   disabled?: boolean
   askFor?: string
   onValueChange: (value: Record<string, unknown>) => void
 }
 
-type CopyProps = Omit<ResponseTableProps, "value" | "onValueChange"> & {
+type CopyProps = Omit<ResponseTableProps, "value" | "required" | "onValueChange"> & {
   copy: TableCopy
+  missing: CellAnswer[]
   onAnswersChange: (answers: TableAnswers) => void
 }
 
@@ -40,6 +43,7 @@ const ANSWER_LOOK = "bg-background [--card:var(--answer-hover)] [--muted:var(--a
 const MARK_LOOK = "relative h-11 min-w-12"
 const JOIN_LOOK = "group/cell relative cursor-text"
 const JOIN_BUTTON = "pointer-events-none absolute left-1/2 z-10 h-6 -translate-x-1/2 bg-popover px-2 text-xs opacity-0 shadow-surface group-focus-within/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-hover/cell:pointer-events-auto group-hover/cell:opacity-100"
+const MISSING_LOOK = "border-double! border-destructive! inset-ring-3 inset-ring-destructive/20 dark:inset-ring-destructive/40 [&_[aria-invalid=true]]:border-input! [&_[aria-invalid=true]]:ring-0!"
 const HEAD_LOOK = "font-medium break-normal"
 const WRITTEN = new Set(["texto", "numero"])
 
@@ -79,7 +83,8 @@ const withAnswer = (answers: TableAnswers, cell: ResponseAttrs, id: string, next
   return responseAnswered({ ...cell, value: next }) ? { ...others, [id]: next } : others
 }
 
-function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChange }: CopyProps) {
+function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAnswersChange }: CopyProps) {
+  const field = useFieldError()
   const repeats = (table.content ?? []).map(repeatOf).filter((repeat) => repeat !== null)
   const columns = Math.max(1, ...placedCells(table).map(({ column, colspan }) => column + colspan))
   const widths = tableColumnWidths(table) ?? Array.from({ length: columns }, () => 1)
@@ -160,10 +165,15 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
                 if (id && joinedCells(line).includes(id)) return null
                 const below = id ? joinedBelow(copy.lines, lineIndex, id) : 0
                 const responses = tableResponses(cell)
+                const lacking = missing.some((held) => held.line === line && responses.some((response) => responseId(response) === responseId(held.response)))
                 const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
                 return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined}>
-                    {responses.length > 0 ? responses.map((response) => answer(response, line, cell.attrs?.textAlign)) : fixed(cell, line)}
+                  <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK, lacking && MISSING_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined} data-missing-cell={lacking ? "" : undefined}>
+                    {responses.length > 0 ? (
+                      <FieldContext.Provider value={field && { ...field, invalid: lacking }}>{responses.map((response) => answer(response, line, cell.attrs?.textAlign))}</FieldContext.Provider>
+                    ) : (
+                      fixed(cell, line)
+                    )}
                     {id ? joinButtons(cell, line, below) : null}
                   </TableCell>
                 )
@@ -195,11 +205,13 @@ function CopyTable({ table, copy, label, disabled = false, askFor, onAnswersChan
   )
 }
 
-export function ResponseTable({ table, value, onValueChange, ...shared }: ResponseTableProps) {
+export function ResponseTable({ table, value, required = true, onValueChange, ...shared }: ResponseTableProps) {
   const [removing, setRemoving] = useState<number | null>(null)
   const [added, setAdded] = useState<number | null>(null)
   const repeat = repeatOf(table)
   const copies = tableCopies(table, value)
+  const invalid = useFieldError()?.invalid === true
+  const missing = invalid && required ? missingCells(copies) : []
   const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : []))
   const answers = copies.map((copy) => copy.answers)
   const budgets = tableChecks(table, value, templateRuntime().variables).filter(budgetShown)
@@ -219,7 +231,7 @@ export function ResponseTable({ table, value, onValueChange, ...shared }: Respon
     setAdded(copies.length)
   }
   const copyTable = (copy: TableCopy) => (
-    <CopyTable key={copy.index} {...shared} table={table} copy={copy} onAnswersChange={(next) => writeCopies(answers.map((held, position) => (position === copy.index ? next : held)))} />
+    <CopyTable key={copy.index} {...shared} table={table} copy={copy} missing={missing} onAnswersChange={(next) => writeCopies(answers.map((held, position) => (position === copy.index ? next : held)))} />
   )
 
   return (
