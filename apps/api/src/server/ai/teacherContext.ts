@@ -1,4 +1,5 @@
 import type { AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
+import type { CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import { optionsForTarget, type OptionBankEntry } from "@silabos/shared/lib/optionBank"
 import { DATE_KIND, entriesHint, LIST_KIND, NUMBER_KIND, numberRange, responseAttrs, responseLines, responseMany, responseRequired, responseScale, SCALE_KIND, TABLE_KIND, TIME_KIND, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -21,8 +22,9 @@ import {
   type TemplateDefinition,
 } from "../configuration/templateRuntime"
 import type { TemplateStore } from "../shared/templateStore"
+import type { DraftSyllabus } from "../syllabus/draftField"
 import { buildIdentification, identificationOf, type IdentificationSource } from "../syllabus/identificationCard"
-import { aiReadableFields, holdsDisabilityData } from "./readableFields"
+import { aiReadableFields, holdsDisabilityData, mentionsDisability } from "./readableFields"
 import { subjectLabel, type Curriculum } from "./teacherCurriculum"
 import type { SupportDocuments } from "./teacherDocuments"
 import { teacherTableText, type PlannedHours } from "./teacherTables"
@@ -30,6 +32,7 @@ import { teacherTableText, type PlannedHours } from "./teacherTables"
 export const SYSTEM_DATA = "[dato del sistema]"
 export const OMITTED = "[contenido omitido]"
 
+const RETURNED = "correccion_solicitada"
 const EMPTY_ENTRY = "[vacío]"
 const UNCHOSEN = "[sin elegir]"
 const WRITING_SPACE = "espacio para escribir"
@@ -51,6 +54,8 @@ export type SubjectData = {
   creditos: string
 }
 
+export type RequestedCorrection = { by: string; note: string | null; comments: CorrectionComment[] }
+
 export type SnapshotSource = {
   template: SyllabusTemplate
   templates: Record<string, PhpRecord>
@@ -61,6 +66,7 @@ export type SnapshotSource = {
   curriculum: Curriculum | null
   documents: SupportDocuments | null
   optionBank?: OptionBankEntry[]
+  correction?: RequestedCorrection | null
   instructions?: AssistantInstructions
 }
 
@@ -72,10 +78,12 @@ export type SyllabusReading = {
   curriculum(syllabusId: string): Promise<Curriculum | null>
   documents(syllabusId: string): Promise<SupportDocuments | null>
   allowedKeys(): Promise<Set<string>>
+  correction(syllabusId: string): Promise<RequestedCorrection | null>
   instructions?(): Promise<AssistantInstructions>
 }
 
 export type CareerOptions = { label: string; options: string[] }
+export type FieldCorrection = Pick<CorrectionComment, "part" | "quote" | "text">
 export type ReadableField = {
   field: TemplateField
   sectionTitle: string
@@ -84,10 +92,12 @@ export type ReadableField = {
   help: string | null
   rules: string[]
   options: CareerOptions[]
+  corrections: FieldCorrection[]
   empty: boolean
   locked: boolean
 }
-export type AssistantSnapshot = SnapshotSource & { subject: SubjectData; fields: ReadableField[]; firstIncomplete: string | null }
+export type ReturnedSyllabus = { by: string; note: string | null; unseen: number }
+export type AssistantSnapshot = SnapshotSource & { subject: SubjectData; fields: ReadableField[]; firstIncomplete: string | null; returned: ReturnedSyllabus | null }
 
 type Rendering = { definition: TemplateDefinition; answers: Answers; hours: PlannedHours }
 
@@ -299,6 +309,22 @@ function careerOptions(source: SnapshotSource, field: TemplateField): CareerOpti
     .filter((found) => found.options.length > 0)
 }
 
+const reviewText = (text: string, definition: TemplateDefinition): string => (mentionsDisability(text) ? OMITTED : sendable(text, definition))
+
+function fieldCorrections({ correction, template: { definition } }: SnapshotSource, field: TemplateField): FieldCorrection[] {
+  const optional = (text: string | null) => (text === null ? null : reviewText(text, definition))
+  return (correction?.comments ?? [])
+    .filter((comment) => comment.field_key === field.key)
+    .map(({ part, quote, text }) => ({ part: optional(part), quote: optional(quote), text: reviewText(text, definition) }))
+}
+
+function returnedSyllabus({ correction, template: { definition } }: SnapshotSource, fields: ReadableField[]): ReturnedSyllabus | null {
+  if (!correction) return null
+  const { by, note, comments } = correction
+  const seen = new Set(fields.map(({ field }) => field.key))
+  return { by, note: note === null ? null : reviewText(note, definition), unseen: comments.filter((comment) => !seen.has(comment.field_key)).length }
+}
+
 type Pending = { field: TemplateField; section: number }
 
 export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
@@ -335,6 +361,7 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
           help: help === "" ? null : sendable(help, definition),
           rules: documentBlocks(current).flatMap((node) => blockRules(node, definition)).map((rule) => sendable(rule, definition)),
           options: careerOptions(source, field),
+          corrections: fieldCorrections(source, field),
         }
       },
     })
@@ -349,10 +376,11 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
     subject,
     fields,
     firstIncomplete: first < 0 ? null : sendable(template.sections[first]?.title ?? "", definition),
+    returned: returnedSyllabus(source, fields),
   }
 }
 
-export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: { id: string; subjectId: string }, optionBank: OptionBankEntry[] = []): Promise<AssistantSnapshot | null> {
+export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: Pick<DraftSyllabus, "id" | "state">, optionBank: OptionBankEntry[] = []): Promise<AssistantSnapshot | null> {
   const stored = await reading.templates.template()
   if (stored === null) return null
   const template = stored
@@ -366,6 +394,7 @@ export async function readAssistantSnapshot(reading: SyllabusReading, syllabus: 
     curriculum: await reading.curriculum(syllabus.id),
     documents: await reading.documents(syllabus.id),
     optionBank,
+    correction: syllabus.state === RETURNED ? await reading.correction(syllabus.id) : null,
     ...(reading.instructions === undefined ? {} : { instructions: await reading.instructions() }),
   })
 }

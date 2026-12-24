@@ -149,7 +149,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-review-comment]', 'Comentario', 'Lo que piden corregir en este campo', 'top'),
     step('[data-tour="syllabus-sections"]', 'Secciones', 'Se llenan en orden: complete una sección para abrir la siguiente. Un número rojo marca lo que falta. Si no caben todas, use las flechas. «Enviar» está al final del último punto', 'bottom'),
     step('.teacher-form', 'Su parte', 'Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda solo y junto a cada una verá «Guardado»', 'top'),
-    step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Revise las respuestas y no escriba datos personales', 'bottom'),
+    step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Pida ideas, seleccione lo que le sirva y péguelo en su campo. Si le devuelven el sílabo, también le ayuda con las correcciones. Revise las respuestas y no escriba datos personales', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Revise juntas todas sus respuestas', 'bottom'),
     step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo de su coordinación y copiar desde otro paralelo', 'bottom'),
     step('[data-tour="syllabus-submit"]', 'Enviar', 'Si falta algo, arriba sale la lista: pulse cada aviso para ir a la pregunta. Cuando Coordinación y Biblioteca lo aprueben, vuelva para firmarlo y elegir la fecha de entrega', 'top'),

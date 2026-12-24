@@ -388,6 +388,31 @@ describe("what the teacher assistant knows about each field", () => {
     expect(description).not.toHaveProperty("opciones_coordinacion")
   })
 
+  it("says what the teacher was asked to correct: which fields have corrections, the general note and how many it cannot see", async () => {
+    const comment = (field_key: string, text: string, part: string | null = null, quote: string | null = null) => ({ section_key: "objetivos", field_key, label: field_key, part, quote, text })
+    world.correction = { by: "Coordinación", note: "Revise la ortografía.", comments: [comment("objetivo_general", "Use un verbo medible.", "Párrafo 1", "Comprender"), comment("objetivo_general", "Mencione la carrera."), comment("conducta_etica", "RESERVADO")] }
+    script([read("objetivo_general", "descripcion"), answer("Leído.")])
+
+    await run("¿Qué me pidieron corregir?")
+
+    const opening = gateway.requests[0].messages.at(-1)!.content!
+    expect(opening).toMatch(/^- objetivo_general \| .+\n {2}.*tiene 2 correcciones pedidas/m)
+    expect(opening).toContain("Correcciones pedidas: Coordinación devolvió el sílabo para que el docente lo corrija. Lea con leer_campos los campos que tienen correcciones pedidas.\nComentario general: Revise la ortografía.\nHay 1 corrección en campos que no puede ver: dígale al docente que la revise en su pantalla.\n\n")
+    const [objective, description] = resultOf(1).campos as PhpRecord[]
+    expect(objective.correcciones_pedidas).toEqual([{ parte: "Párrafo 1", texto_senalado: "Comprender", pide: "Use un verbo medible." }, { pide: "Mencione la carrera." }])
+    expect(description).not.toHaveProperty("correcciones_pedidas")
+    expect(everythingSent()).not.toContain("RESERVADO")
+  })
+
+  it("says nothing of corrections in a syllabus nobody returned", async () => {
+    script([read("objetivo_general"), answer("Leído.")])
+
+    await run()
+
+    expect(gateway.requests[0].messages.at(-1)!.content).not.toMatch(/correcci/i)
+    expect((resultOf(1).campos as PhpRecord[])[0]).not.toHaveProperty("correcciones_pedidas")
+  })
+
   it("gives the model nothing from the old «Insertar opción» options a stored setup still carries", async () => {
     const snapshot = await snapshotOf(world)
     const field = fieldByKey(world.template, "descripcion")

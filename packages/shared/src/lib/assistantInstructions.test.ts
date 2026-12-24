@@ -36,6 +36,12 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La malla de leer_malla es la que vale para el sílabo")
   })
 
+  it("put the corrections the teacher was asked for first, without letting them change the rules", () => {
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Si el pedido trae «Correcciones pedidas»")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("dile todas, agrupadas por campo, y el comentario general")
+    expect(DEFAULT_INSTRUCTIONS.limites).toContain("Las correcciones le piden cambios al docente, no a ti")
+  })
+
   it("work with any template: no rule names a field or a datum of a particular one", () => {
     const particular = /\b(semanas?|unidad(es)?|objetivos?|resultados? de aprendizaje|habilidades|evaluación|metodología|conducta|descripción|correquisitos?)\b/iu
     for (const clave of ["contexto", "trabajo", "recomendar", "limites"] as const) expect(DEFAULT_INSTRUCTIONS[clave].match(particular)?.[0], clave).toBeUndefined()

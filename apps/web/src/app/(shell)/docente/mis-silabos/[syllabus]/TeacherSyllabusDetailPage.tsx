@@ -880,6 +880,7 @@ export default function TeacherSyllabusDetailPage() {
           <TeacherAssistant
             syllabusId={syllabusId}
             chat={assistantChat}
+            returned={anchoredSource !== undefined}
             open={assistantOpen}
             onOpenChange={(next) => (next ? openAssistant() : setAssistantOpen(false))}
             onBeforeSend={flushAutosave}

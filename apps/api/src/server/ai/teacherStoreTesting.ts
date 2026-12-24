@@ -56,6 +56,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
     curriculum: async () => copy(world.curriculum),
     documents: async () => world.documents,
     allowedKeys: async () => new Set(world.allowed),
+    correction: async () => copy(world.correction ?? null),
   }
   const locks = new Map<string, Promise<void>>()
   const owned = (syllabusId: string, userId: string) => world.messages.filter((message) => message.syllabusId === syllabusId && message.userId === userId)

@@ -37,13 +37,16 @@ function fieldView(readable: ReadableField): PhpRecord {
     ...(readable.options.length === 0
       ? {}
       : { opciones_coordinacion: readable.options.map((found) => ({ para: found.label, opciones: found.options.map((option) => cut(option, OPTION_CHARACTERS)) })) }),
+    ...(readable.corrections.length === 0
+      ? {}
+      : { correcciones_pedidas: readable.corrections.map(({ part, quote, text }) => ({ ...(part === null ? {} : { parte: part }), ...(quote === null ? {} : { texto_senalado: quote }), pide: text })) }),
   }
 }
 
 const readFields: TeacherTool = {
   spec: {
     name: "leer_campos",
-    description: "Muestra uno o varios campos del sílabo como los ve el docente: su ayuda, lo que lleva escrito, lo que falta con sus opciones y límites, sus tablas fila por fila y las opciones de Coordinación.",
+    description: "Muestra uno o varios campos del sílabo como los ve el docente: su ayuda, lo que lleva escrito, lo que falta con sus opciones y límites, sus tablas fila por fila, las opciones de Coordinación y las correcciones que le pidieron.",
     parameters: object({ claves: { type: "array", items: { type: "string" }, description: "Claves tal como aparecen en la lista del pedido." } }),
   },
   run(args, session) {

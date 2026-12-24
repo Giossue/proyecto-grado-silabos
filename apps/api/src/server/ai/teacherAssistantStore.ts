@@ -1,3 +1,4 @@
+import { CORRECTION_STAGE_NAMES, correctionNote } from "@silabos/shared/lib/correctionComments"
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -7,12 +8,14 @@ import { phpJsonDecode, phpString, record, type PhpRecord } from "../configurati
 import { createTemplateStore } from "../shared/templateStore"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { identificationSource, syllabusFacts } from "../syllabus/draftFieldStore"
+import type { ReviewComment } from "../syllabus/syllabusDetail"
+import { reviewCommentsOf } from "../syllabus/syllabusDetailQueries"
 import { answeredDocuments, answersTxOn } from "../syllabus/teacherAnswersStore"
 import { assistantInstructionsOn } from "../operations/systemSettings"
 import { aiReadableQuestions } from "./readableFields"
 import { openSessionSql } from "./sessionStore"
 import type { HistoryTurn } from "./teacherAssistant"
-import type { SyllabusReading } from "./teacherContext"
+import type { RequestedCorrection, SyllabusReading } from "./teacherContext"
 import { curriculumOn } from "./teacherCurriculum"
 import { supportDocumentsOn } from "./teacherDocuments"
 import type { WebSource } from "./webSearch"
@@ -113,6 +116,12 @@ async function messageWhere(db: Db, where: Prisma.Sql, lock = false): Promise<Te
   return row ? messageOf(row) : null
 }
 
+function latestCorrection([latest]: ReviewComment[]): RequestedCorrection | null {
+  if (latest === undefined) return null
+  const comments = latest.field_comments ?? []
+  return { by: latest.stage === "biblioteca" ? CORRECTION_STAGE_NAMES.biblioteca : CORRECTION_STAGE_NAMES.coordinacion, note: correctionNote(latest.comment, comments), comments }
+}
+
 function readingOn(db: Db): SyllabusReading {
   return {
     templates: createTemplateStore(db),
@@ -125,6 +134,7 @@ function readingOn(db: Db): SyllabusReading {
     curriculum: (syllabusId) => curriculumOn(db, syllabusId),
     documents: (syllabusId) => supportDocumentsOn(db, syllabusId),
     allowedKeys: async () => aiReadableQuestions(storedForm(await answersTxOn(db).templateForm())),
+    correction: async (syllabusId) => latestCorrection(await reviewCommentsOf(db, syllabusId, null)),
     instructions: () => assistantInstructionsOn(db),
   }
 }

@@ -374,6 +374,22 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     page.unmount()
   })
 
+  it("si le devolvieron el sílabo, la primera sugerencia es preguntar qué le pidieron corregir", async () => {
+    const correction = { stage: "coordinacion" as const, comment: "Revise la ortografía.", commented_at: "2026-11-26T10:00:00Z", commented_by: "Coordinadora", revision_number: 1 }
+    const suggested = async (overrides: Partial<SyllabusDetail>): Promise<Array<string | null>> => {
+      const page = await open(syllabus(overrides))
+      await openPanel(page)
+      const texts = [...panel()!.querySelectorAll("[data-suggestions] button")].map((button) => button.textContent)
+      page.unmount()
+      return texts
+    }
+
+    const returned = await suggested({ state: "correccion_solicitada", review_comments: [correction] })
+    expect(returned).toHaveLength(3)
+    expect(returned[0]).toBe("¿Qué me pidieron corregir?")
+    expect(await suggested({ state: "borrador", review_comments: [correction] })).not.toContain("¿Qué me pidieron corregir?")
+  })
+
   it("enviar vacío marca el campo con su mensaje y le pone el foco, sin pedir nada ni desactivar el botón", async () => {
     const page = await open()
     await openPanel(page)

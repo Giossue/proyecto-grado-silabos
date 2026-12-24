@@ -17,7 +17,7 @@ import { isoFromSeconds } from "./draftField"
 import { dataGet, shiftLabel } from "./identificationCard"
 import { convocationAllowsDecisions, decisionBlock, hasRole, mayReview, pendingForMe, processAvailability, ROLE_COORDINATOR } from "./policy"
 import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
-import { correctionCommentsText } from "@silabos/shared/lib/correctionComments"
+import { correctionNote } from "@silabos/shared/lib/correctionComments"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
 import { teacherEditableKeys } from "./reviewDecisionStore"
 import { canonicalJson, flatten } from "./revisionDiff"
@@ -90,7 +90,7 @@ async function previousComments(deps: ReviewDetailDeps, syllabusId: string, prev
     revision_number: previous.number,
     commented_by: comment.commented_by,
     commented_at: comment.commented_at,
-    note: comment.comment === correctionCommentsText(comment.field_comments) ? null : comment.comment,
+    note: correctionNote(comment.comment, comment.field_comments),
     comments: comment.field_comments.map((anchored) => {
       const key = `${anchored.section_key}.${anchored.field_key}`
       const old = before.get(key)?.value ?? null

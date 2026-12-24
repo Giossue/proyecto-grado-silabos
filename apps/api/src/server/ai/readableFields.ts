@@ -7,6 +7,8 @@ const IDENTIFICATION_BLOCK = "identificacion"
 const DISABILITY_VALUE = "disability"
 const DISABILITY_SCHEMA = /disabilit|discapacidad/i
 
+export const mentionsDisability = (text: string): boolean => DISABILITY_SCHEMA.test(text)
+
 function protectedBlock(attrs: PhpRecord, definition: TemplateDefinition): boolean {
   const kind = attrs.kind
   if (typeof kind !== "string" || kind === IDENTIFICATION_BLOCK || !Object.prototype.hasOwnProperty.call(definition.blocks, kind)) return true

@@ -1,10 +1,11 @@
 // @vitest-environment node
+import type { CorrectionComment } from "@silabos/shared/lib/correctionComments"
 import { describe, expect, it } from "vitest"
 import type { PhpRecord } from "../configuration/phpValues"
 import { markTeacherChoice } from "../configuration/teacherText"
 import { formTemplate, storedForm } from "../configuration/formTemplate"
 import { officialDefinition } from "../configuration/officialTemplate"
-import { assistantSnapshot, readAssistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
+import { assistantSnapshot, OMITTED, readAssistantSnapshot, SYSTEM_DATA, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import {
   answerSpace,
   docOf,
@@ -294,6 +295,68 @@ describe("the options Coordination prepared for the career", () => {
   })
 })
 
+describe("the corrections the teacher was asked for", () => {
+  const comment = (field_key: string, text: string, extra: Partial<CorrectionComment> = {}): CorrectionComment => ({ section_key: "objetivos", field_key, label: field_key, part: null, quote: null, text, ...extra })
+
+  it("go with the field they are about, with its part and the words they point to", async () => {
+    const world = teacherWorld(["descripcion", "objetivo_general"])
+    world.correction = { by: "Coordinación", note: "Revise la ortografía.", comments: [comment("objetivo_general", "Use un verbo medible.", { part: "Párrafo 1", quote: "Comprender" }), comment("objetivo_general", "Mencione la carrera.")] }
+
+    const snapshot = await snapshotOf(world)
+
+    expect(readableOf(snapshot, "objetivo_general").corrections).toEqual([
+      { part: "Párrafo 1", quote: "Comprender", text: "Use un verbo medible." },
+      { part: null, quote: null, text: "Mencione la carrera." },
+    ])
+    expect(readableOf(snapshot, "descripcion").corrections).toEqual([])
+    expect(snapshot.returned).toEqual({ by: "Coordinación", note: "Revise la ortografía.", unseen: 0 })
+  })
+
+  it("are only counted when the assistant cannot read their field or it is gone", async () => {
+    const world = teacherWorld(["descripcion"])
+    world.correction = { by: "Coordinación", note: null, comments: [comment("objetivo_general", "RESERVADO"), comment("campo_borrado", "RESERVADO"), comment("descripcion", "Sea más breve.")] }
+
+    const snapshot = await snapshotOf(world)
+
+    expect(snapshot.returned).toEqual({ by: "Coordinación", note: null, unseen: 2 })
+    expect(JSON.stringify([snapshot.fields, snapshot.returned])).not.toContain("RESERVADO")
+  })
+
+  it("are left out whole when they speak of a disability", async () => {
+    const world = teacherWorld(["descripcion"])
+    world.correction = { by: "Coordinación", note: "La estudiante con DISCAPACIDAD visual necesita apoyo.", comments: [comment("descripcion", "Quite lo de la discapacidad de la estudiante.", { quote: "discapacidad auditiva" })] }
+
+    const snapshot = await snapshotOf(world)
+
+    expect(snapshot.returned!.note).toBe(OMITTED)
+    expect(readableOf(snapshot, "descripcion").corrections).toEqual([{ part: null, quote: OMITTED, text: OMITTED }])
+  })
+
+  it("are read only while the syllabus is returned to the teacher", async () => {
+    const asked: string[] = []
+    const world = teacherWorld(["descripcion"])
+    const snapshotIn = async (state: string) =>
+      (await readAssistantSnapshot(
+        {
+          templates: { template: async () => world.template },
+          values: async () => world.values,
+          identification: async () => ({ context: world.context, parallelCode: null, parallelShift: null, teachers: [], formation: null, campus: null, corequisites: null }),
+          academicContext: async () => world.context,
+          curriculum: async () => null,
+          documents: async () => null,
+          allowedKeys: async () => world.allowed,
+          correction: async (id) => (asked.push(id), { by: "Biblioteca", note: "Falta el ISBN.", comments: [] }),
+        },
+        { id: "s", state },
+      ))!.returned
+
+    expect(await snapshotIn("borrador")).toBeNull()
+    expect(asked).toEqual([])
+    expect(await snapshotIn("correccion_solicitada")).toEqual({ by: "Biblioteca", note: "Falta el ISBN.", unseen: 0 })
+    expect(asked).toEqual(["s"])
+  })
+})
+
 describe("what the teacher sees in the fields the assistant reads", () => {
   const choice = (kind: string, extra: PhpRecord = {}): PhpRecord => ({
     type: "response",
@@ -463,8 +526,9 @@ describe("the questions a system datum shows or hides", () => {
           curriculum: async () => null,
           documents: async () => null,
           allowedKeys: async () => new Set(["con", "sin", "libre"]),
+          correction: async () => null,
         },
-        { id: "s", subjectId: "a" },
+        { id: "s", state: "borrador" },
       )
       return { keys: keys(snapshot!), asked }
     }

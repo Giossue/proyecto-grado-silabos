@@ -2,7 +2,7 @@ import type { OptionBankEntry } from "@silabos/shared/lib/optionBank"
 import type { PhpRecord } from "../configuration/phpValues"
 import { profileTemplates } from "../configuration/subjectProfileFields"
 import { templateFields, type SyllabusTemplate, type TemplateField } from "../configuration/templatePresentation"
-import { assistantSnapshot, type AssistantSnapshot } from "./teacherContext"
+import { assistantSnapshot, type AssistantSnapshot, type RequestedCorrection } from "./teacherContext"
 import type { Curriculum } from "./teacherCurriculum"
 import type { SupportDocuments } from "./teacherDocuments"
 import { officialTemplate } from "./testing"
@@ -77,6 +77,7 @@ export type TeacherWorld = {
   curriculum: Curriculum | null
   documents: SupportDocuments | null
   optionBank?: OptionBankEntry[]
+  correction?: RequestedCorrection | null
 }
 
 export function teacherWorld(allowed: string[] = []): TeacherWorld {
@@ -98,5 +99,5 @@ export function templatesOf(world: TeacherWorld): Record<string, PhpRecord> {
 }
 
 export async function snapshotOf(world: TeacherWorld): Promise<AssistantSnapshot> {
-  return assistantSnapshot({ template: world.template, templates: templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents, optionBank: world.optionBank })
+  return assistantSnapshot({ template: world.template, templates: templatesOf(world), values: world.values, allowedKeys: world.allowed, academicContext: world.context, curriculum: world.curriculum, documents: world.documents, optionBank: world.optionBank, correction: world.correction })
 }

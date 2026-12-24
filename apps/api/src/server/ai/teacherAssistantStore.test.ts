@@ -52,6 +52,21 @@ describe("teacher assistant store", () => {
     }
   })
 
+  it("reads the latest correction, as the teacher sees it, without the name of who asked for it", async () => {
+    const comment = { section_key: "objetivos", field_key: "objetivo_general", label: "Objetivo general", part: null, quote: null, text: "Use un verbo medible." }
+    const row = (stage: string, justification: string, comments: unknown[] | null) => ({ stage, comment: justification, commented_at: "2026-12-20T10:00:00Z", commented_by: "Hernán Salazar Ortiz", revision_number: 2, field_comments: comments === null ? null : JSON.stringify(comments) })
+    const latest = async (...rows: unknown[]) => {
+      const { db, queries } = recordingDb(() => rows)
+      const found = await createTeacherAssistantStore(db as PrismaService).reading.correction(SYLLABUS)
+      expect(text(queries[0])).toContain("order by revisiones_silabo.correccion_solicitada_en desc")
+      return found
+    }
+
+    expect(await latest(row("coordinacion", "Objetivo general: Use un verbo medible.", [comment]), row("biblioteca", "Falta el ISBN.", null))).toEqual({ by: "Coordinación", note: null, comments: [comment] })
+    expect(await latest(row("biblioteca", "Básica, libro 1: falta el ISBN", null))).toEqual({ by: "Biblioteca", note: "Básica, libro 1: falta el ISBN", comments: [] })
+    expect(await latest()).toBeNull()
+  })
+
   it("takes a transaction lock for one teacher in one syllabus", async () => {
     const { db, queries } = recordingDb()
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { JUSTIFICATION_MAX } from "../schemas/syllabus"
-import { correctionCommentPlace, correctionCommentsText, quoteWithin } from "./correctionComments"
+import { correctionCommentPlace, correctionCommentsText, correctionNote, quoteWithin } from "./correctionComments"
 
 describe("correction comments", () => {
   const comment = { section_key: "objetivos", field_key: "objetivos_especificos", label: "Objetivos específicos", part: "Objetivo 2", quote: null, text: "Use un verbo medible." }
@@ -17,6 +17,14 @@ describe("correction comments", () => {
     expect(text).toHaveLength(JUSTIFICATION_MAX)
     expect(text.endsWith("…")).toBe(true)
     expect(text.startsWith("Objetivos específicos › Objetivo 2: xxx")).toBe(true)
+  })
+
+  it("tells a general note from the text built with the comments", () => {
+    const second = { ...comment, part: null, text: "Otro." }
+
+    expect(correctionNote(correctionCommentsText([comment, second]), [comment, second])).toBeNull()
+    expect(correctionNote("Revise la ortografía.", [comment])).toBe("Revise la ortografía.")
+    expect(correctionNote("Básica, libro 1: falta el ISBN", [])).toBe("Básica, libro 1: falta el ISBN")
   })
 
   it("finds a quote regardless of spaces and line breaks", () => {

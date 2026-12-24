@@ -93,14 +93,28 @@ function clockNote(step: number, steps: number, secondsLeft: number): string {
 
 const inline = (text: string) => text.replace(/\s+/gu, " ").trim()
 
+const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+
 function notesOf(item: ReadableField): string {
   const notes = [
     ...(item.empty ? ["falta llenarlo"] : []),
     ...(item.locked ? ["su sección aún está cerrada"] : []),
     ...(item.options.length > 0 ? ["tiene opciones de Coordinación"] : []),
+    ...(item.corrections.length > 0 ? [`tiene ${counted(item.corrections.length, "corrección pedida", "correcciones pedidas")}`] : []),
     ...(item.help === null ? [] : [`ayuda: ${inline(item.help)}`]),
   ]
   return notes.length === 0 ? "" : `\n  ${notes.join(" · ")}`
+}
+
+function correctionLines({ returned, fields }: AssistantSnapshot): string {
+  if (returned === null) return ""
+  const readable = fields.some(({ corrections }) => corrections.length > 0)
+  const lines = [
+    `Correcciones pedidas: ${returned.by} devolvió el sílabo para que el docente lo corrija.${readable ? " Lea con leer_campos los campos que tienen correcciones pedidas." : ""}`,
+    ...(returned.note === null ? [] : [`Comentario general: ${returned.note}`]),
+    ...(returned.unseen === 0 ? [] : [`Hay ${counted(returned.unseen, "corrección", "correcciones")} en campos que no puede ver: dígale al docente que ${returned.unseen === 1 ? "la" : "las"} revise en su pantalla.`]),
+  ]
+  return `${lines.join("\n")}\n\n`
 }
 
 function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | null, reader: DocumentReader | null): string {
@@ -119,7 +133,7 @@ function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | 
       ? ""
       : `Documentos de apoyo de la carrera que puede leer con leer_documentos por su número (número. título: de qué trata):\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, definition))}${document.summary === "" ? "" : `: ${inline(sendable(document.summary, definition))}`}`).join("\n")}\n\n`
   const pages = web === null ? "" : `Páginas confiables donde puede buscar con buscar_en_internet:\n${web.sites.map((site) => `- ${site}`).join("\n")}\n\n`
-  return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${documents}${pages}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
+  return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${correctionLines(snapshot)}${documents}${pages}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }
 
 export async function runTeacherAssistant(

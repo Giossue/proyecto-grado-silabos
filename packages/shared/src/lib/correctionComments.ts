@@ -9,6 +9,8 @@ export type CorrectionComment = {
   text: string
 }
 
+export const CORRECTION_STAGE_NAMES = { coordinacion: "Coordinación", biblioteca: "Biblioteca" } as const
+
 export function correctionCommentPlace(comment: Pick<CorrectionComment, "label" | "part">): string {
   return comment.part ? `${comment.label} › ${comment.part}` : comment.label
 }
@@ -16,6 +18,10 @@ export function correctionCommentPlace(comment: Pick<CorrectionComment, "label" 
 export function correctionCommentsText(comments: readonly CorrectionComment[]): string {
   const text = comments.map((comment) => `${correctionCommentPlace(comment)}: ${comment.text}`).join("\n")
   return text.length > JUSTIFICATION_MAX ? `${text.slice(0, JUSTIFICATION_MAX - 1)}…` : text
+}
+
+export function correctionNote(text: string, comments: readonly CorrectionComment[]): string | null {
+  return comments.length > 0 && text === correctionCommentsText(comments) ? null : text
 }
 
 const withoutSpaces = (text: string): string => text.replace(/\s+/gu, "")

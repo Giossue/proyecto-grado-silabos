@@ -26,11 +26,10 @@ import { assistantFailure, teacherAssistantKeys } from "@/queries/teacherAssista
 import { TEACHER_ASSISTANT_MESSAGE_MAX, teacherAssistantRequestSchema } from "@silabos/shared/schemas/syllabus"
 
 
-const SUGGESTIONS = [
-  "Mejore la redacción de lo que ya escribí",
-  "¿Qué me recomienda en los campos vacíos?",
-  "Revise si mis textos concuerdan entre sí",
-]
+const IMPROVE = "Mejore la redacción de lo que ya escribí"
+const COMPARE = "Revise si mis textos concuerdan entre sí"
+const SUGGESTIONS = [IMPROVE, "¿Qué me recomienda en los campos vacíos?", COMPARE]
+const RETURNED_SUGGESTIONS = ["¿Qué me pidieron corregir?", IMPROVE, COMPARE]
 
 const PANEL_ID = "teacher-assistant-panel"
 const UNAVAILABLE = "El asistente no está disponible por ahora. Puede seguir editando su sílabo"
@@ -69,6 +68,7 @@ export function TeacherAssistantButton({ syllabusId, chat, open, onClick, ref }:
 type TeacherAssistantProps = {
   syllabusId: string
   chat: TeacherAssistantChat | null
+  returned: boolean
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Saves what is pending; `false` means it could not, and the request is not sent. */
@@ -78,7 +78,7 @@ type TeacherAssistantProps = {
   opener: RefObject<HTMLButtonElement | null>
 }
 
-export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBeforeSend, onForbidden, opener }: TeacherAssistantProps) {
+export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChange, onBeforeSend, onForbidden, opener }: TeacherAssistantProps) {
   const queryClient = useQueryClient()
   const form = useSchemaForm(messageSchema, { defaultValues: { message: "" } })
   const messageField = form.register("message")
@@ -229,7 +229,7 @@ export function TeacherAssistant({ syllabusId, chat, open, onOpenChange, onBefor
                   <EmptyTitle>¿Con qué le ayudo?</EmptyTitle>
                 </EmptyHeader>
                 <EmptyContent className="max-w-full gap-2" data-suggestions>
-                  {SUGGESTIONS.map((suggestion) => (
+                  {(returned ? RETURNED_SUGGESTIONS : SUGGESTIONS).map((suggestion) => (
                     <Button key={suggestion} type="button" variant="outline" className="h-auto w-full justify-start py-2 text-left whitespace-normal" onClick={() => suggest(suggestion)}>
                       <Lightbulb data-icon="inline-start" aria-hidden="true" />
                       {suggestion}
