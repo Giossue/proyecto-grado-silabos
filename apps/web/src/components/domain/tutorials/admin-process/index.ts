@@ -1,4 +1,5 @@
 import { gsap } from "gsap"
+import { TUTORIALS } from "@/components/domain/tutorials/catalog"
 import { clickOn, type SceneTools } from "@/components/domain/tutorials/motion"
 import { showRoute } from "@/components/domain/tutorials/routeMotion"
 import { beginStep, closeDialog, endStep, hold, markAll, openDialog } from "@/components/domain/tutorials/taskMotion"
@@ -14,9 +15,7 @@ const swapDialogs = (tools: SceneTools): gsap.core.Timeline =>
     .fromTo(tools.part("process-dialog"), { x: tools.em(5), autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: 0.45, ease: "expo.out" })
 
 export const adminProcess: Tutorial = {
-  id: "abrir-el-proceso",
-  title: "Apertura del proceso de sílabos",
-  description: "Requisitos, fechas y apertura para todas las carreras",
+  ...TUTORIALS.adminProcess,
   chapters: [
     { id: "setup", title: "Requisitos previos", caption: "«Antes de empezar» indica los requisitos pendientes para abrir el proceso" },
     { id: "period", title: "Periodo académico", caption: "En «Periodos académicos», pulse «Nuevo periodo académico» y defina las fechas de clases" },

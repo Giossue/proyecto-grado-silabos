@@ -1,4 +1,5 @@
 import { gsap } from "gsap"
+import { TUTORIALS } from "@/components/domain/tutorials/catalog"
 import { clickOn, swapStatus, typeLines } from "@/components/domain/tutorials/motion"
 import { showRoute } from "@/components/domain/tutorials/routeMotion"
 import { beginStep, closeDialog, endStep, hold, mark, openDialog } from "@/components/domain/tutorials/taskMotion"
@@ -8,9 +9,7 @@ import { CoordinationCorrectionScene, STATIONS } from "./Scene"
 const TOTAL = STATIONS.length
 
 export const coordinationCorrection: Tutorial = {
-  id: "solicitar-una-correccion",
-  title: "Solicitud de corrección",
-  description: "Cómo registrar observaciones y devolver el sílabo al docente",
+  ...TUTORIALS.coordinationCorrection,
   chapters: [
     { id: "open", title: "Apertura de la revisión", caption: "En «Cola de revisión» figuran los sílabos enviados por los docentes. Pulse uno para revisarlo." },
     { id: "comment", title: "Comentarios en el documento", caption: "El ícono de comentar al lado de cada campo registra una observación" },

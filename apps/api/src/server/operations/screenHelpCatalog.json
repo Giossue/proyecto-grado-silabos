@@ -1,19 +1,19 @@
 {
     "/admin/inicio": {
         "title": "Inicio",
-        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+        "content": "Reúne los tutoriales del sistema y lo pendiente de su rol.\n\n• Pulse un tutorial para reproducirlo; se puede pausar, silenciar e ir a cualquier etapa.\n• «Pendientes» muestra lo que requiere su atención. Pulse una fila para abrirla."
     },
     "/coordinacion/inicio": {
         "title": "Inicio",
-        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+        "content": "Reúne los tutoriales del sistema y lo pendiente de su rol.\n\n• Pulse un tutorial para reproducirlo; se puede pausar, silenciar e ir a cualquier etapa.\n• «Pendientes» muestra lo que requiere su atención. Pulse una fila para abrirla."
     },
     "/docente/inicio": {
         "title": "Inicio",
-        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+        "content": "Reúne los tutoriales del sistema y lo pendiente de su rol.\n\n• Pulse un tutorial para reproducirlo; se puede pausar, silenciar e ir a cualquier etapa.\n• «Pendientes» muestra lo que requiere su atención. Pulse una fila para abrirla."
     },
     "/biblioteca/inicio": {
         "title": "Inicio",
-        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+        "content": "Reúne los tutoriales del sistema y lo pendiente de su rol.\n\n• Pulse un tutorial para reproducirlo; se puede pausar, silenciar e ir a cualquier etapa.\n• «Pendientes» muestra lo que requiere su atención. Pulse una fila para abrirla."
     },
     "/admin/configuracion": {
         "title": "Configuración",

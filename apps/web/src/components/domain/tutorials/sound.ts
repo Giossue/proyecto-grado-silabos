@@ -4,6 +4,24 @@ export type PlaySound = (name: SoundName) => void
 
 export type Soundboard = { play: PlaySound; mute: (muted: boolean) => void; resume: () => void; pause: () => void; close: () => void }
 
+const MUTED_KEY = "tutoriales-sin-sonido"
+
+export const readMuted = (): boolean => {
+  try {
+    return localStorage.getItem(MUTED_KEY) === "1"
+  } catch {
+    return false
+  }
+}
+
+export const saveMuted = (muted: boolean): void => {
+  try {
+    localStorage.setItem(MUTED_KEY, muted ? "1" : "0")
+  } catch {
+    return
+  }
+}
+
 const VOLUME = 0.35
 
 type Note = { from: number; to?: number; at?: number; length: number; volume: number; type?: OscillatorType }
@@ -29,7 +47,7 @@ const BREATHS: Partial<Record<SoundName, Breath>> = {
   paper: { from: 500, to: 2400, length: 0.5, volume: 0.85, sharpness: 0.9 },
 }
 
-const silent: Soundboard = { play: () => {}, mute: () => {}, resume: () => {}, pause: () => {}, close: () => {} }
+export const silent: Soundboard = { play: () => {}, mute: () => {}, resume: () => {}, pause: () => {}, close: () => {} }
 
 export const createSoundboard = (muted: boolean): Soundboard => {
   if (typeof AudioContext === "undefined") return silent

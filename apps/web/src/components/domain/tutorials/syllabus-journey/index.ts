@@ -1,4 +1,5 @@
 import { gsap } from "gsap"
+import { TUTORIALS } from "@/components/domain/tutorials/catalog"
 import { appear, clickOn, foldIntoPaper, openFromStation, signOn, swapStatus, typeLines, type SceneTools } from "@/components/domain/tutorials/motion"
 import { arriveAt, deliverTo, finishStation, showRoute } from "@/components/domain/tutorials/routeMotion"
 import type { ChapterMotion, Tutorial } from "@/components/domain/tutorials/types"
@@ -109,9 +110,7 @@ const approved = (tools: SceneTools): ChapterMotion => {
 }
 
 export const syllabusJourney: Tutorial = {
-  id: "recorrido-del-silabo",
-  title: "Recorrido del sílabo",
-  description: "Etapas del sílabo, desde su elaboración hasta su aprobación",
+  ...TUTORIALS.syllabusJourney,
   chapters: [
     { id: "draft", title: "Elaboración", caption: "El docente completa las secciones del sílabo y lo envía a revisión" },
     { id: "review", title: "Revisión de Coordinación", caption: "Coordinación revisa el documento y lo firma. Si encuentra observaciones, solicita una corrección." },

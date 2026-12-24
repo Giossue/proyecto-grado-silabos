@@ -1,4 +1,5 @@
 import { gsap } from "gsap"
+import { TUTORIALS } from "@/components/domain/tutorials/catalog"
 import { clickOn, signOn, swapStatus } from "@/components/domain/tutorials/motion"
 import { showRoute } from "@/components/domain/tutorials/routeMotion"
 import { beginStep, closeDialog, endStep, hold, mark, markAll, openDialog } from "@/components/domain/tutorials/taskMotion"
@@ -8,9 +9,7 @@ import { LibraryVerificationScene, STATIONS } from "./Scene"
 const TOTAL = STATIONS.length
 
 export const libraryVerification: Tutorial = {
-  id: "verificar-la-bibliografia",
-  title: "Verificación de la bibliografía",
-  description: "Revisión de los libros, solicitud de corrección y firma",
+  ...TUTORIALS.libraryVerification,
   chapters: [
     { id: "open", title: "Apertura de la revisión", caption: "«Revisiones de biblioteca» reúne los sílabos de todas las carreras aprobados por Coordinación. Pulse uno para revisarlo." },
     { id: "check", title: "Revisión de los libros", caption: "Verifique que cada libro conste en la biblioteca y que sus datos sean correctos" },

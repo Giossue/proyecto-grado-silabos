@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils"
 import { buildTutorial, chapterAt, chapterProgress, type BuiltTutorial } from "./buildTutorial"
 import { sceneTools } from "./motion"
 import { SceneCaptions, SceneCursor } from "./pieces"
-import { createSoundboard, type Soundboard } from "./sound"
+import { readMuted, saveMuted, type Soundboard } from "./sound"
+import { TUTORIAL_GRID } from "./tutorialGrid"
 import type { Tutorial } from "./types"
 
 gsap.registerPlugin(useGSAP)
@@ -19,24 +20,6 @@ gsap.registerPlugin(useGSAP)
 const COMPACT_BELOW = 560
 const COLUMNS = { wide: 52, compact: 36 }
 const RESIZE_WAIT = 150
-
-const MUTED_KEY = "tutoriales-sin-sonido"
-
-const readMuted = (): boolean => {
-  try {
-    return localStorage.getItem(MUTED_KEY) === "1"
-  } catch {
-    return false
-  }
-}
-
-const saveMuted = (muted: boolean): void => {
-  try {
-    localStorage.setItem(MUTED_KEY, muted ? "1" : "0")
-  } catch {
-    return
-  }
-}
 
 type Status = "idle" | "playing" | "paused" | "ended"
 
@@ -47,20 +30,21 @@ const ACTIONS = {
   ended: { label: "Repetir", icon: RotateCcw },
 } as const
 
-export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
+type TutorialPlayerProps = { tutorial: Tutorial; sounds: Soundboard; autoPlay?: boolean }
+
+export default function TutorialPlayer({ tutorial, sounds, autoPlay = false }: TutorialPlayerProps) {
+  const systemReduces = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const still = useAccessibility().settings.reduceEffects || systemReduces
   const frame = useRef<HTMLDivElement>(null)
   const stage = useRef<HTMLDivElement>(null)
   const bars = useRef<(HTMLSpanElement | null)[]>([])
   const built = useRef<BuiltTutorial | null>(null)
   const time = useRef(0)
-  const playing = useRef(false)
-  const sounds = useRef<Soundboard | null>(null)
+  const playing = useRef(autoPlay && !still)
   const [muted, setMuted] = useState(readMuted)
   const [width, setWidth] = useState(0)
-  const [status, setStatus] = useState<Status>("idle")
+  const [status, setStatus] = useState<Status>(autoPlay && !still ? "playing" : "idle")
   const [chapter, setChapter] = useState(0)
-  const systemReduces = useMediaQuery("(prefers-reduced-motion: reduce)")
-  const still = useAccessibility().settings.reduceEffects || systemReduces
   const compact = width > 0 && width < COMPACT_BELOW
   const { Scene } = tutorial
 
@@ -68,7 +52,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
     const element = frame.current
     if (!element) return
     let waiting: ReturnType<typeof setTimeout> | undefined
-    const measure = (): void => setWidth(Math.round(element.getBoundingClientRect().width))
+    const measure = (): void => setWidth(element.offsetWidth)
     measure()
     const observer = new ResizeObserver(() => {
       clearTimeout(waiting)
@@ -81,14 +65,6 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
     }
   }, [])
 
-  useEffect(
-    () => () => {
-      sounds.current?.close()
-      sounds.current = null
-    },
-    [],
-  )
-
   const paint = (at: number, spans: BuiltTutorial["spans"]): void => {
     spans.forEach((span, index) => {
       const bar = bars.current[index]
@@ -99,7 +75,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
   useGSAP(
     () => {
       if (!stage.current) return
-      const next = buildTutorial(tutorial, sceneTools(stage.current, (name) => sounds.current?.play(name)))
+      const next = buildTutorial(tutorial, sceneTools(stage.current, (name) => sounds.play(name)))
       const { timeline, spans } = next
       built.current = next
       timeline
@@ -129,8 +105,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
   const play = (): void => {
     playing.current = true
     setStatus("playing")
-    sounds.current ??= createSoundboard(muted)
-    sounds.current.resume()
+    sounds.resume()
     built.current?.timeline.play()
   }
 
@@ -140,7 +115,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
     if (status === "playing") {
       playing.current = false
       timeline.pause()
-      sounds.current?.pause()
+      sounds.pause()
       setStatus("paused")
       return
     }
@@ -162,23 +137,16 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
   const toggleSound = (): void => {
     setMuted(!muted)
     saveMuted(!muted)
-    sounds.current?.mute(!muted)
+    sounds.mute(!muted)
   }
 
   const action = ACTIONS[still ? "idle" : status]
 
   return (
-    <article aria-labelledby={`tutorial-${tutorial.id}`} className="@container rounded-lg border bg-card text-card-foreground">
-      <div className="grid gap-x-6 gap-y-4 p-4 sm:p-6 @3xl:grid-cols-[minmax(0,max(34rem,calc((100dvh-11rem)*1.6)))_minmax(17rem,1fr)] @3xl:grid-rows-[auto_1fr]">
-        <header className="flex flex-col gap-1 @3xl:col-start-2 @3xl:row-start-1">
-          <h3 id={`tutorial-${tutorial.id}`} className="font-heading text-lg font-semibold">
-            {tutorial.title}
-          </h3>
-          <p className="text-muted-foreground">{tutorial.description}</p>
-        </header>
-
-        <div className="flex min-w-0 flex-col gap-3 @3xl:col-start-1 @3xl:row-span-2 @3xl:row-start-1">
-          <div ref={frame} data-tour="tutorial-stage" className="@container w-full">
+    <div className="@container" role="group" aria-label={tutorial.title}>
+      <div className={TUTORIAL_GRID}>
+        <div className="flex min-w-0 flex-col gap-3">
+          <div ref={frame} className="@container w-full">
             <div
               ref={stage}
               aria-hidden="true"
@@ -220,7 +188,7 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
           {still ? <p className="text-sm text-muted-foreground">Se muestra sin animación por la preferencia de movimiento reducido</p> : null}
         </div>
 
-        <ol aria-label="Etapas" data-tour="tutorial-chapters" className="flex flex-col gap-1 @3xl:col-start-2 @3xl:row-start-2">
+        <ol aria-label="Etapas" className="flex flex-col gap-1">
           {tutorial.chapters.map((entry, index) => {
             const current = index === chapter
             const seen = index < chapter || status === "ended"
@@ -248,6 +216,6 @@ export default function TutorialPlayer({ tutorial }: { tutorial: Tutorial }) {
           })}
         </ol>
       </div>
-    </article>
+    </div>
   )
 }

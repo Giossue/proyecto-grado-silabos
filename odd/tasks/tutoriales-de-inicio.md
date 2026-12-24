@@ -9,7 +9,7 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - S3 — Es una serie, textual: «ten en mente que serán una serie de tutoriales». Las piezas (ventana, botón, cursor, firma, recorrido) son comunes, y cada tutorial es un guion que las combina.
 - S4 — Herramienta, textual: «Entonces solo GSAP». No se agrega otra librería de animación.
 - S5 — Muestra: «Recorrido del sílabo», igual para los cuatro roles: elaboración, revisión de Coordinación, bibliografía, firma del docente y aprobación.
-- S6 (supuesto) — No empieza solo: la persona pulsa «Reproducir». Se puede pausar, repetir e ir a cualquier etapa.
+- S6 (supuesto; L10) — Empieza al abrir su tarjeta, no al entrar a «Inicio». Se puede pausar, repetir e ir a cualquier etapa.
 - S7 (supuesto) — Con «Reducir efectos» o con el ajuste del equipo, cada etapa se ve como una imagen fija y se cambia desde la lista.
 - S8 (supuesto) — GSAP se descarga solo al abrir «Inicio».
 
@@ -32,3 +32,4 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - L7 (2026-12-24) — Textual: «si, que entre a inicio, pero antes, en las firmas haz que salga mejor los QR». Las firmas de los tutoriales salen con un QR de adorno (no se puede escanear), como la hoja «Firmas electrónicas» del documento real. «Inicio» es la pantalla de entrada de los cuatro roles (`areaHomes` en `routes.ts`); quien abre un enlace directo sin sesión sigue llegando a ese destino. Las pruebas de extremo a extremo se actualizaron, sin ejecutarlas.
 - L8 (2026-12-24) — Textual: «Ocupemos más espacio y quitemos esto que dice inicio». «Inicio» usa el ancho de las pantallas de documento (`size="document"`) y su título queda solo para lectores de pantalla (`titleHidden` en `PageFrame`). La animación crece con el ancho, hasta donde cabe a lo alto con sus botones.
 - L9 (2026-12-24) — Textual: «Y pon mejor Bienvenido, Todo el nombre». El saludo es «Bienvenido, » y el nombre completo.
+- L10 (2026-12-24) — Textual: «No me gusta que se vea como un tab y que eso ocupe mucho espacio, porque en una derecha quería poner como una entrada para acciones rápidas o como un resumen de lo pendiente, dependiendo del rol». Los tutoriales pasan a tarjetas con miniatura y duración que se abren en una ventana; GSAP se descarga al acercarse a una tarjeta, ya no al abrir «Inicio». A la derecha va «Pendientes», distinto por rol, con enlace directo en cada fila. Sin cambios en la API ni en la base. Una prueba comprueba que la duración anunciada es la del guion.

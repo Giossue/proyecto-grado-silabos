@@ -1,4 +1,5 @@
 import { gsap } from "gsap"
+import { TUTORIALS } from "@/components/domain/tutorials/catalog"
 import { appear, clickOn, swapStatus, typeLines } from "@/components/domain/tutorials/motion"
 import { showRoute } from "@/components/domain/tutorials/routeMotion"
 import { beginStep, closeDialog, endStep, fadeText, hold, mark, openDialog } from "@/components/domain/tutorials/taskMotion"
@@ -8,9 +9,7 @@ import { STATIONS, TeacherSyllabusScene } from "./Scene"
 const TOTAL = STATIONS.length
 
 export const teacherSyllabus: Tutorial = {
-  id: "elaborar-un-silabo",
-  title: "Elaboración de un sílabo",
-  description: "Desde la apertura del sílabo hasta su envío a revisión",
+  ...TUTORIALS.teacherSyllabus,
   chapters: [
     { id: "open", title: "Apertura del sílabo", caption: "En «Mis sílabos», pulse la materia. El punto rojo indica que requiere su atención." },
     { id: "answer", title: "Respuestas por sección", caption: "Responda las preguntas; las que llevan asterisco son obligatorias. Todo se guarda automáticamente." },

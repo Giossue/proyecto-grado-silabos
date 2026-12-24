@@ -4,15 +4,17 @@ import { gsap } from "gsap"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { accessibilitySettings } from "@/composables/useAccessibility"
 import { renderWithProviders } from "@/test/render"
+import { durationText, TUTORIALS, tutorialsFor } from "./catalog"
 import { buildTutorial, chapterAt, chapterProgress } from "./buildTutorial"
 import { sceneTools } from "./motion"
+import { silent } from "./sound"
 import { syllabusJourney } from "./syllabus-journey"
 import { adminProcess } from "./admin-process"
 import { coordinationCorrection } from "./coordination-correction"
 import { libraryVerification } from "./library-verification"
 import { teacherSyllabus } from "./teacher-syllabus"
 import TutorialPlayer from "./TutorialPlayer"
-import { tutorialsFor } from "./tutorialsByRole"
+import { SCRIPTS } from "./TutorialShow"
 
 const stage = (): HTMLElement => document.querySelector<HTMLElement>("[data-tutorial-stage]")!
 const part = (name: string): HTMLElement => stage().querySelector<HTMLElement>(`[data-part="${name}"]`)!
@@ -23,17 +25,27 @@ describe("reproductor de tutoriales", () => {
   afterEach(() => act(() => accessibilitySettings.reset()))
 
   it("no empieza solo: muestra el título, la primera etapa y «Reproducir»", () => {
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
 
-    expect(screen.getByRole("heading", { name: "Recorrido del sílabo" })).toBeTruthy()
+    expect(screen.getByRole("group", { name: "Recorrido del sílabo" })).toBeTruthy()
     expect(screen.getByRole("button", { name: "Reproducir" })).toBeTruthy()
     expect(screen.getByText("El docente completa las secciones del sílabo y lo envía a revisión", { ignore: '[data-part="caption"]' })).toBeTruthy()
     expect(stage().getAttribute("aria-hidden")).toBe("true")
   })
 
+  it("abierto desde su tarjeta empieza solo, salvo con «Reducir efectos»", () => {
+    const { unmount } = renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} autoPlay />)
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeTruthy()
+    unmount()
+
+    act(() => accessibilitySettings.update({ reduceEffects: true }))
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} autoPlay />)
+    expect(screen.queryByRole("button", { name: /Reproducir|Pausar/ })).toBeNull()
+  })
+
   it("se reproduce, se pausa y continúa con el mismo botón", async () => {
     const user = userEvent.setup()
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
 
     await user.click(screen.getByRole("button", { name: "Reproducir" }))
     await user.click(screen.getByRole("button", { name: "Pausar" }))
@@ -42,7 +54,7 @@ describe("reproductor de tutoriales", () => {
 
   it("al pulsar una etapa va a ella, la reproduce y cambia la descripción", async () => {
     const user = userEvent.setup()
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
 
     await user.click(chapterButton("Verificación de Biblioteca"))
     expect(currentChapter()).toContain("Verificación de Biblioteca")
@@ -53,7 +65,7 @@ describe("reproductor de tutoriales", () => {
   it("con «Reducir efectos» cada etapa es una imagen fija y completa, sin botón de reproducir", async () => {
     const user = userEvent.setup()
     act(() => accessibilitySettings.update({ reduceEffects: true }))
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
 
     expect(screen.queryByRole("button", { name: /Reproducir|Pausar/ })).toBeNull()
     expect(screen.getByText(/sin animación/)).toBeTruthy()
@@ -66,7 +78,7 @@ describe("reproductor de tutoriales", () => {
   it("el texto de la etapa se ve dentro de la animación, y solo el de la etapa abierta", async () => {
     const user = userEvent.setup()
     act(() => accessibilitySettings.update({ reduceEffects: true }))
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
 
     await user.click(chapterButton("Firma del docente"))
     const shown = [...stage().querySelectorAll<HTMLElement>('[data-part="caption"]')].filter((caption) => caption.style.opacity === "1")
@@ -75,17 +87,17 @@ describe("reproductor de tutoriales", () => {
 
   it("el sonido se silencia y la elección se recuerda", async () => {
     const user = userEvent.setup()
-    const { unmount } = renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    const { unmount } = renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
     await user.click(screen.getByRole("button", { name: "Silenciar" }))
     unmount()
 
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
     expect(screen.getByRole("button", { name: "Activar sonido" })).toBeTruthy()
     localStorage.clear()
   })
 
   it("los sonidos suenan al avanzar la animación, no al saltar", () => {
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
     const played: string[] = []
     const { timeline } = buildTutorial(syllabusJourney, sceneTools(stage(), (name) => played.push(name)))
 
@@ -100,7 +112,7 @@ describe("reproductor de tutoriales", () => {
 
   it("al desmontarse no deja animaciones vivas", async () => {
     const user = userEvent.setup()
-    const { unmount } = renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    const { unmount } = renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
     await user.click(screen.getByRole("button", { name: "Reproducir" }))
 
     unmount()
@@ -110,7 +122,7 @@ describe("reproductor de tutoriales", () => {
 
 describe.each([teacherSyllabus, coordinationCorrection, libraryVerification, adminProcess])("tutorial $title", (tutorial) => {
   it("tiene todas sus piezas, sus etapas en orden y un final con sonido", () => {
-    renderWithProviders(<TutorialPlayer tutorial={tutorial} />)
+    renderWithProviders(<TutorialPlayer tutorial={tutorial} sounds={silent} />)
     const played: string[] = []
     const { timeline, spans } = buildTutorial(tutorial, sceneTools(stage(), (name) => played.push(name)))
 
@@ -121,6 +133,19 @@ describe.each([teacherSyllabus, coordinationCorrection, libraryVerification, adm
     expect(played).toContain("click")
     expect(played.at(-1)).toBe("success")
     timeline.kill()
+  })
+})
+
+describe("tarjetas de los tutoriales", () => {
+  it.each(Object.values(TUTORIALS))("la duración que anuncia «$title» es la de su guion", ({ id, seconds }) => {
+    renderWithProviders(<TutorialPlayer tutorial={SCRIPTS[id]} sounds={silent} />)
+    const { timeline } = buildTutorial(SCRIPTS[id], sceneTools(stage()))
+    expect(Math.round(timeline.duration())).toBe(seconds)
+    timeline.kill()
+  })
+
+  it("escribe la duración en minutos y segundos", () => {
+    expect([durationText(9), durationText(42), durationText(65)]).toEqual(["0:09", "0:42", "1:05"])
   })
 })
 
@@ -138,7 +163,7 @@ describe("tutoriales por rol", () => {
 
 describe("guion de «Recorrido del sílabo»", () => {
   it("cada etapa de la lista tiene su animación, en orden y sin tramos vacíos", () => {
-    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} />)
+    renderWithProviders(<TutorialPlayer tutorial={syllabusJourney} sounds={silent} />)
     const { timeline, spans } = buildTutorial(syllabusJourney, sceneTools(stage()))
 
     expect(Object.keys(syllabusJourney.motions)).toEqual(syllabusJourney.chapters.map((chapter) => chapter.id))

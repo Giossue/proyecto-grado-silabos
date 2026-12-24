@@ -1,3 +1,4 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Session } from "@/api/session"
 import { sessionState } from "@/state/session"
@@ -28,4 +29,20 @@ describe("Inicio", () => {
     const { container } = renderWithProviders(<HomePage />)
     expect(container.querySelector("h2")!.textContent).toBe("Bienvenido, Administrador")
   })
+
+  it("los tutoriales son tarjetas, sin pestañas, y cada una se abre en una ventana que empieza sola", async () => {
+    renderWithProviders(<HomePage />)
+    expect(screen.queryByRole("tab")).toBeNull()
+
+    const card = screen.getByRole("button", { name: /Recorrido del sílabo/ })
+    card.focus()
+    fireEvent.click(card)
+    expect(await screen.findByRole("dialog", { name: "Recorrido del sílabo" })).toBeTruthy()
+    expect(document.activeElement).toBe(screen.getByRole("dialog"))
+    expect(await screen.findByRole("button", { name: "Pausar" }, { timeout: 10000 })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(card))
+  }, 15000)
 })
