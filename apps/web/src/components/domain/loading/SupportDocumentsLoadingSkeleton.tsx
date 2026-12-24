@@ -48,11 +48,11 @@ export function SupportDocumentTypesSkeleton({ rows = 4 }: { rows?: number }) {
         <div key={row} className="grid items-center gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
           <TitleSkeleton />
           <div className="flex items-center gap-4 @2xl:gap-6">
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <div className="flex h-5 items-center">
-                <Skeleton className="h-3.5 w-48 max-w-full" />
+            <div className="flex min-w-0 flex-1 items-center gap-4">
+              <Skeleton className="h-2.5 min-w-0 flex-1 rounded-full" />
+              <div className="w-28 shrink-0 @2xl:w-48">
+                <Skeleton className="h-3.5 w-full @2xl:w-40" />
               </div>
-              <Skeleton className="h-2.5 w-full rounded-full" />
             </div>
             <Skeleton className="size-(--control-height-sm) shrink-0" />
           </div>

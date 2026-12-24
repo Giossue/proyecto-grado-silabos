@@ -39,16 +39,16 @@ const uploadedText = ({ careers, files }: SupportDocumentType, total: number): s
 function UploadProgress({ type, total }: { type: SupportDocumentType; total: number }) {
   const complete = total > 0 && type.careers >= total
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <p className="text-sm text-muted-foreground">{uploadedText(type, total)}</p>
+    <div className="flex min-w-0 flex-1 items-center gap-4">
       <Progress
         aria-label={`Carreras con «${type.name}»`}
         getValueLabel={() => `${type.careers} de ${careersText(total)}`}
-        className="h-2.5 bg-secondary"
+        className="h-2.5 min-w-0 flex-1 bg-secondary"
         value={type.careers}
         max={total}
         tone={complete ? "success" : "default"}
       />
+      <p className="w-28 shrink-0 text-sm text-muted-foreground @2xl:w-48">{uploadedText(type, total)}</p>
     </div>
   )
 }
