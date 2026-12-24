@@ -86,7 +86,7 @@ export const clickOn = (tools: SceneTools, name: string): gsap.core.Timeline => 
 }
 
 export const signOn = (tools: SceneTools, name: string, duration = 0.9): gsap.core.Tween =>
-  gsap.fromTo(tools.part(name).querySelectorAll("path"), { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration, ease: "power2.inOut", onStart: () => tools.sound("sign") })
+  gsap.fromTo(tools.part(name).querySelectorAll("[data-qr]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: duration * 0.3, stagger: duration * 0.12, onStart: () => tools.sound("sign") })
 
 export const swapStatus = (tools: SceneTools, name: string): gsap.core.Timeline => {
   const [before, after] = tools.parts(name)

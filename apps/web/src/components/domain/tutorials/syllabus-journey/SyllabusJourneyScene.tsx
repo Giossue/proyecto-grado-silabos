@@ -148,7 +148,7 @@ export function SyllabusJourneyScene() {
               <Checked part="book-check" />
             </div>
           ))}
-          <SceneSignature part="library-signature" label="Biblioteca" stroke={1} className="self-end" />
+          <SceneSignature part="library-signature" label="Biblioteca" seed={2} className="self-end" />
         </div>
       </SceneWindow>
 
@@ -185,9 +185,9 @@ export function SyllabusJourneyScene() {
           <div className="relative flex w-full flex-col gap-[1.1em] rounded-[0.15em] bg-card p-[1.3em] shadow-surface">
             <SceneBars widths={["34%", "96%", "90%", "72%"]} />
             <div className="flex justify-between">
-              <SceneSignature part="final-signature-0" label="Docente" stroke={2} />
-              <SceneSignature part="final-signature-1" label="Coordinación" />
-              <SceneSignature part="final-signature-2" label="Biblioteca" stroke={1} />
+              <SceneSignature column part="final-signature-0" label="Docente" seed={3} />
+              <SceneSignature column part="final-signature-1" label="Coordinación" />
+              <SceneSignature column part="final-signature-2" label="Biblioteca" seed={2} />
             </div>
             <span data-part="seal" className="invisible absolute -top-[1.6em] right-[1.4em] flex size-[4.6em] items-center justify-center rounded-full bg-success text-success-foreground shadow-modal">
               <Check className="size-[2.8em]" strokeWidth={3} />

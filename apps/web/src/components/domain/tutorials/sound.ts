@@ -7,7 +7,7 @@ export type Soundboard = { play: PlaySound; mute: (muted: boolean) => void; resu
 const VOLUME = 0.35
 
 type Note = { from: number; to?: number; at?: number; length: number; volume: number; type?: OscillatorType }
-type Breath = { from: number; to: number; length: number; volume: number; sharpness: number; tremor?: number }
+type Breath = { from: number; to: number; length: number; volume: number; sharpness: number }
 
 const NOTES: Partial<Record<SoundName, Note[]>> = {
   key: [{ from: 320, to: 140, length: 0.05, volume: 0.45, type: "triangle" }],
@@ -20,13 +20,13 @@ const NOTES: Partial<Record<SoundName, Note[]>> = {
     { from: 587, length: 0.16, volume: 0.3 },
     { from: 880, at: 0.1, length: 0.28, volume: 0.3 },
   ],
+  sign: [0, 1, 2, 3, 4, 5].map((index) => ({ from: 1100 + index * 130, at: index * 0.1, length: 0.06, volume: 0.28 })),
   success: [523, 659, 784, 1047].map((from, index) => ({ from, at: index * 0.09, length: 0.7, volume: 0.3 })),
 }
 
 const BREATHS: Partial<Record<SoundName, Breath>> = {
   key: { from: 3200, to: 1800, length: 0.045, volume: 1.1, sharpness: 0.8 },
   paper: { from: 500, to: 2400, length: 0.5, volume: 0.85, sharpness: 0.9 },
-  sign: { from: 2600, to: 3600, length: 0.8, volume: 0.75, sharpness: 2.5, tremor: 9 },
 }
 
 const silent: Soundboard = { play: () => {}, mute: () => {}, resume: () => {}, pause: () => {}, close: () => {} }
@@ -61,7 +61,7 @@ export const createSoundboard = (muted: boolean): Soundboard => {
     source.stop(start + length)
   }
 
-  const breath = ({ from, to, length, volume, sharpness, tremor }: Breath): void => {
+  const breath = ({ from, to, length, volume, sharpness }: Breath): void => {
     const start = context.currentTime
     const source = context.createBufferSource()
     source.buffer = noise
@@ -71,21 +71,7 @@ export const createSoundboard = (muted: boolean): Soundboard => {
     filter.frequency.setValueAtTime(from, start)
     filter.frequency.exponentialRampToValueAtTime(to, start + length)
     const shape = envelope(start, length, volume, length < 0.1 ? 0.002 : 0.1)
-    source.connect(filter)
-    if (tremor) {
-      const strokes = context.createGain()
-      strokes.gain.value = 0.5
-      const hand = context.createOscillator()
-      const depth = context.createGain()
-      hand.frequency.value = tremor
-      depth.gain.value = 0.5
-      hand.connect(depth).connect(strokes.gain)
-      hand.start(start)
-      hand.stop(start + length)
-      filter.connect(strokes).connect(shape)
-    } else {
-      filter.connect(shape)
-    }
+    source.connect(filter).connect(shape)
     source.start(start, Math.random() * 0.2, length)
   }
 

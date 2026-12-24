@@ -40,7 +40,7 @@ function Review({ part, statuses, wrong }: { part: string; statuses: SyllabusVis
             {wrong && index === 2 ? <SceneMark part={`${part}-wrong`} icon={TriangleAlert} tone="danger" /> : <SceneMark part={`${part}-check`} />}
           </div>
         ))}
-        {wrong ? null : <SceneSignature part="signature" label="Biblioteca" stroke={1} className="self-end" />}
+        {wrong ? null : <SceneSignature part="signature" label="Biblioteca" seed={2} className="self-end" />}
       </div>
     </SceneWindow>
   )

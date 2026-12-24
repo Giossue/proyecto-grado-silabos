@@ -155,19 +155,52 @@ export function SceneBars({ widths, className }: { widths: string[]; className?:
   )
 }
 
-const STROKES = [
-  "M4 30 C14 4 24 6 20 26 C17 40 8 38 14 26 C22 12 34 16 32 28 C31 36 40 32 44 22 C48 14 52 20 49 28 C47 35 58 32 64 20 C69 12 73 20 68 29 C78 31 92 24 116 16",
-  "M6 14 C22 8 34 10 26 22 C19 32 8 36 12 28 C20 16 38 14 36 27 C35 36 46 30 50 20 C54 12 60 20 55 30 C64 34 70 12 78 14 C84 16 72 32 82 30 C94 27 98 18 114 24",
-  "M8 32 C8 14 16 4 22 10 C28 18 12 28 26 28 C38 28 36 12 44 14 C52 17 40 33 52 31 C62 29 60 15 68 17 C76 20 66 33 78 30 C90 27 100 12 112 10",
-]
+const QR_SIDE = 21
+const QR_WAVES = 6
+const QR_CORNERS = [
+  [0, 0],
+  [QR_SIDE - 7, 0],
+  [0, QR_SIDE - 7],
+] as const
 
-export function SceneSignature({ part, label, stroke = 0, className }: { part: string; label: string; stroke?: number; className?: string }) {
+const nearCorner = (x: number, y: number): boolean => QR_CORNERS.some(([left, top]) => x >= left - 1 && x <= left + 7 && y >= top - 1 && y <= top + 7)
+
+const qrWaves = (seed: number): string[] => {
+  const waves = Array.from({ length: QR_WAVES }, () => "")
+  let state = seed * 7919 + 17
+  for (let y = 0; y < QR_SIDE; y++) {
+    for (let x = 0; x < QR_SIDE; x++) {
+      state = (state * 48271) % 2147483647
+      if (nearCorner(x, y) || state % 100 >= 48) continue
+      waves[Math.floor(state / 100) % QR_WAVES] += `M${x} ${y}h1v1h-1z`
+    }
+  }
+  return waves
+}
+
+function SceneQr({ seed }: { seed: number }) {
   return (
-    <div data-part={part} className={cn("flex w-[9em] flex-col items-center", className)}>
-      <svg viewBox="0 0 120 42" fill="none" className="h-[2.1em] w-full overflow-visible text-primary-readable">
-        <path d={STROKES[stroke % STROKES.length]} pathLength={1} strokeDasharray="1 1.1" strokeDashoffset={1} stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="w-full border-t-[0.08em] border-foreground/40 pt-[0.25em] text-center text-[0.8em] text-muted-foreground">{label}</span>
+    <svg viewBox={`-1 -1 ${QR_SIDE + 2} ${QR_SIDE + 2}`} className="size-[3.6em] shrink-0 rounded-[0.2em] border-[0.08em] border-border fill-foreground" shapeRendering="crispEdges">
+      <g data-qr="">
+        {QR_CORNERS.map(([x, y]) => (
+          <path key={`${x}-${y}`} fillRule="evenodd" d={`M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5zM${x + 2} ${y + 2}h3v3h-3z`} />
+        ))}
+      </g>
+      {qrWaves(seed).map((wave, index) => (
+        <path key={index} data-qr="" d={wave} />
+      ))}
+    </svg>
+  )
+}
+
+export function SceneSignature({ part, label, seed = 1, column = false, className }: { part: string; label: string; seed?: number; column?: boolean; className?: string }) {
+  return (
+    <div data-part={part} className={cn("flex items-center gap-[0.6em]", column && "flex-col gap-[0.3em] text-center", className)}>
+      <SceneQr seed={seed} />
+      <span className="flex flex-col leading-tight">
+        <span className="text-[0.85em] font-semibold">{label}</span>
+        <span className="text-[0.72em] whitespace-nowrap text-muted-foreground">Firma electrónica</span>
+      </span>
     </div>
   )
 }
