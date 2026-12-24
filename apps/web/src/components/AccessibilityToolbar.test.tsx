@@ -1,8 +1,9 @@
-import { fireEvent, screen } from "@testing-library/react"
+import { act, fireEvent, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { accessibilitySettings, initializeAccessibility } from "@/composables/useAccessibility"
+import { accessibilityPanelOpen } from "@/state/accessibilityPanel"
 import { renderWithProviders } from "../test/render"
 
 const KEY = "silabos:accesibilidad"
@@ -29,12 +30,21 @@ describe("panel de accesibilidad", () => {
     vi.unstubAllGlobals()
   })
 
-  it("es un botón redondo de la barra superior, con «Accesibilidad» en la barra de abajo del celular", () => {
+  it("es un botón redondo de la barra superior", () => {
     renderWithProviders(<AccessibilityToolbar />)
-    expect(trigger()).toHaveClass("sm:rounded-full", "max-sm:flex-col")
+    expect(trigger()).toHaveClass("rounded-full")
     expect(trigger()).not.toHaveAttribute("data-floating-tool")
-    expect(trigger().textContent).toBe("Accesibilidad")
+    expect(trigger().textContent).toBe("")
     expect(trigger()).toHaveAttribute("aria-keyshortcuts", "Alt+J")
+  })
+
+  it("en celular se abre desde el menú lateral, sin botón en la barra, y al cerrarse el foco vuelve a ☰", async () => {
+    renderWithProviders(<><button data-menu-button>Abrir el menú</button><AccessibilityToolbar inMenu /></>)
+    expect(screen.queryByRole("button", { name: "Abrir preferencias de accesibilidad" })).toBeNull()
+
+    act(() => { accessibilityPanelOpen.value = true })
+    fireEvent.keyDown(await screen.findByRole("menu", { name: "Preferencias de accesibilidad" }), { key: "Escape" })
+    await waitFor(() => expect(screen.getByText("Abrir el menú")).toHaveFocus())
   })
 
   it("el botón flotante se corre a la izquierda del panel lateral para no tapar sus botones", () => {

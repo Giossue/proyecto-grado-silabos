@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { listAvailableScreenHelp } from "@/api/screen-help"
@@ -129,7 +129,7 @@ describe("AppSidebarLayout", () => {
     })
     try {
       const { unmount } = await mountShell()
-      const banner = observed.find((entry) => entry.target.className === "sticky top-0 z-20 shrink-0")!
+      const banner = observed.find((entry) => entry.target.classList.contains("max-sm:top-(--app-header-height)"))!
       Object.defineProperty(banner.target, "offsetHeight", { configurable: true, value: 42 })
       act(() => banner.notify())
       expect(document.documentElement.style.getPropertyValue("--app-banner-height")).toBe("42px")
@@ -150,7 +150,9 @@ describe("AppSidebarLayout", () => {
     expect(row.querySelector('[data-slot="sidebar"]')).not.toBeNull()
     expect(row.querySelector("#contenido")).not.toBeNull()
     expect(row.querySelector("#contenido")).toHaveClass("sm:border-t-2", "sm:border-navbar-border")
-    expect(header.className).not.toContain("border-b")
+    expect(header.className.replace("max-sm:border-b-2", "")).not.toContain("border-b")
+    expect(header).toHaveClass("sticky", "top-0")
+    expect(header).not.toHaveClass("max-sm:fixed")
     expect(document.querySelector('[data-slot="sidebar-container"]')).toHaveClass("top-(--app-header-height)", "h-[calc(100dvh-var(--app-header-height))]")
     expect(document.querySelector('[data-slot="sidebar-container"]')).not.toHaveClass("h-svh")
   })
@@ -236,17 +238,28 @@ describe("AppSidebarLayout", () => {
     expect(screen.getByRole("button", { name: "Mostrar menú" })).toBe(toggle)
   })
 
-  it("en celular el tutorial y la accesibilidad van en la barra, sin botón flotante", async () => {
-    vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
-    await act(() => screenHelpState.load())
-    await mountShell()
-    const help = screen.getByRole("button", { name: "Tutorial de pantalla" })
-    const accessibility = screen.getAllByRole("button", { name: /accesibilidad/i })
+  it("en celular ☰ abre el menú lateral, y ahí van el tutorial y la accesibilidad", async () => {
+    const width = window.innerWidth
+    window.innerWidth = 390
+    try {
+      vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/admin/periodos", title: "Periodos", content: "Ayuda" }] })
+      await act(() => screenHelpState.load())
+      const user = userEvent.setup()
+      await mountShell()
 
-    expect(help.closest("header[data-app-header]")).not.toBeNull()
-    expect(accessibility).toHaveLength(1)
-    expect(accessibility[0]!.closest("header[data-app-header]")).not.toBeNull()
-    expect(document.querySelector('[data-slot="accessibility-toolbar"]')).toBeNull()
+      expect(screen.getByRole("button", { name: "Tutorial de pantalla" })).toHaveClass("max-sm:hidden")
+      expect(screen.queryByRole("button", { name: /accesibilidad/i })).toBeNull()
+      expect(document.querySelector('[data-slot="accessibility-toolbar"], [data-phone-tools]')).toBeNull()
+
+      await user.click(screen.getByRole("button", { name: "Abrir el menú" }))
+      const tools = await waitFor(() => document.querySelector<HTMLElement>("[data-phone-tools]")!)
+      expect([...tools.querySelectorAll("button")].map((item) => item.textContent)).toEqual(["Tutorial de pantalla", "Accesibilidad"])
+
+      await user.click(within(tools).getByRole("button", { name: "Accesibilidad" }))
+      expect(await screen.findByRole("menu", { name: "Preferencias de accesibilidad" })).toBeInTheDocument()
+    } finally {
+      window.innerWidth = width
+    }
   })
 
   it("en pantallas anchas la accesibilidad es un botón redondo flotante abajo a la derecha, como en la plantilla", async () => {
@@ -298,16 +311,12 @@ describe("AppSidebarLayout", () => {
     expect(assistant).toHaveClass("xl:static", "xl:w-(--layout-assistant-width)")
   })
 
-  it("en el sílabo del docente quita la ayuda y lleva la accesibilidad a la barra superior", async () => {
+  it("en el sílabo del docente quita la ayuda", async () => {
     navigation.reset("/docente/mis-silabos/silabo-1")
     vi.mocked(listAvailableScreenHelp).mockResolvedValueOnce({ help: [{ screen: "/docente/mis-silabos/:syllabus", title: "Sílabo", content: "Ayuda" }] })
     await act(() => screenHelpState.load())
     await mountShell()
     expect(screen.queryByRole("button", { name: "Tutorial de pantalla" })).toBeNull()
-    const accessibility = screen.getAllByRole("button", { name: "Abrir preferencias de accesibilidad" })
-    expect(accessibility).toHaveLength(1)
-    expect(accessibility[0]!.closest("header")).not.toBeNull()
-    expect(accessibility[0]).not.toHaveAttribute("data-floating-tool")
   })
 
   it("al editar el documento de la plantilla quita el tutorial junto con la barra superior", async () => {

@@ -15,7 +15,7 @@ export function WorkspaceLayout({ children }: { children: ReactNode }) {
     <PageTitleContext.Provider value={pageTitleState}>
       <SidebarProvider className="flex-col bg-background">
         <AppSidebarHeader sidebar={false} />
-        <main id="contenido" tabIndex={-1} className="flex flex-1 flex-col p-4 outline-hidden md:p-6 max-sm:pb-[calc(var(--mobile-nav-height)+1rem)]">
+        <main id="contenido" tabIndex={-1} className="flex flex-1 flex-col p-4 outline-hidden md:p-6 max-sm:pb-(--safe-footer-inset)">
           {children}
         </main>
       </SidebarProvider>

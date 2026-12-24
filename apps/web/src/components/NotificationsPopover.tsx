@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useId, useRef, useState, type MouseEvent } from "react"
 import { markAllNotificationsRead, markNotificationRead, type Notification } from "@/api/notifications"
-import { HEADER_ACTION_CLASSES } from "@/components/HeaderShapes"
+import { HEADER_ACTION_CLASSES, HEADER_DOT_CLASSES } from "@/components/HeaderShapes"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
@@ -141,11 +141,10 @@ export function NotificationsPopover() {
                 onClick={goToPageWhenCompact}
               >
                 <Bell data-icon="inline-start" aria-hidden="true" />
-                <span className="text-xs font-medium sm:hidden" aria-hidden="true">Notificaciones</span>
                 {unreadCount > 0 ? (
                   <Badge
                     variant="destructive"
-                    className="absolute top-1 right-1 size-1.5 border-0 p-0 ring-1 ring-background max-sm:top-1.5 max-sm:right-4"
+                    className={HEADER_DOT_CLASSES}
                     aria-hidden="true"
                   />
                 ) : null}

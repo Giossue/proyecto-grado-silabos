@@ -1,23 +1,24 @@
-import { ChevronDown, CircleUser, type LucideIcon } from "lucide-react"
+import { ChevronDown, type LucideIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { HeaderExtra } from "@/lib/headerMemory"
 import { cn } from "@/lib/utils"
 
-export const HEADER_ACTION_CLASSES = "relative sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5"
+export const HEADER_ACTION_CLASSES = "relative rounded-full max-sm:size-10 [&_svg]:max-sm:size-5"
 
-export const HEADER_USER_CLASSES = "h-10 rounded-full pr-3 pl-1 max-sm:rounded-md max-sm:px-2 max-sm:h-12 max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:order-2"
+export const HEADER_DOT_CLASSES = "absolute top-1 right-1 size-1.5 border-0 p-0 ring-1 ring-background max-sm:top-2 max-sm:right-2"
+
+export const HEADER_USER_CLASSES = "h-10 rounded-full pr-3 pl-1 max-sm:w-10 max-sm:px-1"
 
 const REMEMBERED: Record<HeaderExtra, string> = {
   scope: "hidden sm:[html[data-header-extras~=scope]_&]:inline-flex",
   checklist: "hidden [html[data-header-extras~=checklist]_&]:inline-flex",
 }
 
-export function HeaderActionShape({ icon: Icon, label, extra, className }: { icon: LucideIcon; label: string; extra?: HeaderExtra; className?: string }) {
+export function HeaderActionShape({ icon: Icon, extra, className }: { icon: LucideIcon; extra?: HeaderExtra; className?: string }) {
   return (
     <span aria-hidden="true" data-header-shape={extra ?? "action"} className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), HEADER_ACTION_CLASSES, extra && REMEMBERED[extra], className)}>
       <Icon />
-      <span className="text-xs font-medium sm:hidden">{label}</span>
     </span>
   )
 }
@@ -25,12 +26,10 @@ export function HeaderActionShape({ icon: Icon, label, extra, className }: { ico
 export function HeaderUserShape() {
   return (
     <span aria-hidden="true" data-header-shape="user" className={cn(buttonVariants({ variant: "ghost" }), HEADER_USER_CLASSES, "sm:w-[var(--header-user-width,10rem)]")}>
-      <CircleUser className="size-5 sm:hidden" />
-      <span className="text-xs font-medium sm:hidden">Perfil</span>
-      <span className="flex min-w-0 flex-1 items-center gap-2 max-sm:hidden">
+      <span className="flex min-w-0 flex-1 items-center gap-2">
         <Skeleton className="size-8 shrink-0 rounded-full bg-sidebar-foreground/20" />
-        <Skeleton className="h-3.5 min-w-0 flex-1 bg-sidebar-foreground/20" />
-        <ChevronDown data-icon="inline-end" />
+        <Skeleton className="h-3.5 min-w-0 flex-1 bg-sidebar-foreground/20 max-sm:hidden" />
+        <ChevronDown className="max-sm:hidden" data-icon="inline-end" />
       </span>
     </span>
   )

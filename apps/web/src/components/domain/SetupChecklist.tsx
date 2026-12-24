@@ -4,7 +4,7 @@ import { checklist, type Checklist } from "driver.js/checklist"
 import { ListChecks } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef } from "react"
-import { HEADER_ACTION_CLASSES, HeaderActionShape } from "@/components/HeaderShapes"
+import { HEADER_ACTION_CLASSES, HEADER_DOT_CLASSES, HeaderActionShape } from "@/components/HeaderShapes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -96,7 +96,7 @@ export function SetupChecklist() {
     panel.current?.hide()
   }, [])
 
-  if (steps.length === 0) return settled ? null : <HeaderActionShape icon={ListChecks} label="Pendientes" extra="checklist" />
+  if (steps.length === 0) return settled ? null : <HeaderActionShape icon={ListChecks} extra="checklist" />
 
   return (
     <TooltipProvider>
@@ -112,11 +112,10 @@ export function SetupChecklist() {
             onClick={() => panel.current?.toggle()}
           >
             <ListChecks aria-hidden="true" />
-            <span className="text-xs font-medium sm:hidden" aria-hidden="true">Pendientes</span>
             {pending ? (
               <Badge
                 variant="destructive"
-                className="absolute top-1 right-1 size-1.5 border-0 p-0 ring-1 ring-background max-sm:top-1.5 max-sm:right-4"
+                className={HEADER_DOT_CLASSES}
                 aria-hidden="true"
               />
             ) : null}

@@ -2,12 +2,15 @@
 
 import { useEffect } from "react"
 import { Minus, PersonStanding, Plus, RefreshCw, Type, UnfoldHorizontal, WandSparkles, type LucideIcon } from "lucide-react"
+import { HEADER_ACTION_CLASSES } from "@/components/HeaderShapes"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { ACCESSIBILITY_SHORTCUTS, useAccessibility, type AccessibilityShortcut, type AccessibilityTheme } from "@/composables/useAccessibility"
 import { MAX_FONT_SCALE, MIN_FONT_SCALE } from "@/lib/accessibilityPreferences"
+import { focusMenuButton } from "@/lib/phoneMenu"
 import { useSignal } from "@/lib/signal"
+import { cn } from "@/lib/utils"
 import { accessibilityPanelOpen } from "@/state/accessibilityPanel"
 
 const colors: { value: AccessibilityTheme; label: string; swatch: string }[] = [
@@ -54,7 +57,7 @@ const keepOpen = (event: Event): void => {
   event.preventDefault()
 }
 
-export function AccessibilityToolbar({ floating = false }: { floating?: boolean }) {
+export function AccessibilityToolbar({ floating = false, inMenu = false }: { floating?: boolean; inMenu?: boolean }) {
   const { settings, update, reset, changeFontScale } = useAccessibility()
   const open = useSignal(accessibilityPanelOpen)
   useEffect(() => {
@@ -72,9 +75,8 @@ export function AccessibilityToolbar({ floating = false }: { floating?: boolean 
       <PersonStanding aria-hidden="true" className="size-7" />
     </Button>
   ) : (
-    <Button type="button" variant="ghost" size="icon-sm" data-header-accessibility="" className="sm:rounded-full max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5" aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
+    <Button type="button" variant="ghost" size="icon-sm" data-header-accessibility="" className={cn(HEADER_ACTION_CLASSES, inMenu && "max-sm:pointer-events-none max-sm:absolute max-sm:right-2 max-sm:bottom-0 max-sm:size-0 max-sm:opacity-0")} tabIndex={inMenu ? -1 : undefined} aria-hidden={inMenu || undefined} aria-label="Abrir preferencias de accesibilidad" aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.toggleMenu.aria}>
       <PersonStanding aria-hidden="true" />
-      <span className="text-xs font-medium sm:hidden" aria-hidden="true">Accesibilidad</span>
     </Button>
   )
 
@@ -89,7 +91,7 @@ export function AccessibilityToolbar({ floating = false }: { floating?: boolean 
             <TooltipContent side={floating ? "left" : "bottom"}>Accesibilidad <span aria-hidden="true">Alt + {ACCESSIBILITY_SHORTCUTS.toggleMenu.label}</span></TooltipContent>
           </Tooltip>
         </TooltipProvider>
-        <DropdownMenuContent side={floating ? "top" : "bottom"} align="end" collisionPadding={8} aria-label="Preferencias de accesibilidad" aria-labelledby={undefined} className="max-h-[min(80vh,36rem,var(--radix-dropdown-menu-content-available-height))] w-84 max-w-[calc(100vw-1rem)] p-2">
+        <DropdownMenuContent side={floating ? "top" : "bottom"} align="end" collisionPadding={8} onCloseAutoFocus={inMenu ? (event) => { event.preventDefault(); focusMenuButton() } : undefined} aria-label="Preferencias de accesibilidad" aria-labelledby={undefined} className="max-h-[min(80vh,36rem,var(--radix-dropdown-menu-content-available-height))] w-84 max-w-[calc(100vw-1rem)] p-2">
           <DropdownMenuGroup>
             <DropdownMenuLabel className={labelClassName}>Tamaño del texto<span className="font-medium tracking-normal normal-case">{Math.round(settings.fontScale * 100)}%</span></DropdownMenuLabel>
             <DropdownMenuItem className={itemClassName} disabled={settings.fontScale <= MIN_FONT_SCALE} onSelect={(event) => { keepOpen(event); changeFontScale(-1) }} aria-keyshortcuts={ACCESSIBILITY_SHORTCUTS.decreaseText.aria}>

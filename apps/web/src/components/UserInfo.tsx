@@ -23,7 +23,7 @@ export function UserInfo({ user, showEmail = false, showFullName = false, nameCl
         </AvatarFallback>
       </Avatar>
 
-      <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
+      <div data-user-text className="grid min-w-0 flex-1 text-left text-sm leading-tight">
         <span className={cn("font-medium", showFullName ? "whitespace-normal wrap-break-word" : "truncate", nameClass)}>{user.nombre}</span>
         {subtitle || showEmail ? (
           <span className="truncate text-xs text-muted-foreground">

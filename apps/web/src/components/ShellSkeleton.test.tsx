@@ -81,7 +81,7 @@ describe("la carcasa mientras se confirma la sesión", () => {
 
     expect(before.menu).toContain('data-slot="sidebar-menu-button"')
     expect(pieces()).toEqual({ menu: before.menu, toggle: before.toggle, title: before.title })
-    expect(before.actions.map(({ icon }) => icon)).toEqual([["lucide-map"], ["lucide-bell"], ["lucide-circle-user", "lucide-chevron-down"]])
+    expect(before.actions.map(({ icon }) => icon)).toEqual([["lucide-map"], ["lucide-bell"], ["lucide-chevron-down"]])
     expect(actions().map(({ icon }) => icon)).toEqual(before.actions.map(({ icon }) => icon))
     expect(actions()[1]!.classes).toBe(before.actions[1]!.classes)
   })

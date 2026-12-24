@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { listAvailableScreenHelp } from "@/api/screen-help"
 import { ScreenHelpButton } from "@/components/domain/ScreenHelpButton"
+import { screenTourRequests } from "@/lib/phoneMenu"
 import { sessionState } from "@/state/session"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
@@ -91,13 +92,16 @@ describe("ScreenHelpButton", () => {
     expect((await screen.findAllByText("Tutorial de pantalla")).length).toBeGreaterThan(0)
   })
 
-  it("en la barra de abajo del celular lleva la palabra «Tutorial»", async () => {
+  it("en celular no va en la barra: la guía empieza desde el menú lateral y al cerrarse el foco vuelve a ☰", async () => {
     vi.mocked(listAvailableScreenHelp).mockResolvedValue({ help: [help] })
     signIn()
-    renderWithProviders(<header><ScreenHelpButton navBar /></header>)
+    renderWithProviders(<header><button data-menu-button>Abrir el menú</button><ScreenHelpButton inMenu /></header>)
     await flush()
 
-    expect(button().textContent).toBe("Tutorial")
-    expect(button()).toHaveClass("max-sm:flex-col", "max-sm:h-12")
+    expect(button()).toHaveClass("max-sm:hidden")
+    act(() => { screenTourRequests.value += 1 })
+    const popover = await openedPopover()
+    ;(popover.querySelector(".driver-popover-close-btn") as HTMLElement).click()
+    await vi.waitFor(() => expect(screen.getByText("Abrir el menú")).toHaveFocus())
   })
 })

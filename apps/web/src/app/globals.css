@@ -372,9 +372,8 @@
     --app-header-height: calc(4rem + env(safe-area-inset-top));
     --safe-footer-inset: calc(1rem + env(safe-area-inset-bottom));
     --safe-header-inset: calc(1rem + env(safe-area-inset-top));
-    --mobile-nav-height: calc(3.5rem + env(safe-area-inset-bottom));
-    --page-mobile-actions-inset: calc(6rem + var(--mobile-nav-height));
-    --page-mobile-actions-bottom: calc(var(--mobile-nav-height) + 1rem);
+    --page-mobile-actions-inset: calc(6rem + env(safe-area-inset-bottom));
+    --page-mobile-actions-bottom: var(--safe-footer-inset);
     --page-mobile-actions-right: calc(1rem + env(safe-area-inset-right));
     --configuration-workspace-columns: minmax(0, 2fr) minmax(18rem, 1fr);
     --layer-modal: 50;
@@ -1374,8 +1373,6 @@ html[data-motion='none'] .ai-button {
 }
 @media (width < 40rem) {
     .driver-checklist.setup-checklist {
-        top: auto;
-        bottom: calc(var(--mobile-nav-height) + 0.5rem + env(safe-area-inset-bottom));
         left: calc(1rem + env(safe-area-inset-left));
         right: calc(1rem + env(safe-area-inset-right));
         max-width: none;
@@ -1490,10 +1487,18 @@ tbody tr:hover > [data-sticky-end] {
 }
 
 @media (width < 40rem) {
+    :root {
+        --app-header-height: calc(3.5rem + env(safe-area-inset-top));
+    }
+
     body,
     html {
         height: auto;
         overflow: visible;
+    }
+
+    html {
+        scroll-padding-top: calc(var(--app-header-height) + var(--app-banner-height, 0px));
     }
 
     [data-app-scroll] {

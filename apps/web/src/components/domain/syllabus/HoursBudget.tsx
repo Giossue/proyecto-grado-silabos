@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import type { TableCheck } from "@silabos/shared/lib/responseTable"
 import { formatTotal } from "@silabos/shared/lib/blocks/scope"
 
-export const BELOW_HOURS = "[&_:is(input,textarea,button)]:scroll-mt-24 max-sm:[&_:is(input,textarea,button)]:scroll-mt-48"
+export const BELOW_HOURS = "[&_:is(input,textarea,button)]:scroll-mt-24"
 
 export const budgetShown = ({ shown, used, target }: TableCheck): boolean => shown && (used !== 0 || (target !== null && target !== 0))
 
@@ -39,7 +39,7 @@ function BudgetLine({ check }: { check: TableCheck }) {
 export function HoursBudget({ checks }: { checks: TableCheck[] }) {
   if (checks.length === 0) return null
   return (
-    <div data-hours-budget="" className="sticky top-(--hours-top,0px) z-10 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-card px-4 py-3 text-sm shadow-surface ring-1 ring-surface-ring max-sm:top-(--app-banner-height,0px)">
+    <div data-hours-budget="" className="sticky top-(--hours-top,0px) z-10 flex flex-wrap items-center gap-x-6 gap-y-1 rounded-md bg-card px-4 py-3 text-sm shadow-surface ring-1 ring-surface-ring max-sm:top-[calc(var(--app-header-height)+var(--app-banner-height,0px))]">
       <ul className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums" aria-live="polite">
         {checks.map((check, index) => (
           <BudgetLine key={index} check={check} />

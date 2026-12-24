@@ -3,12 +3,14 @@
 import type { Driver, DriveStep } from "driver.js"
 import { Map as MapIcon } from "lucide-react"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef } from "react"
+import { useEffect, useEffectEvent, useRef } from "react"
+import { HEADER_ACTION_CLASSES } from "@/components/HeaderShapes"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useCurrentFullPath } from "@/composables/useCurrentUrl"
 import { helpScreens } from "@/lib/helpScreens"
 import { scrollBehavior } from "@/lib/motion"
+import { focusMenuButton, screenTourRequests } from "@/lib/phoneMenu"
 import { matchRoute } from "@/lib/routeTable"
 import { screenTours } from "@/lib/screenTours"
 import { cn } from "@/lib/utils"
@@ -28,8 +30,8 @@ const visible = (selector: string): HTMLElement | null => {
   return element && element.getClientRects().length > 0 ? element : null
 }
 
-/** Screen tutorial button for a header. `navBar` adds the labelled style of the phone bottom bar. */
-export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
+/** Screen tutorial button for a header. With `inMenu`, on phones the tutorial starts from the side menu instead. */
+export function ScreenHelpButton({ inMenu = false }: { inMenu?: boolean }) {
   const pathname = usePathname()
   const fullPath = useCurrentFullPath()
   const button = useRef<HTMLButtonElement | null>(null)
@@ -52,7 +54,7 @@ export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
     }
   }, [fullPath])
 
-  const start = async (): Promise<void> => {
+  const start = async (fromMenu = false): Promise<void> => {
     const driver = await loadDriver()
     stop()
     const found = (screenTours[screen] ?? [])
@@ -77,11 +79,15 @@ export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
       overlayOpacity: 0.55,
       onDestroyed: () => {
         tour.current = null
-        button.current?.focus({ focusVisible: false } as FocusOptions)
+        if (fromMenu) focusMenuButton()
+        else button.current?.focus({ focusVisible: false } as FocusOptions)
       },
     })
     tour.current.drive()
   }
+
+  const startFromMenu = useEffectEvent(() => void start(true))
+  useEffect(() => (inMenu ? screenTourRequests.subscribe(() => startFromMenu()) : undefined), [inMenu])
 
   if (!help) return null
 
@@ -94,12 +100,11 @@ export function ScreenHelpButton({ navBar = false }: { navBar?: boolean }) {
             type="button"
             variant="ghost"
             size="icon-sm"
-            className={cn("sm:rounded-full", navBar && "max-sm:h-12 max-sm:w-auto max-sm:min-w-16 max-sm:flex-col max-sm:gap-0.5 max-sm:px-3 max-sm:order-1 [&_svg]:max-sm:size-5")}
+            className={cn(HEADER_ACTION_CLASSES, inMenu && "max-sm:hidden")}
             aria-label="Tutorial de pantalla"
             onClick={() => void start()}
           >
             <MapIcon aria-hidden="true" />
-            {navBar ? <span className="text-xs font-medium sm:hidden" aria-hidden="true">Tutorial</span> : null}
           </Button>
         </TooltipTrigger>
         <TooltipContent>Tutorial de pantalla</TooltipContent>

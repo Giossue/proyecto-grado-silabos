@@ -48,9 +48,9 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
             {!documentOpen ? <AppSidebarHeader breadcrumbs={breadcrumbs} pageTitle={pageTitle} sidebar={sidebarVisible} /> : null}
             <div className="flex min-h-0 w-full flex-1">
               {sidebarVisible ? <AppSidebar /> : null}
-              <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : `${CONTENT_LINE} min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-(--mobile-nav-height)`}>
+              <AppContent variant="sidebar" className={documentOpen ? "min-h-0 overflow-clip" : `${CONTENT_LINE} min-h-0 overflow-clip max-sm:overflow-visible max-sm:pb-[env(safe-area-inset-bottom)]`}>
                 {!documentOpen ? (
-                  <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0">
+                  <div ref={publishBannerHeight} className="sticky top-0 z-20 shrink-0 max-sm:top-(--app-header-height)">
                     <RoleDeadlineBanner />
                   </div>
                 ) : null}

@@ -39,11 +39,10 @@ export function ShellSkeleton() {
   return (
     <AppShell variant="sidebar" className="h-dvh min-h-0 flex-col max-sm:h-auto max-sm:min-h-dvh">
       <AppHeaderFrame>
-        <HeaderActionShape icon={ArrowLeftRight} label="Cambiar" extra="scope" />
-        {showsTutorial(pathname) ? <HeaderActionShape icon={MapIcon} label="Tutorial" /> : null}
-        <HeaderActionShape icon={PersonStanding} label="Accesibilidad" className="sm:hidden" />
-        <HeaderActionShape icon={ListChecks} label="Pendientes" extra="checklist" />
-        <HeaderActionShape icon={Bell} label="Notificaciones" />
+        <HeaderActionShape icon={ArrowLeftRight} extra="scope" />
+        {showsTutorial(pathname) ? <HeaderActionShape icon={MapIcon} className="max-sm:hidden" /> : null}
+        <HeaderActionShape icon={ListChecks} extra="checklist" />
+        <HeaderActionShape icon={Bell} />
         <HeaderUserShape />
       </AppHeaderFrame>
       <div className="flex min-h-0 w-full flex-1">

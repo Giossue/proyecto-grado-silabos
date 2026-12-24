@@ -563,7 +563,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     <div className="flex min-w-0 flex-col gap-4" role="region" aria-label="Constructor de la plantilla en tarjetas" data-form-builder>
       <span data-save-status aria-live="polite" className="sr-only">{STATUS[status]}</span>
       {fullScreen ? null : (
-        <div data-form-topbar className="sticky -top-3 z-30 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
+        <div data-form-topbar className="sticky -top-3 z-30 max-sm:top-[calc(var(--app-header-height)+var(--app-banner-height,0px)-0.75rem)] max-sm:z-15 -mx-4 -mt-4 bg-background px-4 pt-6 pb-3 sm:-mx-6 sm:-mt-6 sm:px-6">
           <div className={cn(TEMPLATE_COLUMN, "flex flex-wrap items-center justify-between gap-x-4 gap-y-3")}>
             <div className="flex flex-col items-start gap-2">
               <Button type="button" variant="link" className="h-auto px-0" data-tour="template-back" onClick={leave}>

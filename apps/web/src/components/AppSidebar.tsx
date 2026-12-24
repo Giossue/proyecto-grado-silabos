@@ -6,6 +6,7 @@ import { InstitutionalLogo } from "@/components/InstitutionalLogo"
 import { useEffect, useRef, type ReactNode } from "react"
 import { NavFooter } from "@/components/NavFooter"
 import { NavMain } from "@/components/NavMain"
+import { PhoneTools } from "@/components/PhoneTools"
 import {
   Sidebar,
   SidebarContent,
@@ -53,6 +54,7 @@ export function AppSidebar() {
   return (
     <SidebarFrame>
       <NavMain items={mainNavItems} />
+      {isMobile ? <PhoneTools onChoose={() => setOpenMobile(false)} /> : null}
     </SidebarFrame>
   )
 }
