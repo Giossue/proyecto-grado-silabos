@@ -113,10 +113,10 @@ export function SyllabusJourneyScene() {
         />
         <div className="relative flex justify-center overflow-hidden rounded-[0.3em] bg-muted p-[0.8em]">
           <div className="relative flex w-full gap-[1.5em] overflow-hidden rounded-[0.15em] bg-card px-[1.2em] py-[1em] shadow-surface">
-            <span data-part="scan" className="invisible absolute inset-x-0 top-0 h-[3em] bg-info/20" />
-            <div className="flex flex-1 flex-col gap-[0.8em]">
+            <div className="relative flex flex-1 flex-col gap-[0.8em]">
+              <span data-part="scan" className="invisible absolute -inset-x-[0.6em] top-0 h-[3.2em] rounded-[0.3em] bg-info/20" />
               {[["94%", "78%"], ["88%", "96%"], ["92%", "64%"]].map((widths, index) => (
-                <div key={index} data-part="review-block" className="flex items-center gap-[1em]">
+                <div key={index} data-part="review-block" className="relative flex items-center gap-[1em]">
                   <SceneBars widths={["38%", ...widths]} className="flex-1" />
                   <Checked part="review-check" />
                 </div>
