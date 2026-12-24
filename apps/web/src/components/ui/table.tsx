@@ -43,7 +43,7 @@ function Table({
         className={cn(
           "w-full rounded-md bg-card shadow-surface ring-1 ring-surface-ring [&:has(>table[data-cards=true])]:max-sm:shadow-none [&:has(>table[data-cards=true])]:max-sm:ring-0 [&:has(>table[data-cards=true])]:max-sm:overflow-visible [&:has(>table[data-cards=true])]:max-sm:bg-transparent",
           pinned
-            ? "overflow-clip sm:[&>table>thead]:sticky sm:[&>table>thead]:top-0 sm:[&>table>thead]:z-10 sm:[&>table>thead>tr]:border-b-0 sm:[&>table>thead>tr>th]:relative sm:[&>table>thead>tr>th]:bg-card sm:[&>table>thead>tr>th]:after:absolute sm:[&>table>thead>tr>th]:after:inset-x-0 sm:[&>table>thead>tr>th]:after:bottom-0 sm:[&>table>thead>tr>th]:after:h-px sm:[&>table>thead>tr>th]:after:bg-border"
+            ? "overflow-clip sm:[&>table>thead]:sticky sm:[&>table>thead]:top-0 sm:[&>table>thead]:z-10 sm:[&>table>thead>tr]:border-b-0 sm:[&>table>thead>tr>th]:relative sm:[&>table>thead>tr>th]:bg-muted sm:[&>table>thead>tr>th]:after:absolute sm:[&>table>thead>tr>th]:after:inset-x-0 sm:[&>table>thead>tr>th]:after:bottom-0 sm:[&>table>thead>tr>th]:after:h-px sm:[&>table>thead>tr>th]:after:bg-border"
             : "overflow-x-auto overflow-y-hidden"
         )}
         tabIndex={overflows ? 0 : undefined}
@@ -81,11 +81,13 @@ function Table({
 }
 
 function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
+  const list = React.useContext(TableListContext)
+
   return (
     <thead
       data-slot="table-header"
       role="rowgroup"
-      className={cn("bg-card [&_tr]:border-b", className)}
+      className={cn(list ? "bg-muted" : "bg-card", "[&_tr]:border-b", className)}
       {...props}
     />
   )

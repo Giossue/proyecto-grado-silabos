@@ -83,7 +83,7 @@ export function TableLoadingSkeleton({
       <div className="min-w-0" data-skeleton="table-content">
         <div className="hidden overflow-hidden rounded-md bg-card shadow-surface ring-1 ring-surface-ring sm:block" data-skeleton="table-desktop">
           <div style={{ minWidth: minimumWidth }}>
-            <div className="grid h-10 items-stretch border-b" style={{ gridTemplateColumns: gridColumns }}>
+            <div data-skeleton="table-head" className="grid h-10 items-stretch border-b bg-muted" style={{ gridTemplateColumns: gridColumns }}>
               {range(columnCount).map((column) => (
                 <div key={column} className="flex min-w-0 items-center px-5">
                   <Skeleton className={cn("h-3.5", isActions(column) ? "mx-auto w-full" : isNumber(column) ? "ml-auto w-16" : "w-24 max-w-full")} />

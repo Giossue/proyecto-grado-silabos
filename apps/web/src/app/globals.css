@@ -876,6 +876,13 @@
         background-color: var(--color-card);
     }
 
+    table[data-overflows='true'][data-cards='true']:has([data-table-actions])
+        > thead
+        > tr
+        > th:last-child {
+        background-color: var(--color-muted);
+    }
+
     table[data-overflows='true']:has([data-table-actions])
         > tbody
         > tr:hover
@@ -940,7 +947,7 @@
         }
 
         [data-table-pin] > [data-slot='table-container'] > table > thead > tr > th {
-            background-color: var(--card);
+            background-color: var(--muted);
             box-shadow: inset 0 -1px 0 var(--border);
         }
     }
