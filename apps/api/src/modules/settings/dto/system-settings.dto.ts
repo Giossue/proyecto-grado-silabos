@@ -1,5 +1,5 @@
 import { librarySettingsBody, notificationSettingsBody, teacherAssistantSettingsBody } from "@silabos/shared/schemas/operationsApi"
-import { INSTRUCTION_MAX, INSTRUCTION_PARTS } from "@silabos/shared/lib/assistantInstructions"
+import { ALL_INSTRUCTION_PARTS, INSTRUCTION_MAX } from "@silabos/shared/lib/assistantInstructions"
 import { ASSISTANT_PROVIDERS, assistantModelIds, assistantReasoningLevels } from "@silabos/shared/lib/assistantProviders"
 import { TRUSTED_SITES_MAX } from "@silabos/shared/schemas/operations"
 import { createZodDto } from "nestjs-zod"
@@ -22,8 +22,8 @@ const model = z.enum(assistantModelIds()).optional().describe("Modelo de esa IA.
 const reasoning = z.enum(assistantReasoningLevels()).optional().describe("Cuánto razona antes de contestar. Cada modelo acepta sus niveles; si falta, usa el habitual del modelo.")
 
 const instructions = z
-  .object(Object.fromEntries(INSTRUCTION_PARTS.map(({ clave, nombre }) => [clave, z.string().max(INSTRUCTION_MAX).optional().describe(nombre)])))
+  .object(Object.fromEntries(ALL_INSTRUCTION_PARTS.map(({ clave, nombre }) => [clave, z.string().max(INSTRUCTION_MAX).optional().describe(nombre)])))
   .optional()
-  .describe("Instrucciones del asistente, por parte. Una parte que falta conserva lo guardado; se guarda solo lo que difiere del texto original.")
+  .describe("Instrucciones del asistente, por parte: las de conversar y, con `ficha_`, las de leer un documento al subirlo. Una parte que falta conserva lo guardado; se guarda solo lo que difiere del texto original.")
 
 export class TeacherAssistantSettingsDto extends createZodDto(teacherAssistantSettingsBody.extend({ trusted_sites: trustedSites, provider, model, reasoning, instructions })) {}

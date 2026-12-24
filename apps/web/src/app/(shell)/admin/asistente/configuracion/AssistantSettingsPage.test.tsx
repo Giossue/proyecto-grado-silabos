@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { ApiError } from "@/api/client"
@@ -195,6 +195,64 @@ describe("Asistente IA › Configuración", () => {
     await openNode("Internet")
     expect(dialogTitle()).toBe("Páginas confiables")
     expect(document.body.querySelectorAll(".react-flow__edge-path")).toHaveLength(9)
+  })
+
+  describe("la pestaña de los documentos", () => {
+    const openTab = async (name: string): Promise<void> => {
+      fireEvent.mouseDown(screen.getByRole("tab", { name }))
+      await flush()
+    }
+    const texts = (): (string | null)[] => [...document.body.querySelectorAll<HTMLElement>("[data-flow-node]")].map((item) => item.textContent)
+
+    it("tiene su propio dibujo en otra pestaña, que queda en la dirección", async () => {
+      renderWithProviders(<AssistantSettingsPage />)
+      await flush()
+      expect(screen.getByRole("group", { name: "Cómo trabaja el asistente" })).toBeTruthy()
+
+      await openTab("Documentos")
+      expect(window.location.search).toBe("?flujo=documentos")
+      expect(screen.queryByRole("group", { name: "Cómo trabaja el asistente" })).toBeNull()
+      expect(screen.getByRole("group", { name: "Cómo se leen los documentos" })).toBeTruthy()
+      expect(texts()).toEqual(["PDFDe apoyo", "LectorLee al subirlo", "ChatUsa la ficha", "Modelo de IADeepSeek Flash", "FichaLo que guarda", "InstruccionesOriginales", "ResumenDe qué trata", "DatosCon su página", "TablasCompletas", "SeccionesTítulos y páginas"])
+      expect([...document.body.querySelectorAll<HTMLElement>("button[data-flow-node]")].map((item) => item.dataset.flowNode)).toEqual(["lectura"])
+
+      await openTab("Chat")
+      expect(window.location.search).toBe("")
+      expect(flowNode("Asistente")).toBeDefined()
+    })
+
+    it("sus instrucciones se cambian ahí, aparte de las del chat, y sin tablas lo dice el dibujo", async () => {
+      navigation.reset("/admin/asistente/configuracion?flujo=documentos")
+      vi.mocked(updateSystemSettings).mockResolvedValue(stored({ instructions: { value: { ...DEFAULT_INSTRUCTIONS, ficha_tablas: "" }, source: "pantalla" } }))
+      renderWithProviders(<AssistantSettingsPage />)
+      await flush()
+      await openNode("Instrucciones")
+
+      expect(dialogTitle()).toBe("Instrucciones del lector")
+      expect(document.body.querySelector<HTMLTextAreaElement>("#settings-instruction-ficha_datos")!.value).toBe(DEFAULT_INSTRUCTIONS.ficha_datos)
+      expect(dialog()!.textContent).toContain("Vale para los PDF que se suban desde ahora")
+      fireEvent.keyDown(document.body.querySelector("#settings-instruction-part")!, { key: "Enter" })
+      await flush()
+      expect([...document.body.querySelectorAll('[role="option"]')].map((item) => item.textContent)).toEqual(["1. Qué datos guardar", "2. Qué tablas copiar", "3. Qué dejar fuera"])
+      fireEvent.keyDown(document.body.querySelectorAll('[role="option"]')[1]!, { key: "Enter" })
+      await flush()
+      await setInput("settings-instruction-ficha_tablas", "")
+      await saveDialog()
+
+      expect(updateSystemSettings).toHaveBeenCalledWith("asistente-docente", { enabled: false, instructions: { ...DEFAULT_INSTRUCTIONS, ficha_tablas: "" } })
+      expect(flowNode("Instrucciones").textContent).toBe("Instrucciones1 parte cambiada")
+      expect(texts()).toContain("TablasNo copia")
+      await openTab("Chat")
+      expect(flowNode("Instrucciones").textContent).toBe("InstruccionesOriginales")
+    })
+
+    it("con Gemini lee el modelo elegido, y sin su clave dice que falta", async () => {
+      navigation.reset("/admin/asistente/configuracion?flujo=documentos")
+      vi.mocked(getSystemSettings).mockResolvedValue(stored({ provider: { value: "gemini", source: "pantalla", available: ["deepseek"] }, model: { value: "gemini-4-neon", source: "pantalla" } }))
+      renderWithProviders(<AssistantSettingsPage />)
+      await flush()
+      expect(texts()).toEqual(expect.arrayContaining(["LectorFalta la clave", "Modelo de IAGemini Neon"]))
+    })
   })
 
   it("una IA sin clave en el servidor sale apagada y lo dice", async () => {

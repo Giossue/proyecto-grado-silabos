@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { describe, expect, it, vi } from "vitest"
 import { DocumentReaderCut, DocumentReaderUnavailable, type ReadRequest } from "../ai/documentReader"
 import type { Consumption } from "../ai/consumption"
@@ -37,6 +38,7 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
         return answer
       },
     })),
+    instructions: async () => DEFAULT_INSTRUCTIONS,
     file: vi.fn(async () => PDF),
     pageCount: async () => 9,
     now: () => Date.UTC(2026, 11, 24, 15),
@@ -65,6 +67,35 @@ describe("building the card of a support document", () => {
     })
     return { deps, saved, questions }
   }
+
+  it("asks for what Administration wrote about the data, the tables and what to leave out, without touching the form of the answer", async () => {
+    const { deps, questions } = reading(9, () => written({ resumen: "x", secciones: [] }))
+    deps.instructions = async () => ({ ficha_datos: "TIC y horarios de laboratorio", ficha_tablas: "Los horarios.", ficha_omitir: "La portada" })
+    await build(deps)
+
+    const [asked] = questions
+    expect(asked).toContain("En «datos» pon TIC y horarios de laboratorio. Cada dato es corto")
+    expect(asked).toContain("En «tablas» copia completas, con el texto del documento, los horarios. Son como mucho 30.")
+    expect(asked).toContain("\nDeja fuera la portada.\n")
+    expect(asked).toContain("En ninguna parte pongas datos personales.")
+    expect(asked).toContain("Responde solo con un objeto JSON")
+    expect(asked).not.toContain("matrículas")
+  })
+
+  it("asks for no tables when that part is empty, and leaves out the sentence of any other empty part", async () => {
+    const { deps, questions } = reading(45, () => written({ resumen: "x", secciones: [] }))
+    deps.instructions = async () => ({ ficha_datos: " ", ficha_tablas: "", ficha_omitir: "" })
+    await build(deps)
+
+    expect(questions).toHaveLength(2)
+    for (const asked of questions) {
+      expect(asked).not.toContain("tablas\"")
+      expect(asked).not.toContain("En «tablas»")
+      expect(asked).not.toMatch(/, las tablas y|Una tabla que/)
+      expect(asked).not.toContain("Deja fuera")
+      expect(asked).toContain("\nCada dato es corto")
+    }
+  })
 
   it("asks the chosen reader for the card of the whole PDF and saves its summary, facts, tables and sections for that file", async () => {
     const { deps, saved, asked } = world("Aquí está:\n```json\n" + written({ resumen: " Regula las\nprácticas. ", datos: [fact(" Nota mínima:\n7 sobre 10 ", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 2", 4, 9), section("Capítulo 1", 1, 3)], tablas: [grid(" Rúbrica\noral ", 4, 5, [["Claridad", 1], ["Orden\n", null]])] }) + "\n```")

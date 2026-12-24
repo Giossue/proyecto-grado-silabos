@@ -1,37 +1,33 @@
+import type { LucideIcon } from "lucide-react"
 import { MarkerType, Position, type Edge, type Node, type NodeHandle } from "@xyflow/react"
 
-export const SETTINGS_NODES = ["asistente", "modelo", "instrucciones", "internet"] as const
-export type SettingsNode = (typeof SETTINGS_NODES)[number]
-export type FlowNodeId = SettingsNode | "pregunta" | "respuesta" | "fuentes" | "silabo" | "malla" | "documentos"
+/** Los lugares del dibujo. Cada flujo pone en ellos sus propios pasos. */
+export const FLOW_SLOTS = ["entrada", "agente", "salida", "modelo", "centro", "instrucciones", "primera", "segunda", "tercera", "cuarta"] as const
+export type FlowSlot = (typeof FLOW_SLOTS)[number]
 
-export type FlowNodeContent = { title: string; detail: string; muted?: boolean }
-export type FlowNodeData = FlowNodeContent & {
-  id: FlowNodeId
-  upright: boolean
-  handles: NodeHandle[]
-  onOpen?: () => void
-}
+export type FlowStep = { id: string; icon: LucideIcon; title: string; detail: string; muted?: boolean; onOpen?: () => void }
+export type FlowNodeData = FlowStep & { upright: boolean; handles: NodeHandle[] }
 export type FlowEdgeData = { channel: number }
 
 type Box = { x: number; y: number; width: number; height: number }
-type Link = { source: FlowNodeId; target: FlowNodeId; from: Position; to: Position; sourceX?: number; targetX?: number; main?: boolean }
-type Plan = { width: number; height: number; padding: number; upright: readonly FlowNodeId[]; boxes: Record<FlowNodeId, Box>; links: Link[] }
+type Link = { source: FlowSlot; target: FlowSlot; from: Position; to: Position; sourceX?: number; targetX?: number; main?: boolean }
+type Plan = { width: number; height: number; padding: number; upright: readonly FlowSlot[]; boxes: Record<FlowSlot, Box>; links: Link[] }
 
 const HANDLE = 8
 const CHANNEL = 22
 const SMALLEST_WIDE_ZOOM = 0.9
-const SOURCES: readonly FlowNodeId[] = ["silabo", "malla", "documentos", "internet"]
+const SOURCES: readonly FlowSlot[] = ["primera", "segunda", "tercera", "cuarta"]
 
 const box = (x: number, y: number, width: number, height: number): Box => ({ x, y, width, height })
-const supply = (source: FlowNodeId, target: FlowNodeId): Link => ({ source, target, from: Position.Bottom, to: Position.Top })
+const supply = (source: FlowSlot, target: FlowSlot): Link => ({ source, target, from: Position.Bottom, to: Position.Top })
 const SUPPLIES: Link[] = [
-  supply("asistente", "modelo"),
-  supply("asistente", "fuentes"),
-  supply("asistente", "instrucciones"),
-  supply("fuentes", "silabo"),
-  supply("fuentes", "malla"),
-  supply("fuentes", "documentos"),
-  supply("fuentes", "internet"),
+  supply("agente", "modelo"),
+  supply("agente", "centro"),
+  supply("agente", "instrucciones"),
+  supply("centro", "primera"),
+  supply("centro", "segunda"),
+  supply("centro", "tercera"),
+  supply("centro", "cuarta"),
 ]
 
 const NARROWEST_WIDE = 660
@@ -46,19 +42,19 @@ const row = (y: number, height: number, width: number, sizes: number[]): Box[] =
 }
 
 const widePlan = (width: number): Plan => {
-  const [pregunta, asistente, respuesta] = row(0, 68, width, [176, 200, 176]) as [Box, Box, Box]
-  const [modelo, fuentes, instrucciones] = row(116, 68, width, [210, 210, 210]) as [Box, Box, Box]
-  const [silabo, malla, documentos, internet] = row(232, 120, width, [153, 153, 153, 153]) as [Box, Box, Box, Box]
+  const [entrada, agente, salida] = row(0, 68, width, [176, 200, 176]) as [Box, Box, Box]
+  const [modelo, centro, instrucciones] = row(116, 68, width, [210, 210, 210]) as [Box, Box, Box]
+  const [primera, segunda, tercera, cuarta] = row(232, 120, width, [153, 153, 153, 153]) as [Box, Box, Box, Box]
 
   return {
     width,
     height: 352,
     padding: WIDE_PADDING,
     upright: SOURCES,
-    boxes: { pregunta, asistente, respuesta, modelo, fuentes, instrucciones, silabo, malla, documentos, internet },
+    boxes: { entrada, agente, salida, modelo, centro, instrucciones, primera, segunda, tercera, cuarta },
     links: [
-      { source: "pregunta", target: "asistente", from: Position.Right, to: Position.Left, main: true },
-      { source: "asistente", target: "respuesta", from: Position.Right, to: Position.Left, main: true },
+      { source: "entrada", target: "agente", from: Position.Right, to: Position.Left, main: true },
+      { source: "agente", target: "salida", from: Position.Right, to: Position.Left, main: true },
       ...SUPPLIES,
     ],
   }
@@ -70,20 +66,20 @@ const COMPACT: Plan = {
   padding: 12,
   upright: ["modelo", "instrucciones", ...SOURCES],
   boxes: {
-    pregunta: box(0, 0, 143, 68),
-    respuesta: box(157, 0, 143, 68),
-    asistente: box(0, 116, 300, 68),
+    entrada: box(0, 0, 143, 68),
+    salida: box(157, 0, 143, 68),
+    agente: box(0, 116, 300, 68),
     modelo: box(0, 232, 143, 120),
     instrucciones: box(157, 232, 143, 120),
-    fuentes: box(50, 400, 200, 68),
-    silabo: box(0, 516, 143, 120),
-    malla: box(157, 516, 143, 120),
-    documentos: box(0, 684, 143, 120),
-    internet: box(157, 684, 143, 120),
+    centro: box(50, 400, 200, 68),
+    primera: box(0, 516, 143, 120),
+    segunda: box(157, 516, 143, 120),
+    tercera: box(0, 684, 143, 120),
+    cuarta: box(157, 684, 143, 120),
   },
   links: [
-    { source: "pregunta", target: "asistente", from: Position.Bottom, to: Position.Top, targetX: 71.5, main: true },
-    { source: "asistente", target: "respuesta", from: Position.Top, to: Position.Bottom, sourceX: 228.5, main: true },
+    { source: "entrada", target: "agente", from: Position.Bottom, to: Position.Top, targetX: 71.5, main: true },
+    { source: "agente", target: "salida", from: Position.Top, to: Position.Bottom, sourceX: 228.5, main: true },
     ...SUPPLIES,
   ],
 }
@@ -114,9 +110,8 @@ const planFor = (available: number, scale: number): Plan =>
 type FlowOptions = {
   available: number
   textScale: number
-  enabled: boolean
-  content: Record<FlowNodeId, FlowNodeContent>
-  onOpen: (node: SettingsNode) => void
+  active: boolean
+  steps: Record<FlowSlot, FlowStep>
 }
 
 export type AssistantFlowLayout = {
@@ -126,14 +121,12 @@ export type AssistantFlowLayout = {
   height: number
 }
 
-const isSettingsNode = (id: FlowNodeId): id is SettingsNode => (SETTINGS_NODES as readonly FlowNodeId[]).includes(id)
-
-export function assistantFlowLayout({ available, textScale, enabled, content, onOpen }: FlowOptions): AssistantFlowLayout {
+export function assistantFlowLayout({ available, textScale, active, steps }: FlowOptions): AssistantFlowLayout {
   const plan = scaled(planFor(available, textScale), textScale)
   const fullWidth = plan.width + plan.padding * 2
   const zoom = available === 0 ? 1 : Math.min(1, available / fullWidth)
-  const handles = new Map<FlowNodeId, Map<string, NodeHandle>>()
-  const addHandle = (id: FlowNodeId, handle: NodeHandle): void => {
+  const handles = new Map<FlowSlot, Map<string, NodeHandle>>()
+  const addHandle = (id: FlowSlot, handle: NodeHandle): void => {
     const own = handles.get(id) ?? new Map<string, NodeHandle>()
     own.set(handle.id ?? "", handle)
     handles.set(id, own)
@@ -143,7 +136,7 @@ export function assistantFlowLayout({ available, textScale, enabled, content, on
     addHandle(target, handleOf(plan.boxes[target], "target", to, targetX))
   }
 
-  const nodes = (Object.keys(plan.boxes) as FlowNodeId[]).map((id): Node<FlowNodeData> => {
+  const nodes = (Object.keys(plan.boxes) as FlowSlot[]).map((id): Node<FlowNodeData> => {
     const { x, y, width, height } = plan.boxes[id]
     const own = [...(handles.get(id)?.values() ?? [])]
 
@@ -155,12 +148,12 @@ export function assistantFlowLayout({ available, textScale, enabled, content, on
       height,
       handles: own,
       domAttributes: { "aria-roledescription": undefined },
-      data: { ...content[id], id, handles: own, upright: plan.upright.includes(id), onOpen: isSettingsNode(id) ? () => onOpen(id) : undefined },
+      data: { ...steps[id], handles: own, upright: plan.upright.includes(id) },
     }
   })
 
   const edges = plan.links.map(({ source, target, from, to, main }): Edge<FlowEdgeData> => {
-    const color = main && enabled ? "var(--primary)" : "var(--muted-foreground)"
+    const color = main && active ? "var(--primary)" : "var(--muted-foreground)"
 
     return {
       id: `${source}-${target}`,

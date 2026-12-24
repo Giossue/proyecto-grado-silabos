@@ -2,31 +2,17 @@
 
 import "@xyflow/react/dist/style.css"
 import { Background, BaseEdge, getSmoothStepPath, Handle, Position, ReactFlow, type Edge, type EdgeProps, type EdgeTypes, type Node, type NodeProps, type NodeTypes } from "@xyflow/react"
-import { BookOpen, Bot, Brain, FileText, Globe, Library, ListChecks, MessageCircleQuestionMark, MessageSquareText, Network, Pencil, type LucideIcon } from "lucide-react"
+import { Pencil } from "lucide-react"
 import { useLayoutEffect, useRef, useState } from "react"
-import { assistantFlowLayout, type FlowEdgeData, type FlowNodeContent, type FlowNodeData, type FlowNodeId, type SettingsNode } from "@/components/domain/settings/assistantFlowLayout"
+import { assistantFlowLayout, type FlowEdgeData, type FlowNodeData, type FlowSlot, type FlowStep } from "@/components/domain/settings/assistantFlowLayout"
 import { useAccessibility } from "@/composables/useAccessibility"
 import { cn } from "@/lib/utils"
 
-const FLOW_ICONS: Record<FlowNodeId, LucideIcon> = {
-  pregunta: MessageCircleQuestionMark,
-  asistente: Bot,
-  respuesta: MessageSquareText,
-  modelo: Brain,
-  instrucciones: ListChecks,
-  fuentes: Library,
-  silabo: FileText,
-  malla: Network,
-  documentos: BookOpen,
-  internet: Globe,
-}
-
 function StepNode({ data }: NodeProps<Node<FlowNodeData>>) {
-  const { id, title, detail, muted, upright, handles, onOpen } = data
-  const Icon = FLOW_ICONS[id]
+  const { id, icon: Icon, title, detail, muted, upright, handles, onOpen } = data
   const className = cn(
-    "relative flex size-full items-center gap-2.5 rounded-xl border p-3 text-card-foreground",
-    upright ? "flex-col justify-center gap-1.5 text-center" : "text-left",
+    "relative flex size-full items-center rounded-xl border text-card-foreground",
+    upright ? "flex-col justify-center gap-1.5 p-3 text-center" : "gap-2 p-2.5 text-left sm:gap-2.5 sm:p-3",
     onOpen ? "pointer-events-auto cursor-pointer bg-card outline-hidden hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50" : "border-transparent bg-muted",
   )
   const content = (
@@ -89,16 +75,17 @@ const nodeTypes: NodeTypes = { paso: StepNode }
 const edgeTypes: EdgeTypes = { tramo: StepEdge }
 
 type AssistantFlowProps = {
-  enabled: boolean
-  content: Record<FlowNodeId, FlowNodeContent>
-  onOpen: (node: SettingsNode) => void
+  id: string
+  label: string
+  active: boolean
+  steps: Record<FlowSlot, FlowStep>
 }
 
-export function AssistantFlow({ enabled, content, onOpen }: AssistantFlowProps) {
+export function AssistantFlow({ id, label, active, steps }: AssistantFlowProps) {
   const frame = useRef<HTMLDivElement>(null)
   const [available, setAvailable] = useState(0)
   const textScale = useAccessibility().settings.fontScale
-  const { nodes, edges, viewport, height } = assistantFlowLayout({ available, textScale, enabled, content, onOpen })
+  const { nodes, edges, viewport, height } = assistantFlowLayout({ available, textScale, active, steps })
 
   useLayoutEffect(() => {
     const element = frame.current
@@ -111,9 +98,9 @@ export function AssistantFlow({ enabled, content, onOpen }: AssistantFlowProps) 
   }, [])
 
   return (
-    <div ref={frame} role="group" aria-label="Cómo trabaja el asistente" data-assistant-flow="" className="min-w-0 overflow-hidden rounded-xl border bg-background" style={{ height }}>
+    <div ref={frame} role="group" aria-label={label} data-assistant-flow="" className="min-w-0 overflow-hidden rounded-xl border bg-background" style={{ height }}>
       <ReactFlow
-        id="asistente-docente"
+        id={id}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}

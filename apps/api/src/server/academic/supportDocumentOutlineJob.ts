@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { assistantDocumentReaderOn } from "../ai/assistantProvider"
 import { storageWriter } from "../http/storageWriter"
+import { assistantInstructionsOn } from "../operations/systemSettings"
 import { dispatch, jobTurn, type JobTurn } from "../queue/dispatch"
 import { defineJob } from "../queue/job"
 import { buildSupportDocumentOutline, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
@@ -13,6 +14,7 @@ export function defaultSupportDocumentOutlineDeps(prisma: PrismaService): Suppor
   return {
     store: createSupportDocumentOutlineStore(prisma),
     reader: () => assistantDocumentReaderOn(prisma),
+    instructions: () => assistantInstructionsOn(prisma),
     file: (disk, path) => storageWriter().get(disk, path),
     pageCount: async (pdf) => (await PDFDocument.load(pdf, { ignoreEncryption: true, updateMetadata: false })).getPageCount(),
     now: Date.now,

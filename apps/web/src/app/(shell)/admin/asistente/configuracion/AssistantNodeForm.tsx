@@ -3,13 +3,12 @@
 import { Plus, RotateCcw, Save, Trash2 } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react"
-import { DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions, type InstructionPart } from "@silabos/shared/lib/assistantInstructions"
+import { DEFAULT_INSTRUCTIONS, DOCUMENT_PARTS, INSTRUCTION_MAX, INSTRUCTION_PARTS, type AssistantInstructions, type InstructionPart } from "@silabos/shared/lib/assistantInstructions"
 import type { AssistantChoice, AssistantProvider } from "@silabos/shared/lib/assistantProviders"
 import { TRUSTED_SITES_MAX, TRUSTED_SITES_TOO_MANY, trustedSiteHost } from "@silabos/shared/schemas/operations"
 import { updateSystemSettings } from "@/api/systemSettings"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
-import type { SettingsNode } from "@/components/domain/settings/assistantFlowLayout"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -28,7 +27,9 @@ const INVALID_SITE = "Escriba una dirección válida (ejemplo: scielo.org)"
 const REPEATED_SITE = "Esa página ya está en la lista"
 const TOO_MANY_SITES = withoutFinalPeriod(TRUSTED_SITES_TOO_MANY)
 
-const FIELDS_OF_NODE: Record<SettingsNode, (keyof TeacherAssistantForm)[]> = { asistente: ["enabled"], modelo: ["provider", "model", "reasoning"], instrucciones: ["instructions"], internet: ["trusted_sites"] }
+export type SettingsNode = "asistente" | "modelo" | "instrucciones" | "internet" | "lectura"
+
+const FIELDS_OF_NODE: Record<SettingsNode, (keyof TeacherAssistantForm)[]> = { asistente: ["enabled"], modelo: ["provider", "model", "reasoning"], instrucciones: ["instructions"], lectura: ["instructions"], internet: ["trusted_sites"] }
 
 type AssistantNodeFormProps = {
   node: SettingsNode
@@ -42,15 +43,17 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
   const [draft, setDraft] = useState(saved)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState(NO_FAILURE)
-  const [part, setPart] = useState<InstructionPart>("rol")
+  const parts = node === "lectura" ? DOCUMENT_PARTS : INSTRUCTION_PARTS
+  const [part, setPart] = useState<InstructionPart>(parts[0].clave)
   const [siteDraft, setSiteDraft] = useState("")
   const [siteError, setSiteError] = useState<string | null>(null)
   const siteInput = useRef<HTMLInputElement>(null)
 
   const fields = FIELDS_OF_NODE[node]
+  const instructing = node === "instrucciones" || node === "lectura"
   const generalError = failure.message ?? Object.entries(failure.fields).find(([key]) => !fields.some((field) => field === key))?.[1] ?? null
   const siteMessage = siteError ?? failure.fields.trusted_sites
-  const openPart = INSTRUCTION_PARTS.find(({ clave }) => clave === part)!
+  const openPart = parts.find(({ clave }) => clave === part)!
 
   const withTypedSite = (): string[] | null => {
     const host = trustedSiteHost(siteDraft)
@@ -115,7 +118,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
 
         {node === "modelo" ? <AssistantModelFields value={draft} providersReady={providersReady} errors={failure.fields} onChange={(choice) => setDraft((previous) => ({ ...previous, ...choice }))} /> : null}
 
-        {node === "instrucciones" ? (
+        {instructing ? (
           <>
             <Field>
               <FieldLabel htmlFor="settings-instruction-part">Parte</FieldLabel>
@@ -125,7 +128,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
-                    {INSTRUCTION_PARTS.map(({ clave, nombre }, index) => (
+                    {parts.map(({ clave, nombre }, index) => (
                       <SelectItem key={clave} value={clave}>
                         {`${index + 1}. ${nombre}${draft.instructions[clave] === DEFAULT_INSTRUCTIONS[clave] ? "" : " (cambiada)"}`}
                       </SelectItem>
@@ -201,7 +204,7 @@ export function AssistantNodeForm({ node, saved, providersReady, close }: Assist
         close={close}
         processing={saving}
         secondary={
-          node === "instrucciones" ? (
+          instructing ? (
             <Button type="button" variant="outline" disabled={draft.instructions[part] === DEFAULT_INSTRUCTIONS[part]} onClick={() => writeInstruction(DEFAULT_INSTRUCTIONS[part])}>
               <RotateCcw data-icon="inline-start" aria-hidden="true" />
               Restaurar el original

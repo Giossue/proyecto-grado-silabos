@@ -84,7 +84,8 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="assistant-conversation"]', 'Conversación', 'Todos los chats de la materia, uno tras otro. En cada respuesta, «Consulto…» dice qué revisó; debajo ve el modelo, cuánto tardó, cuántos tokens usó y su costo', 'top'),
   ],
   '/admin/asistente/configuracion': [
-    step('[data-tour="assistant-settings"]', 'Asistente del docente', 'El dibujo muestra cómo trabaja. Pulse un recuadro con lápiz para cambiarlo: «Asistente» lo enciende (empieza apagado), «Modelo de IA» elige con cuál responde y cuánto razona, «Instrucciones» dice cómo responde e «Internet» guarda las «Páginas confiables» donde puede buscar', 'top'),
+    step('[data-tour="assistant-flows"]', 'Dos trabajos de la IA', 'Conversar con el docente y leer los documentos cuando se suben. Cada pestaña muestra cómo lo hace', 'bottom'),
+    step('[data-tour="assistant-settings"]', 'El recorrido', 'Pulse un recuadro con lápiz para cambiarlo. En el chat: encenderlo (empieza apagado), con qué IA responde, sus instrucciones y las «Páginas confiables» donde busca. En los documentos: qué guarda de cada PDF', 'top'),
   ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Formulario', 'Así lo verá el docente. Desde ahí, «Editar formulario» cambia las preguntas; con un proceso abierto, primero páuselo', 'bottom'),

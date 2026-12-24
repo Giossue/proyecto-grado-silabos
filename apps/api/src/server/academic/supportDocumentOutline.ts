@@ -1,3 +1,4 @@
+import type { AssistantInstructions } from "@silabos/shared/lib/assistantInstructions"
 import type { Consumption } from "../ai/consumption"
 import { addedUsage, costOf, NO_USAGE } from "../ai/cost"
 import { DocumentReaderCut, DocumentReaderUnavailable, READER_INSTRUCTIONS, type DocumentReader } from "../ai/documentReader"
@@ -37,11 +38,13 @@ export interface SupportDocumentOutlineStore {
   missing(): Promise<MissingOutline[]>
 }
 
+export type CardInstructions = Pick<AssistantInstructions, "ficha_datos" | "ficha_tablas" | "ficha_omitir">
 type Warn = (message: string, context: Record<string, string>) => void
 
 export type SupportDocumentOutlineDeps = {
   store: SupportDocumentOutlineStore
   reader: () => Promise<DocumentReader | null>
+  instructions: () => Promise<CardInstructions>
   file: (disk: string, path: string) => Promise<Buffer>
   pageCount: (pdf: Buffer) => Promise<number>
   now: () => number
@@ -64,14 +67,23 @@ const oneLine = (text: string): string => text.replace(/\s+/gu, " ").trim()
 const cut = (text: string, limit: number): string => [...text].slice(0, limit).join("").trim()
 const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value)
 
+/** What Administration wrote, as the rest of a sentence that is already started. */
+function following(start: string, written: string): string {
+  const text = written.trim()
+  if (text === "") return ""
+  const [first = "", second = ""] = text
+  const continued = second === second.toLowerCase() ? first.toLowerCase() + text.slice(first.length) : text
+  return `${start} ${continued}${/[.!?:;]$/u.test(continued) ? "" : "."}`
+}
+
 const SUBJECT_EXAMPLE = ', {"dato": "Habilidades blandas: Adaptabilidad.", "pagina": 3, "asignaturas": ["Cálculo I", "Física"]}'
 const BY_SUBJECT =
   "Si un dato vale solo para algunas asignaturas, agrega «asignaturas» con sus nombres como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura."
 const WITHOUT_SUBJECTS = "Deja fuera los datos que valen solo para algunas asignaturas y las tablas por asignatura o por ciclo."
 const TABLE_EXAMPLE = '"tablas": [{"titulo": "Rúbrica de exposición oral", "desde": 8, "hasta": 9, "columnas": ["Criterio", "Básico", "Alto"], "filas": [["Claridad", "Se entiende con dificultad", "Se entiende sin esfuerzo"]]}], '
-const withTables = (most: number): string =>
+const withTables = (chosen: string, most: number): string =>
   [
-    `En «tablas» copia completas, con el texto del documento, las tablas que un docente puede necesitar tal cual y que no caben en una frase: rúbricas con sus niveles, actividades por habilidad, escalas, ponderaciones o bibliografía con varias columnas. Son como mucho ${most}.`,
+    `${following("En «tablas» copia completas, con el texto del documento,", chosen)} Son como mucho ${most}.`,
     "Una tabla que sigue en otras páginas es una sola, con «desde» y «hasta». «columnas» son sus encabezados y cada fila, también la de totales, lleva una casilla por columna, en el mismo orden: si una casilla abarca varias filas, repite su texto en cada una, y si está vacía, pon \"\". Une las palabras cortadas por un salto de línea y separa con «; » los elementos de una casilla con varios.",
     "No pongas en «tablas» las que van por asignatura o por ciclo, que van en «datos», ni formatos en blanco, ejemplos ya llenados, índices o firmas. Lo que va en una tabla no lo copies otra vez en «datos».",
   ].join(" ")
@@ -87,17 +99,20 @@ const shareOf = (passes: number): Share => {
   return { facts: passes === 1 ? OUTLINE_MAX_FACTS : part(OUTLINE_LONG_FACTS), tables: part(OUTLINE_MAX_TABLES), sections: part(OUTLINE_MAX_SECTIONS) }
 }
 
-function question(pages: number, { from, to }: Pages, share: Share, whole: boolean): string {
+function question(pages: number, { from, to }: Pages, share: Share, whole: boolean, { ficha_datos, ficha_tablas, ficha_omitir }: CardInstructions): string {
+  const tables = whole && ficha_tablas.trim() !== ""
+  const outside = following("Deja fuera", ficha_omitir)
   return [
     `Arma la ficha de este documento de ${pages} páginas para otro asistente, que ayuda a los docentes a llenar el sílabo de su asignatura. Con la ficha debe poder contestar lo más común sin abrir el documento.`,
     "Responde solo con un objeto JSON, sin texto antes ni después, con esta forma:",
-    `{"resumen": "de qué trata y para qué sirve, en una línea", "datos": [{"dato": "Nota mínima para aprobar: 7 sobre 10.", "pagina": 12}${whole ? SUBJECT_EXAMPLE : ""}], ${whole ? TABLE_EXAMPLE : ""}"secciones": [{"titulo": "título tal como aparece", "desde": 1, "hasta": 2, "resumen": "una línea"}]}`,
-    `En «datos» pon lo que un docente escribe o consulta al llenar su sílabo: componentes, porcentajes y notas de evaluación, nota mínima, asistencia, normas de conducta, habilidades, metodologías, técnicas, recursos, perfil y resultados de egreso, contenidos mínimos, bibliografía y requisitos del sílabo. Cada dato es corto, se entiende solo y lleva sus cifras y condiciones exactas; «pagina» es la página del archivo donde está. Los que valen para todas las asignaturas son como mucho ${share.facts}.`,
-    ...(whole ? [BY_SUBJECT, withTables(share.tables)] : [WITHOUT_SUBJECTS]),
-    "Deja fuera lo que no sirve para un sílabo: aprobaciones, resoluciones, matrículas, retiros, actas, trámites, convenios, presupuesto, infraestructura, historia y definiciones generales.",
+    `{"resumen": "de qué trata y para qué sirve, en una línea", "datos": [{"dato": "Nota mínima para aprobar: 7 sobre 10.", "pagina": 12}${whole ? SUBJECT_EXAMPLE : ""}], ${tables ? TABLE_EXAMPLE : ""}"secciones": [{"titulo": "título tal como aparece", "desde": 1, "hasta": 2, "resumen": "una línea"}]}`,
+    `${following("En «datos» pon", ficha_datos)} Cada dato es corto, se entiende solo y lleva sus cifras y condiciones exactas; «pagina» es la página del archivo donde está. Los que valen para todas las asignaturas son como mucho ${share.facts}.`.trimStart(),
+    ...(whole ? [BY_SUBJECT] : [WITHOUT_SUBJECTS]),
+    ...(tables ? [withTables(ficha_tablas, share.tables)] : []),
+    ...(outside === "" ? [] : [outside]),
     `Pon los capítulos y secciones en su orden, hasta ${share.sections}. «desde» y «hasta» son números de página del archivo, de 1 a ${pages}. Si una parte no tiene título, ponle uno breve con su tema.`,
     "En los resúmenes no pongas páginas. En ninguna parte pongas datos personales.",
-    ...(from === 1 && to === pages ? [] : [`Esta vez pon solo los datos${whole ? ", las tablas" : ""} y las secciones que están en las páginas ${from} a ${to}; lee las demás para entenderlas, pero no las incluyas.${whole ? " Una tabla que empieza antes o sigue después va completa." : ""} El resumen sí es de todo el documento.`]),
+    ...(from === 1 && to === pages ? [] : [`Esta vez pon solo los datos${tables ? ", las tablas" : ""} y las secciones que están en las páginas ${from} a ${to}; lee las demás para entenderlas, pero no las incluyas.${tables ? " Una tabla que empieza antes o sigue después va completa." : ""} El resumen sí es de todo el documento.`]),
   ].join("\n")
 }
 
@@ -227,6 +242,7 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
 }
 
 async function readCard(documentId: string, originalId: string, source: OutlineSource, reader: DocumentReader, deps: SupportDocumentOutlineDeps): Promise<void> {
+  const instructions = await deps.instructions()
   const pdf = await deps.file(source.pdf.disk, source.pdf.path)
   const pages = await deps.pageCount(pdf)
   const documents = [{ number: 1, title: source.title, fileId: source.pdf.fileId, pdf }]
@@ -239,7 +255,7 @@ async function readCard(documentId: string, originalId: string, source: OutlineS
   const ask = async (range: Pages, whole: boolean): Promise<DocumentOutline | "cortada" | null> => {
     let paid = false
     try {
-      const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, range, share, whole), documents, seconds: OUTLINE_SECONDS, json: true, output: OUTLINE_OUTPUT }, () => {
+      const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, range, share, whole, instructions), documents, seconds: OUTLINE_SECONDS, json: true, output: OUTLINE_OUTPUT }, () => {
         paid = true
       })
       return outlineFrom(answer, pages, range, share, dropped)

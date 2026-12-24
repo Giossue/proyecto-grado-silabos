@@ -8,7 +8,18 @@ export const INSTRUCTION_PARTS = [
   { clave: "ejemplos", nombre: "Ejemplos", etiqueta: "ejemplos", ayuda: "Respuestas modelo: la IA copia su forma, no su contenido" },
 ] as const
 
-export type InstructionPart = (typeof INSTRUCTION_PARTS)[number]["clave"]
+const FROM_NOW_ON = "Vale para los PDF que se suban desde ahora"
+
+/** Las del lector que arma la ficha de cada documento de apoyo al subirlo: qué guarda. La forma en que responde queda en el código. */
+export const DOCUMENT_PARTS = [
+  { clave: "ficha_datos", nombre: "Qué datos guardar", ayuda: `Lo que anota de cada PDF, con su página. ${FROM_NOW_ON}` },
+  { clave: "ficha_tablas", nombre: "Qué tablas copiar", ayuda: `Las que guarda completas; si lo deja vacío, no copia ninguna. ${FROM_NOW_ON}` },
+  { clave: "ficha_omitir", nombre: "Qué dejar fuera", ayuda: `Lo que no anota aunque esté en el PDF. ${FROM_NOW_ON}` },
+] as const
+
+export const ALL_INSTRUCTION_PARTS = [...INSTRUCTION_PARTS, ...DOCUMENT_PARTS] as const
+
+export type InstructionPart = (typeof ALL_INSTRUCTION_PARTS)[number]["clave"]
 export type AssistantInstructions = Record<InstructionPart, string>
 
 export const INSTRUCTION_MAX = 12000
@@ -164,6 +175,12 @@ export const DEFAULT_INSTRUCTIONS: AssistantInstructions = {
     "</mensaje>",
     "</ejemplo>",
   ),
+  ficha_datos:
+    "Lo que un docente escribe o consulta al llenar su sílabo: componentes, porcentajes y notas de evaluación, nota mínima, asistencia, normas de conducta, habilidades, metodologías, técnicas, recursos, perfil y resultados de egreso, contenidos mínimos, bibliografía y requisitos del sílabo.",
+  ficha_tablas:
+    "Las tablas que un docente puede necesitar tal cual y que no caben en una frase: rúbricas con sus niveles, actividades por habilidad, escalas, ponderaciones o bibliografía con varias columnas.",
+  ficha_omitir:
+    "Lo que no sirve para un sílabo: aprobaciones, resoluciones, matrículas, retiros, actas, trámites, convenios, presupuesto, infraestructura, historia y definiciones generales.",
 }
 
 const asRecord = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})
@@ -179,7 +196,7 @@ const withCurrentWording = (text: string): string => REPLACED.reduce((current, [
 export function assistantInstructionsFrom(value: unknown): AssistantInstructions {
   const stored = asRecord(value)
   return Object.fromEntries(
-    INSTRUCTION_PARTS.map(({ clave }) => {
+    ALL_INSTRUCTION_PARTS.map(({ clave }) => {
       const text = stored[clave]
       return [clave, typeof text === "string" ? withCurrentWording(text) : DEFAULT_INSTRUCTIONS[clave]]
     }),
@@ -188,13 +205,13 @@ export function assistantInstructionsFrom(value: unknown): AssistantInstructions
 
 export function changedInstructions(value: unknown): Partial<AssistantInstructions> {
   const given = assistantInstructionsFrom(Object.fromEntries(Object.entries(asRecord(value)).map(([clave, text]) => [clave, text ?? ""])))
-  return Object.fromEntries(INSTRUCTION_PARTS.flatMap(({ clave }) => (given[clave] === DEFAULT_INSTRUCTIONS[clave] ? [] : [[clave, given[clave]]])))
+  return Object.fromEntries(ALL_INSTRUCTION_PARTS.flatMap(({ clave }) => (given[clave] === DEFAULT_INSTRUCTIONS[clave] ? [] : [[clave, given[clave]]])))
 }
 
 export function instructionFailures(value: unknown): string[] {
   const given = asRecord(value)
   if (typeof value !== "object" || value === null || Array.isArray(value)) return ["Las instrucciones no son válidas."]
-  return INSTRUCTION_PARTS.flatMap(({ clave, nombre }) => {
+  return ALL_INSTRUCTION_PARTS.flatMap(({ clave, nombre }) => {
     const text = given[clave]
     if (text === undefined || text === null) return []
     if (typeof text !== "string") return [`«${nombre}» debe ser un texto.`]

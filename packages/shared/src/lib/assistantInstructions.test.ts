@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { assistantInstructionsFrom, changedInstructions, DEFAULT_INSTRUCTIONS, INSTRUCTION_MAX, INSTRUCTION_PARTS, instructionFailures } from "./assistantInstructions"
+import { ALL_INSTRUCTION_PARTS, assistantInstructionsFrom, changedInstructions, DEFAULT_INSTRUCTIONS, DOCUMENT_PARTS, INSTRUCTION_MAX, INSTRUCTION_PARTS, instructionFailures } from "./assistantInstructions"
 
 describe("the instructions of the teacher assistant", () => {
   it("come in seven parts, in the order the providers recommend, each with its tag, its help and the original text", () => {
@@ -19,6 +19,17 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.rol).toMatch(/^Eres el asistente del docente/)
     expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<ejemplo>/g)).toHaveLength(5)
     expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(5)
+  })
+
+  it("have three more for the reader of the documents: what it keeps, which tables it copies and what it leaves out", () => {
+    expect(DOCUMENT_PARTS.map(({ nombre }) => nombre)).toEqual(["Qué datos guardar", "Qué tablas copiar", "Qué dejar fuera"])
+    expect(ALL_INSTRUCTION_PARTS.map(({ clave }) => clave).sort()).toEqual(Object.keys(DEFAULT_INSTRUCTIONS).sort())
+    for (const { clave, ayuda } of DOCUMENT_PARTS) {
+      expect(DEFAULT_INSTRUCTIONS[clave], clave).toMatch(/^La?[os]? .+\.$/)
+      expect(ayuda, clave).toContain("los PDF que se suban desde ahora")
+    }
+    expect(changedInstructions({ ...DEFAULT_INSTRUCTIONS, ficha_tablas: "" })).toEqual({ ficha_tablas: "" })
+    expect(instructionFailures({ ficha_datos: "x".repeat(INSTRUCTION_MAX + 1) })).toEqual([`«Qué datos guardar» admite hasta ${INSTRUCTION_MAX} caracteres.`])
   })
 
   it("tell the assistant to choose the documents by title and summary, look at their cards first and open them only for what is missing", () => {

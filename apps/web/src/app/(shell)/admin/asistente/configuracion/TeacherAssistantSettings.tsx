@@ -1,48 +1,85 @@
 "use client"
 
+import { BookOpen, Bot, Brain, FileText, FileUp, Globe, IdCard, Library, ListChecks, ListTree, MessageCircleQuestionMark, MessageSquareText, MessagesSquare, Network, NotebookText, ScanText, Table2, TextQuote } from "lucide-react"
 import { useState } from "react"
-import { DEFAULT_INSTRUCTIONS, INSTRUCTION_PARTS } from "@silabos/shared/lib/assistantInstructions"
-import { ASSISTANT_PROVIDER_NAMES, assistantModelFrom, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
+import { DEFAULT_INSTRUCTIONS, DOCUMENT_PARTS, INSTRUCTION_PARTS, type AssistantInstructions, type InstructionPart } from "@silabos/shared/lib/assistantInstructions"
+import { ASSISTANT_PROVIDER_NAMES, assistantModelFrom, DEEPSEEK_READER, type AssistantProvider } from "@silabos/shared/lib/assistantProviders"
 import { FormModal } from "@/components/domain/FormModal"
 import { AssistantFlow } from "@/components/domain/settings/AssistantFlow"
-import type { FlowNodeContent, FlowNodeId, SettingsNode } from "@/components/domain/settings/assistantFlowLayout"
+import type { FlowSlot, FlowStep } from "@/components/domain/settings/assistantFlowLayout"
 import { useShownWhileClosing } from "@/lib/dialogExit"
-import { AssistantNodeForm, type TeacherAssistantForm } from "./AssistantNodeForm"
+import { counted } from "@/lib/numberDisplay"
+import { AssistantNodeForm, type SettingsNode, type TeacherAssistantForm } from "./AssistantNodeForm"
+
+export type AssistantFlowName = "chat" | "documentos"
 
 const TITLES: Record<SettingsNode, string> = {
   asistente: "Asistente del docente",
   modelo: "Modelo de IA",
   instrucciones: "Instrucciones del asistente",
   internet: "Páginas confiables",
+  lectura: "Instrucciones del lector",
 }
 
-const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
+type Open = (node: SettingsNode) => void
 
-const contentOf = ({ enabled, provider, model, trusted_sites, instructions }: TeacherAssistantForm): Record<FlowNodeId, FlowNodeContent> => {
-  const changed = INSTRUCTION_PARTS.filter(({ clave }) => instructions[clave] !== DEFAULT_INSTRUCTIONS[clave]).length
-  const offline = provider === "gemini" || trusted_sites.length === 0
+function changesIn(parts: ReadonlyArray<{ clave: InstructionPart }>, instructions: AssistantInstructions): string {
+  const changed = parts.filter(({ clave }) => instructions[clave] !== DEFAULT_INSTRUCTIONS[clave]).length
+  return changed === 0 ? "Originales" : counted(changed, "parte cambiada", "partes cambiadas")
+}
 
+const modelName = (provider: AssistantProvider, model: string): string => `${ASSISTANT_PROVIDER_NAMES[provider]} ${assistantModelFrom(provider, model).name}`
+
+const chatSteps = ({ enabled, provider, model, trusted_sites, instructions }: TeacherAssistantForm, open: Open): Record<FlowSlot, FlowStep> => ({
+  entrada: { id: "pregunta", icon: MessageCircleQuestionMark, title: "Pregunta", detail: "Del docente" },
+  agente: { id: "asistente", icon: Bot, title: "Asistente", detail: enabled ? "Activado" : "Apagado", muted: !enabled, onOpen: () => open("asistente") },
+  salida: { id: "respuesta", icon: MessageSquareText, title: "Respuesta", detail: "Al docente" },
+  modelo: { id: "modelo", icon: Brain, title: "Modelo de IA", detail: modelName(provider, model), onOpen: () => open("modelo") },
+  centro: { id: "fuentes", icon: Library, title: "Fuentes", detail: "Lo que consulta" },
+  instrucciones: { id: "instrucciones", icon: ListChecks, title: "Instrucciones", detail: changesIn(INSTRUCTION_PARTS, instructions), onOpen: () => open("instrucciones") },
+  primera: { id: "silabo", icon: FileText, title: "Sílabo", detail: "Y sus correcciones" },
+  segunda: { id: "malla", icon: Network, title: "Malla", detail: "Ciclos y requisitos" },
+  tercera: { id: "documentos", icon: BookOpen, title: "Documentos", detail: "De apoyo" },
+  cuarta: {
+    id: "internet",
+    icon: Globe,
+    title: "Internet",
+    detail: provider === "gemini" ? "No con Gemini" : trusted_sites.length === 0 ? "Sin páginas" : counted(trusted_sites.length, "página", "páginas"),
+    muted: provider === "gemini" || trusted_sites.length === 0,
+    onOpen: () => open("internet"),
+  },
+})
+
+const documentSteps = ({ provider, model, instructions }: TeacherAssistantForm, ready: boolean, open: Open): Record<FlowSlot, FlowStep> => {
+  const tables = instructions.ficha_tablas.trim() !== ""
   return {
-    pregunta: { title: "Pregunta", detail: "Del docente" },
-    asistente: { title: "Asistente", detail: enabled ? "Activado" : "Apagado", muted: !enabled },
-    respuesta: { title: "Respuesta", detail: "Al docente" },
-    modelo: { title: "Modelo de IA", detail: `${ASSISTANT_PROVIDER_NAMES[provider]} ${assistantModelFrom(provider, model).name}` },
-    instrucciones: { title: "Instrucciones", detail: changed === 0 ? "Originales" : counted(changed, "parte cambiada", "partes cambiadas") },
-    fuentes: { title: "Fuentes", detail: "Lo que consulta" },
-    silabo: { title: "Sílabo", detail: "Y sus correcciones" },
-    malla: { title: "Malla", detail: "Ciclos y requisitos" },
-    documentos: { title: "Documentos", detail: "De apoyo" },
-    internet: { title: "Internet", detail: provider === "gemini" ? "No con Gemini" : trusted_sites.length === 0 ? "Sin páginas" : counted(trusted_sites.length, "página", "páginas"), muted: offline },
+    entrada: { id: "pdf", icon: FileUp, title: "PDF", detail: "De apoyo" },
+    agente: { id: "lector", icon: ScanText, title: "Lector", detail: ready ? "Lee al subirlo" : "Falta la clave", muted: !ready },
+    salida: { id: "chat", icon: MessagesSquare, title: "Chat", detail: "Usa la ficha" },
+    modelo: { id: "modelo-lector", icon: Brain, title: "Modelo de IA", detail: modelName(provider, provider === "deepseek" ? DEEPSEEK_READER : model) },
+    centro: { id: "ficha", icon: IdCard, title: "Ficha", detail: "Lo que guarda" },
+    instrucciones: { id: "lectura", icon: ListChecks, title: "Instrucciones", detail: changesIn(DOCUMENT_PARTS, instructions), onOpen: () => open("lectura") },
+    primera: { id: "resumen", icon: TextQuote, title: "Resumen", detail: "De qué trata" },
+    segunda: { id: "datos", icon: NotebookText, title: "Datos", detail: "Con su página" },
+    tercera: { id: "tablas", icon: Table2, title: "Tablas", detail: tables ? "Completas" : "No copia", muted: !tables },
+    cuarta: { id: "secciones", icon: ListTree, title: "Secciones", detail: "Títulos y páginas" },
   }
 }
 
-export function TeacherAssistantSettings({ value, providersReady }: { value: TeacherAssistantForm; providersReady: readonly AssistantProvider[] }) {
+type TeacherAssistantSettingsProps = { flow: AssistantFlowName; value: TeacherAssistantForm; providersReady: readonly AssistantProvider[] }
+
+export function TeacherAssistantSettings({ flow, value, providersReady }: TeacherAssistantSettingsProps) {
   const [open, setOpen] = useState<SettingsNode | null>(null)
   const node = useShownWhileClosing(open) ?? "asistente"
+  const ready = providersReady.includes(value.provider)
 
   return (
     <>
-      <AssistantFlow enabled={value.enabled} content={contentOf(value)} onOpen={setOpen} />
+      {flow === "chat" ? (
+        <AssistantFlow key="chat" id="asistente-docente" label="Cómo trabaja el asistente" active={value.enabled} steps={chatSteps(value, setOpen)} />
+      ) : (
+        <AssistantFlow key="documentos" id="lector-documentos" label="Cómo se leen los documentos" active={ready} steps={documentSteps(value, ready, setOpen)} />
+      )}
       <FormModal
         open={open !== null}
         onOpenChange={(next) => {
@@ -51,7 +88,7 @@ export function TeacherAssistantSettings({ value, providersReady }: { value: Tea
         triggerLabel={TITLES[node]}
         title={TITLES[node]}
         showTrigger={false}
-        wide={node === "instrucciones"}
+        wide={node === "instrucciones" || node === "lectura"}
       >
         {({ close }) => <AssistantNodeForm key={node} node={node} saved={value} providersReady={providersReady} close={close} />}
       </FormModal>

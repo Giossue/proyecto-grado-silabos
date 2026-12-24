@@ -77,7 +77,7 @@
     },
     "/admin/asistente/configuracion": {
         "title": "Configuración del asistente",
-        "content": "El dibujo muestra cómo trabaja la ayuda con IA del sílabo. Pulse un recuadro con lápiz para cambiarlo:\n\n• «Asistente»: lo activa o lo apaga; empieza apagado.\n• «Modelo de IA»: con cuál responde y cuánto razona.\n• «Instrucciones»: lo que sigue al responder.\n• «Internet»: las «Páginas confiables» donde busca; sin páginas, no busca.\n\nLo que puede leer del sílabo se elige en la plantilla."
+        "content": "Hay un dibujo por cada trabajo de la IA; pulse un recuadro con lápiz para cambiarlo.\n\nEn «Chat»:\n• «Asistente»: lo activa o lo apaga; empieza apagado.\n• «Modelo de IA»: con cuál responde y cuánto razona.\n• «Instrucciones»: cómo responde.\n• «Internet»: las «Páginas confiables» donde busca; sin páginas, no busca.\n\nEn «Documentos»:\n• «Instrucciones»: qué guarda de cada PDF nuevo."
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
