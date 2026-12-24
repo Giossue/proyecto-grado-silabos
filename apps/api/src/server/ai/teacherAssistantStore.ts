@@ -112,7 +112,7 @@ function answerContent({ content, sentFields }: AnswerChange): PhpRecord {
   return { ...content, ...(sentFields.length === 0 ? {} : { campos_enviados: sentFields }) }
 }
 
-const COLUMNS = Prisma.sql`m.mensaje_ia_id::text as id, s.silabo_id::text as "syllabusId", s.usuario_id::text as "userId", m.rol as role, m.estado as state,
+const COLUMNS = Prisma.sql`m.mensaje_ia_id::text as id, coalesce(s.silabo_id::text, s.silabo_anterior ->> 'silabo_id') as "syllabusId", s.usuario_id::text as "userId", m.rol as role, m.estado as state,
   m.respuesta_a_id::text as "replyTo", ${jsonText(Prisma.raw("m.contenido_mensaje"))} as content, m.codigo_error as "errorCode",
   m.clave_idempotencia as key, floor(extract(epoch from m.creado_en))::double precision as "createdAt"`
 
@@ -129,7 +129,7 @@ async function messageWhere(db: Db, where: Prisma.Sql, lock = false): Promise<Te
 
 export async function sessionMessages(db: Db, sessionId: string): Promise<(TeacherMessage & { seconds: number | null })[]> {
   const rows = await db.$queryRaw<(MessageRow & { seconds: number | null })[]>`select ${COLUMNS}, extract(epoch from m.completado_en - m.creado_en)::double precision as seconds
-    ${MESSAGES} where s.sesion_ia_id = ${sessionId}::uuid and s.silabo_id is not null order by m.creado_en asc`
+    ${MESSAGES} where s.sesion_ia_id = ${sessionId}::uuid and s.plantilla_id is null order by m.creado_en asc`
   return rows.map(({ seconds, ...row }) => ({ ...messageOf(row), seconds: seconds === null ? null : Number(seconds) }))
 }
 

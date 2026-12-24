@@ -54,8 +54,8 @@ const store = (): AcademicDeletionStore => ({
         if ((parallels.get(id)?.teacherAssignments ?? 0) > 0) staged.push({ op: "delete asignaciones_paralelo", parallel: id })
       },
       parallelHasTouchedSyllabus: async (id) => (parallels.get(id)?.syllabi ?? []).some((syllabus) => syllabus.touched),
-      async deleteParallelSyllabi(id) {
-        staged.push({ op: "delete silabos", parallel: id, count: parallels.get(id)?.syllabi.length ?? 0 })
+      async deleteParallelSyllabi(id, reason) {
+        staged.push({ op: "delete silabos", parallel: id, count: parallels.get(id)?.syllabi.length ?? 0, reason })
       },
       async deleteParallel(id) {
         staged.push({ op: "delete paralelos", id })
@@ -206,7 +206,7 @@ describe("DELETE /api/v1/coordination/academic/parallels/{parallel}", () => {
     expect(await read(await deleteParallel(remove(path), PARALLEL, deps()))).toEqual({ status: 200, text: '{"message":"Paralelo eliminado."}' })
     expect(locks).toEqual([`paralelo:${PARALLEL}:${CAREER}`])
     expect(committed).toEqual([
-      { op: "delete silabos", parallel: PARALLEL, count: 1 },
+      { op: "delete silabos", parallel: PARALLEL, count: 1, reason: "Coordinación eliminó el paralelo" },
       { op: "delete paralelos", id: PARALLEL },
     ])
   })
@@ -216,7 +216,7 @@ describe("DELETE /api/v1/coordination/academic/parallels/{parallel}", () => {
     parallels.set(PARALLEL, { careerId: CAREER, code: "A", teacherAssignments: 1, syllabi: [{ touched: false }] })
     expect(await read(await deleteParallel(remove(path), PARALLEL, deps()))).toEqual({ status: 200, text: '{"message":"Paralelo eliminado."}' })
     expect(committed).toEqual([
-      { op: "delete silabos", parallel: PARALLEL, count: 1 },
+      { op: "delete silabos", parallel: PARALLEL, count: 1, reason: "Coordinación eliminó el paralelo" },
       { op: "delete asignaciones_paralelo", parallel: PARALLEL },
       { op: "delete paralelos", id: PARALLEL },
     ])
@@ -274,7 +274,7 @@ describe("deletions through /api/v1/admin/careers/{career}/academic", () => {
     expect((await read(await deleteParallel(remove(`${base}/parallels/${OTHER_PARALLEL}`), OTHER_PARALLEL, deps(), OTHER_CAREER))).status).toBe(200)
     expect((await read(await deleteCareerRecord(remove(`${base}/asignacion_docente/${OTHER_ASSIGNMENT}`), "asignacion_docente", OTHER_ASSIGNMENT, deps(), OTHER_CAREER))).status).toBe(200)
     expect(committed).toEqual([
-      { op: "delete silabos", parallel: OTHER_PARALLEL, count: 0 },
+      { op: "delete silabos", parallel: OTHER_PARALLEL, count: 0, reason: "Administración eliminó el paralelo" },
       { op: "delete paralelos", id: OTHER_PARALLEL },
       { op: "delete asignaciones_paralelo", id: OTHER_ASSIGNMENT },
     ])

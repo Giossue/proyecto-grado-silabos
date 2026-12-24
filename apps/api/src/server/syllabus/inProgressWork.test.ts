@@ -5,6 +5,7 @@ import type { Db } from "../../prisma/db"
 import { returnApprovals } from "./coordinationHandover"
 import { anotherProcessInProgress } from "./finalizedChangeNotice"
 import { InProgressWork } from "./inProgressWork"
+import { processWriteTx } from "./processWriteStore"
 import { convocationsToReopen, reopenProcess } from "./reopenCatchUp"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
@@ -15,13 +16,13 @@ const PERIOD = "0195e7a0-0000-7000-8000-000000000005"
 const REVISION = "0195e7a0-0000-7000-8000-000000000006"
 const PROCESS = "0195e7a0-0000-7000-8000-000000000007"
 
-type Statement = { kind: "query" | "execute"; text: string }
+type Statement = { kind: "query" | "execute"; text: string; values: unknown[] }
 
 function recordingDb(reply: (text: string) => unknown[]): { db: Db; statements: Statement[] } {
   const statements: Statement[] = []
   const run = (kind: Statement["kind"]) => async (query: Prisma.Sql) => {
     const text = query.text.replace(/\s+/g, " ").trim()
-    statements.push({ kind, text })
+    statements.push({ kind, text, values: query.values })
     return kind === "execute" ? 1 : reply(text)
   }
   return { db: { $queryRaw: run("query"), $executeRaw: run("execute") } as unknown as Db, statements }
@@ -63,8 +64,16 @@ describe("InProgressWork locking", () => {
     expect(sequence[2]).toMatch(/^select convocatoria_carrera_id::text as id from convocatorias_carreras where convocatoria_carrera_id in \(\$1::uuid\) .* for update$/)
     expect(sequence[3]).toMatch(/^select paralelo\.paralelo_id::text as id, .* order by paralelo\.asignatura_id asc, paralelo\.codigo_paralelo asc for update of paralelo$/)
     expect(sequence[4]).toMatch(/^select asignacion_paralelo_id from asignaciones_paralelo where paralelo_id in \(\$1::uuid\) and asignacion_paralelo_activa = true for update$/)
-    const deletes = statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text.split(" where ")[0])
-    expect(deletes).toEqual(["SET LOCAL app.reinicio_institucional = 'on'", "delete from firmas_silabo", "delete from notificaciones", "delete from silabos"])
+    const writes = statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text.split(/ where | set /)[0])
+    expect(writes).toEqual([
+      "SET LOCAL app.reinicio_institucional = 'on'",
+      "delete from firmas_silabo",
+      "delete from notificaciones",
+      "update mensajes_ia mensaje",
+      "update sesiones_ia sesion",
+      "delete from silabos",
+      "update sesiones_ia sesion",
+    ])
   })
 
   it("returns decided approvals undoing decisions inside the restart window and deleting files only after commit", async () => {
@@ -113,6 +122,38 @@ describe("InProgressWork locking", () => {
     expect(sequence[2]).toMatch(/order by silabos\.silabo_id asc for update of silabos$/)
     const writes = statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text.split(" set ")[0])
     expect(writes).toEqual(["update silabos", "update convocatorias_carreras", "update convocatorias_universidad"])
+  })
+})
+
+describe("the chats of the assistant when their syllabus goes away", () => {
+  const syllabus = { id: SYLLABUS, convocationId: CONVOCATION, parallelId: PARALLEL }
+
+  async function endings(run: (work: InProgressWork) => Promise<unknown>) {
+    const { db, statements } = recordingDb((text) => {
+      if (text.startsWith("select silabos.silabo_id::text as id")) return [syllabusRow]
+      return []
+    })
+    const work = new InProgressWork(db, () => {}, { now: 0 } as never)
+    const internals = work as unknown as Record<"generateForParallel" | "generateConvocation" | "notifyRestarted", () => unknown>
+    for (const name of ["generateForParallel", "generateConvocation", "notifyRestarted"] as const) vi.spyOn(internals, name).mockResolvedValue(0)
+    await run(work)
+    const texts = statements.map(({ text }) => text)
+    const kept = texts.findIndex((text) => text.startsWith("update sesiones_ia sesion set silabo_id = null"))
+    expect(kept).toBeGreaterThan(-1)
+    expect(kept).toBeLessThan(texts.findIndex((text) => text.startsWith("delete from silabos")))
+    expect(texts.some((text) => /delete from (sesiones|mensajes)_ia/.test(text))).toBe(false)
+    return statements[kept]!.values.slice(0, 2)
+  }
+
+  it("say it was started again and why, in every way of doing it", async () => {
+    expect(await endings((work) => work.restartSyllabus(syllabus, "Coordinación lo reinició"))).toEqual(["reiniciado", "Coordinación lo reinició"])
+    expect(await endings((work) => work.restartForParallel(PARALLEL))).toEqual(["reiniciado", "cambió el docente del paralelo"])
+    expect(await endings((work) => work.restartSentForParallel(PARALLEL))).toEqual(["reiniciado", "Coordinación cambió el código o la jornada del paralelo"])
+    expect(await endings((work) => work.regenerate({}, "cambió el período académico", true))).toEqual(["reiniciado", "cambió el período académico"])
+  })
+
+  it("say it was deleted when the process goes away", async () => {
+    expect(await endings((work) => processWriteTx(work.executor, () => {}, 0).purge([SYLLABUS]))).toEqual(["eliminado", "Administración eliminó el proceso de sílabos"])
   })
 })
 

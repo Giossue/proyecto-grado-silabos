@@ -7,12 +7,13 @@ import { Client } from "pg"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
+import { keepChatsOf, markChatsWithoutNewSyllabus } from "./sessionStore"
 import type { UsageFilters } from "./usageListing"
 import { assistantUsageOn } from "./usageQueries"
 
 const ID = "a0000000-0000-4000-8000-000000000001"
-const NO_FILTERS: UsageFilters = { search: null, periodId: null, facultyId: null, careerId: null, teacherId: null }
-const ALL_FILTERS: UsageFilters = { search: "Redes 50 %", periodId: ID, facultyId: ID, careerId: ID, teacherId: ID }
+const NO_FILTERS: UsageFilters = { search: null, periodId: null, facultyId: null, careerId: null, teacherId: null, state: null }
+const ALL_FILTERS: UsageFilters = { search: "Redes 50 %", periodId: ID, facultyId: ID, careerId: ID, teacherId: ID, state: "silabo_reiniciado" }
 
 function connectionString(): string | null {
   if (process.env.DATABASE_URL) return process.env.DATABASE_URL
@@ -42,15 +43,14 @@ afterAll(async () => client?.end())
 
 function explaining(connection: Client) {
   const statements: string[] = []
-  const db = {
-    $queryRaw: async (query: TemplateStringsArray | Prisma.Sql, ...values: unknown[]) => {
-      const sql = query instanceof Prisma.Sql ? query : Prisma.sql(query, ...values)
-      statements.push(sql.text)
-      await connection.query(`explain ${sql.text}`, sql.values as unknown[])
-      return []
-    },
+  const explain = async (query: TemplateStringsArray | Prisma.Sql, ...values: unknown[]) => {
+    const sql = query instanceof Prisma.Sql ? query : Prisma.sql(query, ...values)
+    statements.push(sql.text)
+    await connection.query(`explain ${sql.text}`, sql.values as unknown[])
+    return []
   }
-  return { usage: assistantUsageOn(db as unknown as Db), statements }
+  const db = { $queryRaw: explain, $executeRaw: explain } as unknown as Db
+  return { db, usage: assistantUsageOn(db), statements }
 }
 
 describe("the queries of the use of the assistant, against the real tables", () => {
@@ -72,5 +72,15 @@ describe("the queries of the use of the assistant, against the real tables", () 
 
     expect(statements.length).toBeGreaterThan(70)
     expect(statements.join("\n")).not.toContain("correo_electronico")
+  })
+
+  it("keep the chats of a syllabus that goes away: they only change, nothing is deleted", async (context) => {
+    if (client === null) return context.skip()
+    const { db, statements } = explaining(client)
+
+    await keepChatsOf(db, Prisma.sql`silabos.silabo_id in (${ID}::uuid)`, { state: "reiniciado", reason: "Coordinación lo reinició" })
+    await markChatsWithoutNewSyllabus(db, [ID])
+
+    expect(statements.map((text) => text.split(" set ")[0])).toEqual(["update mensajes_ia mensaje", "update sesiones_ia sesion", "update sesiones_ia sesion"])
   })
 })

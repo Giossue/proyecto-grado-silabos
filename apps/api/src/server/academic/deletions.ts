@@ -2,6 +2,7 @@ import { HttpFailure, Missing } from "../http/failures"
 import { MODELS } from "../http/models"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
+import { keepChatsOf } from "../ai/sessionStore"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -19,7 +20,7 @@ export interface DeletionTx {
   lockParallel(id: string, careerId: string): Promise<{ id: string; code: string } | null>
   deleteParallelAssignments(id: string): Promise<void>
   parallelHasTouchedSyllabus(id: string): Promise<boolean>
-  deleteParallelSyllabi(id: string): Promise<void>
+  deleteParallelSyllabi(id: string, reason: string): Promise<void>
   deleteParallel(id: string): Promise<void>
 }
 
@@ -70,7 +71,8 @@ export function deletionTx(tx: Runner): DeletionTx {
       await tx.$executeRaw`delete from asignaciones_paralelo where paralelo_id = ${id}::uuid`
     },
     parallelHasTouchedSyllabus: (id) => exists(tx, Prisma.sql`select * from silabos where paralelo_id = ${id}::uuid and ${TOUCHED_SYLLABUS} and ${SYLLABUS_SCOPE}`),
-    async deleteParallelSyllabi(id) {
+    async deleteParallelSyllabi(id, reason) {
+      await keepChatsOf(tx, Prisma.sql`silabos.paralelo_id = ${id}::uuid`, { state: "eliminado", reason })
       await tx.$executeRaw`delete from silabos where paralelo_id = ${id}::uuid and ${SYLLABUS_SCOPE}`
     },
     async deleteParallel(id) {
@@ -162,7 +164,7 @@ export async function deleteParallel(request: Request, parallelId: string, deps:
       const parallel = await tx.lockParallel(parallelId, context.careerId)
       if (parallel === null) throw new Missing(MODELS.parallel)
       if (await tx.parallelHasTouchedSyllabus(parallel.id)) rejectWith("El paralelo ya tiene sílabo y no puede eliminarse.")
-      await tx.deleteParallelSyllabi(parallel.id)
+      await tx.deleteParallelSyllabi(parallel.id, `${requestedCareerId === null ? "Coordinación" : "Administración"} eliminó el paralelo`)
       await tx.deleteParallelAssignments(parallel.id)
       await tx.deleteParallel(parallel.id)
     },

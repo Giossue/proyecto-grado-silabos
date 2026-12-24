@@ -53,7 +53,7 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
     teachersFor: (syllabusId) => recipients.teachersFor(syllabusId),
     lockedDecisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId),
     decisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId, false),
-    restartSyllabus: (syllabus) => work.restartSyllabus(syllabus),
+    restartSyllabus: (syllabus) => work.restartSyllabus(syllabus, "Coordinación lo reinició"),
     startBlank: (syllabusId, now) => draftStartTx(executor).start(syllabusId, now),
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; convocationId: string; parallelId: string }>(

@@ -21,7 +21,7 @@ const COOKIE = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.s
 const BASE = "/api/v1/admin/assistant"
 const CHAT = "c0000000-0000-4000-8000-000000000001"
 const CAREER = "a0000000-0000-4000-8000-000000000001"
-const row: ChatRow = { id: CHAT, teacher: "Rosa", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: null, period: "2026", questions: 1, usd: 0.01, startedAt: "x", lastAt: "x", closed: false }
+const row: ChatRow = { id: CHAT, teacher: "Rosa", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: null, period: "2026", questions: 1, usd: 0.01, startedAt: "x", lastAt: "x", state: "abierto", reason: null, endedAt: null }
 
 let app: NestExpressApplication
 let sessions: FakeWorld
@@ -81,7 +81,7 @@ const get = (path: string, signedIn = true) => {
 describe("the use of the assistant served to Administration", () => {
   it("lists the chats and the spending with the filters of the address, and opens one chat", async () => {
     const chats = await get(`/chats?career=${CAREER}&q=redes`)
-    expect([chats.status, chats.body.chats.data[0].teacher, asked[0]]).toEqual([200, "Rosa", { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null }])
+    expect([chats.status, chats.body.chats.data[0].teacher, asked[0]]).toEqual([200, "Rosa", { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null, state: null }])
     expect((await get("/spending?group=docente")).body).toMatchObject({ group: "docente", totals: { questions: 1 } })
     expect((await get(`/chats/${CHAT}`)).body).toMatchObject({ chat: { id: CHAT }, messages: [] })
   })
@@ -89,6 +89,8 @@ describe("the use of the assistant served to Administration", () => {
   it("refuses filters that are not valid and says when the chat does not exist", async () => {
     expect((await get("/chats?career=software")).status).toBe(422)
     expect((await get("/chats?teacher=rosa")).status).toBe(422)
+    expect((await get("/chats?state=borrado")).status).toBe(422)
+    expect((await get("/chats?state=silabo_eliminado")).status).toBe(200)
     expect((await get("/spending?group=correo")).status).toBe(422)
     expect((await get("/chats/c0000000-0000-4000-8000-000000000009")).status).toBe(404)
     expect((await get("/chats/otro")).status).toBe(404)

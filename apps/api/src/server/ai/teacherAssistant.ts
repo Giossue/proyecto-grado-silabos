@@ -1,4 +1,4 @@
-import { ANSWER, STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS } from "./assistantShared"
+import { ANSWER, NOT_ALLOWED, STEP_LIMIT, TEACHER_NOT_ALLOWED, TIME_LIMIT, TOO_MANY_ERRORS } from "./assistantShared"
 import type { AiConfig } from "./config"
 import { addedUsage, costOf, NO_USAGE } from "./cost"
 import type { DocumentReader } from "./documentReader"
@@ -23,9 +23,7 @@ import { teacherSystemPrompt } from "./teacherPrompt"
 import { MESSAGE_CHARACTERS, runTeacherTool, teacherToolsFor, type DocumentNote, type TeacherToolSession } from "./teacherTools"
 import type { WebSearch, WebSource } from "./webSearch"
 
-export const NOT_ALLOWED = "no_permitido"
 export const TEACHER_UNAVAILABLE = "El asistente no está disponible por ahora. Puede seguir editando su sílabo."
-export const TEACHER_NOT_ALLOWED = "El pedido no se atendió: el asistente se desactivó o el sílabo ya no se puede editar."
 
 const RETRY = "No pude completar el pedido. Intente explicarlo de otra forma."
 const HISTORY_QUESTION = 4000

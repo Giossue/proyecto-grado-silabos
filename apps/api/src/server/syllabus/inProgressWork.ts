@@ -1,4 +1,5 @@
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
+import { keepChatsOf, markChatsWithoutNewSyllabus, type SyllabusEnding } from "../ai/sessionStore"
 import { failServerError } from "../http/failures"
 import { randomUUID } from "node:crypto"
 import { Prisma } from "../../generated/prisma/client"
@@ -191,7 +192,7 @@ export class InProgressWork {
       deduplicationKey: `silabo.regenerado:${resourceId}:${randomUUID()}`,
       recipientIds,
       title,
-      message: `Se perdió el contenido anterior ${which} (borrador, revisiones, aprobación, firmas y análisis de IA) porque ${reason}. ${complete} otra vez.`,
+      message: `Se perdió el contenido anterior ${which} (borrador, revisiones, aprobación y firmas) porque ${reason}. ${complete} otra vez.`,
       resourceType,
       resourceId,
       periodId,
@@ -233,7 +234,7 @@ export class InProgressWork {
     const facts = await this.convocationFacts(convocationIds)
     const subjects = new Map<string, string>()
     for (const syllabus of syllabi) subjects.set(syllabus.id, await this.subjectName(syllabus))
-    await this.deleteAggregates(syllabusIds)
+    await this.deleteAggregates(syllabusIds, { state: "reiniciado", reason: reason ?? DEFAULT_REASON })
     const groups = new Map<string, { teacher: string; career: string; period: string | null; subjects: string[] }>()
     for (const syllabus of syllabi) {
       const fact = facts.get(syllabus.convocationId)
@@ -258,13 +259,14 @@ export class InProgressWork {
     for (const convocation of locked) {
       generated += await this.generateConvocation(convocation.id, { subjectId: scope.subjectId, subjectIds: scope.subjectIds, allowEmpty: true, skipIncomplete })
     }
+    await markChatsWithoutNewSyllabus(this.executor, syllabusIds)
     return { deleted: syllabusIds.length, generated }
   }
 
   async restartForParallel(parallelId: string): Promise<number> {
     const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid`, { lock: true })
     if (syllabi.length === 0) return 0
-    await this.deleteAggregates(syllabi.map((syllabus) => syllabus.id))
+    await this.deleteAggregates(syllabi.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
     for (const syllabus of syllabi) await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
     return syllabi.length
   }
@@ -278,7 +280,7 @@ export class InProgressWork {
     for (const syllabus of syllabi) {
       const subject = await this.subjectName(syllabus)
       const periodId = facts.get(syllabus.convocationId)?.periodId ?? null
-      const fresh = await this.restartSyllabus(syllabus)
+      const fresh = await this.restartSyllabus(syllabus, reason)
       await this.notifyRestarted(teachers.get(syllabus.id) ?? [], [subject], 1, reason, "silabo", fresh, periodId)
     }
     return syllabi.length
@@ -512,11 +514,13 @@ export class InProgressWork {
     return revisionIds
   }
 
-  async deleteAggregates(syllabusIds: string[]): Promise<void> {
+  async deleteAggregates(syllabusIds: string[], ending: SyllabusEnding): Promise<void> {
     const revisionIds = await this.clearHistory(syllabusIds)
     const resources = [...syllabusIds, ...revisionIds]
     if (resources.length > 0) await this.executor.$executeRaw(Prisma.sql`delete from notificaciones where recurso_id in (${uuidList(resources)})`)
-    if (syllabusIds.length > 0) await this.executor.$executeRaw(Prisma.sql`delete from silabos where silabo_id in (${uuidList(syllabusIds)}) and ${SYLLABUS_ALIVE}`)
+    if (syllabusIds.length === 0) return
+    await keepChatsOf(this.executor, Prisma.sql`silabos.silabo_id in (${uuidList(syllabusIds)})`, ending)
+    await this.executor.$executeRaw(Prisma.sql`delete from silabos where silabo_id in (${uuidList(syllabusIds)}) and ${SYLLABUS_ALIVE}`)
   }
 
   private async parallelRows(where: Prisma.Sql, careerId: string, lock: boolean): Promise<ParallelRow[]> {
@@ -621,8 +625,8 @@ export class InProgressWork {
     return generated
   }
 
-  async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">): Promise<string> {
-    await this.deleteAggregates([syllabus.id])
+  async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">, reason: string): Promise<string> {
+    await this.deleteAggregates([syllabus.id], { state: "reiniciado", reason })
     await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
     const [fresh] = await rowsOf<{ id: string }>(
       this.executor,

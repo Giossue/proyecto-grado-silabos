@@ -7,7 +7,7 @@ const CHAT = "c0000000-0000-4000-8000-000000000001"
 const CAREER = "a0000000-0000-4000-8000-000000000001"
 const row: ChatRow = {
   id: CHAT, teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027",
-  questions: 2, usd: 0.0345, startedAt: "2026-12-24T10:00:00+00:00", lastAt: "2026-12-24T10:05:00+00:00", closed: false,
+  questions: 2, usd: 0.0345, startedAt: "2026-12-24T10:00:00+00:00", lastAt: "2026-12-24T10:05:00+00:00", state: "abierto", reason: null, endedAt: null,
 }
 const links = { path: "http://localhost/api/v1/admin/assistant/chats", query: new Map<string, string>() } as unknown as Parameters<typeof chatsListing>[1]
 
@@ -35,10 +35,10 @@ describe("the chats of the assistant that Administration sees", () => {
 
     const listed = await chatsListing(usage, links, { q: "  redes ", career: CAREER, sort: "cost", dir: "desc" })
 
-    expect(asked).toEqual([{ filters: { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null }, page: 1, sort: { column: "cost", direction: "desc" } }])
+    expect(asked).toEqual([{ filters: { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null, state: null }, page: 1, sort: { column: "cost", direction: "desc" } }])
     expect(listed.chats).toMatchObject({ total: 1, per_page: 20, current_page: 1 })
     expect(listed.chats.data).toEqual([
-      { id: CHAT, teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: row.startedAt, last_at: row.lastAt, closed: false },
+      { id: CHAT, teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: row.startedAt, last_at: row.lastAt, state: "abierto", state_reason: null, state_at: null },
     ])
     expect(listed.totals).toEqual({ chats: 4, questions: 10, cost_usd: 0.25 })
     expect(listed.periods).toEqual([{ id: "p", code: "2026-2027" }])
@@ -50,6 +50,18 @@ describe("the chats of the assistant that Administration sees", () => {
     expect((await chatsListing(usage, links, { teacher: CHAT })).teacher).toEqual({ id: CHAT, name: "Rosa Quintanilla" })
     expect(asked[0]).toMatchObject({ filters: { teacherId: CHAT, search: null } })
     expect((await chatsListing(usage, links, {})).teacher).toBeNull()
+  })
+
+  it("stay when their syllabus goes away, saying what happened, why and when", async () => {
+    const gone: ChatRow = { ...row, state: "silabo_reiniciado", reason: "Coordinación lo reinició", endedAt: "2026-12-24T11:00:00+00:00" }
+    const { usage, asked } = repository({ chat: async () => ({ ...gone, messages: [message({ content: { texto: "Listo." } })] }) })
+
+    await chatsListing(usage, links, { state: "silabo_reiniciado" })
+    const detail = (await chatDetail(usage, CHAT, 0))!
+
+    expect(asked[0]).toMatchObject({ filters: { state: "silabo_reiniciado" } })
+    expect(detail.chat).toMatchObject({ state: "silabo_reiniciado", state_reason: "Coordinación lo reinició", state_at: "2026-12-24T11:00:00+00:00", cost_usd: 0.0345 })
+    expect(detail.messages).toHaveLength(1)
   })
 
   it("show each answer with what it used and cost: model, time, tokens of the chat and of the documents", async () => {

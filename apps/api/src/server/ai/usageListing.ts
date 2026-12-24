@@ -1,5 +1,6 @@
 import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS, listSortOf, type AssistantChatSort, type AssistantSpendingSort, type ListSort } from "@silabos/shared/schemas/listSort"
 import { spendingGroupFrom, type SpendingGroup } from "@silabos/shared/schemas/assistantUsage"
+import type { ChatState } from "@silabos/shared/lib/assistantChatState"
 import { assistantModelLabel } from "@silabos/shared/lib/assistantProviders"
 import { isUuid } from "../academic/structure"
 import { phpString, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
@@ -9,7 +10,7 @@ import { ANSWER } from "./assistantShared"
 import { messageView } from "./teacherAssistantRoutes"
 import type { TeacherMessage } from "./teacherAssistantStore"
 
-export type UsageFilters = { search: string | null; periodId: string | null; facultyId: string | null; careerId: string | null; teacherId: string | null }
+export type UsageFilters = { search: string | null; periodId: string | null; facultyId: string | null; careerId: string | null; teacherId: string | null; state: string | null }
 
 export type ChatRow = {
   id: string
@@ -24,7 +25,9 @@ export type ChatRow = {
   usd: number | null
   startedAt: string
   lastAt: string
-  closed: boolean
+  state: ChatState
+  reason: string | null
+  endedAt: string | null
 }
 
 export type TimedMessage = TeacherMessage & { seconds: number | null }
@@ -43,7 +46,7 @@ export interface AssistantUsageRepository {
 }
 
 type Links = { path: string; query: QueryParams }
-type Input = Partial<Record<"q" | "period" | "faculty" | "career" | "teacher" | "group" | "sort" | "dir", unknown>>
+type Input = Partial<Record<"q" | "period" | "faculty" | "career" | "teacher" | "state" | "group" | "sort" | "dir", unknown>>
 
 const PER_PAGE = 20
 
@@ -52,9 +55,16 @@ const textOrNull = (value: unknown): string | null => {
   return text === "" ? null : text
 }
 
-const filtersOf = (input: Input): UsageFilters => ({ search: textOrNull(input.q), periodId: textOrNull(input.period), facultyId: textOrNull(input.faculty), careerId: textOrNull(input.career), teacherId: textOrNull(input.teacher) })
+const filtersOf = (input: Input): UsageFilters => ({
+  search: textOrNull(input.q),
+  periodId: textOrNull(input.period),
+  facultyId: textOrNull(input.faculty),
+  careerId: textOrNull(input.career),
+  teacherId: textOrNull(input.teacher),
+  state: textOrNull(input.state),
+})
 
-const chatView = ({ usd, startedAt, lastAt, ...row }: ChatRow) => ({ ...row, cost_usd: usd, started_at: startedAt, last_at: lastAt })
+const chatView = ({ usd, startedAt, lastAt, reason, endedAt, ...row }: ChatRow) => ({ ...row, cost_usd: usd, started_at: startedAt, last_at: lastAt, state_reason: reason, state_at: endedAt })
 const totalsView = ({ usd, ...totals }: UsageTotals) => ({ ...totals, cost_usd: usd })
 
 export async function chatsListing(usage: AssistantUsageRepository, { path, query }: Links, input: Input) {

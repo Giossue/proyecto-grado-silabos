@@ -10,7 +10,8 @@
 --      malla through the ON UPDATE CASCADE composite FK asignaturas(malla_id, carrera_id) -> mallas.
 --   2. convocatorias_carreras: when the kept career already takes part in the same university
 --      convocatoria, the absorbed row's syllabi move to the kept row (its state is kept) and the
---      absorbed row is deleted; otherwise the row itself moves.
+--      absorbed row is deleted; otherwise the row itself moves. The assistant chats kept from
+--      deleted syllabi (sesiones_ia.silabo_anterior) follow the same move.
 --   3. asignaciones_rol: an active role that the user already holds actively in the kept career
 --      is folded into that one (paralelo assignments and sessions repointed, duplicate deleted);
 --      an active coordination of a different user is moved inactive when the kept career already
@@ -92,6 +93,8 @@ BEGIN
         END IF;
 
         UPDATE silabos SET convocatoria_carrera_id = r.kept_id WHERE convocatoria_carrera_id = r.absorbed_id;
+        UPDATE sesiones_ia SET silabo_anterior = silabo_anterior || jsonb_build_object('convocatoria_carrera_id', r.kept_id)
+        WHERE silabo_anterior ->> 'convocatoria_carrera_id' = r.absorbed_id::text;
         DELETE FROM convocatorias_carreras WHERE convocatoria_carrera_id = r.absorbed_id;
 
         IF r.absorbed_state IS DISTINCT FROM r.kept_state THEN
@@ -103,6 +106,8 @@ BEGIN
     ALTER TABLE silabos ENABLE TRIGGER marcar_actualizado_en;
 
     UPDATE convocatorias_carreras SET carrera_id = v_keep WHERE carrera_id = v_absorb;
+    UPDATE sesiones_ia SET silabo_anterior = silabo_anterior || jsonb_build_object('carrera_id', v_keep)
+    WHERE silabo_anterior ->> 'carrera_id' = v_absorb::text;
 
     -- 3. Role assignments.
     FOR r IN

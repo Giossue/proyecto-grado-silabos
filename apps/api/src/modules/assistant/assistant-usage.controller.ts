@@ -1,5 +1,6 @@
 import { Controller, Get, Inject, Param } from "@nestjs/common"
 import { ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
+import { CHAT_STATES } from "@silabos/shared/lib/assistantChatState"
 import { SPENDING_GROUPS } from "@silabos/shared/schemas/assistantUsage"
 import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS, SORT_DIRECTIONS } from "@silabos/shared/schemas/listSort"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
@@ -20,6 +21,7 @@ function FilterQueries(sorts: readonly string[]) {
   return (target: object, key: string | symbol, descriptor: PropertyDescriptor) => {
     ApiQuery({ name: "q", required: false, type: String, description: "Nombre del docente o de la asignatura." })(target, key, descriptor)
     for (const name of ["period", "faculty", "career", "teacher"]) ApiQuery({ name, required: false, format: "uuid", type: String })(target, key, descriptor)
+    ApiQuery({ name: "state", required: false, enum: CHAT_STATES, description: "Estado del chat: si sigue abierto o qué pasó con él o con su sílabo." })(target, key, descriptor)
     ApiQuery({ name: "sort", required: false, enum: sorts })(target, key, descriptor)
     ApiQuery({ name: "dir", required: false, enum: SORT_DIRECTIONS })(target, key, descriptor)
     ApiQuery({ name: "page", required: false, type: Number })(target, key, descriptor)
@@ -36,7 +38,7 @@ export class AssistantUsageController {
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
   @FilterQueries(ASSISTANT_CHAT_SORTS)
-  @ApiOkResponse({ description: "Chats del asistente, de 20 en 20, con docente, asignatura, carrera, período, preguntas y costo en dólares; `totals` suma todos los que pasan los filtros." })
+  @ApiOkResponse({ description: "Chats del asistente, de 20 en 20, con docente, asignatura, carrera, período, estado, preguntas y costo en dólares; en `state_reason` y `state_at`, por qué y cuándo dejó de existir su sílabo; `totals` suma todos los que pasan los filtros." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   chats(@QueryInput() filters: AssistantChatFiltersDto, @PageContext() links: PageLinks) {
     return chatsListing(this.usage, links, filters)

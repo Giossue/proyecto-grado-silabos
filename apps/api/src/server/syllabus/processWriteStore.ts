@@ -75,7 +75,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     librarians: () => recipients.librarians(),
     teacherSyllabusCounts: (ids) => recipients.teacherSyllabusCounts(ids),
     async purge(syllabusIds) {
-      if (syllabusIds.length > 0) await work.deleteAggregates(syllabusIds)
+      if (syllabusIds.length > 0) await work.deleteAggregates(syllabusIds, { state: "eliminado", reason: "Administración eliminó el proceso de sílabos" })
     },
     async deleteProcess(processId, convocationIds) {
       await executor.$executeRaw`SET LOCAL app.reinicio_institucional = 'off'`
