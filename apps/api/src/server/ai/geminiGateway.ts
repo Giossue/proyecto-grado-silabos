@@ -63,7 +63,9 @@ export function geminiUsage(envelope: PhpRecord): AiUsage {
 }
 
 function stepOf(version: string, envelope: PhpRecord): AiAgentStep {
-  if (typeof envelope.status !== "string" || !FINISHED.includes(envelope.status)) throw new AiContractException("La respuesta del proveedor quedó cortada.")
+  const usage = geminiUsage(envelope)
+  const invalid = (message: string) => new AiContractException(message, usage)
+  if (typeof envelope.status !== "string" || !FINISHED.includes(envelope.status)) throw invalid("La respuesta del proveedor quedó cortada.")
   const steps = records(envelope.steps)
   const content = steps
     .filter((step) => step.type === "model_output")
@@ -73,16 +75,16 @@ function stepOf(version: string, envelope: PhpRecord): AiAgentStep {
     .trim()
   const toolCalls = steps.flatMap((step) => {
     if (step.type !== "function_call") return []
-    if (typeof step.name !== "string" || step.name === "" || typeof step.id !== "string") throw new AiContractException("El proveedor pidió una función sin nombre.")
+    if (typeof step.name !== "string" || step.name === "" || typeof step.id !== "string") throw invalid("El proveedor pidió una función sin nombre.")
     return [{ id: step.id, name: step.name, arguments: isRecord(step.arguments) ? step.arguments : null, rawArguments: JSON.stringify(step.arguments ?? {}) }]
   })
-  if (toolCalls.length === 0 && content === "") throw new AiContractException("El proveedor devolvió una respuesta en blanco.")
+  if (toolCalls.length === 0 && content === "") throw invalid("El proveedor devolvió una respuesta en blanco.")
   return {
     gatewayVersion: version,
     content: content === "" ? null : content,
     toolCalls,
     reasoning: JSON.stringify(steps),
-    usage: geminiUsage(envelope),
+    usage,
   }
 }
 

@@ -206,15 +206,16 @@ describe("hosted AI gateway", () => {
     fake(
       BETA,
       json({ choices: [{ message: { content: "   " }, finish_reason: "stop" }] }),
-      json({ choices: [{ message: { content: "Lista incompleta" }, finish_reason: "length" }] }),
+      json({ choices: [{ message: { content: "Lista incompleta" }, finish_reason: "length" }], usage: { prompt_tokens: 900, completion_tokens: 400, prompt_cache_hit_tokens: 100 } }),
     )
 
-    for (const reason of ["en blanco", "cortada"]) {
+    for (const [reason, usage] of [["en blanco", { prompt: 0, completion: 0, cached: 0 }], ["cortada", { prompt: 900, completion: 400, cached: 100 }]] as const) {
       const error = await gatewayFor(config(), http)
         .step(request())
         .catch((caught: unknown) => caught)
       expect(error).toBeInstanceOf(AiContractException)
       expect((error as Error).message).toContain(reason)
+      expect((error as AiContractException).usage).toEqual(usage)
     }
   })
 

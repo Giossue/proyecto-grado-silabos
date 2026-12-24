@@ -22,7 +22,10 @@ export interface AiAgentGateway {
 }
 
 export class AiContractException extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly usage: AiUsage | null = null,
+  ) {
     super(message)
     this.name = "AiContractException"
   }
@@ -193,19 +196,21 @@ export const deepseekUsage = (envelope: PhpRecord): AiUsage => ({
 })
 
 function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
+  const usage = deepseekUsage(envelope)
+  const invalid = (message: string) => new AiContractException(message, usage)
   const finish = at(envelope, ["choices", "0", "finish_reason"])
   if (finish === "insufficient_system_resource") throw new AiProviderError(BUSY, "El proveedor de IA no tiene capacidad en este momento.")
-  if (finish === "length") throw new AiContractException("La respuesta del proveedor quedó cortada.")
-  if (finish === "content_filter") throw new AiContractException("El proveedor filtró la respuesta.")
+  if (finish === "length") throw invalid("La respuesta del proveedor quedó cortada.")
+  if (finish === "content_filter") throw invalid("El proveedor filtró la respuesta.")
   const message = at(envelope, ["choices", "0", "message"])
-  if (typeof message !== "object" || message === null) throw new AiContractException("El proveedor no devolvió un mensaje.")
+  if (typeof message !== "object" || message === null) throw invalid("El proveedor no devolvió un mensaje.")
   const rawCalls = (message as PhpRecord).tool_calls
   const calls: AiToolCall[] = []
   const callList = Array.isArray(rawCalls) ? rawCalls : typeof rawCalls === "object" && rawCalls !== null ? Object.values(rawCalls) : []
   for (const call of callList) {
     const name = at(call, ["function", "name"])
     const raw = at(call, ["function", "arguments"])
-    if (typeof name !== "string" || name === "") throw new AiContractException("El proveedor pidió una función sin nombre.")
+    if (typeof name !== "string" || name === "") throw invalid("El proveedor pidió una función sin nombre.")
     const rawArguments = typeof raw === "string" ? raw : ""
     const id = at(call, ["id"])
     calls.push({ id: phpStringOf(id === undefined ? "" : id), name, arguments: decodedArguments(rawArguments), rawArguments })
@@ -214,13 +219,13 @@ function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
   const content = typeof text === "string" && phpTrim(text) !== "" ? phpTrim(text) : null
   const thought = (message as PhpRecord).reasoning_content
   const reasoning = typeof thought === "string" ? thought : null
-  if (calls.length === 0 && content === null) throw new AiContractException("El proveedor devolvió una respuesta en blanco.")
+  if (calls.length === 0 && content === null) throw invalid("El proveedor devolvió una respuesta en blanco.")
   return {
     gatewayVersion: version,
     content,
     toolCalls: calls,
     ...(reasoning === null ? {} : { reasoning }),
-    usage: deepseekUsage(envelope),
+    usage,
   }
 }
 

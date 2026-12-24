@@ -48,13 +48,18 @@ const oneLine = (text: string): string => text.replace(/\s+/gu, " ").trim()
 const cut = (text: string, limit: number): string => [...text].slice(0, limit).join("").trim()
 const isPage = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value)
 
-function question(pages: number): string {
+const SUBJECT_EXAMPLE = ', {"dato": "Habilidades blandas: Adaptabilidad.", "pagina": 3, "asignaturas": ["Cálculo I", "Física"]}'
+const BY_SUBJECT =
+  "Si un dato vale solo para algunas asignaturas, agrega «asignaturas» con sus nombres como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura."
+const WITHOUT_SUBJECTS = "Deja fuera los datos que valen solo para algunas asignaturas y las tablas por asignatura o por ciclo."
+
+function question(pages: number, bySubject: boolean): string {
   return [
     `Arma la ficha de este documento de ${pages} páginas para otro asistente, que ayuda a los docentes a llenar el sílabo de su asignatura. Con la ficha debe poder contestar lo más común sin abrir el documento.`,
     "Responde solo con un objeto JSON, sin texto antes ni después, con esta forma:",
-    '{"resumen": "de qué trata y para qué sirve, en una línea", "datos": [{"dato": "Nota mínima para aprobar: 7 sobre 10.", "pagina": 12}, {"dato": "Habilidades blandas: Adaptabilidad.", "pagina": 3, "asignaturas": ["Cálculo I", "Física"]}], "secciones": [{"titulo": "título tal como aparece", "desde": 1, "hasta": 2, "resumen": "una línea"}]}',
+    `{"resumen": "de qué trata y para qué sirve, en una línea", "datos": [{"dato": "Nota mínima para aprobar: 7 sobre 10.", "pagina": 12}${bySubject ? SUBJECT_EXAMPLE : ""}], "secciones": [{"titulo": "título tal como aparece", "desde": 1, "hasta": 2, "resumen": "una línea"}]}`,
     `En «datos» pon lo que un docente escribe o consulta al llenar su sílabo: componentes, porcentajes y notas de evaluación, nota mínima, asistencia, normas de conducta, habilidades, metodologías, técnicas, recursos, perfil y resultados de egreso, contenidos mínimos, bibliografía y requisitos del sílabo. Cada dato es corto, se entiende solo y lleva sus cifras y condiciones exactas; «pagina» es la página del archivo donde está. Los que valen para todas las asignaturas son como mucho ${OUTLINE_MAX_FACTS}.`,
-    "Si un dato vale solo para algunas asignaturas, agrega «asignaturas» con sus nombres como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura.",
+    bySubject ? BY_SUBJECT : WITHOUT_SUBJECTS,
     "Deja fuera lo que no sirve para un sílabo: aprobaciones, resoluciones, matrículas, retiros, actas, trámites, convenios, presupuesto, infraestructura, historia y definiciones generales.",
     `Pon los capítulos y secciones en su orden, hasta ${OUTLINE_MAX_SECTIONS}. «desde» y «hasta» son números de página del archivo, de 1 a ${pages}. Si una parte no tiene título, ponle uno breve con su tema.`,
     "En los resúmenes no pongas páginas. En ninguna parte pongas datos personales.",
@@ -97,18 +102,20 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
   if (reader === null) return
   const pdf = await deps.file(source.pdf.disk, source.pdf.path)
   const pages = await deps.pageCount(pdf)
+  const documents = [{ number: 1, title: source.title, fileId: source.pdf.fileId, pdf }]
   let usd = 0
-  const answer = await reader.read(
-    {
-      instructions: READER_INSTRUCTIONS,
-      question: question(pages),
-      documents: [{ number: 1, title: source.title, fileId: source.pdf.fileId, pdf }],
-      seconds: OUTLINE_SECONDS,
-    },
-    (model, usage) => void (usd += costOf(model, usage, deps.now())),
-  )
-  const outline = outlineFrom(answer, pages)
-  if (outline === null) throw new DocumentReaderUnavailable("la IA no devolvió un índice válido.")
+  const ask = async (bySubject: boolean): Promise<DocumentOutline | null> => {
+    const before = usd
+    try {
+      const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, bySubject), documents, seconds: OUTLINE_SECONDS }, (model, usage) => void (usd += costOf(model, usage, deps.now())))
+      return outlineFrom(answer, pages)
+    } catch (error) {
+      if (!(error instanceof DocumentReaderUnavailable) || usd === before) throw error
+      return null
+    }
+  }
+  const outline = (await ask(true)) ?? (await ask(false))
+  if (outline === null) throw new DocumentReaderUnavailable("la IA no devolvió una ficha válida.")
   await deps.store.saveOutline(documentId, originalId, { ...outline, costo_usd: roundedCost(usd) })
 }
 

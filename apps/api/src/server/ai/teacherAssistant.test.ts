@@ -631,6 +631,20 @@ describe("failures of the loop", () => {
     expect(JSON.stringify(gateway.requests[1])).not.toContain("detalle interno")
   })
 
+  it("counts what an invalid reply cost, also when every one is", async () => {
+    const cut = () => new AiContractException("cortada", { prompt: 1_000, completion: 500, cached: 0 })
+    script([cut(), answer("Listo.")])
+    const recovered = await run()
+    script([cut(), cut(), cut(), cut(), cut()])
+    const lost = await run()
+
+    expect(recovered.usage.completion).toBeGreaterThanOrEqual(500)
+    expect(recovered.usd).toBeGreaterThan(0)
+    expect(lost).toMatchObject({ status: "fallido", errorCode: TOO_MANY_ERRORS, gatewayVersion: gateway.version() })
+    expect(lost.usage.prompt).toBe(1_000 * lost.trace.length)
+    expect(lost.usd).toBeGreaterThan(0)
+  })
+
   it("offers only responder in the last step, so a long search still ends with an answer", async () => {
     config = { ...config, maxSteps: 2 }
     script([read("descripcion"), answer("Con lo que tengo: **Descripción**")])

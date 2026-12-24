@@ -191,6 +191,11 @@ export async function runTeacherAssistant(
     steps,
     ...expense,
   })
+  const charge = (version: string, usage: AiUsage): void => {
+    expense.gatewayVersion = version
+    expense.usage = addedUsage(expense.usage, usage)
+    expense.usd += costOf(deps.config.model, usage, now())
+  }
   const failed = (code: string, steps: number) => outcome("fallido", MESSAGES[code] ?? TEACHER_UNAVAILABLE, code, steps)
   const record = (paso: number, funcion: string, ok: boolean) => trace.push({ paso, funcion: strLimit(funcion, 60), resultado: ok ? "ok" : "error" })
 
@@ -207,6 +212,7 @@ export async function runTeacherAssistant(
       answer = await deps.gateway.step({ system: teacherSystemPrompt(snapshot.instructions), messages: step === 1 ? [...messages] : [...messages, { role: "user", content: clockNote(step, deps.config.maxSteps, (deadline - now()) / 1000) }], tools: step === deps.config.maxSteps ? lastTools : tools, userTag: tag })
     } catch (error) {
       if (error instanceof AiContractException) {
+        if (error.usage !== null) charge(deps.gateway.version(), error.usage)
         record(step, "(respuesta inválida)", false)
         if (++errors > deps.config.maxConsecutiveErrors) return failed(TOO_MANY_ERRORS, step)
         continue
@@ -215,9 +221,7 @@ export async function runTeacherAssistant(
       if (error instanceof AiGatewayUnavailable) return failed(UNAVAILABLE, step)
       throw error
     }
-    expense.gatewayVersion = answer.gatewayVersion
-    expense.usage = addedUsage(expense.usage, answer.usage)
-    expense.usd += costOf(deps.config.model, answer.usage, now())
+    charge(answer.gatewayVersion, answer.usage)
     const calls = answer.toolCalls.length > 0 ? answer.toolCalls : [implicit(answer)]
     messages.push({ role: "assistant", content: answer.content, tool_calls: calls, ...(answer.reasoning == null ? {} : { reasoning_content: answer.reasoning }) })
     let reply: string | null = null

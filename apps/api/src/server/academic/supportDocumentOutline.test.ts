@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
-import type { ReadRequest } from "../ai/documentReader"
+import { DocumentReaderUnavailable, type ReadRequest } from "../ai/documentReader"
 import type { AiUsage } from "../ai/gateway"
 import { buildSupportDocumentOutline, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
 import { createSupportDocumentOutlineJob } from "./supportDocumentOutlineJob"
@@ -95,6 +95,39 @@ describe("building the card of a support document", () => {
       await expect(build(deps), String(answer)).rejects.toThrow()
       expect(saved).toEqual([])
     }
+  })
+
+  it("asks again without the data by subject when the first card comes cut or broken, and adds up what both cost", async () => {
+    for (const first of [new DocumentReaderUnavailable("cortada"), "{\"resumen\": \"a medias"]) {
+      const { deps, saved } = world()
+      const questions: string[] = []
+      deps.reader = async () => ({
+        read: async ({ question }, spent) => {
+          questions.push(question)
+          spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
+          if (questions.length > 1) return written({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [] })
+          if (first instanceof Error) throw first
+          return first
+        },
+      })
+
+      await build(deps)
+
+      expect(questions).toHaveLength(2)
+      expect(questions[0]).toContain("Pasa completas las tablas por asignatura")
+      expect(questions[1]).not.toContain("asignaturas\"")
+      expect(questions[1]).toContain("Deja fuera los datos que valen solo para algunas asignaturas")
+      expect(saved[0].outline).toEqual({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], secciones: [], costo_usd: 0.06 })
+    }
+  })
+
+  it("does not ask twice when the reader is down, because nothing was read or paid", async () => {
+    const { deps } = world()
+    const read = vi.fn(async () => Promise.reject(new DocumentReaderUnavailable("caído")))
+    deps.reader = async () => ({ read })
+
+    await expect(build(deps)).rejects.toThrow("caído")
+    expect(read).toHaveBeenCalledTimes(1)
   })
 
   it("does nothing without a reader, or when the document is gone, has another file, has its index or has no PDF yet", async () => {

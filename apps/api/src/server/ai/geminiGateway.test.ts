@@ -101,7 +101,9 @@ describe("el asistente con Gemini", () => {
       expect((failed as Error).message).not.toContain("clave-g")
     }
     for (const answer of [envelope([asked], { status: "incomplete" }), envelope([thought]), envelope([{ type: "function_call", id: "x", name: "" }])]) {
-      await expect(gateway(answer).gateway.step(request([{ role: "user", content: "Hola" }]))).rejects.toBeInstanceOf(AiContractException)
+      const failed = await gateway(answer).gateway.step(request([{ role: "user", content: "Hola" }])).catch((error: unknown) => error)
+      expect(failed).toBeInstanceOf(AiContractException)
+      expect((failed as AiContractException).usage).toEqual({ prompt: 100, completion: 25, cached: 40 })
     }
   })
 })
