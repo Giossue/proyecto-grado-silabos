@@ -7,6 +7,7 @@ import { AdminCareerAcademicController } from "./academic/admin-career-academic.
 import { CoordinationAcademicController } from "./academic/coordination-academic.controller"
 import { SupportDocumentsController } from "./academic/support-documents.controller"
 import { OptionBankController } from "./academic/option-bank.controller"
+import { AssistantUsageController } from "./assistant/assistant-usage.controller"
 import { AuthenticationController } from "./auth/authentication.controller"
 import { SessionController } from "./auth/session.controller"
 import { DashboardController } from "./dashboard/dashboard.controller"
@@ -49,6 +50,7 @@ export const PORTED_CONTROLLERS: readonly Type<unknown>[] = [
   DocumentsController,
   UsersController,
   SettingsController,
+  AssistantUsageController,
   ProcessesController,
   KeycloakController,
   SignatureVerificationController,

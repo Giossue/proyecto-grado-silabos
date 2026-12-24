@@ -1,0 +1,106 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest"
+import type { TeacherMessage } from "./teacherAssistantStore"
+import { chatDetail, chatsListing, spendingListing, type AssistantUsageRepository, type ChatRow, type TimedMessage, type UsageFilters } from "./usageListing"
+
+const CHAT = "c0000000-0000-4000-8000-000000000001"
+const CAREER = "a0000000-0000-4000-8000-000000000001"
+const row: ChatRow = {
+  id: CHAT, teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027",
+  questions: 2, usd: 0.0345, startedAt: "2026-12-24T10:00:00+00:00", lastAt: "2026-12-24T10:05:00+00:00", closed: false,
+}
+const links = { path: "http://localhost/api/v1/admin/assistant/chats", query: new Map<string, string>() } as unknown as Parameters<typeof chatsListing>[1]
+
+function repository(overrides: Partial<AssistantUsageRepository> = {}) {
+  const asked: { filters: UsageFilters; page?: number; sort?: unknown; group?: string }[] = []
+  const usage: AssistantUsageRepository = {
+    chats: async (filters, page, _perPage, sort) => (asked.push({ filters, page, sort }), { total: 1, items: [row] }),
+    spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25 }, { id: null, name: null, chats: 1, questions: 0, usd: 0 }] }),
+    totals: async () => ({ chats: 4, questions: 10, usd: 0.25 }),
+    cards: async () => ({ documents: 3, usd: 0.206 }),
+    options: async () => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [] }),
+    chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
+    ...overrides,
+  }
+  return { usage, asked }
+}
+
+const message = (extra: Partial<TeacherMessage> & { seconds?: number | null }): TimedMessage => ({
+  id: "m", syllabusId: "s", userId: "u", role: "asistente", state: "completado", replyTo: null, content: {}, sentFields: [], oldProposals: [], errorCode: null, key: null, createdAt: 1_800_000_000, seconds: 8.4, ...extra,
+})
+
+describe("the chats of the assistant that Administration sees", () => {
+  it("are listed with their teacher, subject, career, period, questions and cost, with the filters and the order asked for", async () => {
+    const { usage, asked } = repository()
+
+    const listed = await chatsListing(usage, links, { q: "  redes ", career: CAREER, sort: "cost", dir: "desc" })
+
+    expect(asked).toEqual([{ filters: { search: "redes", periodId: null, facultyId: null, careerId: CAREER }, page: 1, sort: { column: "cost", direction: "desc" } }])
+    expect(listed.chats).toMatchObject({ total: 1, per_page: 20, current_page: 1 })
+    expect(listed.chats.data).toEqual([
+      { id: CHAT, teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: row.startedAt, last_at: row.lastAt, closed: false },
+    ])
+    expect(listed.totals).toEqual({ chats: 4, questions: 10, cost_usd: 0.25 })
+    expect(listed.periods).toEqual([{ id: "p", code: "2026-2027" }])
+  })
+
+  it("show each answer with what it used and cost: model, time, tokens of the chat and of the documents", async () => {
+    const { usage } = repository({
+      chat: async () => ({
+        ...row,
+        messages: [
+          message({ id: "q", role: "usuario", content: { texto: "¿Cuánto pesa el examen?" }, seconds: null }),
+          message({
+            id: "a",
+            content: {
+              texto: "El **70 %**.", costo_usd: 0.0345, version_pasarela: "gemini:gemini-helium", pasos: 3,
+              uso: { prompt: 12000, completion: 700, cached: 4000 }, uso_documentos: { veces: 1, prompt: 15000, completion: 900, cached: 0 },
+              traza: [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }, { paso: 2, funcion: "leer_documentos", resultado: "ok" }, { paso: 3, funcion: "responder", resultado: "ok" }],
+            },
+          }),
+          message({ id: "old", content: { texto: "De antes.", uso: { prompt: 10, completion: 5, cached: 0 }, version_pasarela: "deepseek:deepseek-flash" } }),
+        ],
+      }),
+    })
+
+    const detail = (await chatDetail(usage, CHAT, 1_800_000_100))!
+
+    expect(detail.chat).toMatchObject({ id: CHAT, teacher: "Rosa Quintanilla", questions: 2, cost_usd: 0.0345 })
+    expect(detail.messages[0]).toMatchObject({ role: "usuario", content: "¿Cuánto pesa el examen?", usage: null })
+    expect(detail.messages[1]).toMatchObject({ role: "asistente", content: "El **70 %**.", status: "completado" })
+    expect(detail.messages[1].usage).toEqual({
+      model: "Gemini Helium", seconds: 8, tools: ["ver_fichas", "leer_documentos"], cost_usd: 0.0345,
+      chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 },
+    })
+    expect(detail.messages[2].usage).toMatchObject({ model: "DeepSeek Flash", cost_usd: null, documents: null })
+  })
+
+  it("answer nothing for a chat that does not exist or an id that is not one", async () => {
+    const { usage } = repository()
+    expect(await chatDetail(usage, "c0000000-0000-4000-8000-000000000009", 0)).toBeNull()
+    expect(await chatDetail(usage, "../otro", 0)).toBeNull()
+  })
+})
+
+describe("what the assistant costs, as Administration sees it", () => {
+  it("is grouped by career unless another group is asked for, with the average per question and the cost of the cards", async () => {
+    const { usage, asked } = repository()
+
+    const listed = await spendingListing(usage, links, {})
+    expect(asked[0]).toMatchObject({ group: "carrera", sort: null })
+    expect(listed.group).toBe("carrera")
+    expect(listed.spending.data).toEqual([
+      { id: CAREER, name: "Software", chats: 3, questions: 10, average_usd: 0.025, cost_usd: 0.25 },
+      { id: null, name: "Sin registro", chats: 1, questions: 0, average_usd: null, cost_usd: 0 },
+    ])
+    expect(listed.cards).toEqual({ documents: 3, cost_usd: 0.206 })
+  })
+
+  it("names the models as Administration chooses them", async () => {
+    const { usage } = repository({ spending: async () => ({ total: 3, items: ["gemini:gemini-helium", "teacher-simulator-v1", "deepseek:retirado"].map((name) => ({ id: name, name, chats: 1, questions: 1, usd: 0 })) }) })
+
+    const listed = await spendingListing(usage, links, { group: "modelo" })
+
+    expect(listed.spending.data.map(({ name }) => name)).toEqual(["Gemini Helium", "Simulador", "retirado"])
+  })
+})

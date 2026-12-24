@@ -12,6 +12,7 @@ import { MailModule } from "./modules/mail/mail.module"
 import { NotificationsModule } from "./modules/notifications/notifications.module"
 import { ProcessesModule } from "./modules/processes/processes.module"
 import { SignaturesModule } from "./modules/signatures/signatures.module"
+import { AssistantUsageModule } from "./modules/assistant/assistant-usage.module"
 import { SettingsModule } from "./modules/settings/settings.module"
 import { SyllabusModule } from "./modules/syllabus/syllabus.module"
 import { TemplateModule } from "./modules/template/template.module"
@@ -35,6 +36,7 @@ import { PrismaModule } from "./prisma/prisma.module"
     ExportsModule,
     UsersModule,
     SettingsModule,
+    AssistantUsageModule,
     ProcessesModule,
     KeycloakModule,
     SignaturesModule,

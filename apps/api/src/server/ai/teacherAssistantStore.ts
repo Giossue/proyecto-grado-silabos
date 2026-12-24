@@ -127,6 +127,12 @@ async function messageWhere(db: Db, where: Prisma.Sql, lock = false): Promise<Te
   return row ? messageOf(row) : null
 }
 
+export async function sessionMessages(db: Db, sessionId: string): Promise<(TeacherMessage & { seconds: number | null })[]> {
+  const rows = await db.$queryRaw<(MessageRow & { seconds: number | null })[]>`select ${COLUMNS}, extract(epoch from m.completado_en - m.creado_en)::double precision as seconds
+    ${MESSAGES} where s.sesion_ia_id = ${sessionId}::uuid and s.silabo_id is not null order by m.creado_en asc`
+  return rows.map(({ seconds, ...row }) => ({ ...messageOf(row), seconds: seconds === null ? null : Number(seconds) }))
+}
+
 function latestCorrection([latest]: ReviewComment[]): RequestedCorrection | null {
   if (latest === undefined) return null
   const comments = latest.field_comments ?? []

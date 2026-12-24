@@ -106,7 +106,7 @@ const progressOf = (message: TeacherMessage): string[] => {
 
 const isoDate = (seconds: number) => `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
 
-function messageView(message: TeacherMessage, now: number): PhpRecord {
+export function messageView(message: TeacherMessage, now: number): PhpRecord {
   const abandoned = isOpen(message) && isStale(message, now)
   return {
     id: message.id,

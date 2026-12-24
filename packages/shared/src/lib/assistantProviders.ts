@@ -52,3 +52,11 @@ export function assistantReasoningLevels(model?: unknown): string[] {
   const known = Object.values(ASSISTANT_MODELS).flat().find(({ id }) => id === model)
   return known ? [...known.reasoning] : Object.keys(ASSISTANT_REASONING_NAMES)
 }
+
+export function assistantModelLabel(version: string): string {
+  const id = version.slice(version.indexOf(":") + 1)
+  if (id === "") return "Sin registro"
+  if (id.includes("simulator")) return "Simulador"
+  const provider = ASSISTANT_PROVIDERS.find((name) => ASSISTANT_MODELS[name].some((model) => model.id === id))
+  return provider === undefined ? id : `${ASSISTANT_PROVIDER_NAMES[provider]} ${assistantModelFrom(provider, id).name}`
+}

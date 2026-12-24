@@ -1,0 +1,75 @@
+// @vitest-environment node
+import { readFileSync } from "node:fs"
+import { resolve } from "node:path"
+import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS } from "@silabos/shared/schemas/listSort"
+import { SPENDING_GROUPS } from "@silabos/shared/schemas/assistantUsage"
+import { Client } from "pg"
+import { afterAll, beforeAll, describe, expect, it } from "vitest"
+import { Prisma } from "../../generated/prisma/client"
+import type { Db } from "../../prisma/db"
+import type { UsageFilters } from "./usageListing"
+import { assistantUsageOn } from "./usageQueries"
+
+const ID = "a0000000-0000-4000-8000-000000000001"
+const NO_FILTERS: UsageFilters = { search: null, periodId: null, facultyId: null, careerId: null }
+const ALL_FILTERS: UsageFilters = { search: "Redes 50 %", periodId: ID, facultyId: ID, careerId: ID }
+
+function connectionString(): string | null {
+  if (process.env.DATABASE_URL) return process.env.DATABASE_URL
+  try {
+    return /^DATABASE_URL=(.*)$/m.exec(readFileSync(resolve(process.cwd(), "../../.env.local"), "utf8"))?.[1]?.replace(/^["']|["']$/g, "") ?? null
+  } catch {
+    return null
+  }
+}
+
+let client: Client | null = null
+
+beforeAll(async () => {
+  const url = connectionString()
+  if (url === null) return
+  const candidate = new Client({ connectionString: url, connectionTimeoutMillis: 2000 })
+  try {
+    await candidate.connect()
+    await candidate.query("set default_transaction_read_only = on")
+    client = candidate
+  } catch {
+    client = null
+  }
+})
+
+afterAll(async () => client?.end())
+
+function explaining(connection: Client) {
+  const statements: string[] = []
+  const db = {
+    $queryRaw: async (query: TemplateStringsArray | Prisma.Sql, ...values: unknown[]) => {
+      const sql = query instanceof Prisma.Sql ? query : Prisma.sql(query, ...values)
+      statements.push(sql.text)
+      await connection.query(`explain ${sql.text}`, sql.values as unknown[])
+      return []
+    },
+  }
+  return { usage: assistantUsageOn(db as unknown as Db), statements }
+}
+
+describe("the queries of the use of the assistant, against the real tables", () => {
+  it("are valid with every order, every group and every filter", async (context) => {
+    if (client === null) return context.skip()
+    const { usage, statements } = explaining(client)
+
+    for (const filters of [NO_FILTERS, ALL_FILTERS]) {
+      for (const column of ASSISTANT_CHAT_SORTS) await usage.chats(filters, 2, 20, { column, direction: "desc" })
+      for (const group of SPENDING_GROUPS) for (const column of ASSISTANT_SPENDING_SORTS) await usage.spending(group, filters, 1, 20, { column, direction: "asc" })
+      await usage.chats(filters, 1, 20, null)
+      await usage.spending("carrera", filters, 1, 20, null)
+      await usage.totals(filters)
+      await usage.cards(filters)
+    }
+    await usage.options()
+    expect(await usage.chat(ID)).toBeNull()
+
+    expect(statements.length).toBeGreaterThan(70)
+    expect(statements.join("\n")).not.toContain("correo_electronico")
+  })
+})
