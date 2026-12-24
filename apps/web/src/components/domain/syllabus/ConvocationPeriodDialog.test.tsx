@@ -54,7 +54,7 @@ const heading = (): [string, string] => {
   const dialog = document.querySelector('[role="dialog"]')!
   return [dialog.querySelector('[data-slot="dialog-title"]')!.textContent!, dialog.querySelector('[data-slot="dialog-description"]')!.textContent!]
 }
-const PERIOD_STEP: [string, string] = ["Periodo lectivo", "Elija cuándo empiezan y terminan las clases"]
+const PERIOD_STEP: [string, string] = ["Periodo académico", "Elija cuándo empiezan y terminan las clases"]
 const DRAFTING_STEP: [string, string] = ["Elaboración de sílabos", "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo"]
 
 describe("ConvocationPeriodDialog", () => {
@@ -99,7 +99,7 @@ describe("ConvocationPeriodDialog", () => {
   it("el título y la descripción del modal cambian con el paso, sin repetirlos dentro del formulario", async () => {
     const { unmount } = await mountDialog()
     expect(heading()).toEqual(PERIOD_STEP)
-    expect(document.querySelector("form")!.textContent).not.toContain("Periodo lectivo")
+    expect(document.querySelector("form")!.textContent).not.toContain("Periodo académico")
     expect(document.querySelector("form")!.textContent).not.toContain("la etiqueta se genera")
 
     const [starts, ends] = pickers()
@@ -135,7 +135,7 @@ describe("ConvocationPeriodDialog", () => {
     expect(current.every((picker) => picker.value === "")).toBe(true)
     await submitForm()
     expect(pickers()).toHaveLength(2)
-    expect(document.body.textContent).toContain("Periodo lectivo")
+    expect(document.body.textContent).toContain("Periodo académico")
 
     choose(current[0]!, "2026-10-05")
     choose(current[1]!, "2027-02-26")

@@ -118,7 +118,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
     }
   }
 
-  const heading = step === 1 ? { title: "Periodo lectivo", description: "Elija cuándo empiezan y terminan las clases" } : { title: "Elaboración de sílabos", description: "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo" }
+  const heading = step === 1 ? { title: "Periodo académico", description: "Elija cuándo empiezan y terminan las clases" } : { title: "Elaboración de sílabos", description: "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo" }
   const description = periodCreated ? "El periodo ya quedó creado; solo falta abrirlo" : heading.description
 
   return (

@@ -101,7 +101,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
     step(
       "process",
       "Abrir el proceso de sílabos",
-      "Desde Periodos académicos, indique las fechas del periodo lectivo y de elaboración y entrega. Se abre en todas las carreras activas.",
+      "Desde Periodos académicos, indique las fechas del periodo académico y, dentro de ellas, las de elaboración y entrega. Se abre en todas las carreras activas.",
       await setup.processExists(),
     ),
     "open_process",

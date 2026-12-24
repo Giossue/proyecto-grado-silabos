@@ -277,7 +277,7 @@ describe("dashboard", () => {
           {
             key: "process",
             label: "Abrir el proceso de sílabos",
-            hint: "Desde Periodos académicos, indique las fechas del periodo lectivo y de elaboración y entrega. Se abre en todas las carreras activas.",
+            hint: "Desde Periodos académicos, indique las fechas del periodo académico y, dentro de ellas, las de elaboración y entrega. Se abre en todas las carreras activas.",
             done: true,
             action: null,
           },
