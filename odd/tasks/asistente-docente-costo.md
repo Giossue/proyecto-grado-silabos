@@ -10,7 +10,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - S4 — Ficha por documento: al subirlo, la IA anota los datos útiles con su página. El asistente mira la ficha y abre el PDF solo si falta algo. Amplía el índice que ya se guarda; no guarda el texto del PDF, que el usuario pidió quitar (`lectura-completa-documentos.md`, L5). La ficha se pide con una herramienta y no va en cada pregunta: en cada vuelta costaría más de lo que ahorra (L4).
 - S5 — Memoria del chat: lo que se leyó de un PDF se recuerda en las preguntas siguientes del mismo chat, mientras ese archivo siga siendo el vigente.
 - S6 — Transparencia (supuesto): como Administración podrá leer los chats, la guía de la pantalla del docente se lo dice.
-- S7 — Sin cambios en la base: el gasto va en `mensajes_ia.contenido_mensaje` y la ficha en `documentos_apoyo.indice_documento`. Consecuencia: si un sílabo se reinicia o se elimina, sus chats y su gasto se borran con él, como hasta ahora. Finalizar un proceso los conserva.
+- S7 — El gasto va en `mensajes_ia.contenido_mensaje` y la ficha en `documentos_apoyo.indice_documento`, sin tablas nuevas. Los chats nunca se borran: si su sílabo se reinicia o se elimina (también al eliminar su paralelo o el proceso), el chat se conserva con su gasto y muestra un estado con lo que pasó, por qué y cuándo. Para eso, `sesiones_ia` tiene una columna, `silabo_anterior`, con los datos del sílabo que ya no existe. El docente empieza el sílabo nuevo con un chat vacío, como hasta ahora.
 - S8 — Comparar DeepSeek Flash con V4 Pro queda para después; por ahora se usa Gemini.
 
 ## Tasks
@@ -21,6 +21,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - [x] T4 (S3, S6) — API y pantallas de Administración. Commits `a4399954`, `b4a9c327`, `326d0223` y `35cefc08`.
 - [x] T5 (S2–S6) — prueba real con Gemini y los PDF de Software, documentación (`temp/sistema.md`) y revisión independiente.
 - [ ] T6 (S8) — comparación de modelos, aplazada.
+- [x] T7 (S7) — conservar los chats con su estado: migración `20261224070000_conserva_chats_del_asistente`, los seis caminos que borran sílabos, API y pantallas. Commits `7856e8f0` y `9c5b70c2`.
 
 ## Log
 
@@ -34,3 +35,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - L8 (2026-12-24) — Revisión independiente de los commits: cinco avisos. Cuatro corregidos: el gasto por docente enlazaba por nombre y no por persona; una respuesta cortada del proveedor se paga y no se sumaba; una ficha demasiado larga podía dejar el documento sin ficha; y las instrucciones que Administración haya guardado podían nombrar la herramienta anterior. El quinto no aplica: la barra de filtros los aplica sola a los 400 ms, como en las demás listas.
 - L9 (2026-12-24) — Corrida completa: API 3.301, web 1.986 y shared 485, en verde; después de los arreglos, las 846 afectadas. Gasto en Gemini de toda la tarea: 1,08 USD.
 - L10 (2026-12-24) — En local quedó elegido Gemini Helium en bajo, por S8. Pendiente al desplegar: correr una vez `pnpm --filter api documents:index` para armar las fichas de los documentos ya subidos.
+- L11 (2026-12-24) — Al preguntarle si los chats debían conservarse cuando el sílabo se reinicia o se elimina, el usuario respondió: «Con respecto a la desición, no, no debería eliminarse, pero si debe salir como un estado de lo que pasó, porque para eso sirve las sesiones con el agente, entonces debe conservarse». Se reescribe S7 y se abre T7.
+- L12 (2026-12-24) — Diseño: una columna, `sesiones_ia.silabo_anterior` (jsonb), que solo se llena cuando el sílabo deja de existir, y la llave a `silabos` en `RESTRICT`. Ensayo en una copia de la base, con las funciones reales: 8 chats, 8 preguntas y 0,08 USD antes y después de los seis casos, y también tras eliminar el proceso y el período. La base se niega a borrar un sílabo con chats sin conservarlos.
+- L13 (2026-12-24) — La revisión independiente vio que `fusionar-carreras.sql` borra una carrera y habría escondido sus chats conservados. Corregido en el guion y en la consulta, que usa el nombre guardado si la carrera ya no está; probado con el guion real. Corrida completa: API 3.309, web 1.991 y shared 488, en verde.
+- L14 (2026-12-24) — Pendiente al desplegar: aplicar la migración antes de subir el código.
