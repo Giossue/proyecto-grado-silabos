@@ -86,7 +86,7 @@ export async function scheduledSubjectsResponse(request: Request, career: Career
       return [
         {
           subject_id: subject.id,
-          label: `${subject.code} · ${subject.name}`,
+          label: `${subject.name} · ${subject.code}`,
           subject_code: subject.code,
           subject_name: subject.name,
           subject_cycle: subject.cycle,

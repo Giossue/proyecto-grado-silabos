@@ -72,7 +72,7 @@ export function CurriculumRelationPicker({ subjects, picker, onPickerChange, onP
                   <SelectLabel>Ciclo {group.cycle ? toRoman(group.cycle) : "—"}</SelectLabel>
                   {group.list.map((subject) => (
                     <SelectItem key={subject.id} value={subject.id}>
-                      {subject.code} · {subject.name}
+                      {subject.name} · {subject.code}
                     </SelectItem>
                   ))}
                 </SelectGroup>

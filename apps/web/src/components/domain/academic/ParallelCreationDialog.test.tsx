@@ -36,7 +36,7 @@ const base: DialogProps = {
     { value: "nocturna", label: "Nocturna" },
   ],
   subjectId: "subject-1",
-  subjectLabel: "SW-1 · Materia",
+  subjectLabel: "Materia · SW-1",
   teacherUsers: [{ id: "teacher-1", name: "DOCENTE UNO", email: "docente@example.test" }],
   parallels: [
     { id: "p-a", code: "A", shift: "matutina", editable: true, deletable: false },
@@ -88,7 +88,7 @@ describe("ParallelCreationDialog", () => {
   it("dice de qué materia son los paralelos", async () => {
     await mountDialog()
 
-    expect(screen.getByRole("dialog").textContent).toContain("SW-1 · Materia")
+    expect(screen.getByRole("dialog").textContent).toContain("Materia · SW-1")
   })
 
   it("propone la jornada matutina y la envía siempre al crear", async () => {
