@@ -50,7 +50,7 @@ describe("Configuración: Volver", () => {
 
     await user.click(screen.getByRole("button", { name: "Volver" }))
 
-    expect(navigation.fullPath).toBe(paths.coordination.reviews)
+    expect(navigation.fullPath).toBe(paths.coordination.home)
   })
 
   it("es una sola pantalla: título, subtítulo y sus secciones, sin pestañas", () => {

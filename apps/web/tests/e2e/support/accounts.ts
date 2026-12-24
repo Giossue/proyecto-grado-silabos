@@ -12,18 +12,18 @@ export type Account = {
 }
 
 export const accounts: Record<AccountKey, Account> = {
-  admin: { key: "admin", email: "admin@email.com", home: "/admin/periodos", p12: "admin.p12" },
+  admin: { key: "admin", email: "admin@email.com", home: "/admin/inicio", p12: "admin.p12" },
   coordinator: {
     key: "coordinator",
     email: "coordinador@email.com",
-    home: "/coordinacion/revision/cola",
+    home: "/coordinacion/inicio",
     p12: "coordinador.p12",
     scope: { career: "Software", role: "Coordinación" },
   },
-  teacher: { key: "teacher", email: "docente1@email.com", home: "/docente/mis-silabos", p12: "docente1.p12" },
-  teacher2: { key: "teacher2", email: "docente2@email.com", home: "/docente/mis-silabos", p12: "docente2.p12" },
-  teacher3: { key: "teacher3", email: "docente3@email.com", home: "/docente/mis-silabos", p12: "docente3.p12" },
-  librarian: { key: "librarian", email: "bibliotecario@email.com", home: "/biblioteca/revision/cola", p12: "bibliotecario.p12" },
+  teacher: { key: "teacher", email: "docente1@email.com", home: "/docente/inicio", p12: "docente1.p12" },
+  teacher2: { key: "teacher2", email: "docente2@email.com", home: "/docente/inicio", p12: "docente2.p12" },
+  teacher3: { key: "teacher3", email: "docente3@email.com", home: "/docente/inicio", p12: "docente3.p12" },
+  librarian: { key: "librarian", email: "bibliotecario@email.com", home: "/biblioteca/inicio", p12: "bibliotecario.p12" },
 }
 
 export const scratchDir = process.env.E2E_SCRATCH_DIR ?? path.join(os.tmpdir(), "silabos-e2e")

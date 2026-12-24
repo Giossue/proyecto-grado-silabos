@@ -86,7 +86,7 @@ describe("navegación por ámbito activo", () => {
     sessionState.replace(session("coordinador"))
     await push("/panel")
 
-    expect(navigation.fullPath).toBe("/coordinacion/revision/cola")
+    expect(navigation.fullPath).toBe("/coordinacion/inicio")
   })
 
   it("resuelve la configuración genérica del monolito al área activa", async () => {
@@ -108,7 +108,7 @@ describe("navegación por ámbito activo", () => {
     sessionState.replace(session("docente"))
     await push("/admin/usuarios")
 
-    expect(navigation.fullPath).toBe("/docente/mis-silabos")
+    expect(navigation.fullPath).toBe("/docente/inicio")
   })
 
   it("no deja una ruta desconocida en blanco", async () => {
@@ -160,11 +160,11 @@ describe("navegación por ámbito activo", () => {
   })
 
   it.each([
-    ["administrador", "/coordinacion/malla", "/admin/periodos"],
-    ["coordinador", "/admin/usuarios", "/coordinacion/revision/cola"],
-    ["docente", "/admin/plantilla-silabo", "/docente/mis-silabos"],
-    ["docente", "/biblioteca/revision/cola", "/docente/mis-silabos"],
-    ["bibliotecario", "/coordinacion/revision/cola", "/biblioteca/revision/cola"],
+    ["administrador", "/coordinacion/malla", "/admin/inicio"],
+    ["coordinador", "/admin/usuarios", "/coordinacion/inicio"],
+    ["docente", "/admin/plantilla-silabo", "/docente/inicio"],
+    ["docente", "/biblioteca/revision/cola", "/docente/inicio"],
+    ["bibliotecario", "/coordinacion/revision/cola", "/biblioteca/inicio"],
   ] as const)("redirige una ruta de otro rol al panel de %s", async (code, target, expected) => {
     sessionState.replace(session(code))
     await push(target)
@@ -173,7 +173,7 @@ describe("navegación por ámbito activo", () => {
   })
 
   it.each([
-    ["/panel", "/biblioteca/revision/cola"],
+    ["/panel", "/biblioteca/inicio"],
     ["/notificaciones", "/biblioteca/notificaciones"],
     ["/configuracion", "/biblioteca/configuracion"],
     ["/revisiones/revision-1/documentos", "/biblioteca/revision/cola/revision-1"],
@@ -184,12 +184,12 @@ describe("navegación por ámbito activo", () => {
     expect(navigation.fullPath).toBe(expected)
   })
 
-  it("lleva a Biblioteca directo a su bandeja al entrar", async () => {
+  it("lleva a Biblioteca a «Inicio» al entrar", async () => {
     sessionState.replace(session("bibliotecario"))
     await push("/rol")
     await push("/ingresar")
 
-    expect(navigation.fullPath).toBe("/biblioteca/revision/cola")
+    expect(navigation.fullPath).toBe("/biblioteca/inicio")
   })
 
   it("no entra en bucle con un rol que la SPA aún no conoce", async () => {
@@ -211,7 +211,7 @@ describe("navegación por ámbito activo", () => {
     sessionState.replace(session("docente"))
     await push("/verificar-correo")
 
-    expect(navigation.fullPath).toBe("/docente/mis-silabos")
+    expect(navigation.fullPath).toBe("/docente/inicio")
   })
 
   it("resuelve los atajos conservando la consulta", async () => {

@@ -116,10 +116,10 @@ const areaPaths: Record<RoleArea, AreaPaths> = {
 };
 
 const areaHomes: Record<RoleArea, string> = {
-  admin: paths.admin.convocations,
-  coordination: paths.coordination.reviews,
-  teacher: paths.teacher.syllabi,
-  library: paths.library.reviews,
+  admin: paths.admin.home,
+  coordination: paths.coordination.home,
+  teacher: paths.teacher.home,
+  library: paths.library.home,
 };
 
 const areaDocuments: Record<RoleArea, (revision: string) => string> = {

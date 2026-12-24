@@ -11,11 +11,11 @@ describe('contrato de rutas', () => {
   });
 
   it('resuelve el inicio y la configuración del rol activo', () => {
-    expect(roleHome('administrador')).toBe(paths.admin.convocations);
-    expect(roleHome('coordinador')).toBe(paths.coordination.reviews);
-    expect(roleHome('docente')).toBe(paths.teacher.syllabi);
+    expect(roleHome('administrador')).toBe(paths.admin.home);
+    expect(roleHome('coordinador')).toBe(paths.coordination.home);
+    expect(roleHome('docente')).toBe(paths.teacher.home);
     expect(roleSetting('docente')).toBe(paths.teacher.settings);
-    expect(roleHome('bibliotecario')).toBe('/biblioteca/revision/cola');
+    expect(roleHome('bibliotecario')).toBe('/biblioteca/inicio');
     expect(roleSetting('bibliotecario')).toBe('/biblioteca/configuracion');
     expect(roleNotifications('bibliotecario')).toBe('/biblioteca/notificaciones');
     expect(roleDocuments('bibliotecario', 'revision-1')).toBe('/biblioteca/revision/cola/revision-1');
@@ -33,10 +33,11 @@ describe('contrato de rutas', () => {
     expect(roleDocuments(unknown, 'revision-1')).toBe(paths.roleSelection);
   });
 
-  it('envía cada rol a su inicio al entrar: salvo Administración, a su lista de trabajo', () => {
-    expect(roleEntry('docente')).toBe(paths.teacher.syllabi);
-    expect(roleEntry('coordinador')).toBe(paths.coordination.reviews);
-    expect(roleEntry('bibliotecario')).toBe(paths.library.reviews);
+  it('todos los roles entran por «Inicio»', () => {
+    expect(roleEntry('docente')).toBe(paths.teacher.home);
+    expect(roleEntry('coordinador')).toBe(paths.coordination.home);
+    expect(roleEntry('bibliotecario')).toBe(paths.library.home);
+    expect(roleEntry('administrador')).toBe(paths.admin.home);
     expect(roleEntry(undefined)).toBe(paths.roleSelection);
   });
 

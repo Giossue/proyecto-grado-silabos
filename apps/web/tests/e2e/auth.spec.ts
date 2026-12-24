@@ -53,11 +53,11 @@ test.describe("login", () => {
     await expect(page).toHaveURL(/\/rol$/)
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Hola,")
     await chooseScope(page, "Software", "Coordinación")
-    await expect(page).toHaveURL(/\/coordinacion\/revision\/cola$/)
+    await expect(page).toHaveURL(/\/coordinacion\/inicio$/)
     await page.getByRole("button", { name: "Cambiar carrera o rol" }).click()
     await chooseScope(page, "Software", "Docencia")
-    await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
-    await expect(page.getByRole("heading", { level: 1, name: "Mis sílabos" })).toBeVisible()
+    await expect(page).toHaveURL(/\/docente\/inicio$/)
+    await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible()
   })
 })
 
@@ -74,13 +74,13 @@ test.describe("route guards", () => {
 
     test("a teacher cannot open other roles' screens and skips the login page", async ({ page }) => {
       await page.goto("/ingresar")
-      await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
+      await expect(page).toHaveURL(/\/docente\/inicio$/)
       for (const path of ["/admin/usuarios", "/coordinacion/malla", "/biblioteca/revision/cola"]) {
         await page.goto(path)
         await expect(page).not.toHaveURL(new RegExp(`${path}$`))
       }
       await page.goto("/panel")
-      await expect(page).toHaveURL(/\/docente\/mis-silabos$/)
+      await expect(page).toHaveURL(/\/docente\/inicio$/)
     })
   })
 })

@@ -45,7 +45,7 @@ describe("authentication pages", () => {
     await user.type(container.querySelector<HTMLInputElement>('input[type="password"]')!, "secret")
     await user.click(screen.getByRole("button", { name: "Ingresar" }))
 
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/docente/mis-silabos"))
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/docente/inicio"))
     expect(login).toHaveBeenCalledWith("docente@example.test", "secret")
     expect(sessionState.current.value).toEqual(authenticatedSession)
   })
