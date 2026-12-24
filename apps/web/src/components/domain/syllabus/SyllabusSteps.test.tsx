@@ -48,6 +48,16 @@ describe("pasos de las secciones del sílabo", () => {
     expect(screen.getByRole("tab", { name: /^2\. Objetivos/ }).querySelector("[data-missing-count]")).toHaveTextContent("1 por completar")
   })
 
+  it("«Siguiente» con algo vacío lleva el cursor a donde se escribe, no al botón «Negrita»", async () => {
+    renderWithProviders(<SyllabusTeacherForm sections={SECTIONS} sequential active="s3" />)
+    await flush()
+    fireEvent.click(screen.getByRole("button", { name: "Siguiente" }))
+    await flush()
+
+    expect(screen.getByRole("textbox", { name: "3. Evaluación" })).toHaveFocus()
+    expect(screen.queryByRole("tooltip")).toBeNull()
+  })
+
   it("sin orden obligatorio no hay vistos ni secciones cerradas", async () => {
     renderWithProviders(<SyllabusTeacherForm sections={SECTIONS} />)
     await flush()

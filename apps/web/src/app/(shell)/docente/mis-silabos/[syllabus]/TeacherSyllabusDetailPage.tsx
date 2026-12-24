@@ -7,6 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
+import { focusWritable } from "@/lib/focusWritable"
 import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import {
   copyTeacherSyllabus,
@@ -498,9 +499,7 @@ export default function TeacherSyllabusDetailPage() {
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
     if (!target) return
     target.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    // Where one writes first: the first match in page order would be the editor's «Negrita» button, which opens its tooltip.
-    const writable = ["[contenteditable='true']", "textarea", "input:not([aria-hidden='true'])", "button"].map((selector) => target.querySelector<HTMLElement>(selector)).find(Boolean)
-    writable?.focus({ preventScroll: true })
+    focusWritable(target)
   }
 
   const goToMissingPart = (fieldId: string | null): void => {

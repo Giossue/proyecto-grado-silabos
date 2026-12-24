@@ -17,6 +17,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
 import { focusCellControl } from "@/lib/cellFocus"
+import { focusWritable } from "@/lib/focusWritable"
 import { responseNodes, responseShown, syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
 import { pendingCells, responseAnswered, responseAttrs, responseNeedsOptions, responseRequired, TABLE_KIND } from "@silabos/shared/lib/responseKinds"
@@ -179,8 +180,9 @@ export function SyllabusTeacherForm({
     flushSync(() => setHeld(current.id))
     const first = emptyIn(current)[0]
     const spot = first ? document.getElementById(`field-${first.id}`) : null
-    spot?.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
-    spot?.querySelector<HTMLElement>("input:not([aria-hidden='true']), textarea, button, [contenteditable='true']")?.focus({ preventScroll: true })
+    if (!spot) return
+    spot.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
+    focusWritable(spot)
   }
 
   return (
