@@ -6,6 +6,7 @@ export const TEACHER_ASSISTANT_POLL_MS = 2500
 
 export const teacherAssistantKeys = {
   chat: (syllabusId: string) => ["teacher-assistant", syllabusId] as const,
+  send: (syllabusId: string) => ["teacher-assistant", "send", syllabusId] as const,
 }
 
 export const assistantFailure = (reason: unknown, { fallback, missing }: { fallback: string; missing: string }): string => {

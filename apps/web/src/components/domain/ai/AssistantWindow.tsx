@@ -105,10 +105,11 @@ type AssistantButtonProps = {
   size?: "default" | "sm"
   className?: string
   onClick: () => void
+  onIntent?: () => void
   ref?: Ref<HTMLButtonElement>
 }
 
-export function AssistantButton({ open, busy = false, controls, tour, size = "default", className, onClick, ref }: AssistantButtonProps) {
+export function AssistantButton({ open, busy = false, controls, tour, size = "default", className, onClick, onIntent, ref }: AssistantButtonProps) {
   return (
     <Button
       ref={ref}
@@ -120,6 +121,8 @@ export function AssistantButton({ open, busy = false, controls, tour, size = "de
       aria-expanded={open}
       aria-controls={open ? controls : undefined}
       onClick={onClick}
+      onFocus={onIntent}
+      onPointerEnter={onIntent}
     >
       {busy ? <Spinner data-icon="inline-start" /> : <CpuAi data-icon="inline-start" aria-hidden="true" />}
       {TITLE}

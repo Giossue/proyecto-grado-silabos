@@ -53,7 +53,7 @@
     },
     "/admin/asistente/chats/:chat": {
         "title": "Chat del asistente",
-        "content": "Aquí lee un chat completo. Bajo cada respuesta ve el modelo que la dio, cuánto tardó, qué consultó, cuántos tokens usó y su costo.\n\nEl estado dice si sigue abierto o qué pasó con su sílabo, cuándo y por qué. Las respuestas anteriores al registro del gasto muestran «—»."
+        "content": "Aquí lee un chat completo. En cada respuesta, «Consulto…» dice qué revisó: púlselo para ver el detalle. Debajo ve el modelo que la dio, cuánto tardó, cuántos tokens usó y su costo.\n\nEl estado dice si sigue abierto o qué pasó con su sílabo, cuándo y por qué. Las respuestas anteriores al registro del gasto muestran «—»."
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",

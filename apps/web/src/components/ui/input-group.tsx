@@ -66,7 +66,7 @@ function InputGroupAddon({
       onClick={(event) => {
         onClick?.(event)
         if ((event.target as HTMLElement).closest("button")) return
-        event.currentTarget.parentElement?.querySelector("input")?.focus()
+        event.currentTarget.parentElement?.querySelector<HTMLElement>("input, textarea")?.focus()
       }}
       {...props}
     />
@@ -130,7 +130,7 @@ function InputGroupInput({
     <Input
       data-slot="input-group-control"
       className={cn(
-        "flex-1 rounded-none border-0 bg-transparent focus-visible:shadow-none focus-visible:outline-0 dark:bg-transparent",
+        "flex-1 rounded-none border-0 bg-transparent focus-visible:shadow-none! focus-visible:outline-0! dark:bg-transparent",
         className
       )}
       {...props}
@@ -146,7 +146,7 @@ function InputGroupTextarea({
     <Textarea
       data-slot="input-group-control"
       className={cn(
-        "flex-1 resize-none rounded-none border-0 bg-transparent py-3 focus-visible:shadow-none focus-visible:outline-0 dark:bg-transparent",
+        "flex-1 resize-none rounded-none border-0 bg-transparent py-3 focus-visible:shadow-none! focus-visible:outline-0! dark:bg-transparent",
         className
       )}
       {...props}

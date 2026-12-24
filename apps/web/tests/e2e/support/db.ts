@@ -53,6 +53,21 @@ export async function userName(email: string): Promise<string> {
   return row.nombre_usuario
 }
 
+export async function editableSyllabusOf(email: string): Promise<string> {
+  const [row] = await query<{ id: string }>(
+    `select s.silabo_id::text as id
+       from silabos s
+       join asignaciones_paralelo ap on ap.paralelo_id = s.paralelo_id and ap.asignacion_paralelo_activa
+       join asignaciones_rol ar on ar.asignacion_rol_id = ap.asignacion_rol_id
+       join usuarios u on u.usuario_id = ar.usuario_id
+      where u.correo_electronico = $1 and s.estado_silabo in ('borrador', 'sin_iniciar')
+      order by s.estado_silabo, s.silabo_id desc
+      limit 1`,
+    [email],
+  )
+  return row.id
+}
+
 export async function latestSyllabusOf(email: string): Promise<string> {
   const [row] = await query<{ id: string }>(
     `select s.silabo_id::text as id

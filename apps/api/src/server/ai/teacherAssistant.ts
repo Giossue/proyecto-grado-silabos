@@ -23,18 +23,19 @@ import { teacherSystemPrompt } from "./teacherPrompt"
 import { MESSAGE_CHARACTERS, runTeacherTool, teacherToolsFor, type DocumentNote, type TeacherToolSession } from "./teacherTools"
 import type { WebSearch, WebSource } from "./webSearch"
 
-export const TEACHER_UNAVAILABLE = "El asistente no está disponible por ahora. Puede seguir editando su sílabo."
+export const TEACHER_UNAVAILABLE = "No estoy disponible por ahora. Puedes seguir editando tu sílabo."
 
-const RETRY = "No pude completar el pedido. Intente explicarlo de otra forma."
+const RETRY = "No pude completar el pedido. Intenta explicarlo de otra forma."
 const HISTORY_QUESTION = 4000
 const NOTE_CHARACTERS = 3000
+const DETAIL_CHARACTERS = 150
 
 const MESSAGES: Record<string, string> = {
   [NO_BALANCE]: TEACHER_UNAVAILABLE,
   [INVALID_KEY]: TEACHER_UNAVAILABLE,
   [UNAVAILABLE]: TEACHER_UNAVAILABLE,
-  [BUSY]: "El asistente está ocupado. Inténtelo en unos minutos.",
-  [REJECTED]: "El asistente no pudo procesar el pedido. Inténtelo de nuevo.",
+  [BUSY]: "Ahora estoy ocupado. Inténtalo en unos minutos.",
+  [REJECTED]: "No pude procesar el pedido. Inténtalo de nuevo.",
   [STEP_LIMIT]: RETRY,
   [TIME_LIMIT]: RETRY,
   [TOO_MANY_ERRORS]: RETRY,
@@ -43,6 +44,8 @@ const MESSAGES: Record<string, string> = {
 
 /** `sources` are the numbered pages of the earlier answer, so its «[n]» keep their meaning. */
 export type HistoryTurn = { question: string; answer: string; sentFields: string[]; sources?: Pick<WebSource, "n" | "url">[]; notes?: DocumentNote[] }
+
+export type TraceStep = { paso: number; funcion: string; resultado: string; detalle?: string[] }
 
 export type Expense = { usage: AiUsage; reading: AiUsage & { times: number }; usd: number; gatewayVersion: string }
 
@@ -53,7 +56,7 @@ export type TeacherOutcome = Expense & {
   sentFields: string[]
   sources: WebSource[]
   notes: DocumentNote[]
-  trace: { paso: number; funcion: string; resultado: string }[]
+  trace: TraceStep[]
   steps: number
 }
 
@@ -66,8 +69,7 @@ export type TeacherAssistantDeps = {
   randomId?: () => string
   web?: WebSearch | null
   reader?: DocumentReader | null
-  /** Called after each tool that does not end the answer, with every tool used so far, so the teacher sees the progress. */
-  progress?: (used: string[], expense: Expense) => Promise<void>
+  progress?: (trace: TraceStep[], expense: Expense) => Promise<void>
 }
 
 export function teacherHistory(turns: HistoryTurn[], snapshot: AssistantSnapshot): HistoryTurn[] {
@@ -174,9 +176,8 @@ export async function runTeacherAssistant(
   const tools = teacherToolsFor(session).map((tool) => tool.spec)
   // In the last step only responder is offered, so a long search ends with what was found instead of failing.
   const lastTools = tools.filter((tool) => tool.name === ANSWER)
-  const trace: TeacherOutcome["trace"] = []
+  const trace: TraceStep[] = []
   let errors = 0
-  const used: string[] = []
 
   const outcome = (status: TeacherOutcome["status"], message: string, errorCode: string | null, steps: number): TeacherOutcome => ({
     status,
@@ -195,7 +196,8 @@ export async function runTeacherAssistant(
     expense.usd += costOf(deps.config.model, usage, now())
   }
   const failed = (code: string, steps: number) => outcome("fallido", MESSAGES[code] ?? TEACHER_UNAVAILABLE, code, steps)
-  const record = (paso: number, funcion: string, ok: boolean) => trace.push({ paso, funcion: strLimit(funcion, 60), resultado: ok ? "ok" : "error" })
+  const record = (paso: number, funcion: string, ok: boolean, detail: string[] = []) =>
+    trace.push({ paso, funcion: strLimit(funcion, 60), resultado: ok ? "ok" : "error", ...(detail.length === 0 ? {} : { detalle: detail.map((text) => strLimit(text, DETAIL_CHARACTERS)) }) })
 
   const implicit = (answer: AiAgentStep): AiToolCall => {
     const args = { mensaje: answer.content ?? "" }
@@ -226,14 +228,13 @@ export async function runTeacherAssistant(
     let wrong = false
     for (const call of calls) {
       const result = await runTeacherTool(call, session)
-      record(step, call.name, !result.failed)
+      record(step, call.name, !result.failed, result.detail)
       messages.push({ role: "tool", tool_call_id: call.id, content: result.content })
       wrong = wrong || result.failed
       reply ??= result.terminal === null ? null : result.message
     }
     if (reply !== null) return outcome("completado", reply, null, step)
-    used.push(...calls.map((call) => call.name))
-    await deps.progress?.([...used], { ...expense })
+    await deps.progress?.([...trace], { ...expense })
     errors = wrong ? errors + 1 : 0
     if (errors > deps.config.maxConsecutiveErrors) return failed(TOO_MANY_ERRORS, step)
   }

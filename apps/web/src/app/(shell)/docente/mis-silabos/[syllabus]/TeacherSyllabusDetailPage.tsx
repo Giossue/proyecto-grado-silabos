@@ -4,7 +4,7 @@ import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
 import { ArrowLeft, Copy, Eye, FileSignature, Send } from "lucide-react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { ApiError } from "@/api/client"
 import { focusWritable } from "@/lib/focusWritable"
@@ -20,7 +20,7 @@ import {
   type SyllabusDetail,
   type SyllabusField,
 } from "@/api/syllabi"
-import { TeacherAssistant, TeacherAssistantButton } from "@/components/domain/ai/TeacherAssistant"
+import { TeacherAssistantButton } from "@/components/domain/ai/TeacherAssistantButton"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
@@ -58,6 +58,9 @@ import { handleUnauthorized } from "@/lib/unauthorized"
 import { teacherKeys, teacherSyllabusQuery } from "@/queries/teacher"
 import { assistantRefused, teacherAssistantKeys, teacherAssistantQuery } from "@/queries/teacherAssistant"
 import { COPYABLE_STATES } from "@silabos/shared/lib/syllabusStates"
+
+const loadAssistant = () => import("@/components/domain/ai/TeacherAssistant")
+const TeacherAssistant = lazy(() => loadAssistant().then((module) => ({ default: module.TeacherAssistant })))
 
 type ValidationResult = { field_id: string | null; code: string; severity: string; message: string }
 type CopySource = { id: string; parallel: string }
@@ -179,6 +182,7 @@ export default function TeacherSyllabusDetailPage() {
   const [saveStatus, setSaveStatus] = useState<Record<string, SaveStatus>>({})
   const [unchangedSinceCorrection, setUnchangedSinceCorrection] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const [assistantUsed, setAssistantUsed] = useState(false)
   const assistantButton = useRef<HTMLButtonElement>(null)
   const requestedSectionId = useSearchParams().get(SECTION_PARAM)
   const [chosenSectionId, setChosenSectionId] = useState(requestedSectionId)
@@ -469,6 +473,7 @@ export default function TeacherSyllabusDetailPage() {
   }
 
   const openAssistant = (): void => {
+    setAssistantUsed(true)
     setAssistantOpen(true)
     void flushAutosave().then(() => queryClient.invalidateQueries({ queryKey: teacherAssistantKeys.chat(syllabusId) }))
   }
@@ -733,6 +738,7 @@ export default function TeacherSyllabusDetailPage() {
                 chat={assistantChat}
                 open={assistantOpen}
                 onClick={() => (assistantOpen ? setAssistantOpen(false) : openAssistant())}
+                onIntent={() => void loadAssistant()}
               />
             ) : null}
             {syllabus && showEditor ? (
@@ -876,17 +882,19 @@ export default function TeacherSyllabusDetailPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        {assistantShown ? (
-          <TeacherAssistant
-            syllabusId={syllabusId}
-            chat={assistantChat}
-            returned={anchoredSource !== undefined}
-            open={assistantOpen}
-            onOpenChange={(next) => (next ? openAssistant() : setAssistantOpen(false))}
-            onBeforeSend={flushAutosave}
-            onForbidden={blockFromAssistant}
-            opener={assistantButton}
-          />
+        {assistantShown && assistantUsed ? (
+          <Suspense>
+            <TeacherAssistant
+              syllabusId={syllabusId}
+              chat={assistantChat}
+              returned={anchoredSource !== undefined}
+              open={assistantOpen}
+              onOpenChange={(next) => (next ? openAssistant() : setAssistantOpen(false))}
+              onBeforeSend={flushAutosave}
+              onForbidden={blockFromAssistant}
+              opener={assistantButton}
+            />
+          </Suspense>
         ) : null}
         <SignatureDialog open={signOpen} onOpenChange={setSignOpen} title="Firmar y finalizar" confirmLabel="Firmar y finalizar" run={(sign, date) => submit(sign, date)} date={{ label: "Fecha de entrega", period: syllabus?.period_dates }} />
         <Dialog

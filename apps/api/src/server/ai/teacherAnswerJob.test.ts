@@ -6,6 +6,7 @@ import type { PhpRecord } from "../configuration/phpValues"
 import { aiConfig, type AiConfig } from "./config"
 import { AiProviderError, BUSY, type AiAgentStep } from "./gateway"
 import { TEACHER_NOT_ALLOWED, userTag } from "./assistantShared"
+import type { TraceStep } from "./teacherAssistant"
 import { answerTeacherAssistant, failTeacherAssistant, teacherSessionOn, type TeacherAnswerDeps } from "./teacherAnswerJob"
 import type { TeacherMessage } from "./teacherAssistantStore"
 import { CAREER_ID, fakeTeacherStore, storeWorld, SYLLABUS_ID, type StoreWorld } from "./teacherStoreTesting"
@@ -124,20 +125,23 @@ describe("the job that answers the teacher", () => {
     expect(answerOf(broken).content).not.toHaveProperty("progreso")
   })
 
-  it("while it works, saves after each tool which tools it already used, so the teacher sees its progress", async () => {
+  it("while it works, saves after each tool what it already looked at, so the teacher sees its progress", async () => {
     script(read("descripcion"), call("leer_malla", { ciclo: 1 }), read("objetivo_general"), reply("Listo."))
     const id = asks("Mejore la descripción")
     const seen: unknown[] = []
     const step = gateway.step
+    const progress = () => ((answerOf(id).content.progreso ?? []) as TraceStep[]).map(({ funcion, detalle }) => [funcion, ...(detalle ?? [])])
     gateway.step = async (request) => {
-      seen.push(answerOf(id).content.progreso ?? null)
+      seen.push(progress())
       return step(request)
     }
 
     await answerTeacherAssistant(id, deps())
 
-    expect(seen).toEqual([null, ["leer_campos"], ["leer_campos", "leer_malla"], ["leer_campos", "leer_malla", "leer_campos"]])
+    const steps = [["leer_campos", "Descripción"], ["leer_malla", "Ciclo 1"], ["leer_campos", "Objetivo general"]]
+    expect(seen).toEqual([[], steps.slice(0, 1), steps.slice(0, 2), steps])
     expect(answerOf(id).content).not.toHaveProperty("progreso")
+    expect((answerOf(id).content.traza as TraceStep[]).map(({ funcion }) => funcion)).toEqual(["leer_campos", "leer_malla", "leer_campos", "responder"])
   })
 
   it("offers the internet search with the trusted pages it is given, built with the config of the job", async () => {
@@ -269,7 +273,7 @@ describe("the job that answers the teacher", () => {
   it("stores a provider failure in Spanish, without the detail of the provider", async () => {
     const id = await ask("Pedido", read("descripcion"), new AiProviderError(BUSY, "detalle del proveedor"))
 
-    expect(answerOf(id)).toMatchObject({ state: "fallido", errorCode: BUSY, content: { texto: "", error: "El asistente está ocupado. Inténtelo en unos minutos." } })
+    expect(answerOf(id)).toMatchObject({ state: "fallido", errorCode: BUSY, content: { texto: "", error: "Ahora estoy ocupado. Inténtalo en unos minutos." } })
     expect(JSON.stringify(answerOf(id))).not.toContain("detalle del proveedor")
   })
 
@@ -306,7 +310,7 @@ describe("the job that answers the teacher", () => {
   it("marks a failed job without touching a finished answer", async () => {
     const open = asks("Pedido")
     await failTeacherAssistant(open, deps())
-    expect(answerOf(open)).toMatchObject({ state: "fallido", errorCode: "asistente_fallido", content: { texto: "", error: "El asistente no está disponible por ahora. Puede seguir editando su sílabo." } })
+    expect(answerOf(open)).toMatchObject({ state: "fallido", errorCode: "asistente_fallido", content: { texto: "", error: "No estoy disponible por ahora. Puedes seguir editando tu sílabo." } })
 
     const done = await ask("Otro", reply("Listo."))
     await failTeacherAssistant(done, deps())

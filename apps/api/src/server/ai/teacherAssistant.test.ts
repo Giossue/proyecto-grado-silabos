@@ -43,6 +43,7 @@ const read = (...claves: string[]) => call("leer_campos", { claves })
 const answer = (mensaje: string) => call("responder", { mensaje })
 const resultOf = (index: number) => JSON.parse(gateway.toolResults(index).at(-1)!) as PhpRecord
 const everythingSent = () => JSON.stringify(gateway.requests)
+const traced = ({ trace }: TeacherOutcome) => trace.map(({ funcion, resultado, detalle }) => [funcion, resultado, detalle ?? null])
 const idOf = async (key: string) => (await snapshotOf(world)).fields.find((readable) => readable.field.key === key)!.field.id
 
 describe("what the teacher assistant sends first", () => {
@@ -530,9 +531,49 @@ describe("the answer", () => {
     expect(outcome.sentFields.toSorted()).toEqual([await idOf("descripcion"), await idOf("objetivo_general")].toSorted())
     expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
     expect(outcome.trace).toEqual([
-      { paso: 1, funcion: "leer_campos", resultado: "ok" },
+      { paso: 1, funcion: "leer_campos", resultado: "ok", detalle: ["Descripción", "Objetivo general"] },
       { paso: 2, funcion: "responder", resultado: "ok" },
     ])
+  })
+
+  it("leaves in its trace what each step looked at, cut when it is long", async () => {
+    world.documents = {
+      list: [
+        { title: "Reglamento", summary: "", bytes: 1, fileId: "v-1" },
+        { title: "Guía ".repeat(60).trim(), summary: "", bytes: 1, fileId: "v-2" },
+      ],
+      card: () => ({ facts: [], sections: [] }),
+      file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from("PDF") }),
+    }
+    const page = { titulo: "Redes", url: "https://www.scielo.org/redes", contenido: "Modelo OSI." }
+    const web: WebSearch = {
+      sites: ["scielo.org"],
+      search: async () => [],
+      read: async (url) => {
+        if (url === page.url) return page
+        throw new WebPageRefused("No.")
+      },
+    }
+    script([
+      calls(["leer_campos", { claves: ["descripcion", "no_existe"] }], ["leer_malla", { ciclo: 0 }], ["leer_malla", { ciclo: 6 }], ["ver_fichas", { documentos: [1, 2] }]),
+      calls(["leer_documentos", { documentos: [1], pregunta: "¿Cuántas faltas?" }], ["buscar_en_internet", { consulta: "  modelo   OSI " }], ["leer_pagina", { url: page.url }], ["leer_pagina", { url: "https://www.otra.com/x" }], ["leer_campos", { claves: ["no_existe"] }]),
+      answer("Listo."),
+    ])
+    const outcome = await run("Hola", [], { web, reader: { read: async () => { throw new DocumentReaderUnavailable("tardó demasiado.") } } })
+
+    expect(traced(outcome)).toEqual([
+      ["leer_campos", "ok", ["Descripción"]],
+      ["leer_malla", "ok", null],
+      ["leer_malla", "ok", ["Ciclo 6"]],
+      ["ver_fichas", "ok", ["Reglamento", expect.stringMatching(/^(Guía )+.{0,8}$/)]],
+      ["leer_documentos", "error", ["Reglamento"]],
+      ["buscar_en_internet", "ok", [expect.stringMatching(/^modelo +OSI$/)]],
+      ["leer_pagina", "ok", ["Redes"]],
+      ["leer_pagina", "error", ["otra.com"]],
+      ["leer_campos", "error", null],
+      ["responder", "ok", null],
+    ])
+    expect([...outcome.trace[3]!.detalle![1]!].length).toBeLessThanOrEqual(153)
   })
 
   it("keeps the whole message up to 12000 characters, with its lines and blank lines", async () => {
@@ -570,7 +611,7 @@ describe("the answer", () => {
       "Nunca los unas con «;»",
       "Deja una línea en blanco entre grupos y entre párrafos",
       "como máximo, con una frase corta",
-      "trata al docente de usted",
+      "Trata al docente de tú, nunca de usted",
       "No ves el catálogo de la biblioteca. No inventes libros, autores, enlaces, normas ni datos de la universidad",
       "No uses cursivas",
       "cada subtema en su propia línea, con dos espacios antes de «- »",
@@ -599,7 +640,7 @@ describe("the answer", () => {
 
     const outcome = await run()
 
-    expect(outcome).toMatchObject({ status: "fallido", errorCode: TOO_MANY_ERRORS, message: "No pude completar el pedido. Intente explicarlo de otra forma." })
+    expect(outcome).toMatchObject({ status: "fallido", errorCode: TOO_MANY_ERRORS, message: "No pude completar el pedido. Intenta explicarlo de otra forma." })
     expect(gateway.requests).toHaveLength(4)
   })
 
@@ -623,7 +664,7 @@ describe("failures of the loop", () => {
   it("answers a provider failure in Spanish without passing its detail on", async () => {
     script([new AiProviderError(NO_BALANCE, "saldo 0 de la cuenta 123")])
 
-    expect(await run()).toMatchObject({ status: "fallido", errorCode: NO_BALANCE, message: "El asistente no está disponible por ahora. Puede seguir editando su sílabo." })
+    expect(await run()).toMatchObject({ status: "fallido", errorCode: NO_BALANCE, message: "No estoy disponible por ahora. Puedes seguir editando tu sílabo." })
   })
 
   it("retries after an invalid reply of the provider without telling it why", async () => {

@@ -17,8 +17,8 @@ describe("the instructions of the teacher assistant", () => {
       expect(DEFAULT_INSTRUCTIONS[clave].startsWith(nombre), clave).toBe(false)
     }
     expect(DEFAULT_INSTRUCTIONS.rol).toMatch(/^Eres el asistente del docente/)
-    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<ejemplo>/g)).toHaveLength(4)
-    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(4)
+    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<ejemplo>/g)).toHaveLength(5)
+    expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(5)
   })
 
   it("tell the assistant to choose the documents by title and summary, look at their cards first and open them only for what is missing", () => {
@@ -64,6 +64,28 @@ describe("the instructions of the teacher assistant", () => {
 
   it("name the tools as they are called today, also in what Administration saved before", () => {
     expect(assistantInstructionsFrom({ trabajo: "Mira el índice con ver_indice_documento y elige." }).trabajo).toBe("Mira el índice con ver_fichas y elige.")
+  })
+
+  it("allow short tables, now that the panel draws them, also in what Administration saved when it could not", () => {
+    expect(DEFAULT_INSTRUCTIONS.formato).toContain("negritas con **texto** y tablas. No uses HTML ni títulos con «#».")
+    expect(DEFAULT_INSTRUCTIONS.formato).toContain("cuatro columnas como mucho")
+    expect(DEFAULT_INSTRUCTIONS.recomendar).toContain("si son datos cortos, muéstralos en una tabla con esas mismas columnas")
+    expect(DEFAULT_INSTRUCTIONS.ejemplos).toContain("| Unidad | Docencia | Práctica |\n|---|---|---|\n")
+
+    const before = "- El panel muestra Markdown sencillo: listas con «- » o «1. » y negritas con **texto**. No uses HTML, tablas ni títulos con «#»: el panel no los dibuja y se verían como símbolos sueltos."
+    const { formato } = assistantInstructionsFrom({ formato: `- Trata al docente de tú.\n${before}\n- Sé breve.` })
+    expect(formato).toMatch(/^- Trata al docente de tú\.\n- El panel muestra Markdown: [^\n]+\n- Usa una tabla solo para datos cortos[^\n]+\n- Sé breve\.$/)
+    expect(formato).not.toContain("no los dibuja")
+  })
+
+  it("have the assistant speak to the teacher as «tú» and about itself in first person, also in what Administration saved before", () => {
+    expect(DEFAULT_INSTRUCTIONS.formato).toContain("Trata al docente de tú, nunca de usted")
+    expect(DEFAULT_INSTRUCTIONS.formato).toContain("cuenta lo que haces en primera persona")
+    expect(DEFAULT_INSTRUCTIONS.formato).toContain("los textos que sugieras para el sílabo son impersonales")
+    expect(DEFAULT_INSTRUCTIONS.ejemplos).not.toMatch(/\bLe sugiero\b/)
+
+    const { formato } = assistantInstructionsFrom({ formato: "- Escribe tu respuesta en «mensaje», en español, claro y directo, y trata al docente de usted.\n- Sé breve." })
+    expect(formato).toMatch(/^- Escribe tu respuesta en «mensaje»[^\n]+Trata al docente de tú[^\n]+\n[^\n]+\n- Sé breve\.$/)
   })
 
   it("keep only what differs from the original, an emptied part included", () => {

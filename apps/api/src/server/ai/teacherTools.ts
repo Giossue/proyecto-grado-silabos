@@ -13,7 +13,7 @@ const MAX_KEYS = 20
 export const MESSAGE_CHARACTERS = 12000
 const OPTION_CHARACTERS = 1000
 const MESSAGE_FORMAT =
-  "Respuesta para el docente en Markdown sencillo. Como máximo, una frase corta de apertura. Si sugiere textos, un grupo por campo: el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**), una línea en blanco y el texto listo para pegar. Varios elementos siempre en lista, uno por línea, empezando con «- » o «1. », nunca unidos con «;» ni con comas. No uses cursivas. Un tema con subtemas: el tema en su línea («- **Tema**») y cada subtema en su propia línea, con dos espacios antes de «- », aunque la ayuda del campo los muestre en una sola línea. Una línea en blanco entre grupos y entre párrafos. Si una idea sale de una página de internet, cita su número entre corchetes justo después de la idea, por ejemplo «Límites laterales [2]». Nunca escribas una lista de fuentes, títulos ni direcciones de páginas: el panel las muestra. No expliques los números entre corchetes."
+  "Respuesta para el docente en Markdown, tratándolo de tú y contando lo que haces en primera persona. Como máximo, una frase corta de apertura. Si sugiere textos, un grupo por campo: el nombre del campo en negrita en su propia línea (por ejemplo **Objetivos específicos**), una línea en blanco y el texto listo para pegar. Varios elementos siempre en lista, uno por línea, empezando con «- » o «1. », nunca unidos con «;» ni con comas. Una tabla solo para datos cortos, con cuatro columnas como mucho. No uses cursivas. Un tema con subtemas: el tema en su línea («- **Tema**») y cada subtema en su propia línea, con dos espacios antes de «- », aunque la ayuda del campo los muestre en una sola línea. Una línea en blanco entre grupos y entre párrafos. Si una idea sale de una página de internet, cita su número entre corchetes justo después de la idea, por ejemplo «Límites laterales [2]». Nunca escribas una lista de fuentes, títulos ni direcciones de páginas: el panel las muestra. No expliques los números entre corchetes."
 
 export type DocumentNote = { documentos: { titulo: string; archivo: string }[]; respuesta: string }
 
@@ -67,7 +67,7 @@ const readFields: TeacherTool = {
     const found = wanted.flatMap((key) => session.snapshot.fields.filter((readable) => readable.field.key === key))
     if (found.length === 0) return toolError("Ninguna de esas claves está disponible. Use las claves de la lista del pedido.")
     for (const readable of found) session.read.add(readable.field.id)
-    return toolOk({ campos: found.map(fieldView), ...(wanted.length > found.length ? { claves_no_disponibles: wanted.length - found.length } : {}) })
+    return toolOk({ campos: found.map(fieldView), ...(wanted.length > found.length ? { claves_no_disponibles: wanted.length - found.length } : {}) }, found.map(({ label }) => label))
   },
 }
 
@@ -82,7 +82,7 @@ const readCurriculum: TeacherTool = {
     if (curriculum === null) return toolError("La malla de esta asignatura no está disponible.")
     const cycle = args.ciclo ?? 0
     if (typeof cycle !== "number" || !Number.isInteger(cycle) || cycle < 0 || cycle > curriculum.cycles) return toolError(`«ciclo» debe ser un número entero de 0 a ${curriculum.cycles}.`)
-    return toolOk(curriculumView(curriculum, cycle === 0 ? null : cycle))
+    return toolOk(curriculumView(curriculum, cycle === 0 ? null : cycle), cycle === 0 ? [] : [`Ciclo ${cycle}`])
   },
 }
 
@@ -131,13 +131,14 @@ const readDocuments: TeacherTool = {
     const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
     if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
     const definition = session.snapshot.template.definition
+    const titles = asked.map(({ title }) => sendable(title, definition))
     try {
-      const documents = await Promise.all(asked.map(async (document) => ({ number: document.number, title: sendable(document.title, definition), ...(await session.snapshot.documents!.file(document.number)) })))
+      const documents = await Promise.all(asked.map(async (document, index) => ({ number: document.number, title: titles[index]!, ...(await session.snapshot.documents!.file(document.number)) })))
       const respuesta = sendable(cut(await session.reader!.read({ instructions: READER_INSTRUCTIONS, question, documents, seconds }, session.spent), ANSWER_CHARACTERS), definition)
       session.notes.push({ documentos: documents.map(({ title, fileId }) => ({ titulo: title, archivo: fileId })), respuesta })
-      return toolOk({ documentos: documents.map((document) => ({ numero: document.number, titulo: document.title })), respuesta })
+      return toolOk({ documentos: documents.map((document) => ({ numero: document.number, titulo: document.title })), respuesta }, titles)
     } catch (error) {
-      return toolError(`No se pudieron leer los documentos: ${error instanceof DocumentReaderUnavailable ? error.message : "no se pudo abrir el archivo."} Responda con lo que ya tiene y diga que no pudo consultarlos.`)
+      return toolError(`No se pudieron leer los documentos: ${error instanceof DocumentReaderUnavailable ? error.message : "no se pudo abrir el archivo."} Responda con lo que ya tiene y diga que no pudo consultarlos.`, titles)
     }
   },
 }
@@ -191,7 +192,7 @@ const documentCards: TeacherTool = {
           ...(notice === null ? {} : { aviso: notice }),
         }
       }),
-    })
+    }, asked.map(({ title }) => safe(title)))
   },
 }
 
@@ -233,9 +234,9 @@ const searchWeb: TeacherTool = {
       return toolOk({
         resultados: hits.map((hit) => ({ n: numbered(session, hit), ...hit })),
         ...(hits.length === 0 ? { aviso: "No se encontró nada en las páginas confiables. Pruebe con otras palabras." } : {}),
-      })
+      }, [query])
     } catch (error) {
-      return toolError(`La búsqueda en internet no está disponible ahora: ${webProblem(error)} Responda con lo que ya tiene.`)
+      return toolError(`La búsqueda en internet no está disponible ahora: ${webProblem(error)} Responda con lo que ya tiene.`, [query])
     }
   },
 }
@@ -252,10 +253,10 @@ const readPage: TeacherTool = {
     if (url === "" || url.length > PAGE_URL_CHARACTERS) return toolError("Escriba en «url» la dirección https completa de la página.")
     try {
       const page = await session.web!.read(url)
-      return toolOk({ pagina: { n: numbered(session, { titulo: page.titulo, url: page.url, resumen: pageSummary(page.contenido) }), ...page } })
+      return toolOk({ pagina: { n: numbered(session, { titulo: page.titulo, url: page.url, resumen: pageSummary(page.contenido) }), ...page } }, [page.titulo || siteOf(page.url)])
     } catch (error) {
-      if (error instanceof WebPageRefused) return toolError(error.message)
-      return toolError(`No se pudo leer la página: ${webProblem(error)} Responda con lo que ya tiene.`)
+      if (error instanceof WebPageRefused) return toolError(error.message, [siteOf(url)])
+      return toolError(`No se pudo leer la página: ${webProblem(error)} Responda con lo que ya tiene.`, [siteOf(url)])
     }
   },
 }

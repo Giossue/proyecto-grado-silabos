@@ -15,8 +15,8 @@ const TEACHER = golden.userId
 const OTHER_TEACHER = "d0000000-0000-4000-8000-000000000002"
 const MISSING = "50000000-0000-4000-8000-000000000099"
 const FORBIDDEN = { message: "No tiene permiso para hacer esto." }
-const OFF = "El asistente no está disponible por ahora."
-const BUSY = "Espere a que el asistente termine la respuesta anterior."
+const OFF = "No estoy disponible por ahora."
+const BUSY = "Espera a que termine la respuesta anterior."
 const KEY = (index: number) => `90000000-0000-4000-8000-${String(index).padStart(12, "0")}`
 
 let world: StoreWorld
@@ -128,22 +128,59 @@ describe("availability and conversation", () => {
 
     expect(response.json).toMatchObject({ available: true, busy: false })
     expect(messagesOf(response)).toEqual([
-      { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [], progress: [] },
-      { id: expect.any(String), role: "asistente", status: "completado", content: "Le sugiero:\n\n**Descripción**\n\n- Redes\n- Protocolos", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [], progress: [] },
+      { id: expect.any(String), role: "usuario", status: "completado", content: "Mejore", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [], steps: [] },
+      { id: expect.any(String), role: "asistente", status: "completado", content: "Le sugiero:\n\n**Descripción**\n\n- Redes\n- Protocolos", error: null, created_at: "2026-11-27T15:00:00+00:00", sources: [], steps: [{ tool: "leer_campos", ok: true, detail: ["Descripción", "Objetivo general"] }] },
     ])
     expect(JSON.stringify(response.json)).not.toContain("traza")
     expect(world.messages.at(-1)!.content).not.toHaveProperty("propuestas")
   })
 
-  it("while an answer is being prepared, returns the tools it already used, in order, so the teacher sees its progress", async () => {
+  it("while an answer is being prepared, returns each thing it already looked at, once and in order", async () => {
     const sent = await send("Mejore")
     const open = world.messages.find((message) => message.id === sent.json.assistant_message_id)!
     open.state = "en_ejecucion"
-    open.content = { texto: "", progreso: ["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "herramienta_desconocida", 3] }
+    const step = (funcion: string, resultado = "ok", detalle?: unknown) => ({ paso: 1, funcion, resultado, ...(detalle === undefined ? {} : { detalle }) })
+    open.content = {
+      texto: "",
+      progreso: [
+        step("leer_campos", "ok", ["Descripción", 7]),
+        step("leer_malla"),
+        step("leer_documentos", "error", ["Reglamento"]),
+        step("leer_campos", "error"),
+        step("leer_campos", "ok", ["Descripción", "Unidades"]),
+        step("leer_documentos", "ok", ["Perfil"]),
+        step("buscar_en_internet", "error", ["redes"]),
+        step("herramienta_desconocida"),
+        step("(respuesta inválida)", "error"),
+        "leer_pagina",
+        3,
+      ],
+    }
 
     const [, shown] = messagesOf(await show())
 
-    expect(shown).toMatchObject({ status: "en_ejecucion", progress: ["leer_campos", "leer_malla", "ver_fichas", "leer_documentos"] })
+    expect(shown).toMatchObject({ status: "en_ejecucion" })
+    expect(shown.steps).toEqual([
+      { tool: "leer_campos", ok: true, detail: ["Descripción", "Unidades"] },
+      { tool: "leer_malla", ok: true, detail: [] },
+      { tool: "leer_documentos", ok: true, detail: ["Perfil"] },
+      { tool: "buscar_en_internet", ok: false, detail: ["redes"] },
+    ])
+  })
+
+  it("keeps the steps with the finished answer, also in one from before they had detail, and drops them when it was abandoned", async () => {
+    await answered()
+    const stored = world.messages.at(-1)!
+    stored.content.traza = [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }, { paso: 2, funcion: "responder", resultado: "ok" }]
+    expect(messagesOf(await show())[1].steps).toEqual([{ tool: "ver_fichas", ok: true, detail: [] }])
+
+    delete stored.content.traza
+    expect(messagesOf(await show())[1].steps).toEqual([])
+
+    stored.state = "en_ejecucion"
+    stored.content = { texto: "", progreso: [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }] }
+    stored.createdAt -= 100_000
+    expect(messagesOf(await show())[1]).toMatchObject({ status: "fallido", steps: [] })
   })
 
   it("returns the pages of each answer with their number, site, title, address and summary", async () => {
@@ -323,7 +360,7 @@ describe("sending a request", () => {
     expect((await send("Otro", KEY(2))).status).toBe(422)
     clock += 2
     world.clock = clock
-    expect(messagesOf(await show())[1]).toMatchObject({ status: "fallido", error: OFF.replace(".", ". Puede seguir editando su sílabo.") })
+    expect(messagesOf(await show())[1]).toMatchObject({ status: "fallido", error: OFF.replace(".", ". Puedes seguir editando tu sílabo.") })
 
     expect((await send("Otro", KEY(2))).status).toBe(202)
     expect(world.messages.find((message) => message.id === first)).toMatchObject({ state: "fallido", errorCode: "asistente_fallido" })
@@ -333,7 +370,7 @@ describe("sending a request", () => {
   it("closes the answer when the queue does not take it, so the teacher can ask again", async () => {
     dispatchFails = true
 
-    expect(await send()).toMatchObject({ status: 503, json: { message: "El asistente no está disponible por ahora. Puede seguir editando su sílabo." } })
+    expect(await send()).toMatchObject({ status: 503, json: { message: "No estoy disponible por ahora. Puedes seguir editando tu sílabo." } })
     expect(world.messages[1]).toMatchObject({ state: "fallido", errorCode: "asistente_fallido" })
 
     dispatchFails = false

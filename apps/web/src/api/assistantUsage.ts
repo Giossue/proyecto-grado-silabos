@@ -36,7 +36,6 @@ type Tokens = { input: number; cached: number; output: number }
 export type AssistantAnswerUsage = {
   model: string
   seconds: number | null
-  tools: string[]
   chat: Tokens
   documents: (Tokens & { times: number }) | null
   cost_usd: number | null

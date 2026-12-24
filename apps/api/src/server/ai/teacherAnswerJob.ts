@@ -10,7 +10,7 @@ import { roundedCost } from "./cost"
 import type { DocumentReader } from "./documentReader"
 import type { AiAgentGateway } from "./gateway"
 import type { WebSearch } from "./webSearch"
-import { runTeacherAssistant, TEACHER_UNAVAILABLE, type Expense, type TeacherOutcome } from "./teacherAssistant"
+import { runTeacherAssistant, TEACHER_UNAVAILABLE, type Expense, type TeacherOutcome, type TraceStep } from "./teacherAssistant"
 import { OPEN_ANSWER_STATES, type TeacherAssistantStore, type TeacherMessage } from "./teacherAssistantStore"
 import { readAssistantSnapshot } from "./teacherContext"
 
@@ -96,11 +96,11 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
   })
 }
 
-async function saveProgress(messageId: string, used: string[], expense: Expense, deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
+async function saveProgress(messageId: string, trace: TraceStep[], expense: Expense, deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
-    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: used, ...expenseContent(expense) }, sentFields: [], errorCode: null, completedAt: null })
+    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: trace, ...expenseContent(expense) }, sentFields: [], errorCode: null, completedAt: null })
   })
 }
 
@@ -128,7 +128,7 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
       permitted: async () => (await editableSyllabus(message, deps)) !== null,
       web: (await deps.web?.(config)) ?? null,
       reader: snapshot.documents === null ? null : ((await deps.reader?.(config)) ?? null),
-      progress: (used, expense) => saveProgress(messageId, used, expense, deps),
+      progress: (trace, expense) => saveProgress(messageId, trace, expense, deps),
     },
     snapshot,
     String(question.content.texto ?? ""),

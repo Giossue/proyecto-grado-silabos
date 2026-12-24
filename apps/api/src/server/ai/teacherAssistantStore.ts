@@ -64,9 +64,11 @@ export interface TeacherAssistantStore {
   transaction<T>(work: (tx: TeacherAssistantTx) => Promise<T>): Promise<T>
 }
 
+const STRAY_TAGS = /^(?:\s{0,4}<(?:responder|mensaje)>)+\s{0,4}|(?:\s{0,4}<\/(?:responder|mensaje)>)+\s{0,4}$/gu
+
 export function answerText({ content, oldProposals }: Pick<TeacherMessage, "content" | "oldProposals">): string {
   const offered = oldProposals.map(({ label, text }) => (label === "" ? text : `**${label}**\n\n${text}`))
-  return [phpString(content.texto ?? ""), ...offered].filter((part) => part.trim() !== "").join("\n\n")
+  return [phpString(content.texto ?? "").replace(STRAY_TAGS, ""), ...offered].filter((part) => part.trim() !== "").join("\n\n")
 }
 
 /** The numbered pages an answer stored in `contenido_mensaje.fuentes`; answers stored before them have none. */

@@ -3,10 +3,9 @@ import { spendingGroupFrom, type SpendingGroup } from "@silabos/shared/schemas/a
 import type { ChatState } from "@silabos/shared/lib/assistantChatState"
 import { assistantModelLabel } from "@silabos/shared/lib/assistantProviders"
 import { isUuid } from "../academic/structure"
-import { phpString, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
+import { phpString, phpTrim, record } from "../configuration/phpValues"
 import { lengthAwarePaginator, resolveCurrentPage } from "../http/pagination"
 import type { QueryParams } from "../http/request"
-import { ANSWER } from "./assistantShared"
 import { messageView } from "./teacherAssistantRoutes"
 import type { TeacherMessage } from "./teacherAssistantStore"
 
@@ -103,19 +102,11 @@ function tokensOf(stored: unknown) {
   return { input: count(prompt), cached: count(cached), output: count(completion) }
 }
 
-function toolsOf({ traza }: PhpRecord): string[] {
-  return (Array.isArray(traza) ? traza : []).flatMap((step: unknown) => {
-    const { funcion } = record(step)
-    return typeof funcion === "string" && funcion !== ANSWER ? [funcion] : []
-  })
-}
-
 function usageOf({ role, content, seconds }: TimedMessage) {
   if (role !== "asistente" || content.uso === undefined) return null
   return {
     model: assistantModelLabel(phpString(content.version_pasarela ?? "")),
     seconds: seconds === null ? null : Math.max(0, Math.round(seconds)),
-    tools: toolsOf(content),
     chat: tokensOf(content.uso),
     documents: content.uso_documentos === undefined ? null : { times: count(record(content.uso_documentos).veces), ...tokensOf(content.uso_documentos) },
     cost_usd: typeof content.costo_usd === "number" ? content.costo_usd : null,

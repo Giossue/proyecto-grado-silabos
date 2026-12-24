@@ -3,6 +3,8 @@ import { api } from "@/api/client"
 /** A web page an answer cites with «[n]». */
 export type TeacherAssistantSource = { n: number; title: string; url: string; site: string; summary: string }
 
+export type AssistantStep = { tool: string; ok: boolean; detail: string[] }
+
 export type TeacherAssistantMessage = {
   id: string
   role: "usuario" | "asistente"
@@ -11,8 +13,7 @@ export type TeacherAssistantMessage = {
   error: string | null
   created_at: string
   sources: TeacherAssistantSource[]
-  /** While it is prepared, the tools the assistant already used, in order. */
-  progress?: string[]
+  steps?: AssistantStep[]
 }
 
 export type TeacherAssistantChat =

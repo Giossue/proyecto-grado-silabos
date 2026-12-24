@@ -8,7 +8,7 @@ import { assistantConfigOn } from "./assistantProvider"
 import { dispatchTeacherAssistantAnswer } from "./teacherAnswerJobDefinition"
 import { createTeacherAssistantStore } from "./teacherAssistantStore"
 import { toRuntime } from "../configuration/templateDraft"
-import { phpString, phpTrim, type PhpRecord } from "../configuration/phpValues"
+import { phpString, phpTrim, record, type PhpRecord } from "../configuration/phpValues"
 import { HttpFailure } from "../http/failures"
 import { requestInput, type PhpArray } from "../http/input"
 import { MODELS } from "../http/models"
@@ -24,8 +24,8 @@ import { TEACHER_UNAVAILABLE } from "./teacherAssistant"
 import { answerText, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
 
 export const STALE_ANSWER_SECONDS = 900
-export const ASSISTANT_OFF = "El asistente no está disponible por ahora."
-export const REQUEST_OPEN = "Espere a que el asistente termine la respuesta anterior."
+export const ASSISTANT_OFF = "No estoy disponible por ahora."
+export const REQUEST_OPEN = "Espera a que termine la respuesta anterior."
 export const NEW_CHAT_STARTED = "Nuevo chat iniciado."
 
 const CONVERSATION_MESSAGES = 100
@@ -96,12 +96,21 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   await tx.updateAnswer(open.id, { state: "fallido", content: failedContent(open.content, TEACHER_UNAVAILABLE), sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
-// The tools the teacher can see as progress; anything else stored in the message is left out.
-const PROGRESS_TOOLS = new Set(["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "buscar_en_internet", "leer_pagina"])
+const STEP_TOOLS = ["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "buscar_en_internet", "leer_pagina"]
 
-const progressOf = (message: TeacherMessage): string[] => {
-  const stored = message.content.progreso
-  return Array.isArray(stored) ? stored.filter((tool): tool is string => typeof tool === "string" && PROGRESS_TOOLS.has(tool)) : []
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((text): text is string => typeof text === "string") : [])
+
+export type AnswerStep = { tool: string; ok: boolean; detail: string[] }
+
+function stepsOf(message: TeacherMessage): AnswerStep[] {
+  const stored = isOpen(message) ? message.content.progreso : message.content.traza
+  const entries = (Array.isArray(stored) ? stored : []).map(record)
+  const used = [...new Set(entries.map(({ funcion }) => funcion))].filter((tool): tool is string => typeof tool === "string" && STEP_TOOLS.includes(tool))
+  return used.map((tool) => {
+    const calls = entries.filter(({ funcion }) => funcion === tool)
+    const done = calls.filter(({ resultado }) => resultado === "ok")
+    return { tool, ok: done.length > 0, detail: [...new Set((done.length > 0 ? done : calls).flatMap(({ detalle }) => texts(detalle)))] }
+  })
 }
 
 const isoDate = (seconds: number) => `${new Date(seconds * 1000).toISOString().slice(0, 19)}+00:00`
@@ -116,7 +125,7 @@ export function messageView(message: TeacherMessage, now: number): PhpRecord {
     error: abandoned ? TEACHER_UNAVAILABLE : (message.content.error ?? null),
     created_at: isoDate(message.createdAt),
     sources: sourcesOf(message).map((source) => ({ n: source.n, title: source.titulo, url: source.url, site: source.sitio, summary: source.resumen })),
-    progress: isOpen(message) && !abandoned ? progressOf(message) : [],
+    steps: abandoned ? [] : stepsOf(message),
   }
 }
 

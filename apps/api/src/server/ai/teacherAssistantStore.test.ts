@@ -139,6 +139,10 @@ describe("teacher assistant store", () => {
 
     expect(answerText(answer)).toBe("Le propongo esto.\n\n**Descripción**\n\nEstudia redes.\n- Capa física\n\n**Objetivo 2 de Objetivos específicos**\n\nComparar protocolos")
     expect(answerText({ content: { texto: "Solo texto." }, oldProposals: [] })).toBe("Solo texto.")
+    for (const texto of ["<responder>\nHola, **docente**.\n</responder>", "<responder><mensaje>\n\nHola, **docente**.</mensaje>\n</responder>\n", "Hola, **docente**.\n</mensaje>"]) {
+      expect(answerText({ content: { texto }, oldProposals: [] })).toBe("Hola, **docente**.")
+    }
+    expect(answerText({ content: { texto: "La etiqueta <mensaje> va en medio." }, oldProposals: [] })).toBe("La etiqueta <mensaje> va en medio.")
     expect(answerText({ content: { texto: "" }, oldProposals: [{ label: "", text: "Sin campo" }] })).toBe("Sin campo")
   })
 

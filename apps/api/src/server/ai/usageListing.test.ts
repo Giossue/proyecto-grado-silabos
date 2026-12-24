@@ -75,7 +75,7 @@ describe("the chats of the assistant that Administration sees", () => {
             content: {
               texto: "El **70 %**.", costo_usd: 0.0345, version_pasarela: "gemini:gemini-helium", pasos: 3,
               uso: { prompt: 12000, completion: 700, cached: 4000 }, uso_documentos: { veces: 1, prompt: 15000, completion: 900, cached: 0 },
-              traza: [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }, { paso: 2, funcion: "leer_documentos", resultado: "ok" }, { paso: 3, funcion: "responder", resultado: "ok" }],
+              traza: [{ paso: 1, funcion: "ver_fichas", resultado: "ok", detalle: ["Reglamento"] }, { paso: 2, funcion: "leer_documentos", resultado: "ok" }, { paso: 3, funcion: "responder", resultado: "ok" }],
             },
           }),
           message({ id: "old", content: { texto: "De antes.", uso: { prompt: 10, completion: 5, cached: 0 }, version_pasarela: "deepseek:deepseek-flash" }, seconds: -0.6 }),
@@ -87,9 +87,12 @@ describe("the chats of the assistant that Administration sees", () => {
 
     expect(detail.chat).toMatchObject({ id: CHAT, teacher: "Rosa Quintanilla", questions: 2, cost_usd: 0.0345 })
     expect(detail.messages[0]).toMatchObject({ role: "usuario", content: "¿Cuánto pesa el examen?", usage: null })
-    expect(detail.messages[1]).toMatchObject({ role: "asistente", content: "El **70 %**.", status: "completado" })
+    expect(detail.messages[1]).toMatchObject({
+      role: "asistente", content: "El **70 %**.", status: "completado",
+      steps: [{ tool: "ver_fichas", ok: true, detail: ["Reglamento"] }, { tool: "leer_documentos", ok: true, detail: [] }],
+    })
     expect(detail.messages[1].usage).toEqual({
-      model: "Gemini Helium", seconds: 8, tools: ["ver_fichas", "leer_documentos"], cost_usd: 0.0345,
+      model: "Gemini Helium", seconds: 8, cost_usd: 0.0345,
       chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 },
     })
     expect(detail.messages[2].usage).toMatchObject({ model: "DeepSeek Flash", seconds: 0, cost_usd: null, documents: null })

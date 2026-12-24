@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { getTeacherSyllabus, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { getTeacherAssistant, sendTeacherAssistantMessage, startNewTeacherAssistantChat, type TeacherAssistantChat, type TeacherAssistantMessage, type TeacherAssistantSource } from "@/api/teacherAssistant"
+import "@/components/domain/ai/TeacherAssistant"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { navigation } from "@/test/nextNavigation"
 import { createTestQueryClient, flush, renderWithProviders } from "@/test/render"
@@ -438,6 +439,40 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     page.unmount()
   })
 
+  it("Enter envía el pedido; con Mayús, al componer una letra o en una pantalla táctil baja de línea", async () => {
+    const page = await open()
+    await openPanel(page)
+    compose("Deme ideas")
+
+    const press = (init: object): boolean => fireEvent.keyDown(composer(), { key: "Enter", ...init })
+    expect(press({ shiftKey: true })).toBe(true)
+    expect(press({ isComposing: true })).toBe(true)
+    const touch = vi.spyOn(window, "matchMedia").mockImplementation((query) => ({ matches: query === "(pointer: coarse)" }) as MediaQueryList)
+    expect(press({})).toBe(true)
+    touch.mockRestore()
+    await settle(6)
+    expect(sendTeacherAssistantMessage).not.toHaveBeenCalled()
+
+    expect(press({})).toBe(false)
+    await settle(6)
+    expect(sendTeacherAssistantMessage).toHaveBeenCalledExactlyOnceWith("syllabus-1", "Deme ideas", expect.stringMatching(UUID))
+    expect(composer().value).toBe("")
+    page.unmount()
+  })
+
+  it("mientras espera la respuesta, Enter no envía otro pedido ni borra lo escrito", async () => {
+    vi.mocked(getTeacherAssistant).mockResolvedValue(chat({ busy: true, messages: [question, answer({ status: "pendiente", content: "" })] }))
+    const page = await open()
+    await openPanel(page)
+    compose("Otra cosa")
+    fireEvent.keyDown(composer(), { key: "Enter" })
+    await settle(6)
+
+    expect(sendTeacherAssistantMessage).not.toHaveBeenCalled()
+    expect(composer().value).toBe("Otra cosa")
+    page.unmount()
+  })
+
   it("si no se pudo guardar lo pendiente, no envía el pedido, lo dice y conserva lo escrito", async () => {
     const page = await open()
     await openPanel(page)
@@ -449,24 +484,32 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
 
     expect(saveTeacherAnswer).toHaveBeenCalled()
     expect(sendTeacherAssistantMessage).not.toHaveBeenCalled()
-    expect(panel()!.textContent).toContain("No se pudo guardar su último cambio, así que el asistente leería una versión anterior. Revise su conexión e inténtelo de nuevo")
+    expect(panel()!.textContent).toContain("No se pudo guardar tu último cambio, así que leería una versión anterior. Revisa tu conexión e inténtalo de nuevo")
     expect(composer().value).toBe("Deme ideas")
     page.unmount()
   })
 
-  it("mientras prepara la respuesta muestra lo que ya hizo, sin repetir, y cuántos segundos lleva", async () => {
+  it("mientras prepara la respuesta muestra lo que ya consultó y cuántos segundos lleva; al llegar, queda plegado en una línea", async () => {
     vi.useFakeTimers()
     vi.setSystemTime(new Date("2026-11-27T10:00:12Z"))
-    const working = answer({ status: "en_ejecucion", content: "", created_at: "2026-11-27T10:00:05Z", progress: ["leer_campos", "leer_malla", "leer_campos", "buscar_en_internet"] })
+    const steps = [{ tool: "leer_campos", ok: true, detail: ["Objetivos"] }, { tool: "leer_malla", ok: true, detail: [] }]
+    const working = answer({ status: "en_ejecucion", content: "", created_at: "2026-11-27T10:00:05Z", steps })
     vi.mocked(getTeacherAssistant).mockResolvedValue(chat({ busy: true, messages: [question, working] }))
     const page = await open()
     await openPanel(page)
 
-    const steps = [...panel()!.querySelectorAll('[aria-label="Lo que ya hizo"] li')].map((item) => item.textContent)
-    expect(steps).toEqual(["Leyó lo que escribió en el sílabo", "Revisó la malla", "Buscó en internet"])
-    expect(panel()!.querySelector('[role="status"]')!.textContent).toBe("Preparando la respuesta…7 s")
+    const line = (): HTMLElement => panel()!.querySelector<HTMLElement>("[data-answer-steps] button")!
+    const shown = (): Array<string | null> => [...panel()!.querySelectorAll("[data-answer-steps] li")].map((item) => item.textContent)
+    expect(shown()).toEqual(["Leo lo que escribiste en el sílaboObjetivos", "Reviso la malla"])
+    expect(line().textContent).toBe("Preparando la respuesta7 s")
+    vi.mocked(getTeacherAssistant).mockResolvedValue(answered({ steps }))
     await advance(3000)
-    expect(panel()!.querySelector('[role="status"]')!.textContent).toBe("Preparando la respuesta…10 s")
+
+    expect(line().textContent).toBe("Consulto el sílabo y la malla")
+    expect(shown()).toEqual([])
+    expect(panel()!.textContent).toContain("Revisé sus objetivos.")
+    await click(line())
+    expect(shown()).toHaveLength(2)
     page.unmount()
   })
 
@@ -510,7 +553,7 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     await advance(60_000)
 
     expect(vi.mocked(getTeacherAssistant).mock.calls.length).toBe(calls)
-    expect(panel()!.textContent).toContain("El asistente no está disponible por ahora")
+    expect(panel()!.textContent).toContain("No estoy disponible por ahora")
     expect(panel()!.textContent).not.toContain("Preparando la respuesta")
     expect(page.container.querySelector(".edit-blocked")).toBeNull()
     expect(assistantButton(page)!.getAttribute("aria-expanded")).toBe("true")
@@ -565,8 +608,8 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
   })
 
   it.each([
-    ["un pedido abierto", new ApiError("Datos no válidos", 422, { busy: ["Espere a que el asistente termine la respuesta anterior."] }), "Espere a que el asistente termine la respuesta anterior"],
-    ["el proveedor", new ApiError("El asistente no está disponible por ahora. Puede seguir editando su sílabo.", 503), "Puede seguir editando su sílabo"],
+    ["un pedido abierto", new ApiError("Datos no válidos", 422, { busy: ["Espera a que termine la respuesta anterior."] }), "Espera a que termine la respuesta anterior"],
+    ["el proveedor", new ApiError("No estoy disponible por ahora. Puedes seguir editando tu sílabo.", 503), "Puedes seguir editando tu sílabo"],
     ["la red", new TypeError("Failed to fetch"), "No se pudo enviar el pedido"],
   ])("si el envío falla por %s, dice por qué, conserva lo escrito y el siguiente intento usa otra clave", async (_name, failure, shown) => {
     vi.mocked(sendTeacherAssistantMessage).mockRejectedValue(failure)
@@ -586,7 +629,7 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
 
   it.each([
     ["un fallo interno", new ApiError("Server Error", 500), "No se pudo enviar el pedido"],
-    ["un sílabo que ya no existe", new ApiError("No query results for model [Syllabus] syllabus-1", 404), "Recargue la página"],
+    ["un sílabo que ya no existe", new ApiError("No query results for model [Syllabus] syllabus-1", 404), "Recarga la página"],
   ])("ante %s no muestra el texto técnico del servidor al enviar", async (_name, failure, shown) => {
     vi.mocked(sendTeacherAssistantMessage).mockRejectedValue(failure)
     const page = await open()
@@ -612,14 +655,14 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
   })
 
   it("si el interruptor se apaga con el panel abierto, lo dice y quita el botón", async () => {
-    vi.mocked(sendTeacherAssistantMessage).mockRejectedValue(new ApiError("Datos no válidos", 422, { assistant: ["El asistente no está disponible por ahora."] }))
+    vi.mocked(sendTeacherAssistantMessage).mockRejectedValue(new ApiError("Datos no válidos", 422, { assistant: ["No estoy disponible por ahora."] }))
     const page = await open()
     await openPanel(page)
     vi.mocked(getTeacherAssistant).mockResolvedValue({ available: false })
     compose("Deme ideas")
     await submitMessage()
 
-    expect(panel()!.textContent).toContain("El asistente no está disponible por ahora")
+    expect(panel()!.textContent).toContain("No estoy disponible por ahora")
     expect(panel()!.querySelector("textarea")).toBeNull()
     await click(assistantButton(page)!)
     expect(panel()).toBeNull()
@@ -647,12 +690,10 @@ describe("«Asistente IA»: mensajes", () => {
     const page = await open()
     await openPanel(page)
 
-    const labels = [...panel()!.querySelectorAll(":is(.is-user, .is-assistant) > div > p:first-child")].map((label) => label.textContent)
+    const labels = [...panel()!.querySelectorAll("[data-slot=bubble-content] > p:first-child")].map((label) => label.textContent)
     expect(labels).toEqual(["Yo", "Asistente IA"])
     expect(panel()!.textContent).not.toContain("Usted")
-    const bubble = panel()!.querySelector(".is-assistant > div")!
-    expect(bubble.className).toContain("rounded-lg")
-    expect(bubble.className).toContain("var(--avatar-body)")
+    expect([...panel()!.querySelectorAll("[data-slot=bubble]")].map((bubble) => bubble.className.includes("var(--avatar-body)"))).toEqual([false, true])
     page.unmount()
   })
 })
@@ -673,7 +714,7 @@ describe("«Asistente IA»: nuevo chat", () => {
 
     expect(startNewTeacherAssistantChat).toHaveBeenCalledWith("syllabus-1")
     expect(panel()!.textContent).not.toContain("Revisé sus objetivos.")
-    expect(panel()!.textContent).toContain("¿Con qué le ayudo?")
+    expect(panel()!.textContent).toContain("¿Con qué te ayudo?")
     expect(panelButton("Nuevo chat")!.disabled).toBe(true)
     page.unmount()
   })
@@ -694,14 +735,14 @@ describe("«Asistente IA»: nuevo chat", () => {
 
   it("si no se pudo empezar el chat nuevo, lo dice y conserva la conversación", async () => {
     vi.mocked(getTeacherAssistant).mockResolvedValue(answered())
-    vi.mocked(startNewTeacherAssistantChat).mockRejectedValue(new ApiError("Datos no válidos", 422, { chat: ["Espere a que el asistente termine la respuesta anterior."] }))
+    vi.mocked(startNewTeacherAssistantChat).mockRejectedValue(new ApiError("Datos no válidos", 422, { chat: ["Espera a que termine la respuesta anterior."] }))
     const page = await open()
     await openPanel(page)
 
     await click(panelButton("Nuevo chat")!)
     await settle()
 
-    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain("Espere a que el asistente termine la respuesta anterior")
+    expect(panel()!.querySelector('[role="alert"]')!.textContent).toContain("Espera a que termine la respuesta anterior")
     expect(panel()!.textContent).toContain("Revisé sus objetivos.")
     page.unmount()
   })
@@ -744,7 +785,7 @@ describe("«Asistente IA»: las respuestas", () => {
     { n: 2, title: "Reglas de derivación", url: "https://www.redalyc.org/derivadas", site: "redalyc.org", summary: "Derivada de una suma, un producto y un cociente." },
   ]
   const results = (): HTMLElement | null => panel()!.querySelector<HTMLElement>("[data-search-results]")
-  const conversation = (): HTMLElement => panel()!.querySelector<HTMLElement>('[role="log"]')!
+  const conversation = (): HTMLElement => panel()!.querySelector<HTMLElement>("[data-slot=message-scroller]")!
 
   it("debajo de una respuesta con páginas, «2 páginas web» abre «Resultados de búsqueda» con número, sitio, título con enlace y resumen; «Volver al chat» regresa", async () => {
     vi.mocked(getTeacherAssistant).mockResolvedValue(answered({ content: "Revise los **límites** [1].", sources }))
@@ -772,13 +813,12 @@ describe("«Asistente IA»: las respuestas", () => {
     expect(links[0]!.classList).toContain("hover:underline")
     expect(links[0]!.classList).not.toContain("underline")
     expect(items.map((item) => item.querySelector(".line-clamp-3")!.textContent)).toEqual([sources[0]!.summary, sources[1]!.summary])
-    expect(conversation().hasAttribute("inert")).toBe(true)
-    expect(panel()!.querySelector("form")!.closest("[hidden]")).not.toBeNull()
+    expect(conversation().closest("[inert]")).not.toBeNull()
+    expect(panel()!.querySelector("form")!.closest("[inert]")).toBe(conversation().closest("[inert]"))
 
     await click(panelButton("Volver al chat", shown)!)
     expect(results()).toBeNull()
-    expect(conversation().hasAttribute("inert")).toBe(false)
-    expect(panel()!.querySelector("form")!.closest("[hidden]")).toBeNull()
+    expect(conversation().closest("[inert]")).toBeNull()
     expect(document.activeElement).toBe(panelButton("2 páginas web"))
     page.unmount()
   })

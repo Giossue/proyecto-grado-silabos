@@ -1,45 +1,45 @@
 "use client"
 
 import { Globe, Lightbulb, MessageSquarePlus, RotateCcw, Send } from "lucide-react"
-import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query"
-import { useEffect, useRef, useState, type Ref, type RefObject } from "react"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from "react"
 import { ApiError } from "@/api/client"
 import { sendTeacherAssistantMessage, startNewTeacherAssistantChat, type TeacherAssistantChat, type TeacherAssistantMessage } from "@/api/teacherAssistant"
-import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
-import { Message, MessageContent } from "@/components/ai-elements/message"
-import { AnswerProgress } from "@/components/domain/ai/AnswerProgress"
-import { AssistantButton, AssistantWindow } from "@/components/domain/ai/AssistantWindow"
+import { AnswerSteps } from "@/components/domain/ai/AnswerSteps"
+import { AnswerText } from "@/components/domain/ai/AnswerText"
+import { AssistantWindow } from "@/components/domain/ai/AssistantWindow"
 import { RobotAvatar } from "@/components/domain/ai/avatar/RobotAvatar"
 import { useAvatarController } from "@/components/domain/ai/avatar/useAvatarController"
-import { renderChatMarkdown } from "@/components/domain/ai/chatMarkdown"
+import { ChatBubble } from "@/components/domain/ai/ChatBubble"
+import { TEACHER_ASSISTANT_PANEL } from "@/components/domain/ai/TeacherAssistantButton"
 import { pagesLabel, SourceCitation, TeacherSources } from "@/components/domain/ai/TeacherSources"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group"
+import { MessageScroller, MessageScrollerButton, MessageScrollerContent, MessageScrollerItem, MessageScrollerProvider, MessageScrollerViewport } from "@/components/ui/message-scroller"
 import { Spinner } from "@/components/ui/spinner"
-import { Textarea } from "@/components/ui/textarea"
 import { errorMessages, useSchemaForm } from "@/lib/forms"
 import { withoutFinalPeriod } from "@/lib/utils"
 import { assistantFailure, teacherAssistantKeys } from "@/queries/teacherAssistant"
 import { TEACHER_ASSISTANT_MESSAGE_MAX, teacherAssistantRequestSchema } from "@silabos/shared/schemas/syllabus"
 
 
-const IMPROVE = "Mejore la redacción de lo que ya escribí"
-const COMPARE = "Revise si mis textos concuerdan entre sí"
-const SUGGESTIONS = [IMPROVE, "¿Qué me recomienda en los campos vacíos?", COMPARE]
+const IMPROVE = "Mejora la redacción de lo que ya escribí"
+const COMPARE = "Revisa si mis textos concuerdan entre sí"
+const SUGGESTIONS = [IMPROVE, "¿Qué me recomiendas en los campos vacíos?", COMPARE]
 const RETURNED_SUGGESTIONS = ["¿Qué me pidieron corregir?", IMPROVE, COMPARE]
 
-const PANEL_ID = "teacher-assistant-panel"
-const UNAVAILABLE = "El asistente no está disponible por ahora. Puede seguir editando su sílabo"
-const SEND_FAILURE = { fallback: "No se pudo enviar el pedido. Revise su conexión e inténtelo de nuevo", missing: "No encontramos este sílabo. Recargue la página" }
-const UNSAVED_FAILURE = "No se pudo guardar su último cambio, así que el asistente leería una versión anterior. Revise su conexión e inténtelo de nuevo"
-const NEW_CHAT_FAILURE = { fallback: "No se pudo iniciar un nuevo chat. Revise su conexión e inténtelo de nuevo", missing: SEND_FAILURE.missing }
+const UNAVAILABLE = "No estoy disponible por ahora. Puedes seguir editando tu sílabo"
+const SEND_FAILURE = { fallback: "No se pudo enviar el pedido. Revisa tu conexión e inténtalo de nuevo", missing: "No encuentro este sílabo. Recarga la página" }
+const UNSAVED_FAILURE = "No se pudo guardar tu último cambio, así que leería una versión anterior. Revisa tu conexión e inténtalo de nuevo"
+const NEW_CHAT_FAILURE = { fallback: "No se pudo iniciar un nuevo chat. Revisa tu conexión e inténtalo de nuevo", missing: SEND_FAILURE.missing }
 
 const messageSchema = teacherAssistantRequestSchema().pick({ message: true })
 
-const sendKey = (syllabusId: string) => ["teacher-assistant", "send", syllabusId] as const
+const touchScreen = (): boolean => window.matchMedia("(pointer: coarse)").matches
 
 class UnsavedChanges extends Error {}
 
@@ -49,21 +49,6 @@ const questionBefore = (messages: TeacherAssistantMessage[], index: number): str
   messages.slice(0, index).findLast((item) => item.role === "usuario")?.content ?? null
 
 type Request = { text: string; typed: boolean }
-
-type TeacherAssistantButtonProps = {
-  syllabusId: string
-  chat: TeacherAssistantChat | null
-  open: boolean
-  onClick: () => void
-  ref?: Ref<HTMLButtonElement>
-}
-
-export function TeacherAssistantButton({ syllabusId, chat, open, onClick, ref }: TeacherAssistantButtonProps) {
-  const sending = useIsMutating({ mutationKey: sendKey(syllabusId) }) > 0
-  const busy = sending || (chat?.available === true && chat.busy)
-
-  return <AssistantButton ref={ref} open={open} busy={busy} controls={PANEL_ID} tour="teacher-assistant" onClick={onClick} />
-}
 
 type TeacherAssistantProps = {
   syllabusId: string
@@ -99,7 +84,7 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
 
   const refresh = (): Promise<void> => queryClient.invalidateQueries({ queryKey: teacherAssistantKeys.chat(syllabusId) })
   const sending = useMutation({
-    mutationKey: sendKey(syllabusId),
+    mutationKey: teacherAssistantKeys.send(syllabusId),
     mutationFn: async ({ text }: Request) => {
       if ((await onBeforeSend()) === false) throw new UnsavedChanges()
       return sendTeacherAssistantMessage(syllabusId, text, crypto.randomUUID())
@@ -146,7 +131,7 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
   // Each finished answer and each step of the one being prepared make the avatar «speak» for a moment.
   const received =
     messages.filter((item) => item.role === "asistente" && item.status === "completado").length +
-    messages.reduce((steps, item) => steps + (item.status === "en_ejecucion" ? (item.progress?.length ?? 0) : 0), 0)
+    messages.reduce((steps, item) => steps + (item.status === "en_ejecucion" ? (item.steps?.length ?? 0) : 0), 0)
   const avatar = useAvatarController({ userEngaged: engaged, awaitingModel: waitingAnswer, receivedCount: received })
   const lastAnswer = [...messages].reverse().find((item) => item.role === "asistente")
   const answerKey = lastAnswer ? `${lastAnswer.id}:${lastAnswer.status}` : null
@@ -187,6 +172,12 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
     if (!waitingAnswer) sending.mutate({ text: String(message).trim(), typed: true })
   })
 
+  const sendOnEnter = (event: KeyboardEvent): void => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || touchScreen()) return
+    event.preventDefault()
+    void send()
+  }
+
   const close = (): void => {
     onOpenChange(false)
     opener.current?.focus()
@@ -201,7 +192,7 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
 
   return (
     <AssistantWindow
-      id={PANEL_ID}
+      id={TEACHER_ASSISTANT_PANEL}
       open
       panelRef={panel}
       avatar={<RobotAvatar {...avatar.state} className="h-9 w-11 shrink-0" />}
@@ -220,114 +211,120 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
       onClose={close}
       onEscape={viewed ? backToChat : undefined}
     >
-      <div className="relative flex min-h-24 flex-1 flex-col">
-        <Conversation aria-label="Conversación con el asistente" className="min-h-24 flex-1" inert={viewed !== undefined}>
-          <ConversationContent scrollClassName="[scrollbar-gutter:auto]!" className="gap-5 px-4 py-4">
-            {available && !messages.length ? (
-              <Empty className="justify-start gap-3 p-0 md:p-0">
-                <EmptyHeader className="max-w-full">
-                  <EmptyTitle>¿Con qué le ayudo?</EmptyTitle>
-                </EmptyHeader>
-                <EmptyContent className="max-w-full gap-2" data-suggestions>
-                  {(returned ? RETURNED_SUGGESTIONS : SUGGESTIONS).map((suggestion) => (
-                    <Button key={suggestion} type="button" variant="outline" className="h-auto w-full justify-start py-2 text-left whitespace-normal" onClick={() => suggest(suggestion)}>
-                      <Lightbulb data-icon="inline-start" aria-hidden="true" />
-                      {suggestion}
-                    </Button>
-                  ))}
-                </EmptyContent>
-              </Empty>
-            ) : null}
-            {messages.map((item, index) => {
-              const retry = index === messages.length - 1 && item.role === "asistente" && item.status === "fallido" ? questionBefore(messages, index) : null
-              return (
-                <Message key={item.id} from={item.role === "usuario" ? "user" : "assistant"} className={item.role === "usuario" ? "max-w-[85%] min-w-0" : "max-w-full min-w-0"}>
-                  <MessageContent
-                    className={
-                      item.role === "usuario"
-                        ? "max-w-full min-w-0"
-                        : "w-full max-w-full min-w-0 rounded-lg bg-[color-mix(in_oklab,var(--avatar-body)_14%,var(--card))] px-4 py-3"
-                    }
-                  >
-                    <p className="text-xs font-medium text-muted-foreground">{item.role === "usuario" ? "Yo" : "Asistente IA"}</p>
-                    {item.content && item.role === "asistente" ? (
-                      <div className="flex flex-col gap-2 break-words">
-                        {renderChatMarkdown(item.content, {
-                          italic: true,
-                          citation: (n) => {
-                            const source = item.sources.find((candidate) => candidate.n === n)
-                            return source ? <SourceCitation source={source} onOpen={() => showSources(item.id)} /> : null
-                          },
-                        })}
-                      </div>
-                    ) : item.content ? (
-                      <p className="break-words whitespace-pre-wrap">{item.content}</p>
-                    ) : null}
-                    {item.role === "asistente" && item.status === "completado" && item.sources.length > 0 ? (
-                      <Button type="button" variant="outline" size="sm" className="w-fit" data-sources-for={item.id} onClick={() => showSources(item.id)}>
-                        <Globe data-icon="inline-start" aria-hidden="true" />
-                        {pagesLabel(item.sources.length)}
-                      </Button>
-                    ) : null}
-                    {item.status === "pendiente" || item.status === "en_ejecucion" ? (
-                      <AnswerProgress createdAt={item.created_at} progress={item.progress ?? []} />
-                    ) : null}
-                    {item.status === "fallido" ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>{withoutFinalPeriod(item.error ?? "No se pudo completar el pedido")}</AlertDescription>
-                      </Alert>
-                    ) : null}
-                    {retry && !busy && available ? (
-                      <Button type="button" variant="outline" size="sm" className="w-fit" disabled={sending.isPending} onClick={() => sending.mutate({ text: retry, typed: false })}>
-                        {sending.isPending ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
-                        Intentar de nuevo
-                      </Button>
-                    ) : null}
-                  </MessageContent>
-                </Message>
-              )
-            })}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
-        {viewed ? <TeacherSources sources={viewed.sources} headingRef={sourcesHeading} onBack={backToChat} /> : null}
-      </div>
-      <div className="flex shrink-0 flex-col gap-3 border-t px-4 py-3" hidden={viewed !== undefined}>
-        {!available ? (
-          <Alert>
-            <AlertDescription>{UNAVAILABLE}</AlertDescription>
-          </Alert>
-        ) : (
-          <form onSubmit={(event) => void send(event)} noValidate className="flex flex-col gap-3">
-            {sendProblem ? (
-              <Alert variant="destructive">
-                <AlertDescription>{sendProblem}</AlertDescription>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col" inert={viewed !== undefined}>
+          <MessageScrollerProvider defaultScrollPosition="last-anchor">
+            <MessageScroller className="min-h-24 flex-1">
+              <MessageScrollerViewport aria-label="Conversación con el asistente">
+                <MessageScrollerContent className="gap-5 px-4 py-4">
+                  {available && !messages.length ? (
+                    <MessageScrollerItem>
+                      <Empty className="justify-start gap-3 p-0 md:p-0">
+                        <EmptyHeader className="max-w-full">
+                          <EmptyTitle>¿Con qué te ayudo?</EmptyTitle>
+                        </EmptyHeader>
+                        <EmptyContent className="max-w-full gap-2" data-suggestions>
+                          {(returned ? RETURNED_SUGGESTIONS : SUGGESTIONS).map((suggestion) => (
+                            <Button key={suggestion} type="button" variant="outline" className="h-auto w-full justify-start py-2 text-left whitespace-normal" onClick={() => suggest(suggestion)}>
+                              <Lightbulb data-icon="inline-start" aria-hidden="true" />
+                              {suggestion}
+                            </Button>
+                          ))}
+                        </EmptyContent>
+                      </Empty>
+                    </MessageScrollerItem>
+                  ) : null}
+                  {messages.map((item, index) => {
+                    const asked = item.role === "usuario"
+                    const working = item.status === "pendiente" || item.status === "en_ejecucion"
+                    const retry = index === messages.length - 1 && !asked && item.status === "fallido" ? questionBefore(messages, index) : null
+                    return (
+                      <MessageScrollerItem key={item.id} messageId={item.id} scrollAnchor={asked}>
+                        <ChatBubble asked={asked} label={asked ? "Yo" : "Asistente IA"}>
+                          {!asked && item.status !== "fallido" ? <AnswerSteps steps={item.steps ?? []} since={working ? item.created_at : null} /> : null}
+                          {item.content && !asked ? (
+                            <AnswerText
+                              text={item.content}
+                              citation={(n) => {
+                                const source = item.sources.find((candidate) => candidate.n === n)
+                                return source ? <SourceCitation source={source} onOpen={() => showSources(item.id)} /> : null
+                              }}
+                            />
+                          ) : item.content ? (
+                            <p className="break-words whitespace-pre-wrap">{item.content}</p>
+                          ) : null}
+                          {!asked && item.status === "completado" && item.sources.length > 0 ? (
+                            <Button type="button" variant="outline" size="sm" className="w-fit" data-sources-for={item.id} onClick={() => showSources(item.id)}>
+                              <Globe data-icon="inline-start" aria-hidden="true" />
+                              {pagesLabel(item.sources.length)}
+                            </Button>
+                          ) : null}
+                          {item.status === "fallido" ? (
+                            <Alert variant="destructive">
+                              <AlertDescription>{withoutFinalPeriod(item.error ?? "No se pudo completar el pedido")}</AlertDescription>
+                            </Alert>
+                          ) : null}
+                          {retry && !busy && available ? (
+                            <Button type="button" variant="outline" size="sm" className="w-fit" disabled={sending.isPending} onClick={() => sending.mutate({ text: retry, typed: false })}>
+                              {sending.isPending ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
+                              Intentar de nuevo
+                            </Button>
+                          ) : null}
+                        </ChatBubble>
+                      </MessageScrollerItem>
+                    )
+                  })}
+                </MessageScrollerContent>
+              </MessageScrollerViewport>
+              <IconTooltip label="Ir al final">
+                <MessageScrollerButton />
+              </IconTooltip>
+            </MessageScroller>
+          </MessageScrollerProvider>
+          <div className="flex shrink-0 flex-col gap-3 border-t px-4 py-3">
+            {!available ? (
+              <Alert>
+                <AlertDescription>{UNAVAILABLE}</AlertDescription>
               </Alert>
-            ) : null}
-            <Field data-invalid={Boolean(messageErrors)}>
-              <FieldLabel htmlFor="teacher-assistant-message" className="sr-only">Su pedido al asistente</FieldLabel>
-              <Textarea
-                id="teacher-assistant-message"
-                {...messageField}
-                rows={2}
-                maxLength={TEACHER_ASSISTANT_MESSAGE_MAX}
-                className="max-h-32 resize-none"
-                placeholder="Escriba lo que necesita"
-                aria-invalid={Boolean(messageErrors)}
-                onFocus={() => setEngaged(true)}
-                onBlur={(event) => {
-                  setEngaged(false)
-                  void messageField.onBlur(event)
-                }}
-              />
-              <FieldError errors={messageErrors} />
-            </Field>
-            <Button type="submit" className="ml-auto" disabled={waitingAnswer}>
-              {waitingAnswer ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
-              Enviar
-            </Button>
-          </form>
-        )}
+            ) : (
+              <form onSubmit={(event) => void send(event)} noValidate className="flex flex-col gap-3">
+                {sendProblem ? (
+                  <Alert variant="destructive">
+                    <AlertDescription>{sendProblem}</AlertDescription>
+                  </Alert>
+                ) : null}
+                <Field data-invalid={Boolean(messageErrors)}>
+                  <FieldLabel htmlFor="teacher-assistant-message" className="sr-only">Tu pedido al asistente</FieldLabel>
+                  <InputGroup>
+                    <InputGroupTextarea
+                      id="teacher-assistant-message"
+                      {...messageField}
+                      rows={2}
+                      maxLength={TEACHER_ASSISTANT_MESSAGE_MAX}
+                      className="max-h-32"
+                      placeholder="Escribe lo que necesitas"
+                      aria-invalid={Boolean(messageErrors)}
+                      onKeyDown={sendOnEnter}
+                      onFocus={() => setEngaged(true)}
+                      onBlur={(event) => {
+                        setEngaged(false)
+                        void messageField.onBlur(event)
+                      }}
+                    />
+                    <InputGroupAddon align="block-end">
+                      <InputGroupButton type="submit" variant="default" size="sm" className="ml-auto" disabled={waitingAnswer}>
+                        {waitingAnswer ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
+                        Enviar
+                      </InputGroupButton>
+                    </InputGroupAddon>
+                  </InputGroup>
+                  <FieldError errors={messageErrors} />
+                </Field>
+              </form>
+            )}
+          </div>
+        </div>
+        {viewed ? <TeacherSources sources={viewed.sources} headingRef={sourcesHeading} onBack={backToChat} /> : null}
       </div>
     </AssistantWindow>
   )

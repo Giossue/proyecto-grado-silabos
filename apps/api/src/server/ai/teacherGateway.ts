@@ -5,7 +5,7 @@ import { gatewayFor, type AiAgentGateway, type AiAgentStep, type HttpDeps } from
 const VERSION = "teacher-simulator-v1"
 const FIRST_FIELD = /^- (\S+) \| /mu
 
-export const SIMULATED_ANSWER = "Respuesta simulada: revisé los datos de la asignatura. Configure DeepSeek para recibir recomendaciones reales."
+export const SIMULATED_ANSWER = "Respuesta simulada: revisé los datos de la asignatura. Configura DeepSeek para recibir recomendaciones reales."
 
 function simulated(index: number, name: string, args: PhpRecord): AiAgentStep {
   return {
