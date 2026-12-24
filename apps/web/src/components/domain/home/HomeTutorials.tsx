@@ -23,7 +23,7 @@ function Thumbnail({ icons, seconds }: Pick<TutorialSummary, "icons" | "seconds"
   return (
     <span aria-hidden="true" className="relative isolate flex aspect-video w-32 shrink-0 items-center justify-center overflow-hidden rounded-md bg-sidebar text-sidebar-foreground @xl:w-full">
       <span className="absolute inset-0 -z-10 bg-[url('/grid-shape.svg')] bg-cover bg-left opacity-50" />
-      <span className="absolute inset-x-6 top-5 hidden items-center justify-between before:absolute before:inset-x-3 before:top-1/2 before:-z-10 before:h-px before:bg-sidebar-foreground/30 @xl:flex">
+      <span className="absolute inset-x-6 top-5 hidden items-center justify-between before:absolute before:inset-x-3 before:top-1/2 before:-z-10 before:h-px before:bg-sidebar-indicator @xl:flex">
         {icons.map((Icon, index) => (
           <span key={index} className="flex size-7 items-center justify-center rounded-full border border-sidebar-foreground/40 bg-sidebar">
             <Icon className="size-3.5 opacity-80" />
