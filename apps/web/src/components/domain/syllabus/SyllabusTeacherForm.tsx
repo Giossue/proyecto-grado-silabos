@@ -13,7 +13,9 @@ import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useMediaQuery } from "@/hooks/useMediaQuery"
 import { focusCellControl } from "@/lib/cellFocus"
 import { responseNodes, responseShown, syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
@@ -43,6 +45,8 @@ export type SyllabusTeacherFormProps = {
 
 export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
 
+const SECTIONS_LABEL = "Secciones del sílabo"
+
 const NO_ERRORS = (): string[] => []
 
 export const documentOf = (field: { template?: DocumentNode | null; value: DocumentNode | null }): DocumentNode | null | undefined => field.value ?? field.template
@@ -70,6 +74,25 @@ function RequiredMark() {
   )
 }
 
+function SectionCounts({ missing, pending }: { missing: number; pending: number }) {
+  return (
+    <>
+      {missing > 0 ? (
+        <Badge variant="destructive" data-missing-count="">
+          {missing}
+          <span className="sr-only"> por completar</span>
+        </Badge>
+      ) : null}
+      {pending > 0 ? (
+        <span data-comment-count="" className="inline-flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[0.7rem] font-semibold leading-none text-destructive-foreground tabular-nums">
+          {pending}
+          <span className="sr-only"> {pending === 1 ? "comentario" : "comentarios"}</span>
+        </span>
+      ) : null}
+    </>
+  )
+}
+
 export function SyllabusTeacherForm({
   sections,
   disabled = false,
@@ -82,6 +105,7 @@ export function SyllabusTeacherForm({
   sequential = false,
   comments = [],
 }: SyllabusTeacherFormProps) {
+  const compact = useMediaQuery("(width < 40rem)")
   const [localActive, setLocalActive] = useState("")
   const [held, setHeld] = useState<string | null>(null)
   const activeSectionId = active ?? localActive
@@ -106,6 +130,7 @@ export function SyllabusTeacherForm({
   const incomplete = (section: Section): boolean => emptyIn(section).length > 0
   const firstIncomplete = sequential ? visibleSections.findIndex(incomplete) : -1
   const reachable = (index: number): boolean => firstIncomplete < 0 || index <= firstIncomplete
+  const open = (id: string): void => (reachable(visibleSections.findIndex((section) => section.id === id)) ? setActive(id) : undefined)
   const lockedHint = firstIncomplete < 0 ? "" : `Complete «${visibleSections[firstIncomplete]!.title}» para abrir esta sección`
   const heldHere = (section: Section): boolean => held === section.id && incomplete(section)
   const errorsOf = (field: SyllabusField, section: Section): string[] => [
@@ -156,56 +181,70 @@ export function SyllabusTeacherForm({
   return (
     <>
       {tabbed ? (
-        <Tabs value={currentId} className="w-full shrink-0" onValueChange={(id) => (reachable(visibleSections.findIndex((section) => section.id === id)) ? setActive(id) : undefined)}>
-          <TabsList className="h-auto w-full flex-wrap justify-start" aria-label="Secciones del sílabo">
-            {visibleSections.map((section, index) => {
-              const missing = missingIn(section)
-              const pending = pendingIn(section)
-              const locked = !reachable(index)
-              const trigger = (
-                <TabsTrigger
-                  key={section.id}
-                  value={section.id}
-                  id={`section-tab-${section.id}`}
-                  aria-controls={section.id === currentId ? `section-${section.id}` : undefined}
-                  disabled={locked}
-                  data-locked={locked ? "" : undefined}
-                  className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold"
-                >
-                  {locked ? <Lock aria-hidden="true" /> : null}
-                  <span className="truncate">{section.title}</span>
-                  {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
-                  {missing > 0 ? (
-                    <Badge variant="destructive" data-missing-count="">
-                      {missing}
-                      <span className="sr-only"> por completar</span>
-                    </Badge>
-                  ) : null}
-                  {pending > 0 ? (
-                    <span data-comment-count="" className="inline-flex min-w-4.5 h-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[0.7rem] font-semibold leading-none text-destructive-foreground tabular-nums">
-                      {pending}
-                      <span className="sr-only"> {pending === 1 ? "comentario" : "comentarios"}</span>
-                    </span>
-                  ) : null}
-                </TabsTrigger>
-              )
-              return locked ? (
-                <IconTooltip key={section.id} label={lockedHint}>
-                  <span className="inline-flex cursor-not-allowed">{trigger}</span>
-                </IconTooltip>
-              ) : (
-                trigger
-              )
-            })}
-          </TabsList>
-        </Tabs>
+        <div data-tour="syllabus-sections" className="w-full shrink-0">
+          {compact ? (
+            <Select value={currentId} onValueChange={open}>
+              <SelectTrigger aria-label={SECTIONS_LABEL} className="w-full min-w-0 bg-card">
+                <SelectValue>
+                  <span className="truncate">{visibleSections[position]?.title}</span>
+                  {visibleSections[position] ? <SectionCounts missing={missingIn(visibleSections[position])} pending={pendingIn(visibleSections[position])} /> : null}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="max-w-(--radix-select-trigger-width)">
+                {visibleSections.map((section, index) => {
+                  const locked = !reachable(index)
+                  return (
+                    <SelectItem key={section.id} value={section.id} disabled={locked} data-locked={locked ? "" : undefined}>
+                      {locked ? <Lock aria-hidden="true" /> : null}
+                      <span className="min-w-0">{section.title}</span>
+                      {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
+                      <SectionCounts missing={missingIn(section)} pending={pendingIn(section)} />
+                    </SelectItem>
+                  )
+                })}
+              </SelectContent>
+            </Select>
+          ) : (
+            <Tabs value={currentId} onValueChange={open}>
+              <TabsList className="h-auto w-full flex-wrap justify-start" aria-label={SECTIONS_LABEL}>
+                {visibleSections.map((section, index) => {
+                  const locked = !reachable(index)
+                  const trigger = (
+                    <TabsTrigger
+                      key={section.id}
+                      value={section.id}
+                      id={`section-tab-${section.id}`}
+                      aria-controls={section.id === currentId ? `section-${section.id}` : undefined}
+                      disabled={locked}
+                      data-locked={locked ? "" : undefined}
+                      className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold"
+                    >
+                      {locked ? <Lock aria-hidden="true" /> : null}
+                      <span className="truncate">{section.title}</span>
+                      {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
+                      <SectionCounts missing={missingIn(section)} pending={pendingIn(section)} />
+                    </TabsTrigger>
+                  )
+                  return locked ? (
+                    <IconTooltip key={section.id} label={lockedHint}>
+                      <span className="inline-flex cursor-not-allowed">{trigger}</span>
+                    </IconTooltip>
+                  ) : (
+                    trigger
+                  )
+                })}
+              </TabsList>
+            </Tabs>
+          )}
+        </div>
       ) : null}
       {shownSections.map((section) => (
         <section
           key={section.id}
           id={`section-${section.id}`}
-          role={tabbed ? "tabpanel" : undefined}
-          aria-labelledby={tabbed ? `section-tab-${section.id}` : undefined}
+          role={tabbed && !compact ? "tabpanel" : undefined}
+          aria-labelledby={tabbed && !compact ? `section-tab-${section.id}` : undefined}
+          aria-label={tabbed && compact ? section.title : undefined}
           onMouseDown={(event) => focusCellControl(event.nativeEvent)}
           className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", SAME_FIELDS)}
         >

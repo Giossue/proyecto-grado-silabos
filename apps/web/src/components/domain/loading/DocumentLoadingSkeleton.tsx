@@ -11,7 +11,8 @@ export function DocumentLoadingSkeleton({ variant }: { variant: DocumentLoadingV
   if (variant === "syllabus") {
     return (
       <>
-        <div data-skeleton="syllabus-tabs" className="flex w-full flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]">
+        <Skeleton data-skeleton="syllabus-picker" className="h-(--control-height) w-full sm:hidden" />
+        <div data-skeleton="syllabus-tabs" className="flex w-full flex-wrap gap-0.5 rounded-lg bg-muted p-[3px] max-sm:hidden">
           {SYLLABUS_TABS.map((width, tab) => (
             <div key={tab} className={cn("flex h-(--control-height-sm) max-w-full items-center", tab > 0 && "px-3", width)}>
               <Skeleton className={cn("w-full", tab === 0 ? "h-full" : "h-4")} />

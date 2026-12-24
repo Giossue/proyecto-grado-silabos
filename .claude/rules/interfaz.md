@@ -70,6 +70,7 @@ Guía aprobada por el usuario (2026-12-21) porque había demasiada variedad. Se 
 - Al pulsar un botón `outline` que abre algo (Filtros, Columnas, ⋮), mientras está abierto lleva el mismo borde de foco que los desplegables (pedido por el usuario, 2026-12-21).
 - Ningún botón lleva sombra; solo la conserva el redondo flotante de accesibilidad, que va encima del contenido (pedido por el usuario, 2026-12-21).
 - En celular los botones de la cabecera son los mismos de computadora, con su icono y su texto, al lado del título si caben y, si no, debajo; no hay botón redondo flotante para ellos (pedido por el usuario, 2026-12-23).
+- En celular las secciones del sílabo son un desplegable con el nombre completo de cada una, no pestañas; conserva el candado y los números rojos (pedido por el usuario, 2026-12-23).
 - Fuera de la guía, con `ghost` o su forma actual: el ojo de la contraseña, la ✕ de las ventanas, los iconos de la barra superior, las barras de herramientas de los editores y de la malla, las filas pulsables de menús y listas, la «i» de ayuda y los enlaces «Volver» (`link`).
 
 ## Igual que la plantilla UEB
