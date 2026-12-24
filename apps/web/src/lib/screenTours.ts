@@ -32,7 +32,17 @@ const settingsTour: TourStep[] = [
   step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen diario de pendientes. Las notificaciones del sistema se mantienen', 'top'),
 ];
 
+const homeTour: TourStep[] = [
+  step('[data-tour="tutorial-stage"]', 'Tutorial', 'Animación del proceso. Se reproduce, se pausa y se repite con el botón inferior', 'bottom'),
+  step('[data-tour="tutorial-chapters"]', 'Etapas', 'Pulse una etapa para ir directamente a ella', 'left'),
+  ...basics,
+];
+
 export const screenTours: Record<string, TourStep[]> = {
+  '/admin/inicio': homeTour,
+  '/coordinacion/inicio': homeTour,
+  '/docente/inicio': homeTour,
+  '/biblioteca/inicio': homeTour,
   '/admin/periodos': [
     step(METRICS, 'Resumen', 'Proceso de sílabos en curso o pausado, con su avance y su plazo; desde aquí se prorroga, pausa o finaliza. Sin proceso vigente, muestra el resultado del último', 'bottom'),
     step(ACTIONS, 'Nuevo periodo académico', 'Defina las fechas de clases y, dentro de ellas, las de elaboración. El proceso se abre en todas las carreras. Si faltan requisitos, se muestra «Antes de empezar»', 'left'),

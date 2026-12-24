@@ -1,4 +1,20 @@
 {
+    "/admin/inicio": {
+        "title": "Inicio",
+        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+    },
+    "/coordinacion/inicio": {
+        "title": "Inicio",
+        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+    },
+    "/docente/inicio": {
+        "title": "Inicio",
+        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+    },
+    "/biblioteca/inicio": {
+        "title": "Inicio",
+        "content": "Presenta el sistema con tutoriales animados.\n\n• «Reproducir» inicia el tutorial, que se puede pausar y repetir.\n• La lista de etapas permite ir directamente a cualquiera de ellas."
+    },
     "/admin/configuracion": {
         "title": "Configuración",
         "content": "Consulta los datos de su cuenta y permite solicitar por correo un enlace para restablecer la contraseña; al cambiarla, se cierra la sesión en todos los dispositivos.\n\nEl nombre y el correo se modifican en «Usuarios y roles»."

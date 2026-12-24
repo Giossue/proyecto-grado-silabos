@@ -1,0 +1,28 @@
+# Inicio: bienvenida y tutoriales animados
+
+Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de animaciones que se ven como la propia interfaz. Rama: main. Pruebas: vitest.
+
+## Specs
+
+- S1 — Pedido del usuario (2026-12-24), textual: «Ahora en todos agrega una pantalla de Inicio y ese irá primero, añadelo en todos los roles».
+- S2 — Pedido del usuario (2026-12-24), textual: «quiero poner como primero tutoriales, pero seria animaciones tipo motion graphics […] pero claro, similara la interfaz del sistema, hay manera? y antes una bienvenida con el nombre / La fecha / y como algo para dar la bienvenida al nuevo sistema de sílabos».
+- S3 — Es una serie, textual: «ten en mente que serán una serie de tutoriales». Las piezas (ventana, botón, cursor, firma, recorrido) son comunes, y cada tutorial es un guion que las combina.
+- S4 — Herramienta, textual: «Entonces solo GSAP». No se agrega otra librería de animación.
+- S5 — Muestra: «Recorrido del sílabo», igual para los cuatro roles: elaboración, revisión de Coordinación, bibliografía, firma del docente y aprobación.
+- S6 (supuesto) — No empieza solo: la persona pulsa «Reproducir». Se puede pausar, repetir e ir a cualquier etapa.
+- S7 (supuesto) — Con «Reducir efectos» o con el ajuste del equipo, cada etapa se ve como una imagen fija y se cambia desde la lista.
+- S8 (supuesto) — GSAP se descarga solo al abrir «Inicio».
+
+## Tasks
+
+- [x] T1 (S1) — pantalla vacía en los cuatro roles, commit `5d152472`.
+- [x] T2 (S2) — bienvenida, commit `f7fb70c5`.
+- [x] T3 (S3–S8) — piezas comunes, reproductor, «Recorrido del sílabo», y ayuda y guía de «Inicio».
+- [ ] T4 — visto bueno del usuario al estilo y lista de los demás tutoriales.
+
+## Log
+
+- L1 (2026-12-24) — El primer intento llenaba «Inicio» con accesos y pendientes. Corrección del usuario, textual: «No, solo dije que crearas, pero no dije que poner». El contenido de «Inicio» lo define el usuario.
+- L2 (2026-12-24) — Comparación de herramientas: Motion conviene para animaciones sueltas; Remotion exige permiso escrito a una universidad para usarse gratis; Rive obliga a dibujar cada animación a mano. GSAP es gratuito también para uso comercial, pesa unos 28 KB comprimido y permite encadenar guiones, pausar e ir a una etapa.
+- L3 (2026-12-24) — «Recorrido del sílabo» dura unos 43 segundos. Revisado cuadro por cuadro en pantalla ancha (claro y oscuro) y en celular, con saltos entre etapas, pausa, cambio de ancho a mitad de la reproducción y movimiento reducido. La revisión descubrió que con movimiento reducido la etapa de Biblioteca salía sin sus libros; corregido y con prueba.
+- L4 (2026-12-24) — Para agregar un tutorial: crear su carpeta con la escena y el guion (`Tutorial` en `types.ts`), y sumarlo en `HomeTutorials.tsx`. Cada etapa devuelve `main` y, si pasa a otra, `exit`; la imagen fija es el final de `main`. En los guiones se usa `fromTo` y no `from`: con saltos, `from` puede dejar piezas ocultas.
