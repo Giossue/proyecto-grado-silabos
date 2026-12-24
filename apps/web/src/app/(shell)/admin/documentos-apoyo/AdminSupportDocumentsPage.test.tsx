@@ -98,9 +98,8 @@ describe("Documentos de apoyo de Administración", () => {
 
     write("name", "TIC y TAC")
     write("hint", "Las herramientas de cada materia")
-    expect(screen.getByRole("dialog").textContent).toContain("Coordinación sube el de su carrera")
-    fireEvent.click(screen.getByRole("radio", { name: "Administración" }))
-    expect(screen.getByRole("dialog").textContent).toContain("Coordinación lo ve, pero no lo cambia")
+    expect(screen.getByRole("tab", { name: "Coordinación" }).getAttribute("aria-selected")).toBe("true")
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
     fireEvent.click(screen.getByRole("switch", { name: "Obligatorio" }))
     await save()
 
@@ -116,11 +115,11 @@ describe("Documentos de apoyo de Administración", () => {
     edit("Proyecto de carrera")
     expect([field("name").value, field("hint").value]).toEqual(["Proyecto de carrera", "El vigente."])
 
-    fireEvent.click(screen.getByRole("radio", { name: "Administración" }))
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
     await save()
     expect(screen.getByRole("dialog").textContent).toContain("Ya hay archivos subidos")
 
-    fireEvent.click(screen.getByRole("radio", { name: "Cada carrera" }))
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coordinación" }))
     write("hint", " ")
     await save()
     expect(updateSupportDocumentType).toHaveBeenLastCalledWith("t1", { name: "Proyecto de carrera", hint: null, required: true, institutional: false })

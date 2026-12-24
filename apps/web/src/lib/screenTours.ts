@@ -84,7 +84,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="template-save"]', 'Guardar', 'Guarda sus cambios. Antes le muestra qué sílabos cambian', 'bottom'),
   ],
   '/admin/documentos-apoyo': [
-    step(ACTIONS, 'Agregar documento', 'Póngale nombre, diga qué archivo se debe subir y elija quién lo sube: cada carrera, o Administración uno solo para todas', 'left'),
+    step(ACTIONS, 'Agregar documento', 'Póngale nombre, diga qué archivo se debe subir y elija quién lo sube: Coordinación, uno por carrera, o Administración, uno para todas', 'left'),
     step('[data-tour="support-document-types"]', 'Documentos que se piden', 'El asterisco marca los obligatorios. En los de cada carrera ve cuántas ya lo subieron; los institucionales los sube usted aquí mismo. En los tres puntos, «Editar» cambia sus datos o lo quita de la lista', 'top'),
   ],
   '/admin/avisos-por-correo': [

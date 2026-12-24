@@ -4,14 +4,14 @@ import { ListX, Save } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import type { FormEvent } from "react"
 import { createSupportDocumentType, updateSupportDocumentType, type SupportDocumentType } from "@/api/support-documents"
-import { ChoiceGroup } from "@/components/domain/ChoiceGroup"
 import { DialogActions } from "@/components/domain/DialogActions"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Switch } from "@/components/ui/switch"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { toast } from "@/lib/toast"
@@ -20,7 +20,7 @@ import { supportDocumentKeys } from "@/queries/supportDocuments"
 import { supportDocumentTypeSchema, SUPPORT_TYPE_HINT_MAX, SUPPORT_TYPE_NAME_MAX } from "@silabos/shared/schemas/academic"
 
 const OWNERS = [
-  { value: "carrera", label: "Cada carrera" },
+  { value: "carrera", label: "Coordinación" },
   { value: "institucion", label: "Administración" },
 ]
 
@@ -84,29 +84,30 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
               form.clearErrors("hint")
             }}
           />
-          <FieldDescription>Qué archivo se debe subir. Sale debajo del nombre</FieldDescription>
           {hintError ? <FieldError errors={[hintError]} /> : null}
         </Field>
         <Field data-invalid={Boolean(ownerError)}>
           <FieldTitle>¿Quién lo sube?</FieldTitle>
-          <ChoiceGroup
-            label="¿Quién lo sube?"
-            options={OWNERS}
+          <Tabs
             value={institutional ? "institucion" : "carrera"}
             onValueChange={(value) => {
               form.setValue("institutional", value === "institucion")
               form.clearErrors("institutional")
             }}
-          />
-          <FieldDescription>{institutional ? "Un solo archivo para todas las carreras. Coordinación lo ve, pero no lo cambia" : "Coordinación sube el de su carrera"}</FieldDescription>
+          >
+            <TabsList className="justify-start" aria-label="¿Quién lo sube?">
+              {OWNERS.map((owner) => (
+                <TabsTrigger key={owner.value} value={owner.value} className="px-3">
+                  {owner.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
           {ownerError ? <FieldError errors={[ownerError]} /> : null}
         </Field>
-        <Field>
-          <Field orientation="horizontal" className="items-center">
-            <Switch id="support-type-required" checked={required === true} onCheckedChange={(value) => form.setValue("required", value)} />
-            <FieldLabel htmlFor="support-type-required">Obligatorio</FieldLabel>
-          </Field>
-          <FieldDescription>Si falta, sale en los pendientes de quien lo sube. No bloquea el proceso de sílabos</FieldDescription>
+        <Field orientation="horizontal" className="items-center">
+          <Switch id="support-type-required" checked={required === true} onCheckedChange={(value) => form.setValue("required", value)} />
+          <FieldLabel htmlFor="support-type-required">Obligatorio</FieldLabel>
         </Field>
         <FormDialogActions
           label="Guardar"
