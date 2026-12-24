@@ -24,6 +24,7 @@ import { captureFocusOrigin, restoreFocus } from "@/lib/focusReturn"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
+import { notificationKeys } from "@/queries/notifications"
 import { supportDocumentKeys, supportDocumentTypesQuery } from "@/queries/supportDocuments"
 import { SupportDocumentTypeDialog } from "./SupportDocumentTypeDialog"
 
@@ -62,6 +63,7 @@ export default function AdminSupportDocumentsPage() {
   const change = async (typeId: string, document: StoredSupportDocument | null): Promise<void> => {
     await queryClient.cancelQueries({ queryKey: supportDocumentKeys.types() })
     queryClient.setQueryData(supportDocumentKeys.types(), (current: SupportDocumentTypes | undefined) => current && { ...current, data: current.data.map((type) => (type.id === typeId ? { ...type, document } : type)) })
+    void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() })
   }
 
   const askRemoval = (type: SupportDocumentType): void => {
@@ -83,6 +85,7 @@ export default function AdminSupportDocumentsPage() {
     try {
       const { message } = await deleteSupportDocumentType(removing.id)
       await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() })
       closeRemoval()
       toast.success(withoutFinalPeriod(message))
     } catch (reason) {

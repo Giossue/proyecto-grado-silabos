@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
+import { notificationKeys } from "@/queries/notifications"
 import { supportDocumentKeys } from "@/queries/supportDocuments"
 import { supportDocumentTypeSchema, SUPPORT_TYPE_HINT_MAX, SUPPORT_TYPE_NAME_MAX } from "@silabos/shared/schemas/academic"
 
@@ -43,6 +44,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
     try {
       const { message } = await (type === null ? createSupportDocumentType(input) : updateSupportDocumentType(type.id, input))
       await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() })
       close()
       toast.success(withoutFinalPeriod(message))
     } catch (reason) {

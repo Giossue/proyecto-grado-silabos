@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common"
 import type { NotificationRecord, NotificationRepository, NotificationWriteRepository, StoredNotification } from "../../server/operations/notifications"
 import { Prisma } from "../../generated/prisma/client"
 import { PrismaService } from "../../prisma/prisma.service"
-import { setupRepositoryOn } from "../../server/dashboard/setupQueries"
+import { requiredDocumentsOn } from "../../server/academic/requiredDocuments"
 import { digestPendingOn } from "../../server/notifications/dailyDigestQueries"
 
 const INSTITUTION_TIMEZONE = process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil"
@@ -66,9 +66,8 @@ export class NotificationsRepository implements NotificationRepository, Notifica
     return [...new Set((await digestPendingOn(this.prisma, today, userId)).map((item) => item.role))]
   }
 
-  async documentsMissing(careerId: string): Promise<boolean> {
-    const { required, uploaded } = await setupRepositoryOn(this.prisma).requiredDocuments(careerId)
-    return uploaded < required
+  async documentsMissing(careerId: string | null): Promise<boolean> {
+    return (await requiredDocumentsOn(this.prisma, careerId)).missing.length > 0
   }
 
   async find(id: string): Promise<StoredNotification | null> {

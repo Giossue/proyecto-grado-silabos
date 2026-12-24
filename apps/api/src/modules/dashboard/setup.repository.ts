@@ -1,6 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common"
 import { PrismaService } from "../../prisma/prisma.service"
-import type { CareerReadinessFacts, ProcessSyllabusCounts, RequiredDocuments, SetupRepository } from "../../server/dashboard/setupChecklist"
+import type { RequiredDocuments } from "../../server/academic/requiredDocuments"
+import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "../../server/dashboard/setupChecklist"
 import { setupRepositoryOn } from "../../server/dashboard/setupQueries"
 
 @Injectable()

@@ -121,10 +121,16 @@ describe("punto rojo de lo pendiente", () => {
     expect(marked(["coordinador"])).toEqual([["Revisión de sílabos", ["Cola de revisión"]], ["Proyecto de carrera", ["Documentos de apoyo"]]])
   })
 
+  it("si a Administración le falta un documento institucional obligatorio, lo marca en «Documentos de apoyo» y en nada más", () => {
+    const items = mainNavItemsFor(as("administrador"), { roles: [], documents_missing: true })
+    expect(items.filter((item) => item.pending).map((item) => item.title)).toEqual(["Documentos de apoyo"])
+  })
+
   it("sin pendientes, o con pendientes de otro rol, no marca nada", () => {
     expect(mainNavItemsFor(as("coordinador"), { roles: [], documents_missing: false }).some((item) => item.pending)).toBe(false)
     expect(mainNavItemsFor(as("coordinador"), { roles: ["docente"] }).some((item) => item.pending)).toBe(false)
-    expect(mainNavItemsFor(as("administrador"), { roles: ["administrador"], documents_missing: true }).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("administrador"), { roles: [], documents_missing: false }).some((item) => item.pending)).toBe(false)
+    expect(mainNavItemsFor(as("docente"), { roles: [], documents_missing: true }).some((item) => item.pending)).toBe(false)
   })
 
   it("el punto avisa también a quien usa lector de pantalla", () => {

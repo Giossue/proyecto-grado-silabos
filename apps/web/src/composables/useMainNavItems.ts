@@ -9,14 +9,17 @@ import { notificationKeys, pendingWorkQuery } from '@/queries/notifications';
 import { useSession } from '@/state/session';
 import type { NavItem } from '@/types';
 
-const ROLES_WITH_PENDING = ['docente', 'coordinador', 'bibliotecario'];
+const ROLES_WITH_PENDING = ['docente', 'coordinador', 'bibliotecario', 'administrador'];
+const DOCUMENTS_SCREEN: Record<string, string> = { coordinador: paths.coordination.supportDocuments, administrador: paths.admin.supportDocuments };
 
 /** El punto rojo va en la pantalla donde está lo pendiente y en su sección. */
 const markPending = (items: NavItem[], href: NavItem['href'] | undefined): NavItem[] =>
     items.map((item) =>
         item.items?.some((child) => child.href === href)
             ? { ...item, pending: true, items: item.items.map((child) => (child.href === href ? { ...child, pending: true } : child)) }
-            : item,
+            : !item.items?.length && item.href === href
+              ? { ...item, pending: true }
+              : item,
     );
 
 export const mainNavItemsFor = (session: Session | null, work: Partial<PendingWork> = {}): NavItem[] => {
@@ -25,7 +28,7 @@ export const mainNavItemsFor = (session: Session | null, work: Partial<PendingWo
     if (code === undefined || !ROLES_WITH_PENDING.includes(code)) return items;
     const marked = work.roles?.includes(code) ? markPending(items, items[0]?.items?.[0]?.href) : items;
 
-    return code === 'coordinador' && work.documents_missing ? markPending(marked, paths.coordination.supportDocuments) : marked;
+    return work.documents_missing && DOCUMENTS_SCREEN[code] ? markPending(marked, DOCUMENTS_SCREEN[code]) : marked;
 };
 
 export const navItemsOf = (code: string | undefined): NavItem[] => {

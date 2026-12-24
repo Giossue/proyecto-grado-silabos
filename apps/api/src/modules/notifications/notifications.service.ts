@@ -55,10 +55,11 @@ export class NotificationsService {
   }
 
   async pending(session: AppSession) {
-    const career = session.activeRole?.role === "coordinador" ? session.activeRole.careerId : null
+    const { role, careerId = null } = session.activeRole ?? {}
+    const uploads = role === "administrador" || (role === "coordinador" && careerId !== null)
     const [roles, documents_missing] = await Promise.all([
       this.notifications.pendingRoles(session.user.id, institutionToday()),
-      career === null ? false : this.notifications.documentsMissing(career),
+      uploads ? this.notifications.documentsMissing(role === "administrador" ? null : careerId) : false,
     ])
     return { roles, documents_missing }
   }

@@ -22,6 +22,7 @@ let log: string[]
 let today: string
 let hasDocument: boolean
 let withoutLogo: string[]
+let documentsMissing: string[]
 let periods: Map<string, { startsOn: string; endsOn: string }>
 let inProgress: { id: string; period: string | null } | null
 let periodsWithProcess: Set<string>
@@ -51,6 +52,7 @@ function deps(): ProcessDeps {
       list: async () => rows,
       templateHasDocument: async () => hasDocument,
       facultiesWithoutLogo: async () => withoutLogo,
+      institutionalDocumentsMissing: async () => documentsMissing,
       periods: async () => [{ id: "e0000000-0000-4000-8000-000000000001", codigo: "2026-2" }],
       find: async (id) => rows.find((row) => row.id === id.toLowerCase()) ?? null,
       counts: async () => [
@@ -114,6 +116,7 @@ beforeEach(() => {
   today = "2026-11-23"
   hasDocument = true
   withoutLogo = []
+  documentsMissing = []
   periods = new Map([[PERIOD, { startsOn: "2026-11-02", endsOn: "2027-03-12" }]])
   inProgress = null
   periodsWithProcess = new Set()
@@ -347,6 +350,17 @@ describe("POST /api/v1/admin/processes", () => {
     expect(created).toEqual([])
     expect(log).toEqual([])
     withoutLogo = []
+  documentsMissing = []
+    expect((await store(payload())).status).toBe(201)
+  })
+
+  it("does not open until Administration uploads its required documents", async () => {
+    documentsMissing = ["Reglamento de evaluación"]
+    const missing = "Falta el documento «Reglamento de evaluación». Súbalo en «Documentos de apoyo» para abrir el proceso de sílabos."
+    expect(await store(payload())).toMatchObject({ status: 422, json: { message: missing, errors: { process: [missing] } } })
+    expect(created).toEqual([])
+    expect(log).toEqual([])
+    documentsMissing = []
     expect((await store(payload())).status).toBe(201)
   })
 

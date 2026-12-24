@@ -110,7 +110,7 @@ const setup: SetupRepository = {
   processSyllabusCounts: async (id) => (note(`counts:${id}`), { total: 13, approved: 1, notStarted: 8, inReview: 3 }),
   careerReadiness: async (careerId) => (note(`readiness:${careerId}`), state.readiness),
   careerHasActiveTeacher: async () => true,
-  requiredDocuments: async () => ({ required: 3, uploaded: 1 }),
+  requiredDocuments: async () => ({ required: 3, missing: ["Guía", "Reglamento"] }),
 }
 
 const currentTemplates = () => fakeTemplateStore({ template: state.template })

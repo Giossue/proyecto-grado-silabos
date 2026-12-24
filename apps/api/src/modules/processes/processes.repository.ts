@@ -4,6 +4,7 @@ import { PrismaService } from "../../prisma/prisma.service"
 import { uuid7 } from "../../server/http/uuid7"
 import { withAfterCommit, type AfterCommit } from "../../server/queue/afterCommit"
 import { systemNow } from "../../server/shared/clock"
+import { requiredDocumentsOn } from "../../server/academic/requiredDocuments"
 import { careerOpeningOn, facultiesWithoutLogo, templateHasDocument } from "../../server/syllabus/convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "../../server/syllabus/processes"
 
@@ -75,6 +76,10 @@ export class ProcessesRepository implements ProcessRepository {
 
   facultiesWithoutLogo(): Promise<string[]> {
     return facultiesWithoutLogo(this.prisma)
+  }
+
+  async institutionalDocumentsMissing(): Promise<string[]> {
+    return (await requiredDocumentsOn(this.prisma, null)).missing
   }
 
   async periods(): Promise<{ id: string; codigo: string }[]> {

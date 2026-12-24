@@ -61,6 +61,7 @@ type State = {
   problem: string | null
   hasDocument: boolean
   withoutLogo: string[]
+  documentsMissing: string[]
   templateChange: TemplateChange | null
   otherInProgress: boolean
   plan: ReopenPlan
@@ -97,6 +98,7 @@ function freshState(): State {
     problem: null,
     hasDocument: true,
     withoutLogo: [],
+    documentsMissing: [],
     templateChange: null,
     otherInProgress: false,
     plan: NO_PLAN,
@@ -155,6 +157,7 @@ const repository: ProcessRepository = {
   list: async () => state.rows,
   templateHasDocument: async () => state.hasDocument,
   facultiesWithoutLogo: async () => state.withoutLogo,
+  institutionalDocumentsMissing: async () => state.documentsMissing,
   periods: async () => [{ id: PERIOD, codigo: "2027-1" }],
   find: async (id) => {
     record(`find:${id}`)
@@ -432,6 +435,16 @@ describe("institutional processes served by Nest answer exactly like the route h
     answers.push(...(await expectSame({ method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} })))
     expect(statuses(answers)).toEqual([200, 422, 200, 422])
     expect(JSON.parse(answers[1].body)).toMatchObject({ code: "plantilla_cambiada", impact: IMPACT })
+  })
+
+  it("opens only when the required institutional documents are uploaded, and still resumes a paused process without them", async () => {
+    scenario = (current) => void (current.documentsMissing = ["Reglamento"])
+    const answers = await expectSame(
+      { method: "POST", path: BASE, body: { period_id: PERIOD, starts_at: "2026-11-24", due_at: "2026-12-20" } },
+      { method: "POST", path: `${BASE}/${PAUSED}/reanudar`, body: {} },
+    )
+    expect(statuses(answers)).toEqual([422, 200])
+    expect(JSON.parse(answers[0].body).errors.process).toEqual(["Falta el documento «Reglamento». Súbalo en «Documentos de apoyo» para abrir el proceso de sílabos."])
   })
 
   it("opens only when every faculty has its logo, and still resumes a paused process without them", async () => {

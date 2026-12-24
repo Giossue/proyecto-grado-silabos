@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query"
 import { fireEvent, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
@@ -10,6 +11,7 @@ import {
   type SupportDocumentType,
 } from "@/api/support-documents"
 import { toast } from "@/lib/toast"
+import { notificationKeys } from "@/queries/notifications"
 import { flush, renderWithProviders } from "@/test/render"
 import AdminSupportDocumentsPage from "./AdminSupportDocumentsPage"
 
@@ -75,6 +77,7 @@ describe("Documentos de apoyo de Administración", () => {
   })
 
   it("Administración sube ahí mismo el archivo institucional, uno para todas las carreras", async () => {
+    const refreshed = vi.spyOn(QueryClient.prototype, "invalidateQueries")
     vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: { id: "d1", title: "Reglamento", file_name: "reglamento.pdf", size: 1024, stage: "en_cola", uploaded_at: "2026-11-02T15:00:00Z" } })
     await mount()
     const file = new File(["%PDF"], "reglamento.pdf", { type: "application/pdf" })
@@ -84,6 +87,7 @@ describe("Documentos de apoyo de Administración", () => {
     expect(uploadSupportDocument).toHaveBeenCalledWith("/admin/support-document-types/t2/document", file)
     expect(row("Reglamento").textContent).toContain("reglamento.pdf")
     expect(row("Reglamento").textContent).toContain("En cola")
+    expect(refreshed).toHaveBeenCalledWith({ queryKey: notificationKeys.pending() })
   })
 
   it("agrega un documento con su nombre, su indicación, quién lo sube y si es obligatorio", async () => {

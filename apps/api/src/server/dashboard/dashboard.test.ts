@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { dashboardDeadline, dashboardIndex, type ConvocationRecord, type DashboardRepository, type ProcessRecord, type TeacherSyllabus } from "./dashboard"
-import type { CareerReadinessFacts, ProcessSyllabusCounts, RequiredDocuments, SetupRepository } from "./setupChecklist"
+import type { RequiredDocuments } from "../academic/requiredDocuments"
+import type { CareerReadinessFacts, ProcessSyllabusCounts, SetupRepository } from "./setupChecklist"
 import { fakeTemplateStore, goldenTemplate } from "../configuration/testing"
 import type { SyllabusTemplate } from "../configuration/templatePresentation"
 
@@ -167,8 +168,8 @@ beforeEach(() => {
       parallelsWithTeacher: 1,
     },
     activeTeacher: true,
-    careerDocuments: { required: 0, uploaded: 0 },
-    institutionalDocuments: { required: 0, uploaded: 0 },
+    careerDocuments: { required: 0, missing: [] },
+    institutionalDocuments: { required: 0, missing: [] },
   }
 })
 
@@ -268,7 +269,7 @@ describe("dashboard", () => {
       ],
       setup: {
         title: "Antes de empezar",
-        intro: "Para abrir se exigen el logo de cada facultad y la plantilla; el proceso se abre en todas las carreras activas.",
+        intro: "Para abrir se exigen el logo de cada facultad, la plantilla y los documentos institucionales obligatorios; el proceso se abre en todas las carreras activas.",
         done: 6,
         total: 6,
         started: true,
@@ -394,22 +395,36 @@ describe("dashboard", () => {
     expect(calls).toContain(`convocation:c-1:${PROCESS}`)
   })
 
-  it("reminds each role of the required support documents it still has to upload, without stopping anything", async () => {
-    const steps = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { ready: boolean; steps: Record<string, unknown>[] }
-    setup.careerDocuments = { required: 3, uploaded: 1 }
+  it("reminds Coordination of the required documents of its career, without stopping anything", async () => {
+    const steps = async () => ((await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { steps: Record<string, unknown>[] }).steps
     asRole("coordinador")
-    expect((await steps()).steps.at(-1)).toMatchObject({ key: "documents", label: "Subir los documentos de la carrera", done: false, hint: "1 de 3 obligatorios subidos. No impide empezar." })
-    setup.careerDocuments = { required: 3, uploaded: 3 }
-    expect((await steps()).steps.at(-1)).toMatchObject({ key: "documents", done: true })
+    setup.careerDocuments = { required: 3, missing: ["Guía", "Proyecto"] }
+    expect((await steps()).at(-1)).toMatchObject({ key: "documents", label: "Subir los documentos de la carrera", done: false, hint: "1 de 3 obligatorios subidos. No impide empezar." })
+    setup.careerDocuments = { required: 3, missing: [] }
+    expect((await steps()).at(-1)).toMatchObject({ key: "documents", done: true, hint: "3 de 3 obligatorios subidos." })
+  })
 
+  it("does not let the process open while a required institutional document is missing, and says which ones", async () => {
     asRole("administrador", null)
     setup.processExists = false
-    expect((await steps()).steps.map((item) => item.key)).not.toContain("documents")
-    setup.institutionalDocuments = { required: 1, uploaded: 0 }
-    const pending = await steps()
-    expect(pending.ready).toBe(true)
-    expect(pending.steps.find((item) => item.key === "documents")).toMatchObject({ label: "Subir los documentos institucionales", done: false, hint: "0 de 1 obligatorios subidos. No impide abrir." })
-    expect(pending.steps.at(-1)).toMatchObject({ key: "process", action: "open_process" })
+    const body = async () => (await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { ready: boolean; steps: Record<string, unknown>[] }
+    const documents = async () => (await body()).steps.find((item) => item.key === "documents")
+    expect([(await body()).ready, await documents()]).toEqual([true, undefined])
+
+    setup.institutionalDocuments = { required: 2, missing: ["Reglamento de evaluación"] }
+    const pending = await body()
+    expect(pending.ready).toBe(false)
+    expect(await documents()).toMatchObject({ label: "Subir los documentos institucionales", done: false, hint: "Falta el documento «Reglamento de evaluación». Súbalo en «Documentos de apoyo» para abrir el proceso de sílabos." })
+    expect(pending.steps.at(-1)).toMatchObject({ key: "process", action: null })
+
+    setup.institutionalDocuments = { required: 2, missing: ["Estatuto", "Reglamento de evaluación"] }
+    expect((await documents())?.hint).toBe("Faltan los documentos «Estatuto» y «Reglamento de evaluación». Súbalos en «Documentos de apoyo» para abrir el proceso de sílabos.")
+
+    setup.institutionalDocuments = { required: 2, missing: [] }
+    const complete = await body()
+    expect(complete.ready).toBe(true)
+    expect(await documents()).toMatchObject({ done: true, hint: "2 de 2 obligatorios subidos." })
+    expect(complete.steps.at(-1)).toMatchObject({ key: "process", action: "open_process" })
   })
 
   it("no longer lists completing the career project among Coordination's pending steps", async () => {

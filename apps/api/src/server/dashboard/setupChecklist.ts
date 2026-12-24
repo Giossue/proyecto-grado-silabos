@@ -1,8 +1,9 @@
+import type { RequiredDocuments } from "../academic/requiredDocuments"
 import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
 import { templateFields, type SyllabusTemplate } from "../configuration/templatePresentation"
 import type { TemplateStore } from "../shared/templateStore"
-import { facultyLogoProblem, TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "../syllabus/processes"
+import { facultyLogoProblem, institutionalDocumentsProblem, TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "../syllabus/processes"
 import type { ConvocationRecord, ProcessRecord } from "./dashboard"
 
 export type SetupStep = { key: string; label: string; hint: string; done: boolean; action: string | null }
@@ -15,8 +16,6 @@ export type CareerReadinessFacts = {
   parallelTotal: number
   parallelsWithTeacher: number
 }
-
-export type RequiredDocuments = { required: number; uploaded: number }
 
 export type CoordinatorReadiness = {
   process: ProcessRecord | null
@@ -58,8 +57,9 @@ function build(title: string, intro: string, steps: SetupStep[], start: SetupSte
   return { title, intro, done: all.filter((item) => item.done).length, total: all.length, started: start?.done === true, ready, steps: all }
 }
 
-function documentsStep(label: string, consequence: string, { required, uploaded }: RequiredDocuments): SetupStep[] {
-  return required === 0 ? [] : [step("documents", label, `${uploaded} de ${required} obligatorios subidos. ${consequence}`, uploaded === required)]
+function documentsStep(label: string, { required, missing }: RequiredDocuments, problem: string | null = null): SetupStep[] {
+  const uploaded = `${required - missing.length} de ${required} obligatorios subidos.`
+  return required === 0 ? [] : [step("documents", label, problem ?? uploaded, missing.length === 0)]
 }
 
 async function templateStepProblem(template: SyllabusTemplate | null, setup: SetupRepository): Promise<string | null> {
@@ -72,13 +72,14 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
   const careerCount = await setup.activeCareerCount()
   const facultyExists = await setup.activeFacultyExists()
   const logoProblem = facultyLogoProblem(await setup.facultiesWithoutLogo())
+  const documents = await setup.requiredDocuments(null)
   const accountsReady = (await setup.activeUserWithRole("coordinador")) && (await setup.activeUserWithRole("bibliotecario"))
   const template = await templates.template()
   const problem = await templateStepProblem(template, setup)
   const hint = problem !== null && template !== null && templateFields(template).length > 0 ? problem : TEMPLATE_HINT
   return build(
     "Antes de empezar",
-    "Para abrir se exigen el logo de cada facultad y la plantilla; el proceso se abre en todas las carreras activas.",
+    "Para abrir se exigen el logo de cada facultad, la plantilla y los documentos institucionales obligatorios; el proceso se abre en todas las carreras activas.",
     [
       step("faculties", "Registrar las facultades", logoProblem ?? "Cargue el logo de cada facultad; va en el encabezado del sílabo.", facultyExists && logoProblem === null),
       step(
@@ -104,7 +105,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
         careerCount > 0 && careersWithoutCoordinator === 0,
       ),
       step("template", "Armar la plantilla del sílabo", hint, problem === null),
-      ...documentsStep("Subir los documentos institucionales", "No impide abrir.", await setup.requiredDocuments(null)),
+      ...documentsStep("Subir los documentos institucionales", documents, institutionalDocumentsProblem(documents.missing)),
     ],
     step(
       "process",
@@ -113,7 +114,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
       await setup.processExists(),
     ),
     "open_process",
-    [...(logoProblem === null ? ["faculties"] : []), "careers", "accounts", "coordinators", "documents"],
+    [...(logoProblem === null ? ["faculties"] : []), "careers", "accounts", "coordinators"],
   )
 }
 
@@ -142,6 +143,7 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
   const started = readiness.convocation !== null
   const { scheduledTotal, scheduledWithParallels, parallelTotal, parallelsWithTeacher } = readiness
   const warning = parallelsWithTeacher > 0 ? " No impide empezar." : " Se necesita al menos uno."
+  const documents = await setup.requiredDocuments(careerId)
   const checklist = build(
     started ? "Pendientes" : "Antes de empezar",
     "Cuando Administración abre el proceso de sílabos se crea un sílabo por paralelo con su docente; los demás se crean al asignarlo.",
@@ -174,7 +176,7 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
             : `${parallelsWithTeacher} de ${parallelTotal} paralelos tienen un docente vigente.${warning}`,
         scheduledTotal > 0 && scheduledWithParallels === scheduledTotal && parallelTotal > 0 && parallelsWithTeacher === parallelTotal,
       ),
-      ...documentsStep("Subir los documentos de la carrera", "No impide empezar.", await setup.requiredDocuments(careerId)),
+      ...documentsStep("Subir los documentos de la carrera", documents, documents.missing.length === 0 ? null : `${documents.required - documents.missing.length} de ${documents.required} obligatorios subidos. No impide empezar.`),
     ],
   )
   return { ...checklist, started }

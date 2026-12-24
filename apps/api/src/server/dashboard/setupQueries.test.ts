@@ -40,11 +40,11 @@ describe("career readiness across mallas", () => {
 })
 
 describe("required support documents", () => {
-  it.each([["a career", CAREER, false], ["the institution", null, true]] as const)("counts the ones of %s", async (_name, careerId, institutional) => {
+  it.each([["a career", CAREER, false], ["the institution", null, true]] as const)("counts the ones of %s and names those not uploaded", async (_name, careerId, institutional) => {
     const asked: unknown[][] = []
-    const db = { $queryRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => (asked.push(values), [{ required: 3, uploaded: 1 }]) } as unknown as Db
-    expect(await setupRepositoryOn(db).requiredDocuments(careerId)).toEqual({ required: 3, uploaded: 1 })
-    expect(await new PrismaSetupRepository(db as unknown as PrismaService).requiredDocuments(careerId)).toEqual({ required: 3, uploaded: 1 })
+    const db = { $queryRaw: async (_strings: TemplateStringsArray, ...values: unknown[]) => (asked.push(values), [{ required: 3, missing: ["Guía", "Reglamento"] }]) } as unknown as Db
+    expect(await setupRepositoryOn(db).requiredDocuments(careerId)).toEqual({ required: 3, missing: ["Guía", "Reglamento"] })
+    expect(await new PrismaSetupRepository(db as unknown as PrismaService).requiredDocuments(careerId)).toEqual({ required: 3, missing: ["Guía", "Reglamento"] })
     expect(asked).toEqual([[careerId, institutional], [careerId, institutional]])
   })
 })
