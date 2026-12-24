@@ -18,7 +18,6 @@ import { periodSchema } from "@silabos/shared/schemas/academic"
 import { processCreationSchema } from "@silabos/shared/schemas/syllabus"
 
 type ConvocationPeriodDialogProps = {
-  disabled?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
   onSaved?: (message: string) => void
@@ -32,7 +31,7 @@ const schema = periodSchema({ startsOn: null, creating: true })
   .pick({ starts_on: true, ends_on: true })
   .extend(processCreationSchema().pick({ starts_at: true, due_at: true }).shape)
 
-export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, onSaved }: ConvocationPeriodDialogProps) {
+export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: ConvocationPeriodDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
   const [processing, setProcessing] = useState(false)
   const schemaForm = useSchemaForm(schema, { defaultValues: EMPTY_FORM })
@@ -92,7 +91,6 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
   }
 
   const submit = async (): Promise<void> => {
-    if (disabled) return
     setProcessing(true)
     schemaForm.clearErrors()
     try {
@@ -122,7 +120,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
   const description = periodCreated ? "El periodo se creó; falta abrir el proceso de sílabos" : heading.description
 
   return (
-    <FormModal open={isOpen} onOpenChange={setOpen} disabled={disabled} triggerLabel="Nuevo periodo académico" title={heading.title} description={description}>
+    <FormModal open={isOpen} onOpenChange={setOpen} triggerLabel="Nuevo periodo académico" title={heading.title} description={description}>
       {({ close }) => (
         <form onSubmit={handleFormSubmit} noValidate>
           <FieldGroup>
@@ -189,7 +187,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
                   <ArrowRight data-icon="inline-end" aria-hidden="true" />
                 </Button>
               ) : (
-                <Button type="submit" disabled={processing || disabled || !processComplete}>
+                <Button type="submit" disabled={processing || !processComplete}>
                   {processing ? <Spinner data-icon="inline-start" /> : <CalendarPlus data-icon="inline-start" aria-hidden="true" />}
                   Abrir proceso de sílabos
                 </Button>

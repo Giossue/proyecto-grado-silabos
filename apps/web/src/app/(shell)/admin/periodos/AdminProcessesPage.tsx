@@ -20,7 +20,6 @@ import { CurrentProcessCard, CurrentProcessCardSkeleton } from "@/components/dom
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
@@ -127,18 +126,9 @@ export default function AdminProcessesPage() {
       title="Periodos académicos"
       size="wide"
       loading={!loaded && !error}
-      actionsSkeleton={loading && !loaded ? ["w-61"] : []}
+      actionsSkeleton={loading && !loaded && (noProcess || deadline?.state === "closed") ? ["w-61"] : []}
       actions={
-        loaded && setupReady && inProgress ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex" tabIndex={0}>
-                <ConvocationPeriodDialog disabled onSaved={(message) => void changed(message)} />
-              </span>
-            </TooltipTrigger>
-            <TooltipContent>Hay un proceso de sílabos en curso o pausado. Finalícelo antes de abrir otro</TooltipContent>
-          </Tooltip>
-        ) : loaded ? (
+        loaded && !inProgress ? (
           // With setup steps left, the button opens «Antes de empezar» instead of the form.
           <ConvocationPeriodDialog
             open={creating}

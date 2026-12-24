@@ -28,8 +28,8 @@ vi.mock("@/components/domain/PageFrame", () => ({
   ),
 }))
 vi.mock("@/components/domain/syllabus/ConvocationPeriodDialog", () => ({
-  ConvocationPeriodDialog: ({ disabled, open, onOpenChange }: { disabled?: boolean; open?: boolean; onOpenChange?: (open: boolean) => void }) => (
-    <button type="button" data-period-dialog data-disabled={String(Boolean(disabled))} data-open={String(Boolean(open))} onClick={() => onOpenChange?.(true)} />
+  ConvocationPeriodDialog: ({ open, onOpenChange }: { open?: boolean; onOpenChange?: (open: boolean) => void }) => (
+    <button type="button" data-period-dialog data-open={String(Boolean(open))} onClick={() => onOpenChange?.(true)} />
   ),
 }))
 vi.mock("@/components/domain/syllabus/ConvocationRowActions", () => ({
@@ -115,7 +115,20 @@ describe("AdminProcessesPage", () => {
     expect(rows[0]!.textContent).not.toContain("Sin fechas")
     expect([...rows[0]!.querySelectorAll("td")].map((cell) => cell.textContent)).toContain("—")
     expect(container.textContent).not.toContain("Periodo académico en curso")
-    expect(periodDialog(container).getAttribute("data-disabled")).toBe("true")
+    expect(periodDialog(container)).toBeNull()
+    unmount()
+  })
+
+  it("con el proceso en pausa tampoco sale «Nuevo periodo académico», aunque falten requisitos", async () => {
+    api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
+    api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "pausado" })] }, options: {} })
+    api.getProcesses.mockResolvedValue({ processes: [{ ...processOf("en_curso"), state: "pausado" }], template: null, periods: [], active_process: null })
+    api.getDashboard.mockResolvedValue({ metrics: [], setup: { title: "Antes de empezar", intro: "", done: 0, total: 1, started: true, ready: false, steps: [] }, deadline: null, coordination_convocation: null })
+    const { container, getByRole, unmount } = mountPage()
+    await flush()
+
+    expect(getByRole("region", { name: /proceso de sílabos/i }).textContent).toContain("Pausado")
+    expect(periodDialog(container)).toBeNull()
     unmount()
   })
 
@@ -183,7 +196,7 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
-  it("sin el logo de una facultad «Nuevo periodo académico» no se deshabilita y abre «Antes de empezar» en vez del formulario", async () => {
+  it("sin el logo de una facultad «Nuevo periodo académico» abre «Antes de empezar» en vez del formulario", async () => {
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [] }, options: {} })
     api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })
@@ -198,7 +211,6 @@ describe("AdminProcessesPage", () => {
 
     expect(queryByRole("region")).toBeNull()
     expect(container.textContent).toContain("No hay periodos registrados")
-    expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     expect(document.body.textContent).not.toContain("para abrir un periodo académico")
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))
@@ -250,7 +262,6 @@ describe("AdminProcessesPage", () => {
     expect(card.querySelectorAll("button")).toHaveLength(0)
     expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
     expect(container.querySelector("tbody")!.textContent).toBe("No hay periodos anteriores")
-    expect(periodDialog(container).getAttribute("data-disabled")).toBe("false")
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))
     await flush()

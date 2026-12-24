@@ -29,7 +29,7 @@
     },
     "/admin/periodos": {
         "title": "Periodos académicos",
-        "content": "Administra los períodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• Pulse otro período para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el período, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
+        "content": "Administra los períodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• «Nuevo periodo académico» aparece cuando no hay un proceso en curso o pausado.\n• Pulse otro período para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el período, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
     },
     "/admin/facultades-y-carreras/facultades": {
         "title": "Facultades",
