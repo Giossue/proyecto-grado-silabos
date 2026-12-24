@@ -1270,6 +1270,65 @@ html[data-motion='none'] .ai-button {
         outline: 2px solid var(--ring);
         outline-offset: -2px;
     }
+
+    [data-response-table] {
+        --missing-halo: color-mix(in oklab, var(--destructive) 20%, var(--card));
+    }
+
+    .dark [data-response-table] {
+        --missing-halo: color-mix(in oklab, var(--destructive) 40%, var(--card));
+    }
+
+    td[data-missing-cell] {
+        position: relative;
+        border: 1px double var(--destructive) !important;
+        &::before,
+        &::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+        }
+        &::before {
+            z-index: 1;
+            box-shadow: 0 0 0 4px var(--missing-halo);
+        }
+        &::after {
+            z-index: 2;
+            background-color: inherit;
+            box-shadow: 0 0 0 1px var(--destructive);
+        }
+        & > div {
+            position: relative;
+            z-index: 3;
+        }
+        & > div:has(> .absolute) {
+            position: absolute;
+            inset: 0;
+        }
+        & [aria-invalid='true'] {
+            border-color: var(--input) !important;
+            box-shadow: none !important;
+        }
+        &:not([data-editable-cell]) [aria-invalid='true']:is(:focus-visible, [aria-expanded='true']) {
+            border-color: var(--input-focus) !important;
+            box-shadow: var(--input-focus-shadow) !important;
+        }
+        &:focus-within {
+            z-index: 4;
+            border-color: transparent !important;
+            outline: none;
+        }
+        &:focus-within::before {
+            box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 10%, transparent);
+        }
+        &:focus-within::after {
+            inset: -1px;
+            border: 2px solid var(--ring);
+            background-color: transparent;
+            box-shadow: none;
+        }
+    }
 }
 
 .teacher-form [data-slot='table-container'] {
@@ -1286,6 +1345,9 @@ html[data-motion='none'] .ai-button {
     }
     &:is(:focus-visible, [aria-expanded='true']):not([aria-invalid='true']) {
         box-shadow: none;
+    }
+    &:is([data-invalid]:focus-within) {
+        box-shadow: var(--input-focus-shadow);
     }
     &:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
         background-color: var(--control-hover);

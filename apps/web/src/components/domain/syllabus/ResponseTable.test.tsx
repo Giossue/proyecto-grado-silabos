@@ -74,7 +74,6 @@ describe("Responder una tabla", () => {
     const written = screen.getByRole("textbox", { name: "Resultado, fila 1" })
 
     expect(red()).toEqual([true, true, true, false])
-    expect(container.querySelector("[data-missing-cell]")).toHaveClass("border-destructive!")
     expect(written).toHaveAttribute("aria-invalid", "true")
     expect(screen.getByRole("textbox", { name: "Horas, fila 1" })).not.toHaveAttribute("aria-invalid")
 

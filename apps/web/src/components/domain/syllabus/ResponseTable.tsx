@@ -43,7 +43,6 @@ const ANSWER_LOOK = "bg-background [--card:var(--answer-hover)] [--muted:var(--a
 const MARK_LOOK = "relative h-11 min-w-12"
 const JOIN_LOOK = "group/cell relative cursor-text"
 const JOIN_BUTTON = "pointer-events-none absolute left-1/2 z-10 h-6 -translate-x-1/2 bg-popover px-2 text-xs opacity-0 shadow-surface group-focus-within/cell:pointer-events-auto group-focus-within/cell:opacity-100 group-hover/cell:pointer-events-auto group-hover/cell:opacity-100"
-const MISSING_LOOK = "border-double! border-destructive! inset-ring-3 inset-ring-destructive/20 dark:inset-ring-destructive/40 [&_[aria-invalid=true]]:border-input! [&_[aria-invalid=true]]:ring-0!"
 const HEAD_LOOK = "font-medium break-normal"
 const WRITTEN = new Set(["texto", "numero"])
 
@@ -149,40 +148,42 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-3 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-container]]:shadow-none! [&_[data-slot=table-container]]:ring-0" data-table-copy>
-      <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
-        <colgroup>
-          {widths.map((width, index) => (
-            <col key={index} style={{ width: `${(width / total) * 100}%` }} />
-          ))}
-          {repeats.length > 0 ? <col className="w-12" /> : null}
-        </colgroup>
-        <TableBody>
-          {copy.lines.map((line, lineIndex) => (
-            <TableRow key={lineIndex} className="border-0 hover:bg-transparent">
-              {(line.row.content ?? []).map((cell, cellIndex) => {
-                const id = joinId(cell)
-                if (id && joinedCells(line).includes(id)) return null
-                const below = id ? joinedBelow(copy.lines, lineIndex, id) : 0
-                const responses = tableResponses(cell)
-                const lacking = missing.some((held) => held.line === line && responses.some((response) => responseId(response) === responseId(held.response)))
-                const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
-                return (
-                  <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK, lacking && MISSING_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined} data-missing-cell={lacking ? "" : undefined}>
-                    {responses.length > 0 ? (
-                      <FieldContext.Provider value={field && { ...field, invalid: lacking }}>{responses.map((response) => answer(response, line, cell.attrs?.textAlign))}</FieldContext.Provider>
-                    ) : (
-                      fixed(cell, line)
-                    )}
-                    {id ? joinButtons(cell, line, below) : null}
-                  </TableCell>
-                )
-              })}
-              {removeCell(line)}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="flex min-w-0 flex-col gap-3 [&_[data-slot=table-container]]:bg-transparent [&_[data-slot=table-container]]:p-1 [&_[data-slot=table-container]]:shadow-none! [&_[data-slot=table-container]]:ring-0" data-table-copy>
+      <div className="-m-1">
+        <Table label={[label, copyName].filter(Boolean).join(", ")} cards={false} style={{ minWidth: `${columns * COLUMN_REM}rem` }} data-response-table="">
+          <colgroup>
+            {widths.map((width, index) => (
+              <col key={index} style={{ width: `${(width / total) * 100}%` }} />
+            ))}
+            {repeats.length > 0 ? <col className="w-12" /> : null}
+          </colgroup>
+          <TableBody>
+            {copy.lines.map((line, lineIndex) => (
+              <TableRow key={lineIndex} className="border-0 hover:bg-transparent">
+                {(line.row.content ?? []).map((cell, cellIndex) => {
+                  const id = joinId(cell)
+                  if (id && joinedCells(line).includes(id)) return null
+                  const below = id ? joinedBelow(copy.lines, lineIndex, id) : 0
+                  const responses = tableResponses(cell)
+                  const lacking = missing.some((held) => held.line === line && responses.some((response) => responseId(response) === responseId(held.response)))
+                  const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
+                  return (
+                    <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined} data-missing-cell={lacking ? "" : undefined}>
+                      {responses.length > 0 ? (
+                        <FieldContext.Provider value={field && { ...field, invalid: lacking }}>{responses.map((response) => answer(response, line, cell.attrs?.textAlign))}</FieldContext.Provider>
+                      ) : (
+                        fixed(cell, line)
+                      )}
+                      {id ? joinButtons(cell, line, below) : null}
+                    </TableCell>
+                  )
+                })}
+                {removeCell(line)}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
       {repeats.length > 0 ? (
         <div className="flex flex-wrap gap-2">
           {repeats.map((repeat) => {
@@ -258,8 +259,8 @@ export function ResponseTable({ table, value, required = true, onValueChange, ..
                     </IconTooltip>
                   ) : null}
                 </div>
-                <Fold open={open.includes(String(copy.index))} entering={added === copy.index}>
-                  <AccordionContent forceMount hidden={false} className="pt-1 pb-4">
+                <Fold open={open.includes(String(copy.index))} entering={added === copy.index} className="-mx-1">
+                  <AccordionContent forceMount hidden={false} className="px-1 pt-1 pb-4">
                     {copyTable(copy)}
                   </AccordionContent>
                 </Fold>
