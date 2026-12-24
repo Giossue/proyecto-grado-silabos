@@ -1,6 +1,6 @@
 import { isRecord, type PhpRecord } from "../configuration/phpValues"
 import type { AiConfig } from "./config"
-import { AiContractException, AiProviderError, INVALID_KEY, postJson, type AiAgentGateway, type AiAgentRequest, type AiAgentStep, type AiMessage, type HttpDeps } from "./gateway"
+import { AiContractException, AiProviderError, INVALID_KEY, postJson, type AiAgentGateway, type AiAgentRequest, type AiAgentStep, type AiMessage, type AiUsage, type HttpDeps } from "./gateway"
 
 export const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 const GEMINI_REVISION = "2026-05-20"
@@ -53,6 +53,15 @@ export function geminiPayload(config: AiConfig, request: AiAgentRequest): PhpRec
   }
 }
 
+export function geminiUsage(envelope: PhpRecord): AiUsage {
+  const usage = isRecord(envelope.usage) ? envelope.usage : {}
+  return {
+    prompt: wholeNumber(usage.total_input_tokens),
+    completion: wholeNumber(usage.total_output_tokens) + wholeNumber(usage.total_thought_tokens),
+    cached: wholeNumber(usage.total_cached_tokens),
+  }
+}
+
 function stepOf(version: string, envelope: PhpRecord): AiAgentStep {
   if (typeof envelope.status !== "string" || !FINISHED.includes(envelope.status)) throw new AiContractException("La respuesta del proveedor quedó cortada.")
   const steps = records(envelope.steps)
@@ -68,17 +77,12 @@ function stepOf(version: string, envelope: PhpRecord): AiAgentStep {
     return [{ id: step.id, name: step.name, arguments: isRecord(step.arguments) ? step.arguments : null, rawArguments: JSON.stringify(step.arguments ?? {}) }]
   })
   if (toolCalls.length === 0 && content === "") throw new AiContractException("El proveedor devolvió una respuesta en blanco.")
-  const usage = isRecord(envelope.usage) ? envelope.usage : {}
   return {
     gatewayVersion: version,
     content: content === "" ? null : content,
     toolCalls,
     reasoning: JSON.stringify(steps),
-    usage: {
-      prompt: wholeNumber(usage.total_input_tokens),
-      completion: wholeNumber(usage.total_output_tokens) + wholeNumber(usage.total_thought_tokens),
-      cached: wholeNumber(usage.total_cached_tokens),
-    },
+    usage: geminiUsage(envelope),
   }
 }
 

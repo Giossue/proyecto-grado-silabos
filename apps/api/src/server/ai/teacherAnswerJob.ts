@@ -6,10 +6,11 @@ import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit, ROLE_TEACHER } from "../syllabus/policy"
 import { userTag } from "./assistantShared"
 import { assistantAvailable, type AiConfig } from "./config"
+import { roundedCost } from "./cost"
 import type { DocumentReader } from "./documentReader"
 import type { AiAgentGateway } from "./gateway"
 import type { WebSearch } from "./webSearch"
-import { NOT_ALLOWED, runTeacherAssistant, TEACHER_NOT_ALLOWED, TEACHER_UNAVAILABLE, type TeacherOutcome } from "./teacherAssistant"
+import { NOT_ALLOWED, runTeacherAssistant, TEACHER_NOT_ALLOWED, TEACHER_UNAVAILABLE, type Expense, type TeacherOutcome } from "./teacherAssistant"
 import { OPEN_ANSWER_STATES, type TeacherAssistantStore, type TeacherMessage } from "./teacherAssistantStore"
 import { readAssistantSnapshot } from "./teacherContext"
 
@@ -56,13 +57,20 @@ async function editableSyllabus(message: TeacherMessage, deps: TeacherAnswerDeps
 
 const isOpen = (message: TeacherMessage | null): message is TeacherMessage => message !== null && message.role === "asistente" && OPEN_ANSWER_STATES.includes(message.state)
 
-const failure = (error: string): PhpRecord => ({ texto: "", error })
+const EXPENSE_KEYS = ["uso", "uso_documentos", "costo_usd", "version_pasarela"]
+
+export const failedContent = (content: PhpRecord, error: string): PhpRecord => ({ ...Object.fromEntries(EXPENSE_KEYS.flatMap((key) => (key in content ? [[key, content[key]]] : []))), texto: "", error })
+
+function expenseContent({ usage, reading, usd, gatewayVersion }: Expense): PhpRecord {
+  const { times: veces, ...tokens } = reading
+  return { uso: usage, ...(veces === 0 ? {} : { uso_documentos: { veces, ...tokens } }), costo_usd: roundedCost(usd), version_pasarela: gatewayVersion }
+}
 
 async function close(messageId: string, deps: Pick<TeacherAnswerDeps, "store" | "now">, errorCode: string, error: string): Promise<void> {
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
-    await tx.updateAnswer(messageId, { state: "fallido", content: failure(error), sentFields: [], errorCode, completedAt: deps.now() })
+    await tx.updateAnswer(messageId, { state: "fallido", content: failedContent(message.content, error), sentFields: [], errorCode, completedAt: deps.now() })
   })
 }
 
@@ -74,12 +82,12 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
     await tx.updateAnswer(messageId, {
       state: outcome.status,
       content: {
-        ...(completed ? { texto: outcome.message } : failure(outcome.message)),
+        ...(completed ? { texto: outcome.message } : { texto: "", error: outcome.message }),
         ...(completed && outcome.sources.length > 0 ? { fuentes: outcome.sources } : {}),
+        ...(completed && outcome.notes.length > 0 ? { lecturas: outcome.notes } : {}),
         traza: outcome.trace,
-        uso: outcome.usage,
         pasos: outcome.steps,
-        version_pasarela: outcome.gatewayVersion,
+        ...expenseContent(outcome),
       },
       sentFields: outcome.sentFields,
       errorCode: outcome.errorCode,
@@ -88,11 +96,11 @@ async function complete(messageId: string, outcome: TeacherOutcome, deps: Teache
   })
 }
 
-async function saveProgress(messageId: string, used: string[], deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
+async function saveProgress(messageId: string, used: string[], expense: Expense, deps: Pick<TeacherAnswerDeps, "store">): Promise<void> {
   await deps.store.transaction(async (tx) => {
     const message = await tx.lockMessage(messageId)
     if (!isOpen(message)) return
-    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: used }, sentFields: [], errorCode: null, completedAt: null })
+    await tx.updateAnswer(messageId, { state: "en_ejecucion", content: { ...message.content, progreso: used, ...expenseContent(expense) }, sentFields: [], errorCode: null, completedAt: null })
   })
 }
 
@@ -116,10 +124,11 @@ export async function answerTeacherAssistant(messageId: string, deps: TeacherAns
     {
       gateway: deps.gateway(config),
       config,
+      now: () => deps.now() * 1000,
       permitted: async () => (await editableSyllabus(message, deps)) !== null,
       web: (await deps.web?.(config)) ?? null,
       reader: snapshot.documents === null ? null : ((await deps.reader?.(config)) ?? null),
-      progress: (used) => saveProgress(messageId, used, deps),
+      progress: (used, expense) => saveProgress(messageId, used, expense, deps),
     },
     snapshot,
     String(question.content.texto ?? ""),

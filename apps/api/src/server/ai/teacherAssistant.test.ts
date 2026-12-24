@@ -156,22 +156,23 @@ describe("reading the curriculum", () => {
 })
 
 describe("reading the support documents", () => {
-  const outlineOf = (documento: unknown) => call("ver_indice_documento", { documento })
+  const cardsOf = (documentos: unknown) => call("ver_fichas", { documentos })
   const readingOf = (documentos: unknown, pregunta: unknown = "¿Cuántas faltas se permiten?") => call("leer_documentos", { documentos, pregunta })
   const documents = (extra: Partial<SupportDocuments> = {}): SupportDocuments => ({
     list: [
-      { title: "Reglamento de evaluación", summary: "Cómo se califica.", bytes: 1000 },
-      { title: "Perfil de egreso", summary: "", bytes: 2000 },
+      { title: "Reglamento de evaluación", summary: "Cómo se califica.", bytes: 1000, fileId: "v-1" },
+      { title: "Perfil de egreso", summary: "", bytes: 2000, fileId: "v-2" },
     ],
-    outline: (number) => (number === 1 ? [{ title: "Capítulo 1", from: 1, to: 4, summary: "Cada parcial." }] : []),
+    card: (number) => (number === 1 ? { facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }], sections: [{ title: "Capítulo 1", from: 1, to: 4 }, { title: "Anexo", from: 20, to: 20 }] } : { facts: [], sections: [] }),
     file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from(`PDF ${number}`) }),
     ...extra,
   })
   const reading = (reply: string | Error = "El 70 % (documento 1, página 2).") => {
     const received: ReadRequest[] = []
     const reader: DocumentReader = {
-      read: async (request) => {
+      read: async (request, spent) => {
         received.push(request)
+        spent?.("deepseek-flash", { prompt: 1000, completion: 100, cached: 0 })
         if (reply instanceof Error) throw reply
         return reply
       },
@@ -186,11 +187,11 @@ describe("reading the support documents", () => {
     expect(gateway.requests[0].messages.at(-1)!.content!).toContain(
       "Documentos de apoyo de la carrera que puede leer con leer_documentos por su número (número. título: de qué trata):\n1. Reglamento de evaluación: Cómo se califica.\n2. Perfil de egreso\n\nPedido del docente:",
     )
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "ver_indice_documento", "leer_documentos", "responder"])
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "responder"])
 
     for (const [found, reader] of [[documents(), null], [null, reading().reader]] as const) {
       world.documents = found
-      script([calls(["leer_documentos", { documentos: [1], pregunta: "¿?" }], ["ver_indice_documento", { documento: 1 }]), answer("Sin documentos.")])
+      script([calls(["leer_documentos", { documentos: [1], pregunta: "¿?" }], ["ver_fichas", { documentos: [1] }]), answer("Sin documentos.")])
       await run("Hola", [], { reader })
       expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
       expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
@@ -219,7 +220,7 @@ describe("reading the support documents", () => {
 
   it("refuses documents outside the list, an empty question and files that are too large together, without calling the reader", async () => {
     const { reader, received } = reading()
-    const large = documents({ list: [{ title: "Grande", summary: "", bytes: READER_BYTES }, { title: "Otro", summary: "", bytes: 1 }] })
+    const large = documents({ list: [{ title: "Grande", summary: "", bytes: READER_BYTES, fileId: "v-1" }, { title: "Otro", summary: "", bytes: 1, fileId: "v-2" }] })
     for (const [asked, error, found] of [
       [readingOf([]), "«documentos» debe ser", documents()],
       [readingOf([1, 3]), "«documentos» debe ser", documents()],
@@ -263,19 +264,74 @@ describe("reading the support documents", () => {
     }
   })
 
-  it("shows the index of a document, says when it has none and refuses a number outside the list", async () => {
+  it("shows the cards of one or several documents without opening them, says when one has none and refuses a number outside the list", async () => {
     world.documents = documents()
-    script([outlineOf(1), outlineOf(2), outlineOf(3), answer("Listo.")])
+    const { reader, received } = reading()
+    script([cardsOf([1, 2]), cardsOf([3]), answer("Listo.")])
+    await run("Hola", [], { reader })
+    expect(resultOf(1)).toEqual({
+      fichas: [
+        { numero: 1, titulo: "Reglamento de evaluación", trata: "Cómo se califica.", datos: ["Nota mínima: 7 sobre 10 (página 12)"], secciones: ["Capítulo 1 (páginas 1 a 4)", "Anexo (página 20)"] },
+        { numero: 2, titulo: "Perfil de egreso", aviso: "Este documento todavía no tiene ficha; léalo con leer_documentos." },
+      ],
+    })
+    expect(resultOf(2).error).toContain("«documentos» debe ser")
+    expect(received).toEqual([])
+  })
+
+  it("shows of a table by subject only the row of the teacher's subject, whatever its accents, and says when there is none", async () => {
+    const facts = [
+      { text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] },
+      { text: "Habilidad: Liderazgo", page: 3, subjects: ["Cálculo I", "REDES DE COMPUTADORAS."] },
+      { text: "Habilidad: Empatía", page: 3, subjects: ["Ética"] },
+    ]
+    world.documents = documents({ card: (number) => ({ facts: number === 1 ? facts : facts.slice(2), sections: [] }) })
+    script([cardsOf([1, 2]), answer("Listo.")])
     await run("Hola", [], { reader: reading().reader })
-    expect(resultOf(1)).toEqual({ documento: "Reglamento de evaluación", trata: "Cómo se califica.", secciones: [{ titulo: "Capítulo 1", desde: 1, hasta: 4, resumen: "Cada parcial." }] })
-    expect(resultOf(2)).toEqual({ documento: "Perfil de egreso", secciones: [], aviso: "Este documento todavía no tiene índice; léalo con leer_documentos." })
-    expect(resultOf(3)).toEqual({ error: "No hay un documento con ese número." })
+
+    const [first, second] = resultOf(1).fichas as PhpRecord[]
+    expect(first.datos).toEqual(["Nota mínima: 7 sobre 10 (página 12)", "Para esta asignatura: Habilidad: Liderazgo (página 3)"])
+    expect(first.aviso).toBe("También trae datos de otras asignaturas, que aquí no se muestran.")
+    expect(second).not.toHaveProperty("datos")
+    expect(second.aviso).toBe("Trae datos por asignatura, pero ninguno con el nombre de esta. Si hacen falta, búsquelos con leer_documentos.")
+    expect(everythingSent()).not.toContain("Empatía")
+  })
+
+  it("adds what the chat and the documents cost, and keeps what it read for the next questions", async () => {
+    world.documents = documents()
+    script([readingOf([1]), answer("Listo.")])
+    const outcome = await run("Hola", [], { reader: reading().reader })
+
+    expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
+    expect(outcome.reading).toEqual({ times: 1, prompt: 1000, completion: 100, cached: 0 })
+    expect(outcome.usd).toBeCloseTo((40 * 0.66 + 160 * 0.022 + 20 * 1.98 + 1000 * 0.15 + 100 * 0.6) / 1e6, 12)
+    expect(outcome.notes).toEqual([{ documentos: [{ titulo: "Reglamento de evaluación", archivo: "v-1" }], respuesta: "El 70 % (documento 1, página 2)." }])
+  })
+
+  it("counts a reading that failed after spending tokens, and keeps no note of it", async () => {
+    world.documents = documents()
+    script([readingOf([1]), answer("No pude.")])
+    const outcome = await run("Hola", [], { reader: reading(new DocumentReaderUnavailable("vacía")).reader })
+
+    expect(outcome.reading).toMatchObject({ times: 1, prompt: 1000 })
+    expect(outcome.notes).toEqual([])
+  })
+
+  it("remembers in the next questions what it read, while that file is still the current one", async () => {
+    const note = (archivo: string, respuesta: string) => ({ documentos: [{ titulo: "Reglamento de evaluación", archivo }], respuesta })
+    const history: HistoryTurn[] = [{ question: "¿Cuánto pesa el examen?", answer: "El 70 %.", sentFields: [], notes: [note("v-1", "El examen pesa 70 % (página 2)."), note("v-0", "RETIRADO")] }]
+    world.documents = documents()
+    script([answer("Listo.")])
+    await run("¿Y la nota mínima?", history, { reader: reading().reader })
+
+    expect(gateway.requests[0].messages[1]).toEqual({ role: "assistant", content: "El 70 %.\n\nLo que ya leyó en los documentos:\n- Reglamento de evaluación: El examen pesa 70 % (página 2)." })
+    expect(everythingSent()).not.toContain("RETIRADO")
   })
 
   it("never sends the model document text that carries disability data", async () => {
     const secret = '<div data-block="identificacion">SECRETO</div>'
-    world.documents = documents({ list: [{ title: secret, summary: secret, bytes: 1 }], outline: () => [{ title: secret, from: 1, to: 1, summary: secret }] })
-    script([readingOf([1]), outlineOf(1), answer("Listo.")])
+    world.documents = documents({ list: [{ title: secret, summary: secret, bytes: 1, fileId: "v-1" }], card: () => ({ facts: [{ text: secret, page: 1, subjects: [] }], sections: [{ title: secret, from: 1, to: 1 }] }) })
+    script([readingOf([1]), cardsOf([1]), answer("Listo.")])
     await run("Hola", [], { reader: reading(secret).reader })
     expect(everythingSent()).not.toContain("SECRETO")
     expect(resultOf(1)).toEqual({ documentos: [{ numero: 1, titulo: OMITTED }], respuesta: OMITTED })

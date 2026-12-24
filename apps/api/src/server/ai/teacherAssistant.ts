@@ -1,5 +1,6 @@
 import { ANSWER, STEP_LIMIT, TIME_LIMIT, TOO_MANY_ERRORS } from "./assistantShared"
 import type { AiConfig } from "./config"
+import { addedUsage, costOf, NO_USAGE } from "./cost"
 import type { DocumentReader } from "./documentReader"
 import {
   AiContractException,
@@ -19,7 +20,7 @@ import {
 import { phpJson, strLimit, strRandom } from "./php"
 import { sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { teacherSystemPrompt } from "./teacherPrompt"
-import { MESSAGE_CHARACTERS, runTeacherTool, teacherToolsFor, type TeacherToolSession } from "./teacherTools"
+import { MESSAGE_CHARACTERS, runTeacherTool, teacherToolsFor, type DocumentNote, type TeacherToolSession } from "./teacherTools"
 import type { WebSearch, WebSource } from "./webSearch"
 
 export const NOT_ALLOWED = "no_permitido"
@@ -28,6 +29,7 @@ export const TEACHER_NOT_ALLOWED = "El pedido no se atendió: el asistente se de
 
 const RETRY = "No pude completar el pedido. Intente explicarlo de otra forma."
 const HISTORY_QUESTION = 4000
+const NOTE_CHARACTERS = 3000
 
 const MESSAGES: Record<string, string> = {
   [NO_BALANCE]: TEACHER_UNAVAILABLE,
@@ -42,18 +44,19 @@ const MESSAGES: Record<string, string> = {
 }
 
 /** `sources` are the numbered pages of the earlier answer, so its «[n]» keep their meaning. */
-export type HistoryTurn = { question: string; answer: string; sentFields: string[]; sources?: Pick<WebSource, "n" | "url">[] }
+export type HistoryTurn = { question: string; answer: string; sentFields: string[]; sources?: Pick<WebSource, "n" | "url">[]; notes?: DocumentNote[] }
 
-export type TeacherOutcome = {
+export type Expense = { usage: AiUsage; reading: AiUsage & { times: number }; usd: number; gatewayVersion: string }
+
+export type TeacherOutcome = Expense & {
   status: "completado" | "fallido"
   message: string
   errorCode: string | null
   sentFields: string[]
   sources: WebSource[]
+  notes: DocumentNote[]
   trace: { paso: number; funcion: string; resultado: string }[]
-  usage: AiUsage
   steps: number
-  gatewayVersion: string
 }
 
 /** `web` searches the trusted pages; null (or absent) when the list is empty or there is no provider. */
@@ -66,7 +69,7 @@ export type TeacherAssistantDeps = {
   web?: WebSearch | null
   reader?: DocumentReader | null
   /** Called after each tool that does not end the answer, with every tool used so far, so the teacher sees the progress. */
-  progress?: (used: string[]) => Promise<void>
+  progress?: (used: string[], expense: Expense) => Promise<void>
 }
 
 export function teacherHistory(turns: HistoryTurn[], snapshot: AssistantSnapshot): HistoryTurn[] {
@@ -77,11 +80,18 @@ export function teacherHistory(turns: HistoryTurn[], snapshot: AssistantSnapshot
 const sourcesLine = (sources: HistoryTurn["sources"] = []): string =>
   sources.length === 0 ? "" : `\n\nFuentes: ${sources.map((source) => `[${source.n}] ${source.url}`).join(" · ")}`
 
+function notesLine(notes: DocumentNote[] = [], { documents }: AssistantSnapshot): string {
+  const current = new Set((documents?.list ?? []).map(({ fileId }) => fileId))
+  const valid = notes.filter(({ documentos }) => documentos.every(({ archivo }) => current.has(archivo)))
+  if (valid.length === 0) return ""
+  return `\n\nLo que ya leyó en los documentos:\n${valid.map(({ documentos, respuesta }) => `- ${documentos.map(({ titulo }) => titulo).join(", ")}: ${strLimit(respuesta, NOTE_CHARACTERS)}`).join("\n")}`
+}
+
 function historyMessages(turns: HistoryTurn[], snapshot: AssistantSnapshot): AiMessage[] {
   const safe = (text: string, limit: number, after = "") => sendable(strLimit(text, limit) + after, snapshot.template.definition)
   return turns.flatMap((turn) => [
     { role: "user", content: safe(turn.question, HISTORY_QUESTION) },
-    { role: "assistant", content: safe(turn.answer, MESSAGE_CHARACTERS, sourcesLine(turn.sources)) },
+    { role: "assistant", content: safe(turn.answer, MESSAGE_CHARACTERS, sourcesLine(turn.sources) + notesLine(turn.notes, snapshot)) },
   ])
 }
 
@@ -148,14 +158,25 @@ export async function runTeacherAssistant(
   const web = deps.web ?? null
   const reader = deps.reader ?? null
   const deadline = now() + deps.config.maxSeconds * 1000
-  const session: TeacherToolSession = { snapshot, read: new Set(), web, reader, secondsLeft: () => (deadline - now()) / 1000, sources: [] }
+  const expense: Expense = { usage: NO_USAGE, reading: { times: 0, ...NO_USAGE }, usd: 0, gatewayVersion: "" }
+  const session: TeacherToolSession = {
+    snapshot,
+    read: new Set(),
+    web,
+    reader,
+    secondsLeft: () => (deadline - now()) / 1000,
+    sources: [],
+    notes: [],
+    spent: (model, usage) => {
+      expense.reading = { times: expense.reading.times + 1, ...addedUsage(expense.reading, usage) }
+      expense.usd += costOf(model, usage, now())
+    },
+  }
   const messages: AiMessage[] = [...historyMessages(turns, snapshot), { role: "user", content: opening(snapshot, request, web, reader) }]
   const tools = teacherToolsFor(session).map((tool) => tool.spec)
   // In the last step only responder is offered, so a long search ends with what was found instead of failing.
   const lastTools = tools.filter((tool) => tool.name === ANSWER)
   const trace: TeacherOutcome["trace"] = []
-  let usage: AiUsage = { prompt: 0, completion: 0, cached: 0 }
-  let gatewayVersion = ""
   let errors = 0
   const used: string[] = []
 
@@ -165,10 +186,10 @@ export async function runTeacherAssistant(
     errorCode,
     sentFields: [...new Set([...turns.flatMap((turn) => turn.sentFields), ...session.read])],
     sources: session.sources.map((source) => ({ ...source })),
+    notes: session.notes,
     trace,
-    usage,
     steps,
-    gatewayVersion,
+    ...expense,
   })
   const failed = (code: string, steps: number) => outcome("fallido", MESSAGES[code] ?? TEACHER_UNAVAILABLE, code, steps)
   const record = (paso: number, funcion: string, ok: boolean) => trace.push({ paso, funcion: strLimit(funcion, 60), resultado: ok ? "ok" : "error" })
@@ -194,8 +215,9 @@ export async function runTeacherAssistant(
       if (error instanceof AiGatewayUnavailable) return failed(UNAVAILABLE, step)
       throw error
     }
-    gatewayVersion = answer.gatewayVersion
-    usage = { prompt: usage.prompt + answer.usage.prompt, completion: usage.completion + answer.usage.completion, cached: usage.cached + answer.usage.cached }
+    expense.gatewayVersion = answer.gatewayVersion
+    expense.usage = addedUsage(expense.usage, answer.usage)
+    expense.usd += costOf(deps.config.model, answer.usage, now())
     const calls = answer.toolCalls.length > 0 ? answer.toolCalls : [implicit(answer)]
     messages.push({ role: "assistant", content: answer.content, tool_calls: calls, ...(answer.reasoning == null ? {} : { reasoning_content: answer.reasoning }) })
     let reply: string | null = null
@@ -209,7 +231,7 @@ export async function runTeacherAssistant(
     }
     if (reply !== null) return outcome("completado", reply, null, step)
     used.push(...calls.map((call) => call.name))
-    await deps.progress?.([...used])
+    await deps.progress?.([...used], { ...expense })
     errors = wrong ? errors + 1 : 0
     if (errors > deps.config.maxConsecutiveErrors) return failed(TOO_MANY_ERRORS, step)
   }

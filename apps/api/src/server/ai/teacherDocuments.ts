@@ -3,13 +3,14 @@ import { record } from "../configuration/phpValues"
 import { VIEW_READY } from "../academic/supportDocumentWrites"
 import { storageWriter, type StorageWriter } from "../http/storageWriter"
 
-export type ListedDocument = { title: string; summary: string; bytes: number }
-export type DocumentSection = { title: string; from: number; to: number; summary: string }
+export type ListedDocument = { title: string; summary: string; bytes: number; fileId: string }
+export type DocumentFact = { text: string; page: number; subjects: string[] }
+export type DocumentCard = { facts: DocumentFact[]; sections: { title: string; from: number; to: number }[] }
 export type DocumentFile = { fileId: string; pdf: Buffer }
 
 export type SupportDocuments = {
   list: ListedDocument[]
-  outline(number: number): DocumentSection[]
+  card(number: number): DocumentCard
   file(number: number): Promise<DocumentFile>
 }
 
@@ -17,16 +18,19 @@ type Row = { title: string; file: string; disk: string; path: string; bytes: num
 
 const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value)
 
-function outlineOf(stored: string | null): { summary: string; sections: DocumentSection[] } {
+const records = (value: unknown) => (Array.isArray(value) ? value.map(record) : [])
+const NO_CARD: DocumentCard = { facts: [], sections: [] }
+
+function outlineOf(stored: string | null): DocumentCard & { summary: string } {
   const parsed = record(stored === null ? null : JSON.parse(stored))
-  const sections = Array.isArray(parsed.secciones) ? parsed.secciones : []
   return {
     summary: typeof parsed.resumen === "string" ? parsed.resumen : "",
-    sections: sections.flatMap((value: unknown) => {
-      const item = record(value)
-      if (typeof item.titulo !== "string" || typeof item.resumen !== "string" || !isWhole(item.desde) || !isWhole(item.hasta)) return []
-      return [{ title: item.titulo, from: item.desde, to: item.hasta, summary: item.resumen }]
-    }),
+    facts: records(parsed.datos).flatMap(({ dato, pagina, asignaturas }) =>
+      typeof dato === "string" && dato.trim() !== "" && isWhole(pagina)
+        ? [{ text: dato, page: pagina, subjects: Array.isArray(asignaturas) ? asignaturas.filter((name): name is string => typeof name === "string") : [] }]
+        : [],
+    ),
+    sections: records(parsed.secciones).flatMap(({ titulo, desde, hasta }) => (typeof titulo === "string" && isWhole(desde) && isWhole(hasta) ? [{ title: titulo, from: desde, to: hasta }] : [])),
   }
 }
 
@@ -44,8 +48,11 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, storage: ()
   if (rows.length === 0) return null
   const outlines = rows.map((row) => outlineOf(row.outline))
   return {
-    list: rows.map((row, index) => ({ title: row.title, summary: outlines[index].summary, bytes: Number(row.bytes) })),
-    outline: (number) => outlines[number - 1]?.sections ?? [],
+    list: rows.map((row, index) => ({ title: row.title, summary: outlines[index].summary, bytes: Number(row.bytes), fileId: row.file })),
+    card(number) {
+      const found = outlines[number - 1]
+      return found === undefined ? NO_CARD : { facts: found.facts, sections: found.sections }
+    },
     async file(number) {
       const row = rows[number - 1]
       return { fileId: row.file, pdf: await storage().get(row.disk, row.path) }

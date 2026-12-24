@@ -19,7 +19,7 @@ import { institutionToday, systemNow } from "../shared/clock"
 import { requireBound, type Binder } from "../syllabus/boundSession"
 import type { DraftSyllabus } from "../syllabus/draftField"
 import { mayEdit } from "../syllabus/policy"
-import { assistantSwitchedOn, failTeacherAssistant, type TeacherAccessDeps } from "./teacherAnswerJob"
+import { assistantSwitchedOn, failedContent, failTeacherAssistant, type TeacherAccessDeps } from "./teacherAnswerJob"
 import { TEACHER_UNAVAILABLE } from "./teacherAssistant"
 import { answerText, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
 
@@ -93,11 +93,11 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   const open = await tx.openAnswer(auth.syllabus.id, auth.session.user.id)
   if (open === null) return
   if (!isStale(open, deps.now())) refuse(attribute, REQUEST_OPEN)
-  await tx.updateAnswer(open.id, { state: "fallido", content: { texto: "", error: TEACHER_UNAVAILABLE }, sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
+  await tx.updateAnswer(open.id, { state: "fallido", content: failedContent(open.content, TEACHER_UNAVAILABLE), sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
 // The tools the teacher can see as progress; anything else stored in the message is left out.
-const PROGRESS_TOOLS = new Set(["leer_campos", "leer_malla", "ver_indice_documento", "leer_documentos", "buscar_en_internet", "leer_pagina"])
+const PROGRESS_TOOLS = new Set(["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "buscar_en_internet", "leer_pagina"])
 
 const progressOf = (message: TeacherMessage): string[] => {
   const stored = message.content.progreso

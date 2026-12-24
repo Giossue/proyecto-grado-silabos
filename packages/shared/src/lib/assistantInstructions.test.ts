@@ -21,12 +21,13 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.ejemplos.match(/<\/ejemplo>/g)).toHaveLength(4)
   })
 
-  it("tell the assistant to choose the documents by title and summary, look at an index only when in doubt and read them with one question", () => {
+  it("tell the assistant to choose the documents by title and summary, look at their cards first and open them only for what is missing", () => {
     const documentStep = DEFAULT_INSTRUCTIONS.trabajo.split("\n").find((line) => line.startsWith("3. "))!
     expect(documentStep).toContain("Elige por su título y su resumen solo los que traten el tema")
     expect(documentStep).toContain("leer_documentos")
-    expect(documentStep).toContain("ver_indice_documento")
-    for (const tool of ["buscar_en_documentos", "leer_paginas_documento"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toContain(tool)
+    expect(documentStep).toContain("mira primero su ficha con ver_fichas")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Si en esta conversación ya leíste el dato")
+    for (const tool of ["buscar_en_documentos", "leer_paginas_documento", "ver_indice_documento"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toContain(tool)
   })
 
   it("tell the assistant to use the documents before suggesting what they regulate, not to repeat a useless reading and to give both sides of a contradiction", () => {

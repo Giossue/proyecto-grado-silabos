@@ -112,6 +112,19 @@ describe("the job that answers the teacher", () => {
     expect(answerOf(id).oldProposals).toEqual([])
   })
 
+  it("stores what the answer cost, and keeps what was spent when the job breaks halfway", async () => {
+    const id = await ask("Mejore la descripción", read("descripcion"), reply("Listo."))
+    expect(answerOf(id).content.costo_usd).toBe(0.000139)
+    expect(answerOf(id).content).not.toHaveProperty("uso_documentos")
+
+    const broken = asks("Otra vez")
+    script(read("descripcion"), new Error("se cayó"))
+    await expect(answerTeacherAssistant(broken, deps())).rejects.toThrow("se cayó")
+    await failTeacherAssistant(broken, deps())
+    expect(answerOf(broken)).toMatchObject({ state: "fallido", content: { texto: "", uso: { prompt: 100, completion: 10, cached: 80 }, costo_usd: 0.00007, version_pasarela: "guion" } })
+    expect(answerOf(broken).content).not.toHaveProperty("progreso")
+  })
+
   it("while it works, saves after each tool which tools it already used, so the teacher sees its progress", async () => {
     script(read("descripcion"), call("leer_malla", { ciclo: 1 }), read("objetivo_general"), reply("Listo."))
     const id = asks("Mejore la descripción")

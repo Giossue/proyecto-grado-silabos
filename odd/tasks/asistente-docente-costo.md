@@ -4,17 +4,23 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 
 ## Specs
 
-- S1 — Pedido del usuario (2026-12-24), textual: «claro, como hacemos eso, investiguemos primero articulos de google, de internet como crear una buena arquitectura para agentes y que sea barato». Respondía a la propuesta de que el asistente recuerde lo que ya leyó y registre los tokens de los PDF.
-- S2 — Propuesta pendiente de su visto bueno: registrar el gasto completo de cada respuesta (chat, PDF y caché); una ficha por documento con los datos útiles y su página, para abrir el PDF solo si falta el dato; y recordar dentro del chat lo que se leyó de un PDF.
-- S3 — La ficha amplía el índice que ya se guarda. No guarda el texto del PDF, que el usuario pidió quitar (`lectura-completa-documentos.md`, L5).
-- S4 — Comparar DeepSeek Flash con V4 Pro usando las mismas preguntas de prueba, cuando la cuenta tenga saldo.
+- S1 — Pedido del usuario (2026-12-24), textual: «claro, como hacemos eso, investiguemos primero articulos de google, de internet como crear una buena arquitectura para agentes y que sea barato». Tras ver la propuesta: «1. ok, y creemos una interfaz en admin, así mismo con el historial de cada chat, bien ordenado por periodo, facultad, carrera, usuario y demás / 2. ok / 3. ok / 4. Luego, veamos por ahora con gmini».
+- S2 — Gasto completo de cada respuesta: tokens del chat, tokens de leer los PDF, caché y costo en dólares al precio del momento. También el de armar la ficha de cada documento. Una respuesta que falla conserva lo que ya gastó.
+- S3 — Pantallas de Administración, en una sección «Asistente IA» del menú: «Gasto» (por período, facultad, carrera, docente o modelo, con su total) y «Chats» (lista con buscador, filtros y orden, y cada chat con sus preguntas, respuestas y costo). Solo Administración las ve.
+- S4 — Ficha por documento: al subirlo, la IA anota los datos útiles con su página. El asistente mira la ficha y abre el PDF solo si falta algo. Amplía el índice que ya se guarda; no guarda el texto del PDF, que el usuario pidió quitar (`lectura-completa-documentos.md`, L5). La ficha se pide con una herramienta y no va en cada pregunta: en cada vuelta costaría más de lo que ahorra (L4).
+- S5 — Memoria del chat: lo que se leyó de un PDF se recuerda en las preguntas siguientes del mismo chat, mientras ese archivo siga siendo el vigente.
+- S6 — Transparencia (supuesto): como Administración podrá leer los chats, la guía de la pantalla del docente se lo dice.
+- S7 — Sin cambios en la base: el gasto va en `mensajes_ia.contenido_mensaje` y la ficha en `documentos_apoyo.indice_documento`. Consecuencia: si un sílabo se reinicia o se elimina, sus chats y su gasto se borran con él, como hasta ahora. Finalizar un proceso los conserva.
+- S8 — Comparar DeepSeek Flash con V4 Pro queda para después; por ahora se usa Gemini.
 
 ## Tasks
 
-- [ ] T1 (S2) — registro del gasto por respuesta.
-- [ ] T2 (S2, S3) — ficha por documento.
-- [ ] T3 (S2) — notas de lo leído dentro del chat.
-- [ ] T4 (S4) — comparación de modelos.
+- [ ] T1 (S2) — gasto por respuesta y por ficha.
+- [ ] T2 (S4) — ficha por documento.
+- [ ] T3 (S5) — memoria del chat.
+- [ ] T4 (S3, S6) — API y pantallas de Administración.
+- [ ] T5 (S2–S6) — prueba real con Gemini y los PDF de Software, documentación y revisión independiente.
+- [ ] T6 (S8) — comparación de modelos, aplazada.
 
 ## Log
 

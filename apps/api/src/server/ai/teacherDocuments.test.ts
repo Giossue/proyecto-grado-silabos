@@ -5,6 +5,7 @@ import { supportDocumentsOn } from "./teacherDocuments"
 
 const outline = {
   resumen: "Cómo se califica.",
+  datos: [{ dato: "Nota mínima: 7 sobre 10", pagina: 12 }, { dato: "Habilidad: Adaptabilidad", pagina: 3, asignaturas: ["Cálculo I", 5] }, { dato: "Sin página" }, { dato: " ", pagina: 1 }],
   secciones: [{ titulo: "Capítulo 1. Evaluación", desde: 1, hasta: 4, resumen: "Cada parcial." }, { titulo: "Sin páginas", resumen: "Falta." }],
 }
 const rows = [
@@ -24,8 +25,8 @@ describe("the support documents the assistant reads", () => {
     const documents = (await supportDocumentsOn(db, "s-1"))!
 
     expect(documents.list).toEqual([
-      { title: "Perfil de egreso", summary: "", bytes: 2000 },
-      { title: "Reglamento", summary: "Cómo se califica.", bytes: 5000 },
+      { title: "Perfil de egreso", summary: "", bytes: 2000, fileId: "v-1" },
+      { title: "Reglamento", summary: "Cómo se califica.", bytes: 5000, fileId: "v-2" },
     ])
     expect(queries[0].values).toEqual(["lista", "s-1"])
     expect(queries[0].sql).toContain("documento.carrera_id = asignatura.carrera_id")
@@ -36,11 +37,11 @@ describe("the support documents the assistant reads", () => {
     expect(await supportDocumentsOn(dbAnswering([]).db, "s-1")).toBeNull()
   })
 
-  it("gives the index of a document by its number, leaving out malformed sections", async () => {
+  it("gives the card of a document by its number, leaving out malformed facts and sections", async () => {
     const documents = (await supportDocumentsOn(dbAnswering(rows).db, "s-1"))!
-    expect(documents.outline(2)).toEqual([{ title: "Capítulo 1. Evaluación", from: 1, to: 4, summary: "Cada parcial." }])
-    expect(documents.outline(1)).toEqual([])
-    expect(documents.outline(3)).toEqual([])
+    expect(documents.card(2)).toEqual({ facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }, { text: "Habilidad: Adaptabilidad", page: 3, subjects: ["Cálculo I"] }], sections: [{ title: "Capítulo 1. Evaluación", from: 1, to: 4 }] })
+    expect(documents.card(1)).toEqual({ facts: [], sections: [] })
+    expect(documents.card(3)).toEqual({ facts: [], sections: [] })
   })
 
   it("opens the PDF of a document from the storage only when it is asked for", async () => {

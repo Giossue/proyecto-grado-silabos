@@ -186,6 +186,12 @@ function failure(status: number, body: string): AiProviderError {
   return new AiProviderError(REJECTED, `El proveedor de IA rechazó la solicitud (${status})${detail}.`)
 }
 
+export const deepseekUsage = (envelope: PhpRecord): AiUsage => ({
+  prompt: phpInt(at(envelope, ["usage", "prompt_tokens"])),
+  completion: phpInt(at(envelope, ["usage", "completion_tokens"])),
+  cached: phpInt(at(envelope, ["usage", "prompt_cache_hit_tokens"])),
+})
+
 function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
   const finish = at(envelope, ["choices", "0", "finish_reason"])
   if (finish === "insufficient_system_resource") throw new AiProviderError(BUSY, "El proveedor de IA no tiene capacidad en este momento.")
@@ -214,11 +220,7 @@ function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
     content,
     toolCalls: calls,
     ...(reasoning === null ? {} : { reasoning }),
-    usage: {
-      prompt: phpInt(at(envelope, ["usage", "prompt_tokens"])),
-      completion: phpInt(at(envelope, ["usage", "completion_tokens"])),
-      cached: phpInt(at(envelope, ["usage", "prompt_cache_hit_tokens"])),
-    },
+    usage: deepseekUsage(envelope),
   }
 }
 

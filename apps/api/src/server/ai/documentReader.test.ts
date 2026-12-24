@@ -66,6 +66,7 @@ describe("leer con Gemini", () => {
           { type: "document", data: PDF.toString("base64"), mime_type: "application/pdf" },
           { type: "text", text: "¿Cuántas faltas?" },
         ],
+        generation_config: { thinking_level: "low" },
       },
     })
     expect(JSON.stringify(calls[0])).not.toContain("clave-ds")
@@ -102,6 +103,23 @@ describe("leer con DeepSeek", () => {
     const { files, stored } = cache({ "lector:deepseek:v-2": "file-1" })
     expect(await reader("deepseek", gone.deps, files).read(request())).toBe("Sí.")
     expect(stored.get("lector:deepseek:v-2")).toBe("file-2")
+  })
+})
+
+describe("lo que gasta una lectura", () => {
+  it("se avisa con el modelo que leyó y sus tokens, también si la respuesta no sirve", async () => {
+    const spent: unknown[] = []
+    const note = (model: string, usage: unknown) => void spent.push([model, usage])
+    const gemini = { status: "completed", steps: [{ type: "model_output", content: [{ type: "text", text: "Sí." }] }], usage: { total_input_tokens: 11000, total_output_tokens: 90, total_thought_tokens: 10, total_cached_tokens: 4000 } }
+    const deepseek = { choices: [{ finish_reason: "length", message: { content: "A medias" } }], usage: { prompt_tokens: 9000, completion_tokens: 50, prompt_cache_hit_tokens: 8000 } }
+
+    await reader("gemini", http(Response.json(gemini)).deps).read(request(), note)
+    await reader("deepseek", http(uploaded("f"), Response.json(deepseek)).deps).read(request(), note).catch(() => undefined)
+
+    expect(spent).toEqual([
+      ["gemini-helium", { prompt: 11000, completion: 100, cached: 4000 }],
+      ["deepseek-flash", { prompt: 9000, completion: 50, cached: 8000 }],
+    ])
   })
 })
 

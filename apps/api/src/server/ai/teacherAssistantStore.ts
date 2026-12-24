@@ -18,6 +18,7 @@ import type { HistoryTurn } from "./teacherAssistant"
 import type { RequestedCorrection, SyllabusReading } from "./teacherContext"
 import { curriculumOn } from "./teacherCurriculum"
 import { supportDocumentsOn } from "./teacherDocuments"
+import type { DocumentNote } from "./teacherTools"
 import type { WebSource } from "./webSearch"
 
 export type TeacherMessageState = "pendiente" | "en_ejecucion" | "completado" | "fallido"
@@ -76,6 +77,16 @@ export function sourcesOf({ content }: Pick<TeacherMessage, "content">): WebSour
     const url = phpString(source.url ?? "")
     if (typeof source.n !== "number" || !Number.isInteger(source.n) || source.n < 1 || !url.startsWith("https://")) return []
     return [{ n: source.n, titulo: phpString(source.titulo ?? ""), url, sitio: phpString(source.sitio ?? ""), resumen: phpString(source.resumen ?? "") }]
+  })
+}
+
+const textOr = (value: unknown): string => (typeof value === "string" ? value : "")
+
+export function notesOf({ content }: Pick<TeacherMessage, "content">): DocumentNote[] {
+  return (Array.isArray(content.lecturas) ? content.lecturas : []).flatMap((stored: unknown) => {
+    const { documentos, respuesta } = record(stored)
+    const files = (Array.isArray(documentos) ? documentos : []).map(record).map(({ titulo, archivo }) => ({ titulo: textOr(titulo), archivo: textOr(archivo) }))
+    return files.length === 0 || textOr(respuesta) === "" ? [] : [{ documentos: files, respuesta: textOr(respuesta) }]
   })
 }
 
@@ -188,7 +199,7 @@ export function createTeacherAssistantStore(prisma: PrismaService): TeacherAssis
         order by m.creado_en desc limit ${limit}`
       return found.reverse().map(({ question: asked, ...row }) => {
         const answer = messageOf(row)
-        return { question: asked, answer: answerText(answer), sentFields: answer.sentFields, sources: sourcesOf(answer) }
+        return { question: asked, answer: answerText(answer), sentFields: answer.sentFields, sources: sourcesOf(answer), notes: notesOf(answer) }
       })
     },
     transaction: (work) => inTransaction(prisma, (tx) => work(teacherAssistantTx(tx))),

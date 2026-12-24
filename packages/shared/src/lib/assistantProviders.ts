@@ -10,7 +10,9 @@ export const ASSISTANT_REASONING_NAMES = { none: "Sin razonar", minimal: "Mínim
 
 export type AssistantReasoning = keyof typeof ASSISTANT_REASONING_NAMES
 
-export type AssistantModel = { id: string; name: string; reasoning: readonly AssistantReasoning[]; usualReasoning: AssistantReasoning }
+export type TokenPrice = { input: number; cached: number; output: number; peak: number }
+
+export type AssistantModel = { id: string; name: string; reasoning: readonly AssistantReasoning[]; usualReasoning: AssistantReasoning; price: TokenPrice }
 
 export type AssistantChoice = { provider: AssistantProvider; model: string; reasoning: AssistantReasoning }
 
@@ -18,12 +20,12 @@ const DEEPSEEK_REASONING = ["none", "low", "high", "max"] as const
 
 export const ASSISTANT_MODELS: Record<AssistantProvider, readonly [AssistantModel, ...AssistantModel[]]> = {
   deepseek: [
-    { id: "deepseek-v4-pro", name: "V4 Pro", reasoning: DEEPSEEK_REASONING, usualReasoning: "high" },
-    { id: "deepseek-flash", name: "Flash", reasoning: DEEPSEEK_REASONING, usualReasoning: "high" },
+    { id: "deepseek-v4-pro", name: "V4 Pro", reasoning: DEEPSEEK_REASONING, usualReasoning: "high", price: { input: 0.66, cached: 0.022, output: 1.98, peak: 2 } },
+    { id: "deepseek-flash", name: "Flash", reasoning: DEEPSEEK_REASONING, usualReasoning: "high", price: { input: 0.15, cached: 0.003, output: 0.6, peak: 2 } },
   ],
   gemini: [
-    { id: "gemini-helium", name: "Helium", reasoning: ["minimal", "low", "medium", "high", "xhigh"], usualReasoning: "low" },
-    { id: "gemini-4-neon", name: "Neon", reasoning: ["low", "medium", "high", "xhigh"], usualReasoning: "low" },
+    { id: "gemini-helium", name: "Helium", reasoning: ["minimal", "low", "medium", "high", "xhigh"], usualReasoning: "low", price: { input: 1.5, cached: 0.075, output: 7.5, peak: 1 } },
+    { id: "gemini-4-neon", name: "Neon", reasoning: ["low", "medium", "high", "xhigh"], usualReasoning: "low", price: { input: 3, cached: 0.15, output: 15, peak: 1 } },
   ],
 }
 

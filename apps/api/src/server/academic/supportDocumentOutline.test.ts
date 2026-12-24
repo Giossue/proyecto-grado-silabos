@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import type { ReadRequest } from "../ai/documentReader"
+import type { AiUsage } from "../ai/gateway"
 import { buildSupportDocumentOutline, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
 import { createSupportDocumentOutlineJob } from "./supportDocumentOutlineJob"
 
 const section = (titulo: string, desde: number, hasta: number, resumen = `Resumen de ${titulo}.`) => ({ titulo, desde, hasta, resumen })
-const written = (outline: unknown) => JSON.stringify(outline)
+const fact = (dato: string, pagina: number, ...asignaturas: string[]) => ({ dato, pagina, ...(asignaturas.length === 0 ? {} : { asignaturas }) })
+const written = (outline: object) => JSON.stringify({ datos: [], ...outline })
 const PDF = Buffer.from("%PDF")
 
 function world(answer: string | Error = written({ resumen: "Reglas de las prácticas.", secciones: [section("Capítulo 1", 1, 3)] }), source: Partial<OutlineSource> | null = {}) {
@@ -24,14 +26,16 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
       missing: async () => [],
     },
     reader: vi.fn(async () => ({
-      read: async (request: ReadRequest) => {
+      read: async (request: ReadRequest, spent?: (model: string, usage: AiUsage) => void) => {
         asked.push(request)
+        spent?.("gemini-helium", { prompt: 10_000, cached: 0, completion: 2_000 })
         if (answer instanceof Error) throw answer
         return answer
       },
     })),
     file: vi.fn(async () => PDF),
     pageCount: async () => 9,
+    now: () => Date.UTC(2026, 11, 24, 15),
     warn: vi.fn(),
   }
   return { deps, saved, asked, state }
@@ -39,9 +43,9 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
 
 const build = (deps: SupportDocumentOutlineDeps) => buildSupportDocumentOutline("d-1", "o-1", deps)
 
-describe("building the index of a support document", () => {
-  it("asks the chosen reader for the index of the whole PDF and saves its summary and sections for that file", async () => {
-    const { deps, saved, asked } = world("Aquí está:\n```json\n" + written({ resumen: " Regula las\nprácticas. ", secciones: [section("Capítulo 2", 4, 9), section("Capítulo 1", 1, 3)] }) + "\n```")
+describe("building the card of a support document", () => {
+  it("asks the chosen reader for the card of the whole PDF and saves its summary, facts and sections for that file, with what it cost", async () => {
+    const { deps, saved, asked } = world("Aquí está:\n```json\n" + written({ resumen: " Regula las\nprácticas. ", datos: [fact(" Nota mínima:\n7 sobre 10 ", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 2", 4, 9), section("Capítulo 1", 1, 3)] }) + "\n```")
 
     await build(deps)
 
@@ -50,7 +54,7 @@ describe("building the index of a support document", () => {
     expect(asked[0].documents).toEqual([{ number: 1, title: "Reglamento de prácticas", fileId: "v-1", pdf: PDF }])
     expect(asked[0].question).toContain("9 páginas")
     expect(asked[0].question).toContain("solo con un objeto JSON")
-    expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)] } }])
+    expect(saved).toEqual([{ documentId: "d-1", originalId: "o-1", outline: { resumen: "Regula las prácticas.", datos: [fact("Nota mínima: 7 sobre 10", 8), fact("Asistencia: 75 %", 2)], secciones: [section("Capítulo 1", 1, 3), section("Capítulo 2", 4, 9)], costo_usd: 0.03 } }])
   })
 
   it("drops malformed sections and those outside the document, and keeps at most eighty", async () => {
@@ -62,6 +66,27 @@ describe("building the index of a support document", () => {
     expect(saved[0].outline.secciones).toHaveLength(80)
     expect(saved[0].outline.secciones[0].titulo).toBe("S0")
     expect(saved[0].outline.resumen).toHaveLength(300)
+  })
+
+  it("keeps which subjects a fact is about, whole tables included, and treats one without usable names as general", async () => {
+    const table = Array.from({ length: 90 }, (_, index) => fact(`Contenido ${index}`, 3, `Materia ${index}`))
+    const { deps, saved } = world(written({ resumen: "x", secciones: [], datos: [{ dato: "Habilidad: Adaptabilidad", pagina: 3, asignaturas: [" Cálculo\nI ", "", 7] }, { dato: "General", pagina: 1, asignaturas: [] }, ...table] }))
+
+    await build(deps)
+
+    expect(saved[0].outline.datos.slice(0, 2)).toEqual([fact("Habilidad: Adaptabilidad", 3, "Cálculo I"), fact("General", 1)])
+    expect(saved[0].outline.datos).toHaveLength(92)
+  })
+
+  it("drops malformed facts and those outside the document, cuts the long ones and keeps at most forty general ones", async () => {
+    const good = Array.from({ length: 70 }, (_, index) => fact(`Dato ${index}`, 1))
+    const { deps, saved } = world(written({ resumen: "x", secciones: [], datos: [fact("Fuera", 10), fact("Cero", 0), fact(" ", 1), { dato: "Sin página" }, 5, fact("d".repeat(700), 1), ...good] }))
+
+    await build(deps)
+
+    expect(saved[0].outline.datos).toHaveLength(40)
+    expect(saved[0].outline.datos[0].dato).toHaveLength(600)
+    expect(saved[0].outline.datos[1]).toEqual(fact("Dato 0", 1))
   })
 
   it("fails, so the job tries again, when the answer has no usable index or the reader does not answer", async () => {

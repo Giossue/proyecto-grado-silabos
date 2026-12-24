@@ -1,5 +1,5 @@
 import type { DraftSyllabus } from "../syllabus/draftField"
-import { answerText, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
+import { answerText, notesOf, OPEN_ANSWER_STATES, sourcesOf, type TeacherAssistantStore, type TeacherAssistantTx, type TeacherMessage } from "./teacherAssistantStore"
 import type { SyllabusReading } from "./teacherContext"
 import { SUBJECT_ID, teacherWorld, type TeacherWorld } from "./teacherTesting"
 
@@ -131,6 +131,7 @@ export function fakeTeacherStore(world: StoreWorld): TeacherAssistantStore {
         answer: answerText(answer),
         sentFields: [...answer.sentFields],
         sources: sourcesOf(answer),
+        notes: notesOf(answer),
       }))
     },
     async transaction(work) {

@@ -164,8 +164,8 @@ describe("teacher assistant store", () => {
     ])
 
     expect(await createTeacherAssistantStore(db as PrismaService).earlierTurns(question, 6)).toEqual([
-      { question: "Mejore", answer: "Primera\n\n**Descripción**\n\nVieja", sentFields: [FIELD], sources: [] },
-      { question: "Otra vez", answer: "Segunda", sentFields: [], sources: [] },
+      { question: "Mejore", answer: "Primera\n\n**Descripción**\n\nVieja", sentFields: [FIELD], sources: [], notes: [] },
+      { question: "Otra vez", answer: "Segunda", sentFields: [], sources: [], notes: [] },
     ])
   })
 
@@ -179,7 +179,16 @@ describe("teacher assistant store", () => {
 
     expect(sourcesOf((await store.message("m1"))!)).toEqual(pages)
     expect(sourcesOf({ content: { texto: "Antes de las fuentes." } })).toEqual([])
-    expect(await store.earlierTurns(question, 6)).toEqual([{ question: "Deme temas", answer: "- Modelo OSI [1]", sentFields: [], sources: pages }])
+    expect(await store.earlierTurns(question, 6)).toEqual([{ question: "Deme temas", answer: "- Modelo OSI [1]", sentFields: [], sources: pages, notes: [] }])
+  })
+
+  it("hands the model what it read in the documents with its earlier answer, leaving out malformed notes", async () => {
+    const note = { documentos: [{ titulo: "Reglamento", archivo: "v-1" }], respuesta: "El examen pesa 70 % (página 2)." }
+    const { db } = recordingDb(() => [{ ...answerRow("m1", { texto: "El 70 %.", lecturas: [note, { documentos: [], respuesta: "Sin documento" }, { documentos: note.documentos }, 5] }), question: "¿Cuánto pesa?" }])
+
+    const [turn] = await createTeacherAssistantStore(db as PrismaService).earlierTurns(question, 6)
+
+    expect(turn.notes).toEqual([note])
   })
 
   it("runs its writes with the shared transaction options", async () => {

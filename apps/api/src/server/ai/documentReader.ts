@@ -1,11 +1,12 @@
 import { isRecord } from "../configuration/phpValues"
 import { hostedProvider, type AiConfig } from "./config"
-import { DEEPSEEK_API, defaultHttpDeps, type HttpDeps } from "./gateway"
-import { GEMINI_ENDPOINT, geminiHeaders } from "./geminiGateway"
+import { DEEPSEEK_API, deepseekUsage, defaultHttpDeps, type AiUsage, type HttpDeps } from "./gateway"
+import { GEMINI_ENDPOINT, geminiHeaders, geminiUsage } from "./geminiGateway"
 
 export type WholeDocument = { number: number; title: string; fileId: string; pdf: Buffer }
 export type ReadRequest = { instructions: string; question: string; documents: WholeDocument[]; seconds: number }
-export type DocumentReader = { read(request: ReadRequest): Promise<string> }
+export type Spent = (model: string, usage: AiUsage) => void
+export type DocumentReader = { read(request: ReadRequest, spent?: Spent): Promise<string> }
 export type UploadedFiles = { get(key: string): Promise<string | null>; set(key: string, value: string, seconds: number): Promise<unknown>; forget(key: string): Promise<unknown> }
 
 export class DocumentReaderUnavailable extends Error {}
@@ -14,6 +15,7 @@ export const READER_BYTES = 40 * 1024 * 1024
 export const UPLOAD_SECONDS = 7 * 86400
 
 const DEEPSEEK_READER = "deepseek-flash"
+const GEMINI_READING = "low"
 const CACHE_MARGIN_SECONDS = 3600
 const RETRY_MS = 2000
 const OUTPUT_TOKENS = 32768
@@ -47,7 +49,7 @@ async function envelopeOf(response: Response): Promise<Record<string, unknown>> 
   return envelope
 }
 
-async function readWithGemini(config: AiConfig, request: ReadRequest, send: Send): Promise<string> {
+async function readWithGemini(config: AiConfig, request: ReadRequest, send: Send, spent: Spent): Promise<string> {
   const response = await send(GEMINI_ENDPOINT, {
     headers: { ...JSON_HEADERS, ...geminiHeaders(config) },
     body: JSON.stringify({
@@ -61,10 +63,11 @@ async function readWithGemini(config: AiConfig, request: ReadRequest, send: Send
         ]),
         { type: "text", text: request.question },
       ],
-      generation_config: { max_output_tokens: OUTPUT_TOKENS },
+      generation_config: { max_output_tokens: OUTPUT_TOKENS, thinking_level: GEMINI_READING },
     }),
   })
   const envelope = await envelopeOf(response)
+  spent(config.model, geminiUsage(envelope))
   if (envelope.status !== "completed") return ""
   return items(envelope.steps)
     .filter((step) => step.type === "model_output")
@@ -74,7 +77,7 @@ async function readWithGemini(config: AiConfig, request: ReadRequest, send: Send
     .join("")
 }
 
-async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, files: UploadedFiles): Promise<string> {
+async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, files: UploadedFiles, spent: Spent): Promise<string> {
   const authorization = { Authorization: `Bearer ${config.apiKey.trim()}` }
   const keyOf = (document: WholeDocument): string => `lector:deepseek:${document.fileId}`
 
@@ -113,7 +116,9 @@ async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Se
     await Promise.all(request.documents.map((document) => files.forget(keyOf(document))))
     response = await ask(await Promise.all(request.documents.map(upload)))
   }
-  const [choice] = items((await envelopeOf(response)).choices)
+  const envelope = await envelopeOf(response)
+  spent(DEEPSEEK_READER, deepseekUsage(envelope))
+  const [choice] = items(envelope.choices)
   return choice?.finish_reason === "stop" && isRecord(choice.message) ? textOf(choice.message.content) : ""
 }
 
@@ -121,7 +126,7 @@ export function documentReaderFor(config: AiConfig, files: UploadedFiles, deps: 
   const provider = hostedProvider(config)
   if (provider === null) return null
   return {
-    async read(request) {
+    async read(request, spent = () => undefined) {
       const signal = AbortSignal.timeout(request.seconds * 1000)
       const once: Send = async (url, init) => {
         try {
@@ -137,7 +142,7 @@ export function documentReaderFor(config: AiConfig, files: UploadedFiles, deps: 
         await deps.sleep(RETRY_MS)
         return once(url, init)
       }
-      const answer = (provider === "gemini" ? await readWithGemini(config, request, send) : await readWithDeepseek(config, request, send, files)).trim()
+      const answer = (provider === "gemini" ? await readWithGemini(config, request, send, spent) : await readWithDeepseek(config, request, send, files, spent)).trim()
       if (answer === "") throw new DocumentReaderUnavailable(INVALID_ANSWER)
       return answer
     },
