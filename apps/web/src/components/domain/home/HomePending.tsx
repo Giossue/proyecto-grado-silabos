@@ -73,7 +73,7 @@ function PendingCard({ groups, loading, error, onRetry }: { groups: Group[]; loa
           </div>
         ) : shown.length === 0 ? (
           <p className="flex items-center gap-2 px-2 py-3 text-muted-foreground">
-            <CircleCheck className="size-5 shrink-0 text-success-soft-foreground" aria-hidden="true" />
+            <CircleCheck className="size-5 shrink-0 text-primary-readable" aria-hidden="true" />
             Sin pendientes
           </p>
         ) : (
