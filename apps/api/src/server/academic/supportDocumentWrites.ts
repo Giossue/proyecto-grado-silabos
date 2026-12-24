@@ -19,7 +19,7 @@ import { presentedDocument, type SupportDocumentType } from "./supportDocuments"
 import type { SupportDocumentStages } from "./supportDocumentStage"
 
 export const SUPPORT_DISK = "private"
-export const MAX_KILOBYTES = 20480
+export const MAX_KILOBYTES = 5120
 
 const UPLOADS_PER_MINUTE = 20
 const FILE_NAME_CHARACTERS = 250
@@ -28,7 +28,7 @@ const PDF = "application/pdf"
 const MESSAGES = {
   fileRequired: "Elija el archivo.",
   fileType: "Suba un PDF.",
-  fileMax: "El archivo no puede superar los 20 MB.",
+  fileMax: "El archivo no puede superar los 5 MB.",
   institutional: "Este documento lo sube Administración.",
   career: "Este documento lo sube cada carrera.",
   otherCareer: "Cambió de carrera en otra pestaña. Recargue la pantalla.",

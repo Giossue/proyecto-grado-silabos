@@ -21,7 +21,7 @@ import { highlightBoxClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { cn, withoutFinalPeriod } from "@/lib/utils"
 
-const MAX_BYTES = 20 * 1024 * 1024
+const MAX_BYTES = 5 * 1024 * 1024
 
 const failureOf = (reason: unknown, fallback: string): string =>
   withoutFinalPeriod(reason instanceof ApiError ? (Object.values(reason.errors)[0]?.[0] ?? reason.message) : fallback)
@@ -152,7 +152,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange }: Supp
           disabled={sending !== null}
           invalid={Boolean(error)}
           state={sending ? "uploading" : "idle"}
-          hint="PDF de hasta 20 MB"
+          hint="PDF de hasta 5 MB"
         />
         {error ? <FieldError role="alert" errors={[error]} /> : null}
         {replacing && sending === null ? (

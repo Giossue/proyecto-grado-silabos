@@ -162,7 +162,7 @@ describe("uploading the document of a career", () => {
     ])
   })
 
-  it("only takes a PDF of up to 20 MB", async () => {
+  it("only takes a PDF of up to 5 MB", async () => {
     asRole("coordinador")
     const refused = async (file: SentFile | null) => {
       const answer = await read(await upload(PROJECT, file))
@@ -172,8 +172,9 @@ describe("uploading the document of a career", () => {
     for (const name of ["habilidades.docx", "workbook.xlsx"]) expect(await refused({ name, content: fixture(name) })).toEqual([422, { file: ["Suba un PDF."] }])
     expect(await refused({ name: "disfrazado.pdf", content: fixture("habilidades.docx") })).toEqual([422, { file: ["Suba un PDF."] }])
     expect(await refused({ name: "proyecto.docx", content: PDF })).toEqual([422, { file: ["Suba un PDF."] }])
-    expect(await refused({ name: "enorme.pdf", content: Buffer.concat([Buffer.from(PDF), Buffer.alloc(20 * 1024 * 1024)]) })).toEqual([422, { file: ["El archivo no puede superar los 20 MB."] }])
+    expect(await refused({ name: "enorme.pdf", content: Buffer.concat([Buffer.from(PDF), Buffer.alloc(5 * 1024 * 1024)]) })).toEqual([422, { file: ["El archivo no puede superar los 5 MB."] }])
     expect(data.documents.size + data.objects.size + outlined.length).toBe(0)
+    expect((await upload(PROJECT, { name: "justo.pdf", content: Buffer.concat([Buffer.from(PDF), Buffer.alloc(5 * 1024 * 1024 - Buffer.byteLength(PDF))]) })).status).toBe(201)
   })
 
   it("answers in Spanish when the request is above the server limit", async () => {

@@ -130,6 +130,10 @@ describe("Documentos de apoyo de la carrera", () => {
     expect(uploadSupportDocument).not.toHaveBeenCalled()
     expect(problem("Habilidades blandas")).toBe("Seleccione un archivo PDF")
 
+    await pick("Habilidades blandas", new File([new Uint8Array(5 * 1024 * 1024 + 1)], "grande.pdf", { type: "application/pdf" }))
+    expect(uploadSupportDocument).not.toHaveBeenCalled()
+    expect(problem("Habilidades blandas")).toBe("El PDF no puede superar los 5 MB")
+
     await pick("Habilidades blandas", pdf())
     expect(problem("Habilidades blandas")).toBe("Suba un PDF")
     expect(input("Habilidades blandas").disabled).toBe(false)

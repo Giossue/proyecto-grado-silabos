@@ -13,7 +13,7 @@ import { AcademicDeps } from "./academic-deps"
 const CAREER = { name: "career", format: "uuid", description: "Carrera sobre la que trabaja el administrador." }
 const DOCUMENT = { name: "document", format: "uuid" }
 const TYPE = { name: "type", format: "uuid", description: "Tipo de documento que pide Administración." }
-const FILE = { schema: { type: "object", required: ["file"], properties: { file: { type: "string", format: "binary", description: "PDF de hasta 20 MB. Reemplaza al que hubiera." } } } }
+const FILE = { schema: { type: "object", required: ["file"], properties: { file: { type: "string", format: "binary", description: "PDF de hasta 5 MB. Reemplaza al que hubiera." } } } }
 const TYPE_BODY = {
   schema: {
     type: "object",
