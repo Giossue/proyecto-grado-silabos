@@ -19,6 +19,7 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - [x] T2 (S2) — bienvenida, commit `f7fb70c5`.
 - [x] T3 (S3–S8) — piezas comunes, reproductor, «Recorrido del sílabo», y ayuda y guía de «Inicio».
 - [x] T4 — visto bueno del usuario al estilo (L5).
+- [ ] T6 (L11) — llevar la música a producción sin publicarla en el repositorio; espera la decisión del usuario.
 - [x] T5 — un tutorial por rol, propuesto por el asistente y aceptado con «ok, sigue con el resto» (L6).
 
 ## Log
@@ -33,3 +34,5 @@ Objetivo: que «Inicio» dé la bienvenida y enseñe el sistema con una serie de
 - L8 (2026-12-24) — Textual: «Ocupemos más espacio y quitemos esto que dice inicio». «Inicio» usa el ancho de las pantallas de documento (`size="document"`) y su título queda solo para lectores de pantalla (`titleHidden` en `PageFrame`). La animación crece con el ancho, hasta donde cabe a lo alto con sus botones.
 - L9 (2026-12-24) — Textual: «Y pon mejor Bienvenido, Todo el nombre». El saludo es «Bienvenido, » y el nombre completo.
 - L10 (2026-12-24) — Textual: «No me gusta que se vea como un tab y que eso ocupe mucho espacio, porque en una derecha quería poner como una entrada para acciones rápidas o como un resumen de lo pendiente, dependiendo del rol». Los tutoriales pasan a tarjetas con miniatura y duración que se abren en una ventana; GSAP se descarga al acercarse a una tarjeta, ya no al abrir «Inicio». A la derecha va «Pendientes», distinto por rol, con enlace directo en cada fila. Sin cambios en la API ni en la base. Una prueba comprueba que la duración anunciada es la del guion.
+- L11 (2026-12-24) — Textual: «usa esta música para los tutoriales, ahi acomodale bien el volumen». Es «Tutorial Music» de Moonlight Sounds, descargada por el usuario (el nombre de la carpeta es el de Envato Elements). Fragmento de 57 s de la versión «loop», en mp3 de 80 kbps (0,7 MB), a -16 LUFS. Suena a unos -31 LUFS, por debajo de los efectos, que subieron de 0,35 a 0,55; entra en 0,8 s, se repite, se detiene con «Pausar» y se apaga en los 2 s finales. El archivo está en `apps/web/public/audio/tutoriales.mp3`, ignorado por git: el repositorio es público y la licencia no permite redistribuirla como archivo fuente (resumen de la ayuda de Envato; no se pudo leer el texto completo). Sin el archivo, el tutorial funciona igual, sin música.
+- Para volver a generarlo: `ffmpeg -i …_loop.wav -t 57.03 -af volume=-6dB -ar 44100 -c:a libmp3lame -b:a 80k -map_metadata -1 apps/web/public/audio/tutoriales.mp3`.

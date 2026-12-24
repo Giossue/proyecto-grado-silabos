@@ -2,7 +2,15 @@ export type SoundName = "key" | "pop" | "click" | "paper" | "sign" | "status" | 
 
 export type PlaySound = (name: SoundName) => void
 
-export type Soundboard = { play: PlaySound; mute: (muted: boolean) => void; resume: () => void; pause: () => void; close: () => void }
+export type Soundboard = {
+  play: PlaySound
+  mute: (muted: boolean) => void
+  resume: () => void
+  pause: () => void
+  /** Baja la música poco a poco hasta apagarla; `resume` la vuelve a empezar. */
+  finish: () => void
+  close: () => void
+}
 
 const MUTED_KEY = "tutoriales-sin-sonido"
 
@@ -22,7 +30,13 @@ export const saveMuted = (muted: boolean): void => {
   }
 }
 
-const VOLUME = 0.35
+const EFFECTS_VOLUME = 0.55
+
+/** El archivo está a -16 LUFS: con este volumen la música queda a unos -31, por debajo de los efectos. */
+const MUSIC_VOLUME = 0.18
+const MUSIC_IN = 0.8
+export const MUSIC_OUT = 2
+const MUSIC_FILE = "/audio/tutoriales.mp3"
 
 type Note = { from: number; to?: number; at?: number; length: number; volume: number; type?: OscillatorType }
 type Breath = { from: number; to: number; length: number; volume: number; sharpness: number }
@@ -47,14 +61,17 @@ const BREATHS: Partial<Record<SoundName, Breath>> = {
   paper: { from: 500, to: 2400, length: 0.5, volume: 0.85, sharpness: 0.9 },
 }
 
-export const silent: Soundboard = { play: () => {}, mute: () => {}, resume: () => {}, pause: () => {}, close: () => {} }
+export const silent: Soundboard = { play: () => {}, mute: () => {}, resume: () => {}, pause: () => {}, finish: () => {}, close: () => {} }
 
 export const createSoundboard = (muted: boolean): Soundboard => {
   if (typeof AudioContext === "undefined") return silent
   const context = new AudioContext()
+  const master = context.createGain()
+  master.gain.value = muted ? 0 : 1
+  master.connect(context.destination)
   const output = context.createGain()
-  output.gain.value = muted ? 0 : VOLUME
-  output.connect(context.destination)
+  output.gain.value = EFFECTS_VOLUME
+  output.connect(master)
   const noise = context.createBuffer(1, context.sampleRate, context.sampleRate)
   const samples = noise.getChannelData(0)
   for (let index = 0; index < samples.length; index++) samples[index] = Math.random() * 2 - 1
@@ -93,6 +110,43 @@ export const createSoundboard = (muted: boolean): Soundboard => {
     source.start(start, Math.random() * 0.2, length)
   }
 
+  let track: AudioBuffer | null = null
+  let wanted = false
+  let playing: { source: AudioBufferSourceNode; gain: GainNode } | null = null
+
+  const startMusic = (): void => {
+    if (!wanted || track === null || playing !== null) return
+    const source = context.createBufferSource()
+    const gain = context.createGain()
+    source.buffer = track
+    source.loop = true
+    gain.gain.setValueAtTime(0, context.currentTime)
+    gain.gain.linearRampToValueAtTime(MUSIC_VOLUME, context.currentTime + MUSIC_IN)
+    source.connect(gain).connect(master)
+    source.start()
+    playing = { source, gain }
+  }
+
+  const stopMusic = (): void => {
+    wanted = false
+    if (playing === null) return
+    const { source, gain } = playing
+    const now = context.currentTime
+    playing = null
+    gain.gain.cancelScheduledValues(now)
+    gain.gain.setValueAtTime(gain.gain.value, now)
+    gain.gain.linearRampToValueAtTime(0, now + MUSIC_OUT)
+    source.stop(now + MUSIC_OUT)
+  }
+
+  const loadMusic = async (): Promise<void> => {
+    const response = await fetch(MUSIC_FILE)
+    if (!response.ok) return
+    track = await context.decodeAudioData(await response.arrayBuffer())
+    startMusic()
+  }
+  void loadMusic().catch(() => undefined)
+
   return {
     play: (name) => {
       if (context.state !== "running") return
@@ -100,9 +154,14 @@ export const createSoundboard = (muted: boolean): Soundboard => {
       const air = BREATHS[name]
       if (air) breath(air)
     },
-    mute: (next) => output.gain.setTargetAtTime(next ? 0 : VOLUME, context.currentTime, 0.02),
-    resume: () => void context.resume().catch(() => undefined),
+    mute: (next) => master.gain.setTargetAtTime(next ? 0 : 1, context.currentTime, 0.02),
+    resume: () => {
+      wanted = true
+      void context.resume().catch(() => undefined)
+      startMusic()
+    },
     pause: () => void context.suspend().catch(() => undefined),
+    finish: stopMusic,
     close: () => void context.close().catch(() => undefined),
   }
 }

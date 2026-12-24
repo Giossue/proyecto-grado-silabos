@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils"
 import { buildTutorial, chapterAt, chapterProgress, type BuiltTutorial } from "./buildTutorial"
 import { sceneTools } from "./motion"
 import { SceneCaptions, SceneCursor } from "./pieces"
-import { readMuted, saveMuted, type Soundboard } from "./sound"
+import { MUSIC_OUT, readMuted, saveMuted, type Soundboard } from "./sound"
 import { TUTORIAL_GRID } from "./tutorialGrid"
 import type { Tutorial } from "./types"
 
@@ -83,6 +83,7 @@ export default function TutorialPlayer({ tutorial, sounds, autoPlay = false }: T
           time.current = timeline.time()
           paint(time.current, spans)
           setChapter(chapterAt(spans, time.current))
+          if (timeline.duration() - time.current < MUSIC_OUT) sounds.finish()
         })
         .eventCallback("onComplete", () => {
           playing.current = false

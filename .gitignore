@@ -68,3 +68,6 @@ firmas/
 __pycache__/
 *.pyc
 .pytest_cache/
+
+# Música de los tutoriales: su licencia no permite publicarla en un repositorio público
+apps/web/public/audio/
