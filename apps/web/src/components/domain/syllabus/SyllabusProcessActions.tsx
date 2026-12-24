@@ -10,7 +10,7 @@ import { DeadlineExtensionDialog } from "@/components/domain/syllabus/DeadlineEx
 import { ProcessChangesDialog, type ProcessChanges } from "@/components/domain/syllabus/ProcessChangesDialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import { afterDialogExit } from "@/lib/dialogExit"
+import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { impactLines } from "@/lib/processImpact"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -19,9 +19,15 @@ type Transition = "pausar" | "reanudar" | "cerrar"
 
 export type ProcessActionKey = Transition | "prorrogar" | "reabrir" | "eliminar"
 
-type Ending = "cerrar" | "eliminar"
+type Asked = "pausar" | "cerrar" | "eliminar"
 
-const ENDINGS: Record<Ending, { title: string; description: string; label: string; icon: typeof Lock }> = {
+const QUESTIONS: Record<Asked, { title: string; description: string; label: string; icon: typeof Lock }> = {
+  pausar: {
+    title: "¿Pausar el proceso de sílabos?",
+    description: "Nadie podrá editar, enviar ni revisar hasta que lo reanude. No se pierde nada",
+    label: "Pausar",
+    icon: Pause,
+  },
   cerrar: {
     title: "¿Finalizar el proceso de sílabos?",
     description: "Los sílabos quedan solo para consulta: nadie edita, envía ni revisa. Puede reabrirlo con una nueva fecha mientras dure el periodo académico",
@@ -56,7 +62,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
   const [processing, setProcessing] = useState(false)
   const [deadlineOpen, setDeadlineOpen] = useState(false)
   const [changes, setChanges] = useState<ProcessChanges | null>(null)
-  const [ending, setEnding] = useState<Ending | null>(null)
+  const [asking, setAsking] = useState<Asked | null>(null)
 
   const begin = async (transition: Transition, confirmed = false): Promise<void> => {
     if (processing) return
@@ -94,18 +100,19 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
 
   const run = (key: ProcessActionKey): void => {
     if (key === "prorrogar" || key === "reabrir") setDeadlineOpen(true)
-    else if (key === "cerrar" || key === "eliminar") setEnding(key)
+    else if (key === "pausar" || key === "cerrar" || key === "eliminar") setAsking(key)
     else void begin(key)
   }
 
-  const confirmEnding = (): void => {
-    const chosen = ending
-    setEnding(null)
+  const confirmAsked = (): void => {
+    const chosen = asking
+    setAsking(null)
     if (chosen === "eliminar") void remove()
-    else if (chosen === "cerrar") void begin("cerrar")
+    else if (chosen !== null) void begin(chosen)
   }
-  const endingText = ending ? ENDINGS[ending] : null
-  const EndingIcon = endingText?.icon ?? Lock
+  const shown = useShownWhileClosing(asking)
+  const question = shown ? QUESTIONS[shown] : null
+  const QuestionIcon = question?.icon ?? Lock
   useImperativeHandle(ref, () => ({ run }))
 
   return (
@@ -114,7 +121,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
         <TableActionsMenu label={`Acciones para ${process.name}`}>
           {children}
           {process.state === "en_curso" ? (
-            <DropdownMenuItem disabled={processing} onSelect={() => void begin("pausar")}>
+            <DropdownMenuItem disabled={processing} onSelect={() => setAsking("pausar")}>
               <Pause aria-hidden="true" />
               Pausar
             </DropdownMenuItem>
@@ -134,13 +141,13 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
           </DropdownMenuItem>
           {process.state !== "cerrado" ? <DropdownMenuSeparator /> : null}
           {process.state === "en_curso" || process.state === "pausado" ? (
-            <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => setEnding("cerrar")}>
+            <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => setAsking("cerrar")}>
               <Lock aria-hidden="true" />
               Finalizar
             </DropdownMenuItem>
           ) : null}
           {process.state !== "cerrado" ? (
-            <DropdownMenuItem variant="destructive" disabled={processing || !process.deletable} onSelect={() => setEnding("eliminar")}>
+            <DropdownMenuItem variant="destructive" disabled={processing || !process.deletable} onSelect={() => setAsking("eliminar")}>
               <Trash2 aria-hidden="true" />
               <span className="flex flex-col">
                 Eliminar
@@ -151,17 +158,17 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
         </TableActionsMenu>
       ) : null}
 
-      <AlertDialog open={ending !== null} onOpenChange={(open) => (open ? undefined : setEnding(null))}>
-        <AlertDialogContent data-process-ending={ending ?? undefined}>
+      <AlertDialog open={asking !== null} onOpenChange={(open) => (open ? undefined : setAsking(null))}>
+        <AlertDialogContent data-process-ending={asking ?? undefined}>
           <AlertDialogHeader>
-            <AlertDialogTitle>{endingText?.title}</AlertDialogTitle>
-            <AlertDialogDescription>{endingText?.description}</AlertDialogDescription>
+            <AlertDialogTitle>{question?.title}</AlertDialogTitle>
+            <AlertDialogDescription>{question?.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={confirmEnding}>
-              <EndingIcon data-icon="inline-start" aria-hidden="true" />
-              {endingText?.label}
+            <AlertDialogAction variant={shown === "pausar" ? "default" : "destructive"} onClick={confirmAsked}>
+              <QuestionIcon data-icon="inline-start" aria-hidden="true" />
+              {question?.label}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

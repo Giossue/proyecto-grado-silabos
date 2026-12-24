@@ -234,6 +234,7 @@ test.describe.serial("administration: convocations, settings and template", () =
     for (const [action, state] of [["Pausar", /Pausad/], ["Reanudar", /Abiert/]] as const) {
       if (!(await options.isVisible())) await row.getByRole("button").click()
       await options.getByRole("button", { name: new RegExp(`^${action}`) }).click()
+      if (action === "Pausar") await page.getByRole("alertdialog").getByRole("button", { name: "Pausar" }).click()
       await expect(page.getByRole("dialog")).toHaveCount(0)
       await expect(row).toContainText(state)
     }

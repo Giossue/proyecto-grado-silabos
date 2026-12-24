@@ -134,16 +134,36 @@ describe("SyllabusProcessActions", () => {
     expect(view.onCompleted).not.toHaveBeenCalled()
   })
 
-  it("pausar se aplica al primer clic, sin modal", async () => {
+  it.each(["menú", "botón de la tarjeta"])("pausar desde el %s pide confirmación y solo pausa al confirmar", async (from) => {
     vi.mocked(transitionProcess).mockResolvedValue({ message: "Proceso pausado." })
     const view = mountActions(openProcess())
+    const ask = async (): Promise<void> => {
+      if (from === "menú") fireEvent.click(menuItem(view, "Pausar")!)
+      else view.run("pausar")
+      await flush()
+    }
 
-    fireEvent.click(menuItem(view, "Pausar")!)
+    await ask()
+    expect(document.body.querySelector('[role="alertdialog"]')?.textContent).toContain("¿Pausar el proceso de sílabos?")
+    fireEvent.click(confirmButton("Cancelar")!)
     await flush()
+    expect(transitionProcess).not.toHaveBeenCalled()
 
-    expect(view.container.querySelector('[role="dialog"]')).toBeNull()
-    expect(transitionProcess).toHaveBeenCalledWith("process-1", "pausar")
+    await ask()
+    fireEvent.click(confirmButton("Pausar")!)
+    await flush()
+    expect(transitionProcess).toHaveBeenCalledExactlyOnceWith("process-1", "pausar")
     expect(view.onCompleted.mock.calls).toEqual([["Proceso pausado."]])
+  })
+
+  it("reanudar sigue directo, sin confirmación", async () => {
+    vi.mocked(transitionProcess).mockResolvedValue({ message: "Proceso reanudado." })
+    const view = mountActions(pausedProcess())
+
+    fireEvent.click(menuItem(view, "Reanudar")!)
+    await flush()
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull()
+    expect(transitionProcess).toHaveBeenCalledWith("process-1", "reanudar")
   })
 
   it("si el servidor rechaza el cambio de estado lo avisa", async () => {
@@ -151,6 +171,8 @@ describe("SyllabusProcessActions", () => {
     const view = mountActions(openProcess())
 
     fireEvent.click(menuItem(view, "Pausar")!)
+    await flush()
+    fireEvent.click(confirmButton("Pausar")!)
     await flush()
 
     expect(toast.error).toHaveBeenCalledWith("No se puede pausar")
