@@ -82,6 +82,7 @@ describe("«Mostrar solo si…» en la pregunta", () => {
     await chooseInCardMenu(TARGET, "Mostrar solo si…")
 
     await openSources(rule(0))
+    expect(body().querySelector('[role="listbox"]')!.getAttribute("aria-label")).toBe("Pregunta o dato")
     expect([...body().querySelectorAll("[cmdk-group-heading]")].map((item) => item.textContent)).toEqual(["Preguntas", "Datos del sistema"])
     await searchSource("PRACTICAS")
     expect(listed().map((item) => item.textContent?.trim())).toEqual(["Horas de prácticas (APE)"])

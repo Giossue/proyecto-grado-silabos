@@ -315,8 +315,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             placeholder="Escriba una descripción"
             maxLength={RESPONSE_HELP_LENGTH}
             disabled={!editable}
-            required
-            aria-invalid={(field.help ?? "").trim() === "" || undefined}
+            aria-invalid={(Boolean(field.help) && field.help!.trim() === "") || undefined}
             className="min-w-0 rounded-none border-0 border-b bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
             data-card-help
             onChange={(event) => draft.setFieldHelp(field.id, event.target.value)}
