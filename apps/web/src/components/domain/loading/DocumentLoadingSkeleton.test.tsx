@@ -16,13 +16,15 @@ describe("DocumentLoadingSkeleton", () => {
     expect(container.querySelector('button, input, textarea, select, a, [tabindex], [role="status"]')).toBeNull()
   })
 
-  it("imita el formulario: la lista de secciones a todo el ancho, una tarjeta con campos y el botón Siguiente debajo", () => {
+  it("imita el formulario: una tarjeta con los pasos arriba y los campos debajo, y el botón Siguiente fuera", () => {
     const { container } = render(<DocumentLoadingSkeleton variant="syllabus" />)
-    const tabs = one(container, '[data-skeleton="syllabus-tabs"]')
-    const card = one(container, '[data-skeleton="syllabus-section"]')
+    const steps = one(container, '[data-skeleton="syllabus-steps"]')
+    const card = one(container, '[data-skeleton="syllabus-card"]')
 
-    expect(tabs.classList.contains("w-full")).toBe(true)
-    expect(tabs.children.length).toBeGreaterThan(5)
+    expect(steps.parentElement).toBe(card)
+    expect(steps.classList.contains("w-full")).toBe(true)
+    expect(steps.querySelectorAll('[data-skeleton="syllabus-step"]')).toHaveLength(5)
+    expect(steps.nextElementSibling).toBe(one(container, '[data-skeleton="syllabus-section"]'))
     expect(card.querySelectorAll('[data-skeleton="syllabus-field"]').length).toBeGreaterThan(1)
     expect(card.querySelector('[data-skeleton="syllabus-nav"]')).toBeNull()
     expect(one(container, '[data-skeleton="syllabus-nav"]').previousElementSibling).toBe(card)

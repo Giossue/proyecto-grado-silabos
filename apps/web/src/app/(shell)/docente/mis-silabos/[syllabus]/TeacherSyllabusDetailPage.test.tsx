@@ -189,6 +189,7 @@ const simulateExitAnimation = (): void => {
   document.head.append(style)
 }
 
+const stepName = (tab: Element | null | undefined): string => tab?.querySelector("[data-step-name]")?.textContent ?? ""
 const openTab = async (page: Page, title: string): Promise<void> => {
   const tab = [...page.container.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.includes(title))!
   fireEvent.mouseDown(tab, { button: 0 })
@@ -236,7 +237,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const detail = syllabus("borrador")
     detail.sections.push({ ...structuredClone(detail.sections[0]!), id: "section-2", key: "otra", title: "Segunda", fields: [field("field-2")] })
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
-    const selected = (page: Page) => page.container.querySelector('[role="tab"][aria-selected="true"]')?.textContent
+    const selected = (page: Page) => stepName(page.container.querySelector('[role="tab"][aria-selected="true"]'))
 
     const first = mountPage()
     await settle()
@@ -483,7 +484,7 @@ describe("TeacherSyllabusDetailPage", () => {
     const page = mountPage()
     await flush()
 
-    const tab = [...page.container.querySelectorAll('[role="tab"]')].find((item) => item.textContent === "Conducta ética")!
+    const tab = [...page.container.querySelectorAll('[role="tab"]')].find((item) => stepName(item) === "Conducta ética")!
     await act(async () => {
       fireEvent.mouseDown(tab, { button: 0 })
     })
@@ -1131,9 +1132,8 @@ describe("TeacherSyllabusDetailPage", () => {
     await flush()
 
     const [first, second] = [...page.container.querySelectorAll('[role="tab"]')]
-    for (const className of ["aria-selected:bg-primary", "aria-selected:text-primary-foreground", "aria-selected:font-semibold"]) {
-      expect(first!.className.split(" ")).toContain(className)
-    }
+    expect(first!.querySelector("[data-step-number]")).toHaveClass("bg-primary", "text-primary-foreground")
+    expect(second!.querySelector("[data-step-number]")).not.toHaveClass("bg-primary")
     expect(first!.getAttribute("aria-selected")).toBe("true")
     expect(second!.getAttribute("aria-selected")).toBe("false")
     page.unmount()
@@ -1432,8 +1432,8 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(tab("Bibliografía").hasAttribute("data-locked")).toBe(true)
     expect(tab("Bibliografía").hasAttribute("disabled")).toBe(true)
     expect(tab("Bibliografía").hasAttribute("title")).toBe(false)
-    const hint = `Complete «${tab("Descripción").textContent}» para abrir esta sección`
-    expect(tab("Bibliografía").querySelector(".sr-only")?.textContent).toBe(` (bloqueada: ${hint})`)
+    const hint = `Complete «${stepName(tab("Descripción"))}» para abrir esta sección`
+    expect(tab("Bibliografía").textContent).toContain(` (bloqueada: ${hint})`)
     const lockedArea = tab("Bibliografía").parentElement!
     expect(lockedArea).toHaveClass("cursor-not-allowed")
     fireEvent.pointerMove(lockedArea)

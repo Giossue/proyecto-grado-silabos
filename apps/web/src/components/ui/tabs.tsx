@@ -17,7 +17,21 @@ function Tabs({
   )
 }
 
-type TabsListVariant = "default" | "line"
+type TabsListVariant = "default" | "line" | "steps"
+
+const listStyles: Record<TabsListVariant, string> = {
+  default: "gap-0.5 rounded-lg bg-muted p-[3px]",
+  line: "gap-1 bg-transparent",
+  steps: "h-auto items-stretch justify-start bg-transparent",
+}
+
+const triggerStyles: Record<TabsListVariant, string> = {
+  default:
+    "rounded-md border aria-selected:border-primary aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-surface aria-selected:hover:text-primary-foreground",
+  line: "rounded-none border-0 border-b-2 aria-selected:border-primary aria-selected:text-primary",
+  steps:
+    "group/step min-w-0 flex-col justify-start gap-2 rounded-md border-0 px-2 py-1 text-center whitespace-normal aria-selected:font-semibold aria-selected:text-primary aria-selected:hover:text-primary disabled:opacity-100 [--focus-ring:transparent]",
+}
 
 const TabsListContext = React.createContext<TabsListVariant>("default")
 
@@ -35,7 +49,7 @@ function TabsList({
         data-variant={variant}
         className={cn(
           "text-muted-foreground inline-flex h-(--control-height) w-fit items-center justify-center",
-          variant === "default" ? "gap-0.5 rounded-lg bg-muted p-[3px]" : "gap-1 bg-transparent",
+          listStyles[variant],
           className
         )}
         {...props}
@@ -55,9 +69,7 @@ function TabsTrigger({
       data-slot="tabs-trigger"
       className={cn(
         "text-muted-foreground inline-flex h-full flex-1 items-center justify-center gap-1.5 border-transparent bg-transparent px-1.5 py-0.5 text-base font-medium whitespace-nowrap outline-hidden transition-interactive hover:text-foreground aria-selected:text-foreground focus-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5",
-        variant === "default"
-          ? "rounded-md border aria-selected:border-primary aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-surface aria-selected:hover:text-primary-foreground"
-          : "rounded-none border-0 border-b-2 aria-selected:border-primary aria-selected:text-primary",
+        triggerStyles[variant],
         className
       )}
       {...props}

@@ -1,7 +1,7 @@
 "use client"
 
 import { ArrowLeft, ArrowRight, LoaderCircle, Lock, SaveCheck } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { flushSync } from "react-dom"
 import type { SyllabusDetail, SyllabusField } from "@/api/syllabi"
 import { CommentCard } from "@/components/domain/syllabus/CorrectionComments"
@@ -9,12 +9,12 @@ import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { freeTextPlain } from "@/components/domain/syllabus/freeTextRender"
 import { OptionFieldProvider } from "@/components/domain/syllabus/OptionBankContext"
 import { QuestionAnswer } from "@/components/domain/syllabus/QuestionAnswer"
+import { SyllabusSteps } from "@/components/domain/syllabus/SyllabusSteps"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
 import { focusCellControl } from "@/lib/cellFocus"
 import { responseNodes, responseShown, syllabusConditions } from "@/lib/responseConditions"
@@ -44,6 +44,8 @@ export type SyllabusTeacherFormProps = {
 }
 
 export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
+
+const SURFACE = "rounded-md bg-card shadow-surface ring-1 ring-surface-ring"
 
 const SECTIONS_LABEL = "Secciones del sílabo"
 
@@ -106,6 +108,7 @@ export function SyllabusTeacherForm({
   comments = [],
 }: SyllabusTeacherFormProps) {
   const compact = useMediaQuery(PHONE)
+  const card = useRef<HTMLDivElement>(null)
   const [localActive, setLocalActive] = useState("")
   const [held, setHeld] = useState<string | null>(null)
   const activeSectionId = active ?? localActive
@@ -121,6 +124,7 @@ export function SyllabusTeacherForm({
   const currentId = visibleSections.find((section) => section.id === activeSectionId)?.id ?? visibleSections[0]?.id ?? ""
   const shownSections = visibleSections.filter((section) => section.id === currentId)
   const tabbed = visibleSections.length > 1
+  const stepped = tabbed && !compact
   const position = visibleSections.findIndex((section) => section.id === currentId)
   const previousSection = visibleSections[position - 1] ?? null
   const nextSection = visibleSections[position + 1] ?? null
@@ -159,7 +163,8 @@ export function SyllabusTeacherForm({
       setHeld(null)
       setActive(id)
     })
-    document.getElementById(`section-${id}`)?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
+    const target = stepped ? card.current : document.getElementById(`section-${id}`)
+    target?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
   }
 
   /** Avanza solo si la sección actual está completa; si no, marca lo que falta y lleva al primero. */
@@ -180,147 +185,136 @@ export function SyllabusTeacherForm({
 
   return (
     <>
-      {tabbed ? (
-        <div data-tour="syllabus-sections" className="w-full shrink-0">
-          {compact ? (
-            <Select value={currentId} onValueChange={open}>
-              <SelectTrigger aria-label={SECTIONS_LABEL} className="w-full min-w-0 bg-card">
-                <SelectValue>
-                  <span className="truncate">{visibleSections[position]?.title}</span>
-                  {visibleSections[position] ? <SectionCounts missing={missingIn(visibleSections[position])} pending={pendingIn(visibleSections[position])} /> : null}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent className="max-w-(--radix-select-trigger-width)">
-                {visibleSections.map((section, index) => {
-                  const locked = !reachable(index)
+      <div ref={card} className={stepped ? cn("flex min-w-0 scroll-mt-6 flex-col divide-y", SURFACE) : "contents"}>
+        {tabbed ? (
+          <div data-tour="syllabus-sections" className="w-full shrink-0">
+            {compact ? (
+              <Select value={currentId} onValueChange={open}>
+                <SelectTrigger aria-label={SECTIONS_LABEL} className="w-full min-w-0 bg-card">
+                  <SelectValue>
+                    <span className="truncate">{visibleSections[position]?.title}</span>
+                    {visibleSections[position] ? <SectionCounts missing={missingIn(visibleSections[position])} pending={pendingIn(visibleSections[position])} /> : null}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent className="max-w-(--radix-select-trigger-width)">
+                  {visibleSections.map((section, index) => {
+                    const locked = !reachable(index)
+                    return (
+                      <SelectItem key={section.id} value={section.id} disabled={locked} data-locked={locked ? "" : undefined}>
+                        {locked ? <Lock aria-hidden="true" /> : null}
+                        <span className="min-w-0">{section.title}</span>
+                        {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
+                        <SectionCounts missing={missingIn(section)} pending={pendingIn(section)} />
+                      </SelectItem>
+                    )
+                  })}
+                </SelectContent>
+              </Select>
+            ) : (
+              <SyllabusSteps
+                label={SECTIONS_LABEL}
+                current={currentId}
+                lockedHint={lockedHint}
+                onOpen={open}
+                steps={visibleSections.map((section, index) => {
+                  const missing = missingIn(section)
+                  const pending = pendingIn(section)
+                  return {
+                    id: section.id,
+                    title: section.title,
+                    locked: !reachable(index),
+                    done: sequential && reachable(index) && !incomplete(section) && missing === 0 && pending === 0,
+                    marks: <SectionCounts missing={missing} pending={pending} />,
+                  }
+                })}
+              />
+            )}
+          </div>
+        ) : null}
+        {shownSections.map((section) => (
+          <section
+            key={section.id}
+            id={`section-${section.id}`}
+            role={stepped ? "tabpanel" : undefined}
+            aria-labelledby={stepped ? `section-tab-${section.id}` : undefined}
+            aria-label={tabbed && compact ? section.title : undefined}
+            onMouseDown={(event) => focusCellControl(event.nativeEvent)}
+            className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 px-6 py-6 text-card-foreground", !stepped && SURFACE, SAME_FIELDS)}
+          >
+            <header className="flex flex-col gap-1">
+              <h2 className="text-lg font-semibold">
+                {section.title}
+                {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field)) ? (
+                  <RequiredMark />
+                ) : null}
+              </h2>
+              {section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}
+            </header>
+            <FieldGroup>
+              <div className="flex flex-col divide-y">
+                {shownFields(section).map((field) => {
+                  const fieldErrors = errorsOf(field, section)
+                  const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
+                  const titled = labelShown(field)
+                  const helpId = isTeacherField(field) && field.help?.trim() ? `help-${field.id}` : undefined
                   return (
-                    <SelectItem key={section.id} value={section.id} disabled={locked} data-locked={locked ? "" : undefined}>
-                      {locked ? <Lock aria-hidden="true" /> : null}
-                      <span className="min-w-0">{section.title}</span>
-                      {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
-                      <SectionCounts missing={missingIn(section)} pending={pendingIn(section)} />
-                    </SelectItem>
-                  )
-                })}
-              </SelectContent>
-            </Select>
-          ) : (
-            <Tabs value={currentId} onValueChange={open}>
-              <TabsList className="h-auto w-full flex-wrap justify-start" aria-label={SECTIONS_LABEL}>
-                {visibleSections.map((section, index) => {
-                  const locked = !reachable(index)
-                  const trigger = (
-                    <TabsTrigger
-                      key={section.id}
-                      value={section.id}
-                      id={`section-tab-${section.id}`}
-                      aria-controls={section.id === currentId ? `section-${section.id}` : undefined}
-                      disabled={locked}
-                      data-locked={locked ? "" : undefined}
-                      className="h-(--control-height-sm) max-w-64 flex-none px-3 aria-selected:font-semibold"
-                    >
-                      {locked ? <Lock aria-hidden="true" /> : null}
-                      <span className="truncate">{section.title}</span>
-                      {locked ? <span className="sr-only"> (bloqueada: {lockedHint})</span> : null}
-                      <SectionCounts missing={missingIn(section)} pending={pendingIn(section)} />
-                    </TabsTrigger>
-                  )
-                  return locked ? (
-                    <IconTooltip key={section.id} label={lockedHint}>
-                      <span className="inline-flex cursor-not-allowed">{trigger}</span>
-                    </IconTooltip>
-                  ) : (
-                    trigger
-                  )
-                })}
-              </TabsList>
-            </Tabs>
-          )}
-        </div>
-      ) : null}
-      {shownSections.map((section) => (
-        <section
-          key={section.id}
-          id={`section-${section.id}`}
-          role={tabbed && !compact ? "tabpanel" : undefined}
-          aria-labelledby={tabbed && !compact ? `section-tab-${section.id}` : undefined}
-          aria-label={tabbed && compact ? section.title : undefined}
-          onMouseDown={(event) => focusCellControl(event.nativeEvent)}
-          className={cn("teacher-form flex scroll-mt-6 flex-col gap-6 rounded-md bg-card px-6 py-6 text-card-foreground shadow-surface ring-1 ring-surface-ring", SAME_FIELDS)}
-        >
-          <header className="flex flex-col gap-1">
-            <h2 className="text-lg font-semibold">
-              {section.title}
-              {shownFields(section).some((field) => isTeacherField(field) && field.required && !labelShown(field)) ? (
-                <RequiredMark />
-              ) : null}
-            </h2>
-            {section.description ? <p className="text-sm text-muted-foreground">{section.description}</p> : null}
-          </header>
-          <FieldGroup>
-            <div className="flex flex-col divide-y">
-              {shownFields(section).map((field) => {
-                const fieldErrors = errorsOf(field, section)
-                const statusNode = saveStatusNode(isTeacherField(field) ? saveStatus?.(field.id) : undefined)
-                const titled = labelShown(field)
-                const helpId = isTeacherField(field) && field.help?.trim() ? `help-${field.id}` : undefined
-                return (
-                  <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-                    {titled || helpId ? (
-                      <div className="flex flex-col gap-1">
-                        {titled ? (
-                          <div className="flex flex-wrap items-center gap-3">
-                            <h3>
-                              <span className="text-base font-semibold">{fieldTitle(field, section)}</span>
-                              {isTeacherField(field) && field.required ? (
-                                <RequiredMark />
-                              ) : null}
-                            </h3>
-                            {statusNode}
-                          </div>
-                        ) : null}
-                        {helpId ? (
-                          <p id={helpId} data-field-help="" className="text-sm text-muted-foreground">
-                            {field.help}
-                          </p>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    <div className="flex flex-col gap-3">
-                      {commentsOn(field).map((comment) => (
-                        <CommentCard key={comment.index} comment={comment} inField />
-                      ))}
-                      {isTeacherField(field) ? (
-                        <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>
-                          <FieldLabel htmlFor={`input-${field.id}`} required={field.required} className="sr-only">
-                            {fieldTitle(field, section)}
-                          </FieldLabel>
-                          <OptionFieldProvider fieldKey={field.key}>
-                            <QuestionAnswer
-                              id={`input-${field.id}`}
-                              field={field}
-                              label={fieldTitle(field, section)}
-                              describedBy={helpId}
-                              disabled={disabled}
-                              onValueChange={(value) => onValueChange?.(field, value)}
-                            />
-                            {titled ? null : statusNode}
-                          </OptionFieldProvider>
-                        </Field>
-                      ) : (
-                        <div id={`field-${field.id}`} data-locked-field={field.id}>
-                          <FreeTextContent value={field.document ?? field.value} />
+                    <div key={field.id} data-field-key={field.key} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                      {titled || helpId ? (
+                        <div className="flex flex-col gap-1">
+                          {titled ? (
+                            <div className="flex flex-wrap items-center gap-3">
+                              <h3>
+                                <span className="text-base font-semibold">{fieldTitle(field, section)}</span>
+                                {isTeacherField(field) && field.required ? (
+                                  <RequiredMark />
+                                ) : null}
+                              </h3>
+                              {statusNode}
+                            </div>
+                          ) : null}
+                          {helpId ? (
+                            <p id={helpId} data-field-help="" className="text-sm text-muted-foreground">
+                              {field.help}
+                            </p>
+                          ) : null}
                         </div>
-                      )}
-                      <FieldError errors={fieldErrors} />
+                      ) : null}
+                      <div className="flex flex-col gap-3">
+                        {commentsOn(field).map((comment) => (
+                          <CommentCard key={comment.index} comment={comment} inField />
+                        ))}
+                        {isTeacherField(field) ? (
+                          <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>
+                            <FieldLabel htmlFor={`input-${field.id}`} required={field.required} className="sr-only">
+                              {fieldTitle(field, section)}
+                            </FieldLabel>
+                            <OptionFieldProvider fieldKey={field.key}>
+                              <QuestionAnswer
+                                id={`input-${field.id}`}
+                                field={field}
+                                label={fieldTitle(field, section)}
+                                describedBy={helpId}
+                                disabled={disabled}
+                                onValueChange={(value) => onValueChange?.(field, value)}
+                              />
+                              {titled ? null : statusNode}
+                            </OptionFieldProvider>
+                          </Field>
+                        ) : (
+                          <div id={`field-${field.id}`} data-locked-field={field.id}>
+                            <FreeTextContent value={field.document ?? field.value} />
+                          </div>
+                        )}
+                        <FieldError errors={fieldErrors} />
+                      </div>
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          </FieldGroup>
-        </section>
-      ))}
+                  )
+                })}
+              </div>
+            </FieldGroup>
+          </section>
+        ))}
+      </div>
       {previousSection || nextSection || finalAction ? (
         <nav className="-mt-4 flex items-center justify-between gap-2" aria-label="Secciones anterior y siguiente">
           {previousSection ? (
