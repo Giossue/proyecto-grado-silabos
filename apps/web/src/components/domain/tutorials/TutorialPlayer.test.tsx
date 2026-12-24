@@ -107,6 +107,7 @@ describe("reproductor de tutoriales", () => {
     for (let at = 0; at <= timeline.duration(); at += 0.05) timeline.time(at)
     expect(new Set(played)).toEqual(new Set(["pop", "key", "click", "status", "paper", "sign", "success"]))
     expect(played.filter((name) => name === "click")).toHaveLength(4)
+    expect(played.filter((name) => name === "sign")).toHaveLength(3)
     timeline.kill()
   })
 

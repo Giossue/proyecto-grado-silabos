@@ -95,8 +95,12 @@ export const clickOn = (tools: SceneTools, name: string): gsap.core.Timeline => 
     .to(cursor, { autoAlpha: 0, duration: 0.2 }, "<0.25")
 }
 
-export const signOn = (tools: SceneTools, name: string, duration = 0.9): gsap.core.Tween =>
-  gsap.fromTo(tools.part(name).querySelectorAll("[data-qr]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: duration * 0.3, stagger: duration * 0.12, onStart: () => tools.sound("sign") })
+/** Varias firmas a la vez salen juntas y con un solo sonido. */
+export const signOn = (tools: SceneTools, names: string | string[], duration = 0.9): gsap.core.Timeline => {
+  const timeline = gsap.timeline({ onStart: () => tools.sound("sign") })
+  for (const name of [names].flat()) timeline.fromTo(tools.part(name).querySelectorAll("[data-qr]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: duration * 0.3, stagger: duration * 0.12 }, 0)
+  return timeline
+}
 
 export const swapStatus = (tools: SceneTools, name: string): gsap.core.Timeline => {
   const [before, after] = tools.parts(name)

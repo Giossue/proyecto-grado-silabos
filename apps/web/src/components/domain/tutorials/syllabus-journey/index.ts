@@ -100,9 +100,7 @@ const approved = (tools: SceneTools): ChapterMotion => {
       .timeline()
       .to(tools.part("paper"), { scale: 2.6, autoAlpha: 0, duration: 0.35, ease: "power2.in" })
       .fromTo(tools.part("approved"), { scale: 0.4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.6, ease: "expo.out" }, "-=0.15")
-      .add(signOn(tools, "final-signature-0", 0.7))
-      .add(signOn(tools, "final-signature-1", 0.7), "<0.25")
-      .add(signOn(tools, "final-signature-2", 0.7), "<0.25")
+      .add(signOn(tools, ["final-signature-0", "final-signature-1", "final-signature-2"]))
       .fromTo(tools.part("seal"), { scale: 2.4, autoAlpha: 0, rotation: -25 }, { scale: 1, autoAlpha: 1, rotation: 0, duration: 0.45, ease: "power4.in", onComplete: () => tools.sound("success") })
       .add(burst)
       .to({}, { duration: 1.2 }),
