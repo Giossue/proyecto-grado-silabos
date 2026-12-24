@@ -24,7 +24,7 @@ import { paths } from "@/lib/routes"
 import { activateRow, cardTitleClass, clickableCardClass, highlightItemClass } from "@/lib/rowActivation"
 import { failedQuery } from "@/lib/queryClient"
 import { cn, withoutFinalPeriod } from "@/lib/utils"
-import { notificationKeys, notificationPageQuery, type NotificationStatus } from "@/queries/notifications"
+import { notificationKeys, notificationPageQuery, unreadCountQuery, type NotificationStatus } from "@/queries/notifications"
 
 type Status = NotificationStatus
 
@@ -39,6 +39,7 @@ export default function NotificationsPage() {
   const [actionError, setActionError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const query = useQuery({ ...notificationPageQuery(status, page), placeholderData: keepPreviousData })
+  const pendingCount = useQuery({ ...unreadCountQuery(), enabled: false }).data
   const result = query.data ?? null
   const loading = query.isFetching
   const unauthorized = query.error instanceof ApiError && query.error.status === 401
@@ -84,7 +85,7 @@ export default function NotificationsPage() {
       title="Notificaciones"
       size="wide"
       loading={firstLoad}
-      actionsSkeleton={firstLoad ? ["w-56"] : []}
+      actionsSkeleton={firstLoad && pendingCount ? ["w-61"] : []}
       tools={
         result?.unread_count ? (
           <Button type="button" variant="outline" disabled={pending} onClick={() => void readAll()}>
@@ -96,8 +97,8 @@ export default function NotificationsPage() {
     >
       {firstLoad ? (
         <div data-skeleton="notification-filters" className="flex gap-2" aria-hidden="true">
-          <Skeleton className="h-(--control-height) w-18" />
-          <Skeleton className="h-(--control-height) w-26" />
+          <Skeleton className="h-(--control-height) w-17" />
+          <Skeleton className="h-(--control-height) w-23.5" />
         </div>
       ) : (
         <nav className="flex gap-2" aria-label="Filtrar notificaciones">
@@ -111,7 +112,7 @@ export default function NotificationsPage() {
       )}
       {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
       {loading && !result ? (
-        <LoadingSkeleton variant="notifications" />
+        <LoadingSkeleton variant="notifications" rows={Math.min(5, pendingCount ?? 5) || 1} />
       ) : result && result.notifications.data.length === 0 ? (
         <EmptyState data-tour="notifications-list" title="No existen notificaciones" />
       ) : result ? (

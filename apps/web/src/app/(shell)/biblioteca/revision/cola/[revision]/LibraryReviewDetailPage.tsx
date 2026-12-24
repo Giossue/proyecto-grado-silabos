@@ -40,6 +40,7 @@ import { libraryBooks } from "@silabos/shared/lib/libraryBooks"
 import { libraryCommentFormSchema, OTHER_REASON, type LibraryCommentValues } from "@silabos/shared/schemas/library"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { libraryReviewQuery } from "@/queries/library"
+import { useDeadline } from "@/state/deadline"
 
 type LibraryAction = "return" | "sign" | "send"
 type LibraryReview = LibraryReviewDetail & { newer_submission?: boolean }
@@ -56,6 +57,7 @@ const cameFrom = (listPath: string): boolean => {
 export default function LibraryReviewDetailPage() {
   const router = useRouter()
   const revisionId = String(useParams<{ revision: string }>().revision)
+  const { deadline } = useDeadline()
   const query = useQuery({ ...libraryReviewQuery(revisionId), placeholderData: keepPreviousData })
   const review: LibraryReview | null = query.data?.review ?? null
   const loading = query.isFetching
@@ -403,9 +405,10 @@ export default function LibraryReviewDetailPage() {
   if (loadError) return <LoadErrorState message={loadError} onRetry={load} />
 
   if (loading) {
+    const readOnly = deadline?.state === "closed" || fromHistory
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-28", "w-44", "w-40"]} size="document" eyebrow={backLink}>
-        <LoadingSkeleton variant="review" reviewStage="library" />
+      <PageFrame title="" description={["", ""]} loading actionsSkeleton={readOnly ? ["w-30.5"] : ["w-26", "w-48", "w-47"]} size="document" eyebrow={backLink}>
+        {readOnly ? <PreviewLoading /> : <LoadingSkeleton variant="review" />}
       </PageFrame>
     )
   }

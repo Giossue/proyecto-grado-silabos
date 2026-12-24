@@ -114,11 +114,20 @@ export function OptionBankSkeleton({ actions = true }: { actions?: boolean }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {[0, 1, 2].map((card) => (
           <Card key={card} className="min-w-0">
-            <CardHeader className="gap-2">
-              <Skeleton className="h-5 w-2/3" />
-              <Skeleton className="h-4 w-24" />
+            <CardHeader className="grid-rows-1">
+              <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex h-5.5 items-center">
+                  <Skeleton className="h-4 w-2/3" />
+                </div>
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-20" />
+                </div>
+                <div className="flex h-5 items-center">
+                  <Skeleton className="h-3.5 w-36" />
+                </div>
+              </div>
               {actions ? (
-                <CardAction className="self-center">
+                <CardAction className="row-span-1 self-center">
                   <Skeleton className="size-(--control-height-sm)" />
                 </CardAction>
               ) : null}

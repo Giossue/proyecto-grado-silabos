@@ -160,7 +160,7 @@ export function SupportDocumentsPanel({ manages, careerId = null, uploadOpen, on
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={reload} />
       ) : loading ? (
-        <LoadingSkeleton variant="table" rows={4} columns={COLUMNS} actions cellLines={[1, 1, 1, 1]} />
+        <LoadingSkeleton rows={4} columns={COLUMNS} filters="mobile" numbers={[2]} actions={manages ? 3 : 1} cardLines={0} cardFields={2} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar filter={filter} inputId="support-documents-search" label="Buscar documento" placeholder="Buscar por nombre del documento" sort={sort} />

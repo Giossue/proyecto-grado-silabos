@@ -14,18 +14,18 @@ import { useAcademicCareerScope } from "@/composables/useAcademicCareerScope"
 import { paths } from "@/lib/routes"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { coordinatorCareerQuery, scheduledSubjectsQuery } from "@/queries/careerAcademics"
+import { useDeadline } from "@/state/deadline"
+import { CAREER_PROFILE_FINALIZED } from "@silabos/shared/lib/careerProfileLock"
 
 const LOAD_ERROR = "No se pudo cargar el banco de opciones"
 const BANK_TITLE = "Banco de opciones"
 
-const bankSkeleton = <OptionBankSkeleton />
-
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerProjectPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={BANK_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-36"]} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title={BANK_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-35.5"]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="project" />
-      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : bankSkeleton}
+      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <OptionBankSkeleton />}
     </PageFrame>
   )
 }
@@ -34,6 +34,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
   const router = useRouter()
   const careerId = adminCareer?.id ?? null
   useAcademicCareerScope(careerId)
+  const { deadline } = useDeadline()
   const [addOpen, setAddOpen] = useState(false)
   const scope = useQuery(coordinatorCareerQuery(careerId))
   const query = useQuery({ ...scheduledSubjectsQuery(careerId), enabled: typeof scope.data === "string" })
@@ -48,6 +49,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
 
   const profileLock = data?.career.profile_lock_reason ?? null
   const loading = !data && !loadError
+  const closed = !adminCareer && deadline?.state === "closed"
   const title = careerId && data ? `${BANK_TITLE} de ${data.career.name}` : BANK_TITLE
   const bank = loadError ? (
     <LoadErrorState message={loadError} onRetry={() => void load()} />
@@ -56,7 +58,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       <OptionBankPanel careerId={careerId} lockReason={profileLock} addOpen={addOpen} onAddOpenChange={setAddOpen} />
     </div>
   ) : (
-    bankSkeleton
+    <OptionBankSkeleton actions={!closed} />
   )
 
   return (
@@ -65,7 +67,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       eyebrow={careerId ? <AdminCareerBackLink /> : null}
       size="wide"
       loading={loading}
-      actionsSkeleton={loading ? ["w-36"] : []}
+      actionsSkeleton={loading && !closed ? ["w-35.5"] : []}
       actions={
         data && !profileLock ? (
           <Button type="button" onClick={() => setAddOpen(true)}>
@@ -76,7 +78,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       }
     >
       {adminCareer ? <AdminCareerTabs careerCode={adminCareer.code} current="project" /> : null}
-      {profileLock ? <ProcessLockAlert bar message={profileLock} hideAction /> : null}
+      {profileLock || (loading && closed) ? <ProcessLockAlert bar message={profileLock ?? CAREER_PROFILE_FINALIZED} hideAction /> : null}
       {bank}
     </PageFrame>
   )

@@ -387,7 +387,6 @@
     --ai-arc: oklch(0.6 0.14 260 / 0.85);
     --avatar-outline: #1c1c1e;
     --layout-assistant-width: clamp(22rem, 32vw, 28rem);
-    --layout-review-aside-min-width: 22rem;
     --layout-skeleton-leading-column: 12rem;
     --layout-skeleton-column: 7rem;
     --document-margin: 1.5cm;
@@ -1086,12 +1085,6 @@
 }
 
 @layer components {
-    @media (width >= 80rem) {
-        .workspace-layout[data-layout='review'] {
-            grid-template-columns: minmax(0, 2fr) minmax(var(--layout-review-aside-min-width), 1fr);
-        }
-    }
-
     .curriculum-canvas :is(.vue-flow, .react-flow) {
         background-color: var(--curriculum-canvas-background);
     }

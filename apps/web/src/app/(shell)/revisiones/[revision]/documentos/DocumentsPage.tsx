@@ -113,7 +113,7 @@ export default function DocumentsPage() {
       description={data ? `${data.syllabus.subject} · ${data.syllabus.period}` : ""}
       size="narrow"
       loading={firstLoad}
-      actionsSkeleton={firstLoad ? ["w-22", "w-36"] : []}
+      actionsSkeleton={firstLoad ? ["w-22", "w-39"] : []}
       eyebrow={
         <Button asChild variant="link" className="h-auto px-0">
           <Link href={backHref}>

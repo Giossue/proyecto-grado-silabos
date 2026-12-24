@@ -79,7 +79,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
   const open = (revisionId: string): void => router.push(reviewAreaPaths().review(revisionId))
 
   if (error) return <LoadErrorState message={error} onRetry={retry} />
-  if (loading && !data) return <LoadingSkeleton variant="table" columns={3} filters={1} filterWidth="lg:w-44" actions={false} cellLines={[2, 2, 1]} badges={[3]} />
+  if (loading && !data) return <LoadingSkeleton columns={3} malla filters cellLines={[2, 2, 1]} badges={[3]} cardLines={3} />
   if (!data && convocationId !== null) return null
 
   return (

@@ -102,7 +102,11 @@ export function PageFrame({
                 <div className="flex min-w-0 flex-col gap-1">
                   {title ? <h1 className="sr-only">{title}</h1> : null}
                   <Skeleton data-skeleton="page-title" className="h-7 w-72 max-w-full" />
-                  {description === undefined ? null : <Skeleton data-skeleton="page-description" className="h-6 w-96 max-w-full" />}
+                  {descriptionLines.map((_, index) => (
+                    <div key={index} data-skeleton="page-description" className="flex h-6 items-center">
+                      <Skeleton className={cn("h-4 max-w-full", Array.isArray(description) ? "w-64" : "w-72 sm:w-96")} />
+                    </div>
+                  ))}
                 </div>
               ) : (
                 <div className="flex min-w-0 flex-col gap-1">

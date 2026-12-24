@@ -24,7 +24,11 @@ import { studyModalityLabel } from "@silabos/shared/schemas/academic"
 
 const NO_SUBJECTS: PublicSubject[] = []
 
+const UNIVERSITY_TITLE = "Sílabos de la universidad"
+
 const PAGE = "mx-auto w-full max-w-6xl px-4 md:px-8"
+
+const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
 
 const HOVER_CARD = "transition-[translate,border-color,box-shadow] duration-250 hover:-translate-y-1 hover:border-primary-readable hover:ring-2 hover:ring-primary-readable/15 motion-reduce:hover:translate-y-0"
 
@@ -45,15 +49,15 @@ function BackLink({ href, children }: { href: string; children: string }) {
   )
 }
 
-function Hero({ title, detail, back, children }: { title: string; detail?: string; back?: ReactNode; children?: ReactNode }) {
+function Hero({ title, detail, back, loading = false, children }: { title?: string; detail?: string; back?: ReactNode; loading?: boolean; children?: ReactNode }) {
   return (
     <section className="relative h-80 shrink-0 overflow-hidden bg-brand-surface text-brand-foreground">
       <Image src="/ueb-campus-login.webp" alt="" fill sizes="100vw" unoptimized className="object-cover" />
       <div className="absolute inset-0 bg-brand-surface/75" aria-hidden="true" />
       {back ? <div className={`${PAGE} pointer-events-none absolute inset-x-0 top-4 z-10 flex [&>*]:pointer-events-auto`}>{back}</div> : null}
       <div className={`${PAGE} relative flex h-full flex-col items-center justify-center gap-4 text-center`}>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1>
-        {detail ? <p className="text-brand-foreground/90 text-balance">{detail}</p> : null}
+        {title ? <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-4xl">{title}</h1> : <Skeleton className="h-9 w-112 max-w-full bg-brand-foreground/25 md:h-10" />}
+        {detail ? <p className="text-brand-foreground/90 text-balance">{detail}</p> : loading ? <Skeleton className="my-1 h-4 w-52 max-w-full bg-brand-foreground/25" /> : null}
         {children}
       </div>
     </section>
@@ -77,13 +81,36 @@ function FacultyLogo({ logo }: { logo: string | null }) {
   )
 }
 
-function Loading() {
+function Loading({ title, back, cards = "faculties" }: { title?: string; back?: ReactNode; cards?: "faculties" | "careers" | "subjects" }) {
+  const subjects = cards === "subjects"
+
   return (
     <div aria-busy="true">
-      <Skeleton className="h-80 w-full rounded-none" />
-      <div className={`${PAGE} flex flex-col gap-4 py-8`}>
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-52 w-full" />
+      <Hero title={title} back={back} loading>
+        {subjects ? <Skeleton className="h-(--control-height) w-full max-w-xl bg-brand-foreground/25" /> : null}
+      </Hero>
+      <div className={`${PAGE} flex flex-col gap-3 py-8`} aria-hidden="true">
+        {subjects ? (
+          <div className="flex h-9.5 items-start border-b-2 border-primary-readable/25">
+            <Skeleton className="h-6 w-20" />
+          </div>
+        ) : null}
+        <div className={CARD_GRID}>
+          {[0, 1, 2].map((card) => (
+            <Card key={card} className={subjects ? "gap-3 p-4" : "gap-3 p-5"} data-skeleton="public-card">
+              {subjects ? null : <Skeleton className={cards === "careers" ? "size-11" : "h-14 w-32"} />}
+              <Skeleton className="my-1 h-5 w-4/5" />
+              {subjects ? (
+                <Skeleton className="h-8 w-32" />
+              ) : (
+                <span className="flex h-5 items-center justify-between gap-2">
+                  {cards === "careers" ? null : <Skeleton className="h-4 w-20" />}
+                  <Skeleton className="ml-auto size-4" />
+                </span>
+              )}
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -119,18 +146,16 @@ function CardLink({ href, children, note, muted = false }: { href: string; child
   )
 }
 
-const CARD_GRID = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-
 function Faculties() {
   const query = useFaculties()
 
   if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las facultades" onRetry={() => void query.refetch()} />
-  if (!query.data) return <Loading />
+  if (!query.data) return <Loading title={UNIVERSITY_TITLE} />
   const { period, faculties } = query.data
 
   return (
     <>
-      <Hero title="Sílabos de la universidad" detail={period ? `Periodo ${period.code}` : undefined} />
+      <Hero title={UNIVERSITY_TITLE} detail={period ? `Periodo ${period.code}` : undefined} />
       <div className={`${PAGE} py-8`}>
         {faculties.length === 0 ? <EmptyState title="Todavía no hay facultades" /> : (
           <ul className={CARD_GRID} aria-label="Facultades">
@@ -153,7 +178,7 @@ function Careers({ faculty }: { faculty: string }) {
   const careers = found?.careers ?? []
 
   if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las carreras" onRetry={() => void query.refetch()} />
-  if (!query.data) return <Loading />
+  if (!query.data) return <Loading cards="careers" back={<BackLink href={paths.publicSyllabi}>Facultades</BackLink>} />
 
   return (
     <>
@@ -220,7 +245,7 @@ function CareerSubjects({ career }: { career: string }) {
   const [chosen, setChosen] = useState(() => params.get("malla"))
 
   if (query.isError) return <Failed error={query.error} fallback="No se pudieron cargar las materias" onRetry={() => void query.refetch()} />
-  if (!query.data) return <Loading />
+  if (!query.data) return <Loading cards="subjects" />
   const { curricula } = query.data
   const curriculum = curricula.find((item) => item.id === chosen) ?? curricula[0]
   const cycles = byCycle(filter.items.filter((row) => row.curriculum === curriculum?.id))

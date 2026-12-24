@@ -139,7 +139,7 @@ export default function LibraryHistoryPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton variant="table" columns={4} filters={3} actions={false} />
+        <LoadingSkeleton columns={6} filters selection badges={[6]} cardLines={2} cardFields={1} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">

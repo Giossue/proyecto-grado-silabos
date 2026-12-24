@@ -38,7 +38,7 @@ import { coordinatorCareerQuery, curriculumQuery, mallasQuery, scheduledSubjects
 export type AcademicStructureMode = "curriculum" | "schedule" | "teachers"
 
 const pageTitles: Record<AcademicStructureMode, string> = { curriculum: "Malla", schedule: "Materias y asignaciones", teachers: "Docentes" }
-const actionSkeletons: Record<AcademicStructureMode, string[]> = { teachers: ["w-(--control-height)", "w-36"], curriculum: ["w-(--control-height)", "w-32"], schedule: [] }
+const actionSkeletons: Record<AcademicStructureMode, string[]> = { teachers: ["w-(--control-height)", "w-38"], curriculum: ["w-(--control-height)", "w-33"], schedule: [] }
 const teacherColumns = [
   { key: "nombre", label: "Nombre" },
   { key: "correo", label: "Correo" },

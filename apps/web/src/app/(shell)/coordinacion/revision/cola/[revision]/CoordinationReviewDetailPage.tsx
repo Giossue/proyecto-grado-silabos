@@ -465,8 +465,9 @@ export default function CoordinationReviewDetailPage() {
   }
 
   if (loading) {
+    const readOnly = deadline?.state === "closed" || origin === "history"
     return (
-      <PageFrame title="" description="" loading actionsSkeleton={["w-9", "w-44", "w-64"]} size="document" eyebrow={backLink}>
+      <PageFrame title="" description={["", ""]} loading actionsSkeleton={readOnly ? ["w-30.5"] : ["w-48", "w-44"]} size="document" eyebrow={backLink}>
         <PreviewLoading />
       </PageFrame>
     )

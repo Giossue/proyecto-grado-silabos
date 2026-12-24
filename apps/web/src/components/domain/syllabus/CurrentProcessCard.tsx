@@ -138,32 +138,51 @@ export function CurrentProcessCard({ row, status, metrics, onChanged }: CurrentP
   )
 }
 
-export function CurrentProcessCardSkeleton() {
+export function CurrentProcessCardSkeleton({ finished = false }: { finished?: boolean }) {
   return (
     <Card data-skeleton="current-process" aria-hidden="true" className="gap-0 py-0">
       <div className="flex flex-col gap-5 p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex flex-col gap-1">
-            <Skeleton className="h-7 w-72 max-w-full" />
-            <Skeleton className="h-5 w-80 max-w-full" />
+            <div className="flex h-7 items-center gap-2">
+              <Skeleton className="h-5 w-112 max-w-full" />
+              <Skeleton className="h-5 w-20 rounded-full" />
+            </div>
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3.5 w-80 max-w-full" />
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Skeleton className="h-(--control-height) w-24" />
-            <Skeleton className="h-(--control-height) w-40" />
-            <Skeleton className="size-(--control-height-sm)" />
+            {finished ? (
+              <Skeleton className="h-(--control-height) w-24.5" />
+            ) : (
+              <>
+                <Skeleton className="h-(--control-height) w-24" />
+                <Skeleton className="h-(--control-height) w-40" />
+                <Skeleton className="size-(--control-height-sm)" />
+              </>
+            )}
           </div>
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-2.5 w-full" />
-        </div>
+        {finished ? null : (
+          <div data-skeleton="process-term" className="flex flex-col gap-1.5">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3.5 w-28" />
+            </div>
+            <Skeleton className="h-2.5 w-full" />
+          </div>
+        )}
       </div>
       <div className="grid border-t sm:grid-cols-3 max-sm:divide-y sm:divide-x">
         {FIGURES.map((key) => (
-          <div key={key} className="flex flex-col gap-1 px-4 py-4 sm:px-5">
-            <Skeleton className="h-4 w-28" />
+          <div key={key} className="flex flex-col gap-0.5 px-4 py-4 sm:px-5">
+            <div className="flex h-5 items-center">
+              <Skeleton className="h-3.5 w-28" />
+            </div>
             <Skeleton className="h-6 w-16" />
-            <Skeleton className="h-3 w-4/5" />
+            <div className="flex h-4 items-center">
+              <Skeleton className="h-3 w-4/5" />
+            </div>
           </div>
         ))}
       </div>

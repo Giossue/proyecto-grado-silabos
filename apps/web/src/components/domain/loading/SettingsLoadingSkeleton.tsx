@@ -10,26 +10,7 @@ type SettingsLoadingSkeletonProps = {
   rows?: number
 }
 
-type HeadingSkeletonProps = {
-  titleWidth: string
-  descriptionWidth: string
-  "data-skeleton"?: string
-}
-
 const CARD = "flex min-w-0 flex-col gap-5 rounded-xl border bg-card p-5 shadow-xs"
-
-function HeadingSkeleton({ titleWidth, descriptionWidth, "data-skeleton": name }: HeadingSkeletonProps) {
-  return (
-    <div className="flex flex-col gap-1" data-skeleton={name}>
-      <div className="flex h-6 items-center">
-        <Skeleton className={cn("h-4 max-w-full", titleWidth)} />
-      </div>
-      <div className="flex h-5 items-center">
-        <Skeleton className={cn("h-4 max-w-full", descriptionWidth)} />
-      </div>
-    </div>
-  )
-}
 
 function ContentSkeleton({ children, "data-skeleton": name }: { children: ReactNode; "data-skeleton"?: string }) {
   return (
@@ -45,14 +26,12 @@ const TitleSkeleton = ({ width }: { width: string }) => (
   </div>
 )
 
-const SwitchSkeleton = ({ width }: { width: string }) => (
-  <div className="flex items-center gap-3">
+const SwitchSkeleton = ({ width, "data-skeleton": name }: { width: string; "data-skeleton"?: string }) => (
+  <div className="flex h-6 items-center gap-3" data-skeleton={name}>
     <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
     <Skeleton className={cn("h-4 max-w-full", width)} />
   </div>
 )
-
-const SaveSkeleton = () => <Skeleton className="h-(--control-height) w-25" data-skeleton="settings-save" />
 
 export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: SettingsLoadingSkeletonProps) {
   if (section === "system") {
@@ -89,18 +68,11 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
   if (section === "email") {
     return (
       <div className={CARD} data-settings-section="email">
-        <HeadingSkeleton titleWidth="w-36" descriptionWidth="w-80" />
+        <TitleSkeleton width="w-28" />
         <ContentSkeleton>
           {range(rows).map((row) => (
-            <div key={row} data-skeleton="settings-email-option" className="flex min-w-0 items-start gap-3">
-              <Skeleton className="h-5 w-9 shrink-0 rounded-full" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <Skeleton className="h-4 w-32 max-w-full" />
-                <Skeleton className="h-4 w-full" />
-              </div>
-            </div>
+            <SwitchSkeleton key={row} data-skeleton="settings-email-option" width="w-44" />
           ))}
-          <SaveSkeleton />
         </ContentSkeleton>
       </div>
     )
@@ -108,7 +80,7 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
 
   return (
     <div className={CARD} data-settings-section={section}>
-      <HeadingSkeleton data-skeleton="settings-profile-header" titleWidth="w-32" descriptionWidth="w-52" />
+      <TitleSkeleton width="w-36" />
       <ContentSkeleton>
         {range(2).map((field) => (
           <div key={field} className="flex min-w-0 flex-col gap-2" data-skeleton="settings-field">
@@ -116,11 +88,6 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
             <Skeleton className="h-(--control-height) w-full" />
           </div>
         ))}
-
-        <div className="flex min-w-0 flex-col gap-1" data-skeleton="settings-identity-help">
-          <Skeleton className="h-5 w-full" />
-          <Skeleton className="h-5 w-2/3 sm:hidden" />
-        </div>
       </ContentSkeleton>
     </div>
   )

@@ -19,9 +19,9 @@ const PAGE_TITLE = "Documentos de apoyo"
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerDocumentsPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-36"]} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-43.5"]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="documents" />
-      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton variant="table" rows={4} columns={4} actions cellLines={[1, 1, 1, 1]} />}
+      {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <LoadingSkeleton rows={4} columns={4} filters="mobile" numbers={[2]} actions={3} cardLines={0} cardFields={2} />}
     </PageFrame>
   )
 }

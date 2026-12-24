@@ -124,7 +124,7 @@ export default function CoordinationReviewsPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load(1, true)} />
       ) : loading && !data ? (
-        <LoadingSkeleton variant="table" columns={4} cellLines={[2, 1, 1, 1]} actions={false} />
+        <LoadingSkeleton columns={4} malla filters cellLines={[2, 1, 1, 1]} cardLines={3} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">

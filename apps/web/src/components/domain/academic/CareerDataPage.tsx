@@ -251,7 +251,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
   )
 }
 
-function DataRow({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
+function DataRow({ label, htmlFor, children }: { label: ReactNode; htmlFor?: string; children: ReactNode }) {
   return (
     <div className="grid gap-2 py-4 sm:grid-cols-[minmax(10rem,14rem)_1fr] sm:items-start sm:gap-6">
       <dt className="sm:pt-[calc((var(--control-height)-1.5rem)/2)]">
@@ -271,19 +271,19 @@ function DataRow({ label, htmlFor, children }: { label: string; htmlFor?: string
 
 export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title="Datos de la carrera" size="wide" loading={!error} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title="Datos de la carrera" size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-46", "w-33"]} eyebrow={<AdminCareerBackLink />}>
       <AdminCareerTabs careerCode={careerCode} current="data" />
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
       ) : (
-        <Card className="w-full max-w-2xl gap-6 px-(--card-spacing)" data-skeleton="career-data">
-          {[0, 1, 2].map((index) => (
-            <div key={index} className="flex flex-col gap-2">
-              <Skeleton className="h-3.5 w-36" />
-              <Skeleton className="h-(--control-height) w-full" />
-            </div>
-          ))}
-          <Skeleton className="h-(--control-height) w-40" />
+        <Card className="gap-0 px-(--card-spacing) py-2" data-skeleton="career-data" aria-busy="true">
+          <dl className="divide-y" aria-hidden="true">
+            {["w-80", "w-28", "w-12", "w-18"].map((width) => (
+              <DataRow key={width} label={<Skeleton className="my-1 h-4 w-36" />}>
+                <Skeleton className={`my-1 h-4 max-w-full ${width}`} />
+              </DataRow>
+            ))}
+          </dl>
         </Card>
       )}
     </PageFrame>

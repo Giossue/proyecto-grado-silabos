@@ -175,6 +175,13 @@ export default function AdminTemplatePage() {
   const lockBar = payload?.processLock ? <ProcessLockAlert bar lock={payload.processLockDetail} /> : null
   const lockNotice = lockBar ? <div className={TEMPLATE_COLUMN}>{lockBar}</div> : undefined
 
+  const backLink = (
+    <Button type="button" variant="link" className="h-auto px-0" onClick={() => goHome()}>
+      <ArrowLeft aria-hidden="true" />
+      Volver
+    </Button>
+  )
+
   const teacherDescription = "Así verá el formulario el docente. Lo que escriba aquí no se guarda"
 
   const teacherContent = teacherView ? (
@@ -202,10 +209,10 @@ export default function AdminTemplatePage() {
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "document" : "wide"} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading>
+        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "document" : "wide"} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading eyebrow={teacherView || formatView ? backLink : undefined} actionsSkeleton={teacherView ? ["w-42.5"] : formatView ? ["w-44.5"] : []}>
           {formatView ? (
             <div className="flex flex-col gap-3">
-              <Skeleton className="h-(--control-height) w-60" data-skeleton="template-example-modes" />
+              <Skeleton className="h-(--control-height) w-56" data-skeleton="template-example-modes" />
               <PreviewLoading />
             </div>
           ) : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
@@ -229,14 +236,7 @@ export default function AdminTemplatePage() {
               </Button>
             ) : undefined
           }
-          eyebrow={
-            !editing && (teacherView || formatView) ? (
-              <Button type="button" variant="link" className="h-auto px-0" onClick={() => goHome()}>
-                <ArrowLeft aria-hidden="true" />
-                Volver
-              </Button>
-            ) : undefined
-          }
+          eyebrow={!editing && (teacherView || formatView) ? backLink : undefined}
         >
           <div className="mx-auto flex flex-col gap-4 empty:hidden" style={{ width: `${SHEET_WIDTH}px`, maxWidth: "100%" }}>
             {actionError ? (

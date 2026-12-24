@@ -24,7 +24,7 @@ export default function CoordinationTrackingPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void summaryQuery.refetch()} />
       ) : !summary ? (
-        <LoadingSkeleton variant="table" columns={3} filters={1} filterWidth="lg:w-44" cellLines={[2, 2, 1]} badges={[3]} actions={false} />
+        <LoadingSkeleton columns={3} malla filters cellLines={[2, 2, 1]} badges={[3]} cardLines={3} />
       ) : (
         <div className="flex flex-col gap-4">
           <ConvocationTrackingTable convocationId={summary.coordination_convocation?.convocation_id ?? null} />

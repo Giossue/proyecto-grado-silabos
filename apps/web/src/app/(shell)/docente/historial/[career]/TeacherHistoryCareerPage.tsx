@@ -128,7 +128,7 @@ export default function TeacherHistoryCareerPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={load} />
       ) : loading ? (
-        <LoadingSkeleton variant="table-body" columns={4} rows={3} actions={false} badges={[3]} heading />
+        <LoadingSkeleton columns={4} rows={3} search={false} selection badges={[3]} heading="group" cardLines={2} />
       ) : (
         <>
           <SortSelect sort={sort} inputId="teacher-history-career-sort" />

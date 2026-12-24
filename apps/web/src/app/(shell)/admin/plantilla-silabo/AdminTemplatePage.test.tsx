@@ -668,6 +668,8 @@ describe("AdminTemplatePage", () => {
     await mountPage()
     expect(body().querySelector("[data-preview-loading]")).not.toBeNull()
     expect(body().querySelectorAll('[data-skeleton="template-example-modes"]')).toHaveLength(1)
+    expect(body().querySelector('[data-tour="page-header"]')!.textContent).toContain("Volver")
+    expect(one('[data-skeleton="page-actions"]').children).toHaveLength(1)
     expect(body().querySelector('[data-skeleton="template-home"], [data-form-builder]')).toBeNull()
   })
 

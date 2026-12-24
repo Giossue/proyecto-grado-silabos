@@ -28,6 +28,7 @@ import { formatDateDisplay } from "@/lib/dateDisplay"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
+import { useDeadline } from "@/state/deadline"
 import { setupChecklistState } from "@/state/setupChecklist"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { dashboardSummaryQuery } from "@/queries/dashboard"
@@ -71,6 +72,7 @@ export default function AdminProcessesPage() {
   const governance = query.data?.governance ?? null
   const processData = query.data?.processes ?? null
   const summary = summaryQuery.data ?? null
+  const { deadline, noProcess } = useDeadline()
   const loading = query.isFetching
   const error = queryErrorMessage(query, "No se pudieron cargar los periodos académicos")
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -125,7 +127,7 @@ export default function AdminProcessesPage() {
       title="Periodos académicos"
       size="wide"
       loading={!loaded && !error}
-      actionsSkeleton={loading && !loaded ? ["w-44"] : []}
+      actionsSkeleton={loading && !loaded ? ["w-61"] : []}
       actions={
         loaded && setupReady && inProgress ? (
           <Tooltip>
@@ -150,8 +152,8 @@ export default function AdminProcessesPage() {
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !loaded ? (
         <>
-          <CurrentProcessCardSkeleton />
-          <LoadingSkeleton variant="table" heading rows={3} columns={3} filters={1} actions={false} badges={[3]} />
+          {noProcess ? null : <CurrentProcessCardSkeleton finished={deadline?.state === "closed"} />}
+          <LoadingSkeleton heading={noProcess ? undefined : "section"} rows={3} columns={3} filters badges={[3]} cardFields={1} />
         </>
       ) : null}
       {loaded && featured ? (

@@ -143,7 +143,7 @@ export default function LibraryReviewsPage() {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load(1, filters)} />
       ) : loading && !data ? (
-        <LoadingSkeleton variant="table" columns={5} filters={2} actions={false} badges={[5]} />
+        <LoadingSkeleton columns={5} filters selection badges={[5]} cardLines={2} cardFields={1} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">

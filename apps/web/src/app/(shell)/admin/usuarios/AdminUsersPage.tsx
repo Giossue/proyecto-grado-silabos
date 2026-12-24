@@ -177,7 +177,7 @@ export default function AdminUsersPage() {
       title="Usuarios y roles"
       size="wide"
       loading={!result && !error}
-      actionsSkeleton={loading && !result ? ["w-(--control-height)", "w-32"] : []}
+      actionsSkeleton={loading && !result ? ["w-(--control-height)", "w-35.5"] : []}
       actions={
         result ? (
           <>
@@ -188,7 +188,7 @@ export default function AdminUsersPage() {
       }
     >
       {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
-      {loading && !result ? <LoadingSkeleton variant="table" columns={5} filters={3} actions={false} cellLines={[1, 1, 1, 1, 1]} badges={[5]} /> : null}
+      {loading && !result ? <LoadingSkeleton columns={5} filters badges={[5]} cardFields={1} /> : null}
 
       {result ? (
         <div className="flex flex-col gap-4">

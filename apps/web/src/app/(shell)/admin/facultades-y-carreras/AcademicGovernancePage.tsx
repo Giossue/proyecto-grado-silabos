@@ -9,6 +9,7 @@ import { CatalogSection } from "@/components/domain/academic/CatalogSection"
 import { FacultyCards } from "@/components/domain/academic/FacultyCards"
 import { ImportSpreadsheetMenu } from "@/components/domain/ImportSpreadsheetMenu"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { ListToolbarSkeleton } from "@/components/domain/loading/ListToolbarSkeleton"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { Button } from "@/components/ui/button"
@@ -54,7 +55,7 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
         title={title}
         size="wide"
         loading={!data && !error}
-        actionsSkeleton={loading && !data ? (careers ? ["w-(--control-height)", "w-34"] : ["w-36"]) : []}
+        actionsSkeleton={loading && !data ? (careers ? ["w-(--control-height)", "w-36"] : ["w-38"]) : []}
         actions={
           <>
             {data && careers ? (
@@ -71,15 +72,11 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
       >
         {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
         {loading && !data && !error ? (
-          <div className="flex flex-col gap-4" data-skeleton={careers ? "career-table" : "faculty-cards"}>
-            <div className="flex gap-3">
-              <Skeleton className="h-(--control-height) min-w-0 flex-1" />
-              {careers ? <Skeleton className="h-(--control-height) w-96 max-lg:hidden" /> : null}
-              <Skeleton className="h-(--control-height) w-44 max-lg:hidden" />
-            </div>
-            {careers ? (
-              <LoadingSkeleton variant="table-body" columns={3} rows={3} search={false} actions={false} pagination={false} badges={[3]} />
-            ) : (
+          careers ? (
+            <LoadingSkeleton columns={3} rows={3} filters badges={[3]} cardLines={0} cardFields={1} />
+          ) : (
+            <div className="flex flex-col gap-4" data-skeleton="faculty-cards">
+              <ListToolbarSkeleton filters columns={false} />
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {[0, 1, 2].map((index) => (
                   <div key={index} className="overflow-hidden rounded-xl border bg-card">
@@ -99,8 +96,8 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
                   </div>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )
         ) : null}
 
         {data ? (

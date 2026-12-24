@@ -213,7 +213,7 @@ function PeriodSyllabi({ periodId }: { periodId: string }) {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton variant="table" columns={6} actions={false} />
+        <LoadingSkeleton columns={6} filters selection actions={1} cardFields={2} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">

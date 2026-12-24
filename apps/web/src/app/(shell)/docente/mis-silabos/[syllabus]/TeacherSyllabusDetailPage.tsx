@@ -715,9 +715,9 @@ export default function TeacherSyllabusDetailPage() {
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, events: syllabus.timeline }) : []}
+        description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, events: syllabus.timeline }) : previewHint ? ["", ""] : [""]}
         loading={loading}
-        actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-9 lg:w-32", "w-9"] : []}
+        actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-(--control-height) lg:w-34"] : []}
         size="document"
         eyebrow={
           <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
@@ -795,7 +795,7 @@ export default function TeacherSyllabusDetailPage() {
               void load()
             }}
           /> : null}
-        {loading ? previewHint && !syllabus ? PREVIEW_LOADING : <LoadingSkeleton variant="syllabus" /> : null}
+        {loading ? previewHint && !syllabus ? PREVIEW_LOADING : <LoadingSkeleton variant="syllabus" className="gap-8" /> : null}
 
         {syllabus ? (
           <>
