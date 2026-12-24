@@ -24,7 +24,7 @@ type Asked = "pausar" | "cerrar" | "eliminar"
 const QUESTIONS: Record<Asked, { title: string; description: string; label: string; icon: typeof Lock }> = {
   pausar: {
     title: "¿Pausar el proceso de sílabos?",
-    description: "Nadie podrá editar, enviar ni revisar hasta que lo reanude. No se pierde nada",
+    description: "Nadie podrá editar, enviar ni revisar hasta que lo reanude",
     label: "Pausar",
     icon: Pause,
   },
