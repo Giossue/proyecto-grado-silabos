@@ -99,12 +99,12 @@ export function processRepositoryOn(executor: Db, transaction: <T>(work: (tx: Pr
           inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
           where convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid group by silabos.estado_silabo`,
       ),
-    async periodEndsOn(periodId) {
-      const [row] = await rowsOf<{ endsOn: string }>(
+    async periodDates(periodId) {
+      const [row] = await rowsOf<{ startsOn: string; endsOn: string }>(
         executor,
-        Prisma.sql`select periodos_academicos.fecha_fin_periodo::text as "endsOn" from periodos_academicos where periodos_academicos.periodo_academico_id = ${periodId}::uuid limit 1`,
+        Prisma.sql`select periodos_academicos.fecha_inicio_periodo::text as "startsOn", periodos_academicos.fecha_fin_periodo::text as "endsOn" from periodos_academicos where periodos_academicos.periodo_academico_id = ${periodId}::uuid limit 1`,
       )
-      return row?.endsOn ?? null
+      return row ?? null
     },
     transaction,
   }

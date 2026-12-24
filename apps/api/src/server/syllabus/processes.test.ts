@@ -22,7 +22,7 @@ let log: string[]
 let today: string
 let hasDocument: boolean
 let withoutLogo: string[]
-let periodEnds: Map<string, string>
+let periods: Map<string, { startsOn: string; endsOn: string }>
 let inProgress: { id: string; period: string | null } | null
 let periodsWithProcess: Set<string>
 let created: { periodId: string; startsAt: string; dueAt: string }[]
@@ -57,7 +57,7 @@ function deps(): ProcessDeps {
         { state: "borrador", total: 3 },
         { state: "sin_iniciar", total: 5 },
       ],
-      periodEndsOn: async (id) => periodEnds.get(id) ?? null,
+      periodDates: async (id) => periods.get(id) ?? null,
       transaction: async (work) => {
         log.push("begin")
         try {
@@ -114,7 +114,7 @@ beforeEach(() => {
   today = "2026-11-23"
   hasDocument = true
   withoutLogo = []
-  periodEnds = new Map([[PERIOD, "2027-03-12"]])
+  periods = new Map([[PERIOD, { startsOn: "2026-11-02", endsOn: "2027-03-12" }]])
   inProgress = null
   periodsWithProcess = new Set()
   created = []
@@ -297,8 +297,17 @@ describe("POST /api/v1/admin/processes", () => {
     expect((await store(payload({ due_at: "2027-03-12" }))).status).toBe(201)
   })
 
+  it("does not start before the classes of its period, even when the period has not begun", async () => {
+    periods.set(PERIOD, { startsOn: "2026-12-07", endsOn: "2027-03-12" })
+    const early = "La fecha no puede ser anterior al inicio del período (07/12/2026)."
+    expect((await store(payload())).json?.errors).toEqual({ starts_at: [early] })
+    expect((await store(payload({ due_at: "2026-12-04" }))).json?.errors).toEqual({ starts_at: [early], due_at: [early] })
+    expect(created).toEqual([])
+    expect((await store(payload({ starts_at: "2026-12-07" }))).status).toBe(201)
+  })
+
   it("rejects a period that already ended", async () => {
-    periodEnds.set(PERIOD, "2026-11-20")
+    periods.set(PERIOD, { startsOn: "2026-07-01", endsOn: "2026-11-20" })
     expect((await store(payload())).json?.errors).toEqual({ period_id: ["El período académico ya terminó (20/11/2026). Elija uno vigente."] })
   })
 

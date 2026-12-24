@@ -47,7 +47,7 @@ export interface ProcessRepository {
   periods(): Promise<{ id: string; codigo: string }[]>
   find(id: string): Promise<ProcessRow | null>
   counts(processId: string): Promise<{ state: string; total: number }[]>
-  periodEndsOn(periodId: string): Promise<string | null>
+  periodDates(periodId: string): Promise<{ startsOn: string; endsOn: string } | null>
   transaction<T>(work: (tx: ProcessTx) => Promise<T>): Promise<T>
 }
 
@@ -269,7 +269,7 @@ class CreateRejected extends Error {
 }
 
 async function createValidation(input: PhpArray, deps: ProcessCoreDeps): Promise<Record<string, string[]>> {
-  const errors = (await validateSchema(processCreationSchema(async (value) => typeof value === "string" && (await deps.processes.periodEndsOn(value)) !== null), input)).errors ?? {}
+  const errors = (await validateSchema(processCreationSchema(async (value) => typeof value === "string" && (await deps.processes.periodDates(value)) !== null), input)).errors ?? {}
   const today = deps.today()
   const startsOn = dayOf(input.starts_at)
   const dueOn = dayOf(input.due_at)
@@ -277,13 +277,15 @@ async function createValidation(input: PhpArray, deps: ProcessCoreDeps): Promise
   if (dueOn !== null && dueOn < today) mergeErrors(errors, "due_at", [DUE_MESSAGE])
   if (startsOn !== null && dueOn !== null && dueOn < startsOn) mergeErrors(errors, "due_at", [DUE_MESSAGE])
   const periodId = input.period_id
-  const endOn = typeof periodId === "string" ? await deps.processes.periodEndsOn(periodId) : null
-  if (endOn === null) return errors
+  const period = typeof periodId === "string" ? await deps.processes.periodDates(periodId) : null
+  if (period === null) return errors
+  const { startsOn: beginOn, endsOn: endOn } = period
   if (endOn < today) {
     mergeErrors(errors, "period_id", [`El período académico ya terminó (${display(endOn)}). Elija uno vigente.`])
     return errors
   }
   for (const [key, on] of [["starts_at", startsOn], ["due_at", dueOn]] as const) {
+    if (on !== null && on < beginOn && errors[key] === undefined) mergeErrors(errors, key, [`La fecha no puede ser anterior al inicio del período (${display(beginOn)}).`])
     if (on !== null && on > endOn) mergeErrors(errors, key, [`La fecha no puede pasar del fin del período (${display(endOn)}).`])
   }
   return errors

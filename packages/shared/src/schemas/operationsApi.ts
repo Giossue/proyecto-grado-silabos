@@ -4,7 +4,7 @@ const confirmRedo = z.boolean().optional().describe("Confirma que los sílabos d
 
 export const processCreationBody = z.object({
   period_id: z.string().describe("Período académico (UUID) sin proceso de sílabos."),
-  starts_at: z.string().describe("Fecha de inicio (AAAA-MM-DD); no puede ser anterior a hoy."),
+  starts_at: z.string().describe("Fecha de inicio (AAAA-MM-DD); no puede ser anterior a hoy ni al inicio del período."),
   due_at: z.string().describe("Fecha límite (AAAA-MM-DD); posterior al inicio y dentro del período."),
 })
 

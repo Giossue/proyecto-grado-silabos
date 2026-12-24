@@ -57,7 +57,8 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
   const todayIso = useInstitutionToday()
   // A period that already ended cannot be opened, even when its classes started in the past.
   const periodEndMinimum = form.starts_on > todayIso ? form.starts_on : todayIso
-  const dueMinimum = form.starts_at > todayIso ? form.starts_at : todayIso
+  const startMinimum = form.starts_on > todayIso ? form.starts_on : todayIso
+  const dueMinimum = form.starts_at > startMinimum ? form.starts_at : startMinimum
   const periodEnd = form.ends_on || undefined
   const periodComplete = Boolean(form.starts_on && form.ends_on)
   const processComplete = Boolean(form.starts_at && form.due_at)
@@ -66,6 +67,12 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
   const update = (key: keyof Form, value: string): void => {
     schemaForm.setValue(key, value)
     if (key === "starts_on" && value && form.ends_on && form.ends_on < value) schemaForm.setValue("ends_on", "")
+    if (key !== "starts_on" && key !== "ends_on") return
+    const first = key === "starts_on" ? value : form.starts_on
+    const last = key === "ends_on" ? value : form.ends_on
+    for (const date of ["starts_at", "due_at"] as const) {
+      if (form[date] && (form[date] < first || (last && form[date] > last))) schemaForm.setValue(date, "")
+    }
   }
 
   const submitOrReturn = schemaForm.handleSubmit(
@@ -111,7 +118,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
     }
   }
 
-  const heading = step === 1 ? { title: "Periodo lectivo", description: "Elija cuándo empiezan y terminan las clases" } : { title: "Elaboración de sílabos", description: "Elija cuándo empieza la elaboración y hasta cuándo se entrega" }
+  const heading = step === 1 ? { title: "Periodo lectivo", description: "Elija cuándo empiezan y terminan las clases" } : { title: "Elaboración de sílabos", description: "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo" }
   const description = periodCreated ? "El periodo ya quedó creado; solo falta abrirlo" : heading.description
 
   return (
@@ -151,7 +158,7 @@ export function ConvocationPeriodDialog({ disabled = false, open, onOpenChange, 
                       <FieldLabel htmlFor="convocation-starts" required>
                         Inicio de la elaboración
                       </FieldLabel>
-                      <DatePicker id="convocation-starts" value={form.starts_at} onValueChange={(value) => update("starts_at", value)} minValue={todayIso} maxValue={periodEnd} required ariaInvalid={Boolean(errors.starts_at)} />
+                      <DatePicker id="convocation-starts" value={form.starts_at} onValueChange={(value) => update("starts_at", value)} minValue={startMinimum} maxValue={periodEnd} required ariaInvalid={Boolean(errors.starts_at)} />
                       <FieldError errors={errors.starts_at} />
                     </Field>
                     <Field data-invalid={Boolean(errors.due_at)}>

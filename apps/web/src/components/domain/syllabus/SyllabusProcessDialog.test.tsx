@@ -69,6 +69,16 @@ describe("syllabus process dates", () => {
     unmount()
   })
 
+  it("si el periodo aún no empieza, el calendario parte de su primer día", async () => {
+    const { unmount } = render(<SyllabusProcessDialog open onOpenChange={vi.fn()} template={null} periods={[]} period={{ id: "period-1", codigo: "MARZO-JULIO 2099", starts_on: "2099-03-09", ends_on: "2099-07-10" }} />)
+    await flush()
+
+    expect(stubs.pickers.get("process-starts")!.minValue).toBe("2099-03-09")
+    expect(stubs.pickers.get("process-due")!.minValue).toBe("2099-03-09")
+    expect(stubs.pickers.get("process-due")!.maxValue).toBe("2099-07-10")
+    unmount()
+  })
+
   it("valida el formulario vacío en el navegador y no abre la confirmación ni llama al servidor", async () => {
     api.createProcess.mockReset()
     const { unmount } = render(<SyllabusProcessDialog open onOpenChange={vi.fn()} template={null} periods={[]} period={{ id: "period-1", codigo: "2026-2027", starts_on: "2026-09-22", ends_on: "2027-01-02" }} />)

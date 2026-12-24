@@ -92,9 +92,9 @@ export class ProcessesRepository implements ProcessRepository {
     return rows.map((row) => ({ state: row.estado_silabo, total: row._count._all }))
   }
 
-  async periodEndsOn(periodId: string): Promise<string | null> {
-    const row = await this.prisma.periodos_academicos.findFirst({ where: { periodo_academico_id: periodId }, select: { fecha_fin_periodo: true } })
-    return row ? dateOnly(row.fecha_fin_periodo) : null
+  async periodDates(periodId: string): Promise<{ startsOn: string; endsOn: string } | null> {
+    const row = await this.prisma.periodos_academicos.findFirst({ where: { periodo_academico_id: periodId }, select: { fecha_inicio_periodo: true, fecha_fin_periodo: true } })
+    return row ? { startsOn: dateOnly(row.fecha_inicio_periodo), endsOn: dateOnly(row.fecha_fin_periodo) } : null
   }
 
   transaction<T>(work: (tx: ProcessTx) => Promise<T>): Promise<T> {

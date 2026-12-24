@@ -52,8 +52,10 @@ export function SyllabusProcessDialog({
   useOpened(isOpen, () => form.reset(blank()))
 
   const todayIso = useInstitutionToday()
+  const periodStart = period?.starts_on?.slice(0, 10) ?? ""
   const periodEnd = period?.ends_on?.slice(0, 10)
-  const dueMinimum = values.starts_at > todayIso ? values.starts_at : todayIso
+  const startMinimum = periodStart > todayIso ? periodStart : todayIso
+  const dueMinimum = values.starts_at > startMinimum ? values.starts_at : startMinimum
   const update = (key: "period_id" | "starts_at" | "due_at", value: string): void => form.setValue(key, value)
 
   const submit = form.handleSubmit(async (): Promise<void> => {
@@ -122,8 +124,8 @@ export function SyllabusProcessDialog({
               <FieldLabel htmlFor="process-starts" required>
                 Inicio de la elaboración
               </FieldLabel>
-              <DatePicker id="process-starts" value={values.starts_at} onValueChange={(value) => update("starts_at", value)} minValue={todayIso} maxValue={periodEnd} required ariaInvalid={Boolean(startsErrors)} />
-              <p className="text-sm text-muted-foreground">Elija cuándo comienza la elaboración; no se copia el inicio de clases</p>
+              <DatePicker id="process-starts" value={values.starts_at} onValueChange={(value) => update("starts_at", value)} minValue={startMinimum} maxValue={periodEnd} required ariaInvalid={Boolean(startsErrors)} />
+              <p className="text-sm text-muted-foreground">Desde hoy, dentro de las fechas del periodo</p>
               <FieldError errors={startsErrors} />
             </Field>
             <Field data-invalid={Boolean(dueErrors)}>

@@ -57,7 +57,7 @@ type State = {
   vanished: boolean
   inProgress: { id: string; period: string | null } | null
   periodsWithProcess: Set<string>
-  periodEnds: Map<string, string>
+  periods: Map<string, { startsOn: string; endsOn: string }>
   problem: string | null
   hasDocument: boolean
   withoutLogo: string[]
@@ -93,7 +93,7 @@ function freshState(): State {
     vanished: false,
     inProgress: null,
     periodsWithProcess: new Set(),
-    periodEnds: new Map([[PERIOD, "2027-03-12"]]),
+    periods: new Map([[PERIOD, { startsOn: "2026-11-02", endsOn: "2027-03-12" }]]),
     problem: null,
     hasDocument: true,
     withoutLogo: [],
@@ -164,7 +164,7 @@ const repository: ProcessRepository = {
     { state: "borrador", total: 3 },
     { state: "sin_iniciar", total: 5 },
   ],
-  periodEndsOn: async (id) => state.periodEnds.get(id) ?? null,
+  periodDates: async (id) => state.periods.get(id) ?? null,
   transaction: (work) => inTransaction(() => work(processTx)),
 }
 

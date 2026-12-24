@@ -14,7 +14,7 @@ vi.mock("@/api/processes", async (importOriginal) => ({ ...(await importOriginal
 
 vi.mock("@/components/DatePicker", () => ({
   DatePicker: (props: PickerProps) => (
-    <input data-date-picker data-min={props.minValue ?? ""} id={props.id} value={props.value ?? ""} aria-required={props.required ? "true" : undefined} onChange={(event) => props.onValueChange?.(event.target.value)} />
+    <input data-date-picker data-min={props.minValue ?? ""} data-max={props.maxValue ?? ""} id={props.id} value={props.value ?? ""} aria-required={props.required ? "true" : undefined} onChange={(event) => props.onValueChange?.(event.target.value)} />
   ),
 }))
 
@@ -55,7 +55,7 @@ const heading = (): [string, string] => {
   return [dialog.querySelector('[data-slot="dialog-title"]')!.textContent!, dialog.querySelector('[data-slot="dialog-description"]')!.textContent!]
 }
 const PERIOD_STEP: [string, string] = ["Periodo lectivo", "Elija cuándo empiezan y terminan las clases"]
-const DRAFTING_STEP: [string, string] = ["Elaboración de sílabos", "Elija cuándo empieza la elaboración y hasta cuándo se entrega"]
+const DRAFTING_STEP: [string, string] = ["Elaboración de sílabos", "Elija cuándo empieza la elaboración y hasta cuándo se entrega, dentro del periodo"]
 
 describe("ConvocationPeriodDialog", () => {
   it("«Fin de clases» no admite días anteriores a hoy ni al inicio, aunque las clases ya hayan empezado", async () => {
@@ -72,6 +72,27 @@ describe("ConvocationPeriodDialog", () => {
     await flush()
     expect(pickers()[1]!.dataset.min).toBe("2099-03-02")
     expect(pickers()[0]!.dataset.min).toBe("")
+    unmount()
+  })
+
+  it("la elaboración va dentro del periodo: el calendario no deja días de antes ni de después, y al cambiarlo se borran las que quedan fuera", async () => {
+    const { unmount } = await mountDialog()
+    choose(pickers()[0]!, "2099-03-09")
+    choose(pickers()[1]!, "2099-07-10")
+    await flush()
+    await submitForm()
+    expect(pickers().map((picker) => [picker.dataset.min, picker.dataset.max])).toEqual([["2099-03-09", "2099-07-10"], ["2099-03-09", "2099-07-10"]])
+    choose(pickers()[0]!, "2099-03-16")
+    choose(pickers()[1]!, "2099-04-03")
+    await flush()
+    expect(pickers()[1]!.dataset.min).toBe("2099-03-16")
+
+    fireEvent.click([...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === "Atrás")!)
+    await flush()
+    choose(pickers()[0]!, "2099-03-23")
+    await flush()
+    await submitForm()
+    expect(pickers().map((picker) => picker.value)).toEqual(["", "2099-04-03"])
     unmount()
   })
 
