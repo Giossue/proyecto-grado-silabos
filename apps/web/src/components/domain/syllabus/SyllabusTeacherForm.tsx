@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useMediaQuery } from "@/hooks/useMediaQuery"
+import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
 import { focusCellControl } from "@/lib/cellFocus"
 import { responseNodes, responseShown, syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
@@ -105,7 +105,7 @@ export function SyllabusTeacherForm({
   sequential = false,
   comments = [],
 }: SyllabusTeacherFormProps) {
-  const compact = useMediaQuery("(width < 40rem)")
+  const compact = useMediaQuery(PHONE)
   const [localActive, setLocalActive] = useState("")
   const [held, setHeld] = useState<string | null>(null)
   const activeSectionId = active ?? localActive

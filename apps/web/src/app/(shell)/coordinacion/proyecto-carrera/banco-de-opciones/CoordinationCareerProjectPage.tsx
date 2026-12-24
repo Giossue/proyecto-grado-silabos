@@ -4,7 +4,7 @@ import { Plus } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
-import { AdminCareerBackLink, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
+import { AdminCareerBackLink, AdminCareerPicker, AdminCareerTabs, type AdminCareer } from "@/components/domain/academic/AdminCareerNavigation"
 import { OptionBankPanel, OptionBankSkeleton } from "@/components/domain/academic/OptionBankPanel"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -23,7 +23,7 @@ const BANK_TITLE = "Banco de opciones"
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerProjectPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={BANK_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-35.5"]} eyebrow={<AdminCareerBackLink />}>
+    <PageFrame title={BANK_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-35.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode={careerCode} current="project" />}>
       <AdminCareerTabs careerCode={careerCode} current="project" />
       {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <OptionBankSkeleton />}
     </PageFrame>
@@ -65,6 +65,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
     <PageFrame
       title={title}
       eyebrow={careerId ? <AdminCareerBackLink /> : null}
+      switcher={adminCareer ? <AdminCareerPicker careerCode={adminCareer.code} current="project" /> : undefined}
       size="wide"
       loading={loading}
       actionsSkeleton={loading && !closed ? ["w-35.5"] : []}

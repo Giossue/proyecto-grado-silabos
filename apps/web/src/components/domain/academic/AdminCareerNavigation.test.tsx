@@ -1,7 +1,8 @@
 import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { AdminCareerBackLink, AdminCareerTabs } from "@/components/domain/academic/AdminCareerNavigation"
+import { AdminCareerBackLink, AdminCareerPicker, AdminCareerTabs } from "@/components/domain/academic/AdminCareerNavigation"
+import { PageFrame } from "@/components/domain/PageFrame"
 import { facultyWindowToOpen, rememberCareerOrigin } from "@/lib/facultyWindow"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
@@ -64,13 +65,21 @@ describe("navegación de una carrera en Administración", () => {
     rect.mockRestore()
   })
 
-  it("en celular son un desplegable con la pantalla abierta, que lleva a la que se elija", async () => {
+  it("en celular son un desplegable entre «Volver» y el título, que lleva a la pantalla que se elija", async () => {
     const media = vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("width < 40rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList)
     const user = userEvent.setup()
-    mount("/admin/facultades-y-carreras/carreras/sw/datos")
+    navigation.reset("/admin/facultades-y-carreras/carreras/sw/datos")
+    renderWithProviders(
+      <PageFrame title="Datos de Software" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode="sw" current="data" />}>
+        <AdminCareerTabs careerCode="sw" current="data" />
+      </PageFrame>,
+    )
 
     expect(screen.queryByRole("tablist")).toBeNull()
     const picker = screen.getByRole("combobox", { name: "Trabajo de la carrera" })
+    const following = Node.DOCUMENT_POSITION_FOLLOWING
+    expect(screen.getByRole("link", { name: "Volver a carreras" }).compareDocumentPosition(picker) & following).toBeTruthy()
+    expect(picker.compareDocumentPosition(screen.getByRole("heading", { level: 1 })) & following).toBeTruthy()
     expect(picker).toHaveTextContent("Datos")
     await user.click(picker)
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Datos", "Malla", "Materias y paralelos", "Docentes", "Banco de opciones", "Documentos de apoyo"])

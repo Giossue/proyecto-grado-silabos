@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react"
 
+export const PHONE = "(width < 40rem)"
+
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {

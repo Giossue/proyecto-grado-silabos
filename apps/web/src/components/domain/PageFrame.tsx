@@ -3,6 +3,7 @@
 import { Children, Fragment, isValidElement, useEffect, type ReactNode } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { usePageTitle } from "@/composables/usePageBreadcrumbs"
+import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
 import { withoutEndPeriod } from "@/lib/text"
 import { cn } from "@/lib/utils"
 
@@ -17,6 +18,8 @@ type PageFrameProps = {
   className?: string
   banner?: ReactNode
   eyebrow?: ReactNode
+  /** En celular, entre «Volver» y el título, a todo el ancho: elige la pantalla cuando no caben las pestañas. */
+  switcher?: ReactNode
   meta?: ReactNode
   tools?: ReactNode
   actions?: ReactNode
@@ -48,6 +51,7 @@ export function PageFrame({
   className,
   banner,
   eyebrow,
+  switcher,
   meta,
   tools,
   actions,
@@ -55,6 +59,7 @@ export function PageFrame({
 }: PageFrameProps) {
   const descriptionLines: ReactNode[] = description === undefined ? [] : Array.isArray(description) ? description : [description]
   const { setTitle } = usePageTitle()
+  const stacked = useMediaQuery(PHONE) && Boolean(switcher)
 
   useEffect(() => {
     setTitle(title)
@@ -77,8 +82,14 @@ export function PageFrame({
           data-tour="page-header"
           className={cn("flex flex-wrap items-center justify-between gap-4", tools && "max-sm:items-start", headerClass)}
         >
+          {stacked ? (
+            <div data-page-switcher className="flex w-full flex-col gap-3">
+              {eyebrow ? <div className="-mt-1">{eyebrow}</div> : null}
+              {switcher}
+            </div>
+          ) : null}
           <div className={cn("flex min-w-min flex-1 flex-col gap-2", tools ? loading && "min-w-0" : "max-sm:flex-auto")}>
-            {eyebrow ? <div className="-mt-1">{eyebrow}</div> : null}
+            {eyebrow && !stacked ? <div className="-mt-1">{eyebrow}</div> : null}
 
             <div className="flex items-center gap-3">
               {loading ? (

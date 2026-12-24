@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useMediaQuery } from "@/hooks/useMediaQuery"
+import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
 import { cameFromFaculty, reopenOnReturn } from "@/lib/facultyWindow"
 import { paths } from "@/lib/routes"
 
@@ -42,14 +42,42 @@ export function AdminCareerBackLink() {
   )
 }
 
-export function AdminCareerTabs({ careerCode, current }: { careerCode: string; current: AdminCareerScreen }) {
+type AdminCareerSwitch = { careerCode: string; current: AdminCareerScreen }
+
+function useCareerScreen({ careerCode, current }: AdminCareerSwitch): (value: string) => void {
   const router = useRouter()
-  const compact = useMediaQuery("(width < 40rem)")
-  const scroller = useRef<HTMLDivElement>(null)
-  const go = (value: string): void => {
+
+  return (value) => {
     const screen = screens.find((item) => item.value === value)
     if (screen && screen.value !== current) router.push(screen.href(careerCode))
   }
+}
+
+/** En celular reemplaza a las pestañas; va en `switcher` de `PageFrame`, entre «Volver» y el título. */
+export function AdminCareerPicker(props: AdminCareerSwitch) {
+  const go = useCareerScreen(props)
+
+  return (
+    <Select value={props.current} onValueChange={go}>
+      <SelectTrigger aria-label={LABEL} className="w-full bg-card">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {screens.map(({ value, label, icon: Icon }) => (
+          <SelectItem key={value} value={value}>
+            <Icon aria-hidden="true" />
+            {label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+export function AdminCareerTabs({ careerCode, current }: AdminCareerSwitch) {
+  const compact = useMediaQuery(PHONE)
+  const go = useCareerScreen({ careerCode, current })
+  const scroller = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const strip = scroller.current
@@ -60,23 +88,7 @@ export function AdminCareerTabs({ careerCode, current }: { careerCode: string; c
     strip.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
   }, [current])
 
-  if (compact) {
-    return (
-      <Select value={current} onValueChange={go}>
-        <SelectTrigger aria-label={LABEL} className="w-full bg-card">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {screens.map(({ value, label, icon: Icon }) => (
-            <SelectItem key={value} value={value}>
-              <Icon aria-hidden="true" />
-              {label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    )
-  }
+  if (compact) return null
 
   return (
     <Tabs value={current} onValueChange={go}>
