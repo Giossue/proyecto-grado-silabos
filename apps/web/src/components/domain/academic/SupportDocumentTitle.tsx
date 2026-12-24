@@ -14,7 +14,7 @@ export function SupportDocumentTitle({ entry, editable, inputId, className }: Su
         <FieldLabel htmlFor={inputId} required={entry.required}>
           {entry.name}
         </FieldLabel>
-        {entry.required && editable && entry.document === null ? <StatusBadge label="Falta" tone="warning" /> : null}
+        {entry.required && editable && entry.document === null ? <StatusBadge label="Requerido" tone="warning" /> : null}
         {entry.document ? <StatusBadge {...stageDisplay(entry.document, editable)} /> : null}
         {entry.institutional ? <StatusBadge label="Institucional" tone="neutral" hint="Lo sube Administración, uno solo para todas las carreras." /> : null}
       </div>

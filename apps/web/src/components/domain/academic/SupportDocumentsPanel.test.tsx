@@ -95,7 +95,7 @@ describe("Documentos de apoyo de la carrera", () => {
     expect(row("Proyecto de carrera").textContent).toContain("El proyecto vigente")
     expect(row("Proyecto de carrera").textContent).toContain("d1.pdf")
     expect(row("Proyecto de carrera").textContent).toMatch(/2 KB · Subido el .*2026/)
-    expect([chips("Proyecto de carrera"), chips("Habilidades blandas"), chips("TIC y TAC"), chips("Reglamento de evaluación")]).toEqual([["Listo"], ["Falta"], [], ["Listo", "Institucional"]])
+    expect([chips("Proyecto de carrera"), chips("Habilidades blandas"), chips("TIC y TAC"), chips("Reglamento de evaluación")]).toEqual([["Listo"], ["Requerido"], [], ["Listo", "Institucional"]])
     expect(row("Proyecto de carrera").querySelectorAll("[data-table-actions]")).toHaveLength(1)
     expect(document.querySelector('[data-slot="attachment"] [data-table-actions]')).toBeNull()
     expect(row("Habilidades blandas").querySelector("label")!.textContent).toContain("(obligatorio)")
@@ -152,7 +152,7 @@ describe("Documentos de apoyo de la carrera", () => {
     await pick("Habilidades blandas", pdf())
     expect(problem("Habilidades blandas")).toBe("Suba un PDF")
     expect(input("Habilidades blandas").disabled).toBe(false)
-    expect(chips("Habilidades blandas")).toEqual(["Falta"])
+    expect(chips("Habilidades blandas")).toEqual(["Requerido"])
   })
 
   it("«Actualizar» pide otro PDF en su lugar, y «Cancelar» deja el que estaba", async () => {
@@ -172,7 +172,7 @@ describe("Documentos de apoyo de la carrera", () => {
     expect(row("Proyecto de carrera").querySelector('button.cursor-help [data-slot="spinner"]')).not.toBeNull()
   })
 
-  it("se elimina tras confirmar, y vuelve a salir «Falta»", async () => {
+  it("se elimina tras confirmar, y vuelve a salir «Requerido»", async () => {
     vi.mocked(deleteSupportDocument).mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({ message: "Documento eliminado." })
     await mount()
 
@@ -192,7 +192,7 @@ describe("Documentos de apoyo de la carrera", () => {
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Eliminar" }))
     await flush()
     expect(deleteSupportDocument).toHaveBeenLastCalledWith("/coordination/support-documents/t1?career=c-1")
-    expect(chips("Proyecto de carrera")).toEqual(["Falta"])
+    expect(chips("Proyecto de carrera")).toEqual(["Requerido"])
     expect(input("Proyecto de carrera")).not.toBeNull()
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cargar archivo PDF de Proyecto de carrera" }))
   })

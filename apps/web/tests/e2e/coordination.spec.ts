@@ -271,7 +271,7 @@ test.describe.serial("coordination", () => {
     await choose("Eliminar")
     await dialog.getByRole("button", { name: "Eliminar", exact: true }).click()
     await expect(dialog).toBeHidden()
-    await expect(entry).toContainText("Falta")
+    await expect(entry).toContainText("Requerido")
     issues.expectClean()
   })
 })
