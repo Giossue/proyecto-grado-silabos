@@ -39,7 +39,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const failure = serverMessage(errors)
 
   const save = form.handleSubmit(async (values) => {
-    const input = { name: values.name ?? "", hint: values.hint?.trim() || null, required: values.required === true, institutional: values.institutional === true }
+    const input = { name: values.name ?? "", hint: values.hint ?? "", required: values.required === true, institutional: values.institutional === true }
     try {
       const { message } = await (type === null ? createSupportDocumentType(input) : updateSupportDocumentType(type.id, input))
       await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
@@ -62,6 +62,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
             id="support-type-name"
             value={name ?? ""}
             maxLength={SUPPORT_TYPE_NAME_MAX}
+            placeholder="Ej: Proyecto de carrera"
             autoComplete="off"
             aria-invalid={Boolean(nameError)}
             onChange={(event) => {
@@ -72,12 +73,15 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
           {nameError ? <FieldError errors={[nameError]} /> : null}
         </Field>
         <Field data-invalid={Boolean(hintError)}>
-          <FieldLabel htmlFor="support-type-hint">Indicación</FieldLabel>
+          <FieldLabel htmlFor="support-type-hint" required>
+            Indicación
+          </FieldLabel>
           <Textarea
             id="support-type-hint"
             value={hint ?? ""}
             rows={2}
             maxLength={SUPPORT_TYPE_HINT_MAX}
+            placeholder="Ej: El proyecto vigente de la carrera"
             aria-invalid={Boolean(hintError)}
             onChange={(event) => {
               form.setValue("hint", event.target.value)

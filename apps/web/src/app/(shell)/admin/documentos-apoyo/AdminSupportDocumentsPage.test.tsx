@@ -94,7 +94,7 @@ describe("Documentos de apoyo de Administración", () => {
 
     await save()
     expect(createSupportDocumentType).not.toHaveBeenCalled()
-    expect(field("name").getAttribute("aria-invalid")).toBe("true")
+    expect([field("name"), field("hint")].map((input) => input.getAttribute("aria-invalid"))).toEqual(["true", "true"])
 
     write("name", "TIC y TAC")
     write("hint", "Las herramientas de cada materia")
@@ -122,7 +122,11 @@ describe("Documentos de apoyo de Administración", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Coordinación" }))
     write("hint", " ")
     await save()
-    expect(updateSupportDocumentType).toHaveBeenLastCalledWith("t1", { name: "Proyecto de carrera", hint: null, required: true, institutional: false })
+    expect(updateSupportDocumentType).toHaveBeenCalledTimes(1)
+    expect(field("hint").getAttribute("aria-invalid")).toBe("true")
+    write("hint", "El aprobado")
+    await save()
+    expect(updateSupportDocumentType).toHaveBeenLastCalledWith("t1", { name: "Proyecto de carrera", hint: "El aprobado", required: true, institutional: false })
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 

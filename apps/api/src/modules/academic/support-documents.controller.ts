@@ -17,10 +17,10 @@ const FILE = { schema: { type: "object", required: ["file"], properties: { file:
 const TYPE_BODY = {
   schema: {
     type: "object",
-    required: ["name", "required", "institutional"],
+    required: ["name", "hint", "required", "institutional"],
     properties: {
       name: { type: "string", minLength: 1, maxLength: SUPPORT_TYPE_NAME_MAX },
-      hint: { type: "string", nullable: true, maxLength: SUPPORT_TYPE_HINT_MAX, description: "Qué archivo se debe subir." },
+      hint: { type: "string", minLength: 1, maxLength: SUPPORT_TYPE_HINT_MAX, description: "Qué archivo se debe subir." },
       required: { type: "boolean" },
       institutional: { type: "boolean", description: "Un solo archivo para todas las carreras, que sube Administración." },
     },

@@ -52,26 +52,26 @@ beforeEach(() => {
 
 describe("the types of support documents", () => {
   it("adds one with its name and hint without extra spaces", async () => {
-    expect(await store({ name: "  TIC,   TAC e IA ", hint: "  ", required: true, institutional: false })).toEqual({
+    expect(await store({ name: "  TIC,   TAC e IA ", hint: " Las  herramientas de cada materia ", required: true, institutional: false })).toEqual({
       status: 201,
-      body: { message: "Documento agregado.", type: { id: CREATED, name: "TIC, TAC e IA", hint: null, required: true, institutional: false } },
+      body: { message: "Documento agregado.", type: { id: CREATED, name: "TIC, TAC e IA", hint: "Las herramientas de cada materia", required: true, institutional: false } },
     })
-    expect(data.types.get(CREATED)).toMatchObject({ name: "TIC, TAC e IA", hint: null })
+    expect(data.types.get(CREATED)).toMatchObject({ name: "TIC, TAC e IA", hint: "Las herramientas de cada materia" })
   })
 
-  it("asks for a name that is not in the list, whatever its capital letters", async () => {
+  it("asks for a hint and for a name that is not in the list, whatever its capital letters", async () => {
     const errors = async (body: unknown) => (await store(body)).body.errors
-    expect(Object.keys(await errors({ name: " ", required: true, institutional: false }))).toEqual(["name"])
-    expect(await errors({ name: "PROYECTO  de carrera", required: true, institutional: false })).toEqual({ name: ["Ya hay un documento con ese nombre."] })
+    expect(Object.keys(await errors({ name: " ", hint: " ", required: true, institutional: false }))).toEqual(["name", "hint"])
+    expect(await errors({ name: "PROYECTO  de carrera", hint: "El vigente.", required: true, institutional: false })).toEqual({ name: ["Ya hay un documento con ese nombre."] })
     expect(Object.keys(await errors({ name: "x".repeat(121), hint: "y".repeat(301), required: true, institutional: false }))).toEqual(["name", "hint"])
-    expect(Object.keys(await errors({ name: "Guía" }))).toEqual(["required", "institutional"])
+    expect(Object.keys(await errors({ name: "Guía" }))).toEqual(["hint", "required", "institutional"])
     expect(data.types.size).toBe(2)
   })
 
   it("explains the repeated name when two people add it at the same time", async () => {
     const taken = Object.assign(new Error("duplicate key"), { code: "23505" })
     const over = { store: { ...fakeSupportStore(data), transaction: async () => Promise.reject(taken) } }
-    expect(await store({ name: "Guía", required: true, institutional: false }, over)).toMatchObject({ status: 422, body: { errors: { name: ["Ya hay un documento con ese nombre."] } } })
+    expect(await store({ name: "Guía", hint: "El vigente.", required: true, institutional: false }, over)).toMatchObject({ status: 422, body: { errors: { name: ["Ya hay un documento con ese nombre."] } } })
   })
 
   it("changes its name, its hint and whether it is required, also with files", async () => {
@@ -82,9 +82,9 @@ describe("the types of support documents", () => {
 
   it("changes who uploads it only while there are no files", async () => {
     file("d-1", PROJECT, "c-1")
-    expect(await update(PROJECT, { name: "Proyecto", required: true, institutional: true })).toMatchObject({ status: 422, body: { errors: { institutional: ["Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."] } } })
+    expect(await update(PROJECT, { name: "Proyecto", hint: "El vigente.", required: true, institutional: true })).toMatchObject({ status: 422, body: { errors: { institutional: ["Ya hay archivos subidos. Para cambiar quién lo sube, quítelo de la lista y agréguelo otra vez."] } } })
     expect(data.types.get(PROJECT)?.name).toBe("Proyecto de carrera")
-    expect((await update(RULES, { name: "Reglamento", required: true, institutional: false })).status).toBe(200)
+    expect((await update(RULES, { name: "Reglamento", hint: "El vigente.", required: true, institutional: false })).status).toBe(200)
     expect(data.types.get(RULES)?.institutional).toBe(false)
   })
 
@@ -100,14 +100,14 @@ describe("the types of support documents", () => {
   })
 
   it("answers 404 for one that is no longer there", async () => {
-    expect((await update(CREATED, { name: "Guía", required: true, institutional: false })).status).toBe(404)
+    expect((await update(CREATED, { name: "Guía", hint: "El vigente.", required: true, institutional: false })).status).toBe(404)
     expect((await destroy(CREATED)).status).toBe(404)
   })
 
   it.each(["coordinador", "docente", "bibliotecario"])("belongs to the administrator, not to a %s", async (role) => {
     asRole(role, role === "bibliotecario" ? null : "c-1")
-    expect((await store({ name: "Guía", required: true, institutional: false })).status).toBe(403)
-    expect((await update(PROJECT, { name: "Guía", required: true, institutional: false })).status).toBe(403)
+    expect((await store({ name: "Guía", hint: "El vigente.", required: true, institutional: false })).status).toBe(403)
+    expect((await update(PROJECT, { name: "Guía", hint: "El vigente.", required: true, institutional: false })).status).toBe(403)
     expect((await destroy(PROJECT)).status).toBe(403)
     expect(data.types.size).toBe(2)
   })

@@ -29,7 +29,7 @@ async function validated(request: Request, exceptId: string | null, deps: Suppor
   const input = await requestInput(request)
   const { errors } = await validateSchema(supportDocumentTypeSchema({ nameAvailable: async (value) => !(await deps.store.typeNameTaken(spaced(value), exceptId)) }), input)
   if (errors !== null) return validationError(errors)
-  return { name: spaced(input.name), hint: spaced(input.hint) || null, required: isOn(input.required), institutional: isOn(input.institutional) }
+  return { name: spaced(input.name), hint: spaced(input.hint), required: isOn(input.required), institutional: isOn(input.institutional) }
 }
 
 function saved(original: Request, deps: SupportDocumentTypeDeps, work: () => Promise<Response>): Promise<Response> {

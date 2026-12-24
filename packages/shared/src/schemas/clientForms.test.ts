@@ -15,12 +15,12 @@ describe("client form schemas", () => {
     expect(await schemaErrors(signingFormSchema, { certificate: new File(["x"], "firma.p12"), password: "clave" })).toEqual({})
   })
 
-  it("ask for the name of a support document, who uploads it and whether it is required", async () => {
-    const valid = { name: "Proyecto de carrera", hint: "", required: true, institutional: false }
+  it("ask for the name of a support document, its hint, who uploads it and whether it is required", async () => {
+    const valid = { name: "Proyecto de carrera", hint: "El vigente", required: true, institutional: false }
     expect(await schemaErrors(supportDocumentTypeSchema(), valid)).toEqual({})
-    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { ...valid, name: "   " }))).toEqual(["name"])
+    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { ...valid, name: "   ", hint: "  " }))).toEqual(["name", "hint"])
     expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { ...valid, name: "a".repeat(SUPPORT_TYPE_NAME_MAX + 1), hint: "b".repeat(SUPPORT_TYPE_HINT_MAX + 1) }))).toEqual(["name", "hint"])
-    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { name: "Guía" }))).toEqual(["required", "institutional"])
+    expect(Object.keys(await schemaErrors(supportDocumentTypeSchema(), { name: "Guía" }))).toEqual(["hint", "required", "institutional"])
     expect(await schemaErrors(supportDocumentTypeSchema({ nameAvailable: async () => false }), valid)).toEqual({ name: ["Ya hay un documento con ese nombre."] })
   })
 
