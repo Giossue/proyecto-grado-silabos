@@ -45,3 +45,9 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
   - Ficha: no sirve. En el Proyecto de Carrera sacó 13 datos contra 86, sin las horas ni los contenidos de cada materia (18 materias con algún dato, contra 43).
   - `gemini-3.5-flash-lite` leyó peor la foto (6 de 10); `gemini-2.5-flash-lite` respondió 404 en la API Interactions.
   - Propuesta, sin decidir: Helium sigue armando la ficha y leyendo fotos; Flash-Lite con razonamiento alto lee los demás PDF cuando la ficha no alcanza. Una pregunta que abre el PDF bajaría de 6,4 a unos 2,7 centavos.
+- L16 (2026-12-24) — El usuario recargó DeepSeek y pidió probar Flash para hacer las fichas («ya le puse, prueba el modelo flash a ver que tal»). Mismos dos PDF y mismo pedido, una vez cada variante; 15 centavos en total, en hora pico (precio doble). Precios de abajo en hora normal.
+  - Como lo llama hoy la app (sin fijar el razonamiento): en el Proyecto de Carrera gastó los 32.768 tokens de salida pensando, la respuesta llegó cortada y se usó el pedido corto: 283 s, 30 datos y ninguno por asignatura. El segundo intento corto (T2) funcionó en un caso real.
+  - Con `reasoning_effort: low`: 99 datos, 147 s, 1,9 centavos. Horas de las 43 materias, iguales a las de Helium en las 41 que se pudieron comparar; contenidos de 40 materias con 99 % de coincidencia.
+  - Sin razonar: 74 datos, 46 s, 1 centavo; faltan los contenidos de 2 materias y casi todas las horas. En el Reglamento, 36 datos (Helium 21), 22 s, 0,4 centavos, completa.
+  - Helium: 86 datos, 32 s, 9,8 centavos en el Proyecto y 4,8 en el Reglamento.
+  - Pendiente de decisión: fijar el razonamiento bajo en el lector de DeepSeek (sin eso, un documento grande queda con ficha corta) y quién arma las fichas cuando se elige Gemini.
