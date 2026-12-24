@@ -296,6 +296,15 @@ const readPage: TeacherTool = {
 
 const webProblem = (error: unknown): string => (error instanceof WebSearchUnavailable ? error.message : "falló la conexión.")
 
+const CUT_MESSAGE = "\n\nMi respuesta era muy larga y se cortó aquí. Pídeme lo que falta."
+
+function fitted(message: string): string {
+  if ([...message].length <= MESSAGE_CHARACTERS) return message
+  const shown = cut(message, MESSAGE_CHARACTERS - CUT_MESSAGE.length)
+  const line = shown.lastIndexOf("\n")
+  return (line > shown.length / 2 ? shown.slice(0, line) : shown).trimEnd() + CUT_MESSAGE
+}
+
 const respond: TeacherTool = {
   spec: {
     name: ANSWER,
@@ -305,7 +314,7 @@ const respond: TeacherTool = {
   run(args) {
     const message = typeof args.mensaje === "string" ? cleanText(args.mensaje) : ""
     if (message === "") return toolError("El parámetro «mensaje» no puede quedar vacío.")
-    return toolFinish(ANSWER, cut(message, MESSAGE_CHARACTERS))
+    return toolFinish(ANSWER, fitted(message))
   },
 }
 

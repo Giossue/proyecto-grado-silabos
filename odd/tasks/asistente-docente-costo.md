@@ -23,7 +23,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - [x] T5 (S2–S6) — prueba real con Gemini y los PDF de Software, documentación (`temp/sistema.md`) y revisión independiente.
 - [ ] T6 (S8) — comparación de modelos, aplazada.
 - [x] T7 (S7) — conservar los chats con su estado: migración `20261224070000_conserva_chats_del_asistente`, los seis caminos que borran sílabos, API y pantallas. Commits `7856e8f0` y `9c5b70c2`.
-- [ ] T8 (S9) — tablas en la ficha, `ver_tablas` y costo fuera del JSON; falta la revisión independiente.
+- [x] T8 (S9) — tablas en la ficha, `ver_tablas` y costo fuera del JSON, con revisión independiente. Commit `0141cb99` y el siguiente.
 
 ## Log
 
@@ -59,3 +59,4 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
   - Propuesta, sin decidir: las páginas con texto siguen como PDF y las que son foto o escaneo van como imagen, en trozos. Hace falta una herramienta que saque la imagen de la página (la imagen de la API ya no lleva poppler).
 - L18 (2026-12-24) — El usuario aprobó la combinación de texto e imagen con DeepSeek. Sigue en `lector-combinado.md`; con ella, las propuestas de L15, L16 y L17 quedan resueltas.
 - L19 (2026-12-24) — S9 hecho y probado con DeepSeek Flash sobre los PDF de Software, sin tocar la base: guía de habilidades (68 s, 1,5 centavos) con sus dos tablas, actividades (11 filas) y rúbrica de cinco niveles (12 filas); reglamento (35 s, 0,7 centavos) con los puntajes del parcial y la escala. Todas las palabras de las tablas están en el PDF; las 11 que no salían igual son palabras cortadas por un salto de línea, bien unidas. Tres preguntas reales al asistente (la rúbrica de trabajo en equipo, actividades y la escala) salieron en 3 a 6 segundos con `ver_tablas`, sin abrir ningún PDF. En el chat, una tabla de cinco columnas o más se mueve de lado con columnas de ancho parejo. Suites: API 3.371, web 2.016, shared 490.
+- L20 (2026-12-24) — Revisión independiente de `0141cb99`: ocho avisos, todos corregidos con su prueba. (1) Dos tablas con el mismo título en una respuesta se mezclaban: solo se unen entre tandas y por las filas en que se tocan. (2) Una tabla que empezaba antes de la tanda se perdía sin aviso. (3) Rehacer una ficha antigua podía dejar una peor: se conserva la anterior. (4) Una respuesta de más de 12.000 caracteres se cortaba a media casilla: ahora termina en una fila y lo dice. (5) Una tabla descartada no dejaba rastro: queda como sección. (6) El segundo intento corto todavía hablaba de tablas. (7) Al unirse, una tabla podía pasar los límites. (8) Faltaba `ver_tablas` en la descripción de la API.

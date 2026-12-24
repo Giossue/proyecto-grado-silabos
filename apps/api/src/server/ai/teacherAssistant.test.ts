@@ -595,6 +595,13 @@ describe("the answer", () => {
     expect([...outcome.trace[3]!.detalle![1]!].length).toBeLessThanOrEqual(153)
   })
 
+  it("cuts a table that is too long after a whole row, and says so", async () => {
+    script([answer(`| Criterio | Nivel |\n|---|---|\n${"| Claridad | Se entiende sin esfuerzo |\n".repeat(400)}`)])
+    const outcome = await run()
+    expect(outcome.message).toMatch(/\| Se entiende sin esfuerzo \|\n\nMi respuesta era muy larga/)
+    expect([...outcome.message].length).toBeLessThanOrEqual(12000)
+  })
+
   it("keeps the whole message up to 12000 characters, with its lines and blank lines", async () => {
     const grouped = "Le sugiero:\n\n**Objetivos específicos**\n\n- Analizar redes\n- Diseñar redes"
     script([answer(`${grouped}\n\n${"a".repeat(13000)}`)])
@@ -602,6 +609,7 @@ describe("the answer", () => {
     const outcome = await run()
 
     expect([...outcome.message]).toHaveLength(12000)
+    expect(outcome.message).toMatch(/\n\nMi respuesta era muy larga y se cortó aquí\. Pídeme lo que falta\.$/)
     expect(outcome.message.startsWith(grouped)).toBe(true)
   })
 

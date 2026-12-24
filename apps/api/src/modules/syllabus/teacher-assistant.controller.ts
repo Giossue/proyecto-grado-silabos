@@ -40,7 +40,7 @@ export class TeacherAssistantController {
   @ApiParam({ name: "syllabus", format: "uuid" })
   @ApiOkResponse({
     description:
-      "Si el asistente está disponible y, en ese caso, la conversación vigente del docente; cada respuesta es texto en Markdown sencillo y trae en `sources` las páginas de internet que citó con [n] (número, título, dirección, sitio y resumen). Mientras se prepara, `progress` lista en orden las herramientas que ya usó (`leer_campos`, `leer_malla`, `ver_fichas`, `leer_documentos`, `buscar_en_internet`, `leer_pagina`).",
+      "Si el asistente está disponible y, en ese caso, la conversación vigente del docente; cada respuesta es texto en Markdown sencillo y trae en `sources` las páginas de internet que citó con [n] (número, título, dirección, sitio y resumen). `steps` lista en orden las herramientas que usó (`leer_campos`, `leer_malla`, `ver_fichas`, `ver_tablas`, `leer_documentos`, `buscar_en_internet`, `leer_pagina`), si funcionaron y qué consultó en cada una.",
   })
   @ApiNotFoundResponse(MISSING)
   show(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {

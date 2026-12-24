@@ -25,7 +25,7 @@ export type OutlineTable = { titulo: string; desde: number; hasta: number; colum
 export type DocumentOutline = { resumen: string; datos: OutlineFact[]; tablas: OutlineTable[]; secciones: OutlineSection[] }
 
 export type StoredFile = { fileId: string; disk: string; path: string }
-export type OutlineSource = { originalId: string; title: string; indexed: boolean; pdf: StoredFile }
+export type OutlineSource = { originalId: string; title: string; indexed: boolean; stored: boolean; pdf: StoredFile }
 export type MissingOutline = { documentId: string; originalId: string }
 
 export interface SupportDocumentOutlineStore {
@@ -68,7 +68,7 @@ const TABLE_EXAMPLE = '"tablas": [{"titulo": "Rúbrica de exposición oral", "de
 const withTables = (most: number): string =>
   [
     `En «tablas» copia completas, con el texto del documento, las tablas que un docente puede necesitar tal cual y que no caben en una frase: rúbricas con sus niveles, actividades por habilidad, escalas, ponderaciones o bibliografía con varias columnas. Son como mucho ${most}.`,
-    "Una tabla que sigue en otras páginas es una sola, con «desde» y «hasta». «columnas» son sus encabezados y cada fila lleva una casilla por columna, en el mismo orden: si una casilla abarca varias filas, repite su texto en cada una, y si está vacía, pon \"\". Une las palabras cortadas por un salto de línea y separa con «; » los elementos de una casilla con varios.",
+    "Una tabla que sigue en otras páginas es una sola, con «desde» y «hasta». «columnas» son sus encabezados y cada fila, también la de totales, lleva una casilla por columna, en el mismo orden: si una casilla abarca varias filas, repite su texto en cada una, y si está vacía, pon \"\". Une las palabras cortadas por un salto de línea y separa con «; » los elementos de una casilla con varios.",
     "No pongas en «tablas» las que van por asignatura o por ciclo, que van en «datos», ni formatos en blanco, ejemplos ya llenados, índices o firmas. Lo que va en una tabla no lo copies otra vez en «datos».",
   ].join(" ")
 
@@ -93,21 +93,28 @@ function question(pages: number, { from, to }: Pages, share: Share, whole: boole
     "Deja fuera lo que no sirve para un sílabo: aprobaciones, resoluciones, matrículas, retiros, actas, trámites, convenios, presupuesto, infraestructura, historia y definiciones generales.",
     `Pon los capítulos y secciones en su orden, hasta ${share.sections}. «desde» y «hasta» son números de página del archivo, de 1 a ${pages}. Si una parte no tiene título, ponle uno breve con su tema.`,
     "En los resúmenes no pongas páginas. En ninguna parte pongas datos personales.",
-    ...(from === 1 && to === pages ? [] : [`Esta vez pon solo los datos, las tablas y las secciones que están en las páginas ${from} a ${to}; lee las demás para entenderlas, pero no las incluyas. El resumen sí es de todo el documento.`]),
+    ...(from === 1 && to === pages ? [] : [`Esta vez pon solo los datos${whole ? ", las tablas" : ""} y las secciones que están en las páginas ${from} a ${to}; lee las demás para entenderlas, pero no las incluyas.${whole ? " Una tabla que empieza antes o sigue después va completa." : ""} El resumen sí es de todo el documento.`]),
   ].join("\n")
 }
 
 const cellOf = (value: unknown): string | null => (typeof value === "string" ? oneLine(value) : typeof value === "number" ? String(value) : value === null ? "" : null)
+
+const fits = (table: OutlineTable): boolean => table.filas.length <= OUTLINE_TABLE_ROWS && JSON.stringify(table).length <= OUTLINE_TABLE_CHARACTERS
 
 function tableFrom(item: Record<string, unknown>, desde: number, hasta: number): OutlineTable | null {
   const titulo = typeof item.titulo === "string" ? oneLine(item.titulo) : ""
   const columnas = (Array.isArray(item.columnas) ? item.columnas : []).map(cellOf)
   const filas = (Array.isArray(item.filas) ? item.filas : []).map((row: unknown) => (Array.isArray(row) ? row.map(cellOf) : []))
   if (titulo === "" || [...titulo].length > OUTLINE_TITLE_CHARACTERS) return null
-  if (columnas.length < 2 || columnas.length > OUTLINE_TABLE_COLUMNS || filas.length === 0 || filas.length > OUTLINE_TABLE_ROWS) return null
+  if (columnas.length < 2 || columnas.length > OUTLINE_TABLE_COLUMNS || filas.length === 0) return null
   if (filas.some((row) => row.length !== columnas.length) || [columnas, ...filas].flat().includes(null)) return null
   const table = { titulo, desde, hasta, columnas: columnas as string[], filas: filas as string[][] }
-  return JSON.stringify(table).length > OUTLINE_TABLE_CHARACTERS ? null : table
+  return fits(table) ? table : null
+}
+
+function onlyInPdf(titulo: unknown, desde: number, hasta: number): OutlineSection {
+  const name = typeof titulo === "string" ? cut(oneLine(titulo), OUTLINE_TITLE_CHARACTERS / 2) : ""
+  return { titulo: name === "" ? "Tabla completa solo en el PDF" : `Tabla «${name}», completa solo en el PDF`, desde, hasta, resumen: "" }
 }
 
 function outlineFrom(answer: string, pages: number, { from, to }: Pages, share: Share, dropped: (pages: string) => void): DocumentOutline | null {
@@ -133,36 +140,60 @@ function outlineFrom(answer: string, pages: number, { from, to }: Pages, share: 
     const asignaturas = (Array.isArray(item.asignaturas) ? item.asignaturas : []).flatMap((name: unknown) => (typeof name === "string" && name.trim() !== "" ? [cut(oneLine(name), OUTLINE_TITLE_CHARACTERS)] : []))
     return dato === "" ? [] : [{ dato, pagina: item.pagina, ...(asignaturas.length === 0 ? {} : { asignaturas }) }]
   })
+  const lost: OutlineSection[] = []
   const tablas = (Array.isArray(parsed.tablas) ? parsed.tablas : []).slice(0, share.tables).flatMap((item: unknown): OutlineTable[] => {
-    if (!isRecord(item) || !isPage(item.desde) || !isWhole(item.hasta) || item.hasta > pages || item.desde > item.hasta) return []
-    const table = tableFrom(item, item.desde, item.hasta)
-    if (table === null) dropped(`${item.desde}-${item.hasta}`)
-    return table === null ? [] : [table]
+    if (!isRecord(item) || !isWhole(item.desde) || !isWhole(item.hasta)) return []
+    const { desde, hasta } = item
+    if (desde < 1 || desde > to || hasta < from || hasta > pages || desde > hasta) return []
+    const table = tableFrom(item, desde, hasta)
+    if (table !== null) return [table]
+    dropped(`${desde}-${hasta}`)
+    lost.push(onlyInPdf(item.titulo, desde, hasta))
+    return []
   })
   const general = new Set(datos.filter(({ asignaturas }) => asignaturas === undefined).slice(0, share.facts))
   const bySubject = new Set(datos.filter(({ asignaturas }) => asignaturas !== undefined).slice(0, OUTLINE_MAX_SUBJECT_FACTS))
   const resumen = typeof parsed.resumen === "string" ? cut(oneLine(parsed.resumen), OUTLINE_SUMMARY_CHARACTERS) : ""
   if (resumen === "" && secciones.length === 0 && datos.length === 0 && tablas.length === 0) return null
-  return { resumen, datos: datos.filter((fact) => general.has(fact) || bySubject.has(fact)), tablas: tablas.sort((left, right) => left.desde - right.desde), secciones: secciones.sort((left, right) => left.desde - right.desde).slice(0, share.sections) }
+  return { resumen, datos: datos.filter((fact) => general.has(fact) || bySubject.has(fact)), tablas: tablas.sort((left, right) => left.desde - right.desde), secciones: [...secciones.sort((left, right) => left.desde - right.desde).slice(0, share.sections), ...lost] }
 }
 
-function joined(pieces: DocumentOutline[]): DocumentOutline {
+function repeatedRows(before: string[][], after: string[][]): number {
+  const [first, next] = [before, after].map((rows) => rows.map((row) => JSON.stringify(row)))
+  for (let size = Math.min(first.length, next.length); size > 0; size--) if (first.slice(-size).every((row, index) => row === next[index])) return size
+  return 0
+}
+
+function joinedTables(pieces: DocumentOutline[], lose: (table: OutlineTable) => void): OutlineTable[] {
+  let tables: OutlineTable[] = []
+  for (const { tablas } of pieces) {
+    const earlier = [...tables]
+    for (const table of tablas) {
+      const index = earlier.findLastIndex((other) => other.titulo === table.titulo && JSON.stringify(other.columnas) === JSON.stringify(table.columnas) && table.desde <= other.hasta + 1)
+      const [start] = index === -1 ? [] : earlier.splice(index, 1)
+      if (start === undefined) {
+        tables.push(table)
+        continue
+      }
+      const whole = { ...start, desde: Math.min(start.desde, table.desde), hasta: Math.max(start.hasta, table.hasta), filas: [...start.filas, ...table.filas.slice(repeatedRows(start.filas, table.filas))] }
+      if (!fits(whole)) lose(whole)
+      tables = tables.flatMap((other) => (other !== start ? [other] : fits(whole) ? [whole] : []))
+    }
+  }
+  return tables.sort((left, right) => left.desde - right.desde)
+}
+
+function joined(pieces: DocumentOutline[], dropped: (pages: string) => void): DocumentOutline {
+  const lost: OutlineSection[] = []
+  const tablas = joinedTables(pieces, ({ titulo, desde, hasta }) => {
+    dropped(`${desde}-${hasta}`)
+    lost.push(onlyInPdf(titulo, desde, hasta))
+  })
   const secciones: OutlineSection[] = []
-  for (const section of pieces.flatMap((piece) => piece.secciones).sort((left, right) => left.desde - right.desde)) {
+  for (const section of [...pieces.flatMap((piece) => piece.secciones), ...lost].sort((left, right) => left.desde - right.desde)) {
     const last = secciones.at(-1)
     if (last !== undefined && last.titulo === section.titulo && section.desde <= last.hasta + 1) last.hasta = Math.max(last.hasta, section.hasta)
     else secciones.push({ ...section })
-  }
-  const tablas: OutlineTable[] = []
-  for (const table of pieces.flatMap((piece) => piece.tablas).sort((left, right) => left.desde - right.desde)) {
-    const start = tablas.find((other) => other.titulo === table.titulo && String(other.columnas) === String(table.columnas) && table.desde <= other.hasta + 1)
-    if (start === undefined) {
-      tablas.push({ ...table })
-      continue
-    }
-    const known = new Set(start.filas.map(String))
-    start.filas = [...start.filas, ...table.filas.filter((row) => !known.has(String(row)))]
-    start.hasta = Math.max(start.hasta, table.hasta)
   }
   return { resumen: pieces.find(({ resumen }) => resumen !== "")?.resumen ?? "", datos: pieces.flatMap(({ datos }) => datos), tablas, secciones }
 }
@@ -178,6 +209,8 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
   const passes = passesOf(pages)
   const share = shareOf(passes.length)
   const dropped = (at: string): void => deps.warn("Una tabla del documento de apoyo no se guardó en su ficha: es muy grande o sus filas no calzan con sus columnas.", { documento_apoyo_id: documentId, paginas: at })
+
+  let complete = true
 
   const ask = async (range: Pages, whole: boolean): Promise<DocumentOutline | "cortada" | null> => {
     let paid = false
@@ -199,16 +232,22 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
       const middle = Math.floor((range.from + range.to) / 2)
       return [...(await piece({ from: range.from, to: middle }, false)), ...(await piece({ from: middle + 1, to: range.to }, false))]
     }
+    complete = false
     const short = await ask(range, false)
-    if (short !== null && short !== "cortada") return [short]
-    deps.warn("Una parte de la ficha del documento de apoyo no se pudo armar.", { documento_apoyo_id: documentId, paginas: `${range.from}-${range.to}` })
+    const context = { documento_apoyo_id: documentId, paginas: `${range.from}-${range.to}` }
+    if (short !== null && short !== "cortada") {
+      deps.warn("Una parte de la ficha del documento de apoyo quedó sin sus datos por asignatura ni sus tablas.", context)
+      return [short]
+    }
+    deps.warn("Una parte de la ficha del documento de apoyo no se pudo armar.", context)
     return []
   }
 
   const [first, ...rest] = passes
   const pieces = [...(await piece(first)), ...(await inBatches(rest, OUTLINE_PASSES_AT_ONCE, (range) => piece(range))).flat()]
   if (pieces.length === 0) throw new DocumentReaderUnavailable("la IA no devolvió una ficha válida.")
-  await deps.store.saveOutline(documentId, originalId, joined(pieces))
+  if (source.stored && !complete) throw new DocumentReaderUnavailable("la ficha nueva salió incompleta y se conserva la que ya tenía.")
+  await deps.store.saveOutline(documentId, originalId, joined(pieces, dropped))
 }
 
 export async function queueMissingOutlines(deps: OutlineBackfillDeps): Promise<OutlineBackfill> {

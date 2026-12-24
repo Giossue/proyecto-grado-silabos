@@ -15,7 +15,7 @@ function world(answer: string | Error = written({ resumen: "Reglas de las práct
   const state = { current: "o-1" }
   const saved: { documentId: string; originalId: string; outline: DocumentOutline }[] = []
   const asked: ReadRequest[] = []
-  const found: OutlineSource | null = source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, pdf: { fileId: "v-1", disk: "s3", path: "a/b.pdf" }, ...source }
+  const found: OutlineSource | null = source === null ? null : { originalId: "o-1", title: "Reglamento de prácticas", indexed: false, stored: false, pdf: { fileId: "v-1", disk: "s3", path: "a/b.pdf" }, ...source }
   const deps: SupportDocumentOutlineDeps = {
     store: {
       source: async () => found,
@@ -120,7 +120,43 @@ describe("building the card of a support document", () => {
     await build(deps)
 
     expect(saved[0].outline.tablas).toEqual([grid("Buena", 1, 2)])
+    expect(saved[0].outline.secciones).toHaveLength(8)
+    expect(saved[0].outline.secciones).toContainEqual(section("Tabla «Fila corta», completa solo en el PDF", 3, 3, ""))
+    expect(saved[0].outline.secciones).toContainEqual(section("Tabla completa solo en el PDF", 3, 3, ""))
     expect(vi.mocked(deps.warn).mock.calls).toEqual(Array.from({ length: 8 }, () => [expect.stringContaining("no se guardó"), { documento_apoyo_id: "d-1", paginas: "3-3" }]))
+  })
+
+  it("keeps apart two tables with the same title in the same answer, and their repeated rows", async () => {
+    const tablas = [grid("Rúbrica", 8, 8, [["Puntualidad", "5"], ["Subtotal", "5"], ["Orden", "5"], ["Subtotal", "5"]]), grid("Rúbrica", 9, 9, [["Puntualidad", "5"], ["Aporte", "3"]])]
+    const { deps, saved } = world(written({ resumen: "x", secciones: [], tablas }))
+
+    await build(deps)
+
+    expect(saved[0].outline.tablas).toEqual(tablas)
+  })
+
+  it("keeps whole a table that the second batch gives from its real first page, and drops it with a notice if joining it makes it too large", async () => {
+    const rows = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => [`Fila ${from + index}`, "x"])
+    const cases = [[rows(1, 4), rows(1, 10), rows(1, 10)], [rows(1, 90), rows(91, 180), null], [rows(1, 10), rows(5, 10), rows(1, 10)]] as const
+    for (const [first, second, whole] of cases) {
+      const { deps, saved } = reading(60, (pages) => written({ resumen: "Guía.", secciones: [], tablas: [pages[0] === 1 ? grid("Rúbrica", 29, 30, first as string[][]) : grid("Rúbrica", 29, 33, second as string[][])] }))
+
+      await build(deps)
+
+      expect(saved[0].outline.tablas).toEqual(whole === null ? [] : [grid("Rúbrica", 29, 33, whole as string[][])])
+      expect(saved[0].outline.secciones).toEqual(whole === null ? [section("Tabla «Rúbrica», completa solo en el PDF", 29, 33, "")] : [])
+    }
+  })
+
+  it("keeps the card a document already has when the new one comes reduced or with a part missing, and fails so it is tried again", async () => {
+    for (const [pages, broken] of [[8, (count: number) => count === 1], [45, (count: number) => count > 1]] as const) {
+      const { deps, saved, questions } = reading(pages, () => (broken(questions.length) ? "{roto" : written({ resumen: "Reglas.", datos: [fact("Uno", 1)], secciones: [] })))
+      const { source } = deps.store
+      deps.store.source = async (id) => ({ ...(await source(id))!, stored: true })
+
+      await expect(build(deps)).rejects.toThrow("se conserva la que ya tenía")
+      expect(saved).toEqual([])
+    }
   })
 
   it("joins a table that crosses two batches, without repeating its rows", async () => {
@@ -155,6 +191,14 @@ describe("building the card of a support document", () => {
       expect(questions[1]).toContain("Deja fuera los datos que valen solo para algunas asignaturas")
       expect(saved[0].outline).toEqual({ resumen: "Reglas.", datos: [fact("Asistencia: 70 %", 2)], tablas: [], secciones: [] })
     }
+  })
+
+  it("speaks of tables in a batch only when it asks for them", async () => {
+    const { deps, questions } = reading(45, () => (questions.length % 2 === 1 ? "{roto" : written({ resumen: "x", datos: [], secciones: [] })))
+    await build(deps)
+    expect(questions[0]).toContain("solo los datos, las tablas y las secciones que están en las páginas")
+    expect(questions[1]).toContain("solo los datos y las secciones que están en las páginas")
+    expect(questions[1]).not.toMatch(/las tablas y|Una tabla que/)
   })
 
   it("splits the pages in two when the card comes cut, and joins both halves without losing the data by subject", async () => {
