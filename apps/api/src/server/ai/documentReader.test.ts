@@ -158,16 +158,41 @@ describe("leer con DeepSeek", () => {
     silent.mockRestore()
   })
 
-  it("le da solo las páginas como imagen si DeepSeek no puede interpretar el PDF", async () => {
+  it("no recuerda un documento sin imágenes si lo que faltó fue tiempo", async () => {
+    vi.useFakeTimers()
+    try {
+      const late: Pictures = () => new Promise((_resolve, reject) => setTimeout(() => reject(new Error("tarde")), 61_000))
+      const { files, stored } = cache()
+      const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+        const controller = new AbortController()
+        setTimeout(() => controller.abort(), ms)
+        return controller.signal
+      })
+      const reading = reader("deepseek", http(uploaded("file-1")).deps, files, undefined, late).read(request()).catch((error: Error) => error.message)
+      await vi.advanceTimersByTimeAsync(62_000)
+      expect(await reading).toBe("tarde")
+      expect(stored.size).toBe(0)
+      timeout.mockRestore()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("le da solo las páginas como imagen si DeepSeek no puede interpretar el PDF, y lo reintenta pronto si la falla fue pasajera", async () => {
     const pictures: Pictures = async (_pdf, options) => (options?.every ? [{ page: 1, images: [Buffer.from("a")] }] : [])
+    const passing = cache()
+    await reader("deepseek", http(new Response("", { status: 504 }), new Response("", { status: 504 }), uploaded("i-1"), deepseekAnswer("Sí.")).deps, passing.files, undefined, pictures).read(request())
+    expect(passing.seconds).toEqual([3600])
+
     const { calls, deps } = http(new Response("", { status: 400 }), uploaded("i-1"), deepseekAnswer("Sí."))
-    const { files, stored } = cache()
+    const { files, stored, seconds } = cache()
 
     await reader("deepseek", deps, files, undefined, pictures).read(request())
 
     expect(stored.get(KEY)).toBe(remembered(null, { page: 1, images: ["i-1"] }))
+    expect(seconds).toEqual([UPLOAD_SECONDS - 3600])
     expect(contentOf(calls.at(-1)!)).toEqual([
-      { type: "text", text: "Documento 2: «Reglamento». No se pudo sacar su texto: solo van sus páginas como imagen." },
+      { type: "text", text: expect.stringMatching(/^Documento 2: «Reglamento»\. No se pudo sacar su texto: solo van, como imagen, las páginas que siguen\./) },
       { type: "text", text: expect.stringContaining("vale la imagen") },
       { type: "text", text: "Página 1 del documento 2:" },
       { type: "file", file_id: "i-1" },
@@ -175,18 +200,19 @@ describe("leer con DeepSeek", () => {
     ])
   })
 
-  it("no pasa del tope de imágenes por lectura: primero deja una por página y después las que quepan", async () => {
-    const pages = (from: number, images: number) => Array.from({ length: 30 }, (_, index) => ({ page: from + index, images: Array.from({ length: images }, (_unused, part) => `p${from + index}-${part}`) }))
+  it("no pasa del tope de imágenes por lectura: deja una por página y las reparte, con ventaja para el documento que no tiene texto", async () => {
+    const pages = (from: number, images: number) => Array.from({ length: from === 400 ? 10 : 30 }, (_, index) => ({ page: from + index, images: Array.from({ length: images }, (_unused, part) => `p${from + index}-${part}`) }))
     const { calls, deps } = http(deepseekAnswer("Sí."))
     const documents = [2, 3, 4, 5].map((number) => ({ number, title: `D${number}`, fileId: `v-${number}`, pdf: PDF }))
-    const { files } = cache(Object.fromEntries(documents.map(({ number }) => [`lector:deepseek:partes:v-${number}`, remembered(`pdf-${number}`, ...pages(number * 100, 3))])))
+    const { files } = cache(Object.fromEntries(documents.map(({ number }) => [`lector:deepseek:partes:v-${number}`, remembered(number === 5 ? null : `pdf-${number}`, ...pages(number * 100, 3))])))
 
     await reader("deepseek", deps, files).read(request({ documents }))
 
     const ids = contentOf(calls[0]).flatMap((part) => ("file_id" in (part as object) ? [(part as { file_id: string }).file_id] : []))
     expect(ids.filter((id) => id.startsWith("p") && !id.startsWith("pdf"))).toHaveLength(PICTURES_PER_READING)
     expect(ids.filter((id) => /^p\d+-[12]$/.test(id))).toEqual([])
-    expect(ids.filter((id) => id.startsWith("pdf"))).toHaveLength(4)
+    expect(ids.filter((id) => id.startsWith("pdf"))).toHaveLength(3)
+    expect([2, 3, 4, 5].map((number) => ids.filter((id) => id.startsWith(`p${number}`)).length)).toEqual([30, 26, 10, 30])
   })
 
   it("pide un JSON y el espacio que haga falta cuando se lo dicen, y avisa si la respuesta llegó cortada", async () => {

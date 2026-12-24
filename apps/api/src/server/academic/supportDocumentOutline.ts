@@ -55,6 +55,7 @@ type Share = { facts: number; sections: number }
 
 const oneLine = (text: string): string => text.replace(/\s+/gu, " ").trim()
 const cut = (text: string, limit: number): string => [...text].slice(0, limit).join("").trim()
+const isWhole = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value)
 
 const SUBJECT_EXAMPLE = ', {"dato": "Habilidades blandas: Adaptabilidad.", "pagina": 3, "asignaturas": ["Cálculo I", "Física"]}'
 const BY_SUBJECT =
@@ -83,7 +84,7 @@ function question(pages: number, { from, to }: Pages, share: Share, bySubject: b
   ].join("\n")
 }
 
-function outlineFrom(answer: string, { from, to }: Pages, share: Share): DocumentOutline | null {
+function outlineFrom(answer: string, pages: number, { from, to }: Pages, share: Share): DocumentOutline | null {
   let parsed: unknown
   try {
     parsed = JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1))
@@ -91,13 +92,13 @@ function outlineFrom(answer: string, { from, to }: Pages, share: Share): Documen
     return null
   }
   if (!isRecord(parsed)) return null
-  const isPage = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= from && value <= to
+  const isPage = (value: unknown): value is number => isWhole(value) && value >= from && value <= to
   const secciones = (Array.isArray(parsed.secciones) ? parsed.secciones : []).flatMap((item: unknown): OutlineSection[] => {
     if (!isRecord(item) || typeof item.titulo !== "string" || typeof item.resumen !== "string") return []
     const { desde, hasta } = item
     const titulo = oneLine(item.titulo)
     if (titulo === "" || [...titulo].length > OUTLINE_TITLE_CHARACTERS) return []
-    if (!isPage(desde) || !isPage(hasta) || desde > hasta) return []
+    if (!isPage(desde) || !isWhole(hasta) || hasta > pages || desde > hasta) return []
     return [{ titulo, desde, hasta, resumen: cut(oneLine(item.resumen), OUTLINE_SUMMARY_CHARACTERS) }]
   })
   const datos = (Array.isArray(parsed.datos) ? parsed.datos : []).flatMap((item: unknown): OutlineFact[] => {
@@ -113,11 +114,15 @@ function outlineFrom(answer: string, { from, to }: Pages, share: Share): Documen
   return { resumen, datos: datos.filter((fact) => general.has(fact) || bySubject.has(fact)), secciones: secciones.sort((left, right) => left.desde - right.desde).slice(0, share.sections) }
 }
 
-const joined = (pieces: DocumentOutline[]): DocumentOutline => ({
-  resumen: pieces.find(({ resumen }) => resumen !== "")?.resumen ?? "",
-  datos: pieces.flatMap(({ datos }) => datos),
-  secciones: pieces.flatMap(({ secciones }) => secciones).sort((left, right) => left.desde - right.desde),
-})
+function joined(pieces: DocumentOutline[]): DocumentOutline {
+  const secciones: OutlineSection[] = []
+  for (const section of pieces.flatMap((piece) => piece.secciones).sort((left, right) => left.desde - right.desde)) {
+    const last = secciones.at(-1)
+    if (last !== undefined && last.titulo === section.titulo && section.desde <= last.hasta + 1) last.hasta = Math.max(last.hasta, section.hasta)
+    else secciones.push({ ...section })
+  }
+  return { resumen: pieces.find(({ resumen }) => resumen !== "")?.resumen ?? "", datos: pieces.flatMap(({ datos }) => datos), secciones }
+}
 
 export async function buildSupportDocumentOutline(documentId: string, originalId: string, deps: SupportDocumentOutlineDeps): Promise<void> {
   const source = await deps.store.source(documentId)
@@ -131,27 +136,35 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
   const share = shareOf(passes.length)
   let usd = 0
 
-  const ask = async (range: Pages, bySubject: boolean): Promise<DocumentOutline | null> => {
-    const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, range, share, bySubject), documents, seconds: OUTLINE_SECONDS, json: true, output: OUTLINE_OUTPUT }, (model, usage) => void (usd += costOf(model, usage, deps.now())))
-    return outlineFrom(answer, range, share)
-  }
-  const piece = async (range: Pages): Promise<DocumentOutline[]> => {
-    const whole = await ask(range, true).catch((error: unknown) => {
-      if (error instanceof DocumentReaderCut) return error
+  const ask = async (range: Pages, bySubject: boolean): Promise<DocumentOutline | "cortada" | null> => {
+    let paid = false
+    try {
+      const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, range, share, bySubject), documents, seconds: OUTLINE_SECONDS, json: true, output: OUTLINE_OUTPUT }, (model, usage) => {
+        paid = true
+        usd += costOf(model, usage, deps.now())
+      })
+      return outlineFrom(answer, pages, range, share)
+    } catch (error) {
+      if (error instanceof DocumentReaderCut) return "cortada"
+      if (error instanceof DocumentReaderUnavailable && paid) return null
       throw error
-    })
-    if (whole !== null && !(whole instanceof DocumentReaderCut)) return [whole]
-    if (whole !== null && range.to - range.from + 1 > OUTLINE_LEAST_PAGES) {
+    }
+  }
+  const piece = async (range: Pages, divisible = true): Promise<DocumentOutline[]> => {
+    const whole = await ask(range, true)
+    if (whole !== null && whole !== "cortada") return [whole]
+    if (whole === "cortada" && divisible && range.to - range.from + 1 > OUTLINE_LEAST_PAGES) {
       const middle = Math.floor((range.from + range.to) / 2)
-      return [...(await piece({ from: range.from, to: middle })), ...(await piece({ from: middle + 1, to: range.to }))]
+      return [...(await piece({ from: range.from, to: middle }, false)), ...(await piece({ from: middle + 1, to: range.to }, false))]
     }
     const short = await ask(range, false)
-    if (short === null) deps.warn("Una parte de la ficha del documento de apoyo no se pudo armar.", { documento_apoyo_id: documentId, paginas: `${range.from}-${range.to}` })
-    return short === null ? [] : [short]
+    if (short !== null && short !== "cortada") return [short]
+    deps.warn("Una parte de la ficha del documento de apoyo no se pudo armar.", { documento_apoyo_id: documentId, paginas: `${range.from}-${range.to}` })
+    return []
   }
 
   const [first, ...rest] = passes
-  const pieces = [...(await piece(first)), ...(await inBatches(rest, OUTLINE_PASSES_AT_ONCE, piece)).flat()]
+  const pieces = [...(await piece(first)), ...(await inBatches(rest, OUTLINE_PASSES_AT_ONCE, (range) => piece(range))).flat()]
   if (pieces.length === 0) throw new DocumentReaderUnavailable("la IA no devolvió una ficha válida.")
   const outline = joined(pieces)
   await deps.store.saveOutline(documentId, originalId, { ...outline, costo_usd: roundedCost(usd) })

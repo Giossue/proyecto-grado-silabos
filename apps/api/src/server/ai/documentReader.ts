@@ -41,7 +41,7 @@ export function documentReaderFor(config: AiConfig, files: UploadedFiles, deps: 
         await deps.sleep(RETRY_MS)
         return once(url, init)
       }
-      const answer = (provider === "gemini" ? await readWithGemini(config, request, send, spent) : await readWithDeepseek(config, request, send, files, spent, pictures)).trim()
+      const answer = (provider === "gemini" ? await readWithGemini(config, request, send, spent) : await readWithDeepseek(config, request, send, signal, files, spent, pictures)).trim()
       if (answer === "") throw new DocumentReaderUnavailable(INVALID_ANSWER)
       return answer
     },

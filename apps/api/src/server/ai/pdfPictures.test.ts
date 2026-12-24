@@ -13,6 +13,11 @@ const TEXT = "La asistencia mínima es del setenta por ciento de las actividades
 const facts = (texts: string[], rows: string[]) => pageFacts(paper(texts.length), texts.join("\f"), HEAD + rows.join("\n"))
 const seen = (texts: string[], rows: string[]) => visualPages(facts(texts, rows)).map(({ page }) => page)
 const A4 = { width: 595, height: 842 }
+
+function sizeOf(jpeg: Buffer): { width: number; height: number } | null {
+  for (let at = 2; at < jpeg.length; at += 2 + jpeg.readUInt16BE(at + 2)) if (jpeg[at + 1] >= 0xc0 && jpeg[at + 1] <= 0xc2) return { width: jpeg.readUInt16BE(at + 7), height: jpeg.readUInt16BE(at + 5) }
+  return null
+}
 const visual = (page: number, pixels: number, bytes = 100_000, ppi = 300): VisualPage => ({ page, size: A4, pixels, ppi, bytes })
 
 describe("which pages of a PDF have to be seen", () => {
@@ -112,5 +117,17 @@ describe("getting the pictures of a PDF", () => {
 
     expect(pages.map(({ page, images }) => [page, images.length])).toEqual([[2, 1]])
     expect(pages[0].images[0].subarray(0, 3).toString("hex")).toBe("ffd8ff")
+  })
+
+  it.skipIf(!installed)("shows a cropped page as it is seen, not the whole sheet behind it", async () => {
+    const pdf = await PDFDocument.create()
+    const page = pdf.addPage([800, 1000])
+    page.setCropBox(200, 250, 400, 500)
+    page.drawRectangle({ x: 250, y: 300, width: 200, height: 200 })
+
+    const [{ images }] = await picturesOf(Buffer.from(await pdf.save()))
+
+    expect(Math.abs(sizeOf(images[0])!.width - 1163)).toBeLessThan(4)
+    expect(Math.abs(sizeOf(images[0])!.height - 1453)).toBeLessThan(4)
   })
 })

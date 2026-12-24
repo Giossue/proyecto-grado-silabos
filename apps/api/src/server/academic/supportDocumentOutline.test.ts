@@ -143,6 +143,14 @@ describe("building the card of a support document", () => {
     expect(saved[0].outline).toEqual({ resumen: "Proyecto.", datos: [fact("Desde 1", 1, "Cálculo I"), fact("Desde 16", 16, "Cálculo I")], secciones: [section("Parte 1", 1, 15), section("Parte 16", 16, 30)], costo_usd: 0.09 })
   })
 
+  it("never asks more than five times for the same pages, however many times it comes cut", async () => {
+    const { deps, questions } = reading(40, () => new DocumentReaderCut())
+
+    await expect(build(deps)).rejects.toThrow("ficha válida")
+
+    expect(questions.map((question) => [pagesAsked(question), question.includes("Deja fuera los datos que valen solo")])).toEqual([["todo", false], [[1, 20], false], [[1, 20], true], [[21, 40], false], [[21, 40], true]])
+  })
+
   it("reads a long document in batches of pages that share the space of the card", async () => {
     expect([1, 40, 41, 100].map((pages) => passesOf(pages).map(({ from, to }) => `${from}-${to}`))).toEqual([["1-1"], ["1-40"], ["1-21", "22-41"], ["1-34", "35-68", "69-100"]])
 
@@ -156,13 +164,25 @@ describe("building the card of a support document", () => {
     expect(new Set(saved[0].outline.datos.map(({ pagina }) => pagina))).toEqual(new Set([1, 35, 69]))
   })
 
-  it("keeps the rest of the card when one part cannot be built, and says which", async () => {
-    const { deps, saved } = reading(60, (pages) => (pages[0] === 1 ? written({ resumen: "Proyecto.", datos: [fact("Uno", 1)], secciones: [] }) : "{roto"))
+  it("keeps the rest of the card when one part cannot be built, however it fails after being paid, and says which", async () => {
+    for (const failure of ["{roto", new DocumentReaderUnavailable("vacía"), new DocumentReaderCut()]) {
+      const { deps, saved } = reading(45, (pages) => (pages[0] === 1 ? written({ resumen: "Proyecto.", datos: [fact("Uno", 1)], secciones: [] }) : failure))
+
+      await build(deps)
+
+      expect(saved[0].outline.datos).toEqual([fact("Uno", 1)])
+      expect(vi.mocked(deps.warn).mock.lastCall).toEqual([expect.stringContaining("no se pudo armar"), { documento_apoyo_id: "d-1", paginas: expect.stringMatching(/-45$/) }])
+    }
+  })
+
+  it("keeps a chapter that crosses two batches, whole and only once", async () => {
+    const { deps, saved } = reading(60, (pages) =>
+      written({ resumen: "Proyecto.", datos: [], secciones: pages[0] === 1 ? [section("Uno", 1, 25), section("Dos", 26, 40)] : [section("Dos", 31, 40), section("Dos", 26, 40), section("Tres", 41, 60), section("Fuera", 50, 61)] }),
+    )
 
     await build(deps)
 
-    expect(saved[0].outline.datos).toEqual([fact("Uno", 1)])
-    expect(deps.warn).toHaveBeenCalledWith(expect.stringContaining("no se pudo armar"), { documento_apoyo_id: "d-1", paginas: "31-60" })
+    expect(saved[0].outline.secciones).toEqual([section("Uno", 1, 25), section("Dos", 26, 40), section("Tres", 41, 60)])
   })
 
   it("does not ask twice when the reader is down, because nothing was read or paid", async () => {

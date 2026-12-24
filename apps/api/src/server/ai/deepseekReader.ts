@@ -15,12 +15,13 @@ export const PICTURES_PER_READING = 96
 const DEEPSEEK_READER = "deepseek-flash"
 const THINKING = { thinking: { type: "enabled" }, reasoning_effort: "low" }
 const CACHE_MARGIN_SECONDS = 3600
-const RETRY_PICTURES_SECONDS = 3600
+const RETRY_SECONDS = 3600
 const UPLOADS_AT_ONCE = 6
 const FILE_GONE = [400, 404]
-const UNREADABLE = [400, 408, 413, 500, 504]
+const UNREADABLE = [400, 413]
+const PASSING = [408, 500, 504]
 const PICTURES_NOTE = "Estas páginas van además como imagen. Si el texto y la imagen de una página no coinciden, vale la imagen, y no hace falta decirlo."
-const ONLY_PICTURES = "No se pudo sacar su texto: solo van sus páginas como imagen."
+const ONLY_PICTURES = "No se pudo sacar su texto: solo van, como imagen, las páginas que siguen. Si lo que buscas no está en ellas, di que no pudiste ver el documento completo."
 
 function pictureLabel(document: WholeDocument, { page, images }: UploadedPage): string {
   const parts = images.length - 1
@@ -31,12 +32,14 @@ const count = (uploads: Uploaded[]): number => uploads.reduce((sum, { pages }) =
 
 function withinReading(uploads: Uploaded[]): Uploaded[] {
   if (count(uploads) <= PICTURES_PER_READING) return uploads
-  let left = PICTURES_PER_READING
-  return uploads.map(({ pdf, pages }) => {
-    const kept = pages.slice(0, left).map(({ page, images }) => ({ page, images: images.slice(0, 1) }))
-    left -= kept.length
-    return { pdf, pages: kept }
-  })
+  const given = uploads.map(({ pages }) => Math.min(pages.length, Math.floor(PICTURES_PER_READING / uploads.length)))
+  let left = PICTURES_PER_READING - given.reduce((sum, pages) => sum + pages, 0)
+  for (const index of uploads.map((_, position) => position).sort((one, other) => Number(uploads[one].pdf !== null) - Number(uploads[other].pdf !== null))) {
+    const more = Math.min(left, uploads[index].pages.length - given[index])
+    given[index] += more
+    left -= more
+  }
+  return uploads.map(({ pdf, pages }, index) => ({ pdf, pages: pages.slice(0, given[index]).map(({ page, images }) => ({ page, images: images.slice(0, 1) })) }))
 }
 
 function rememberedOf(stored: string | null): Uploaded | null {
@@ -50,7 +53,7 @@ function rememberedOf(stored: string | null): Uploaded | null {
   }
 }
 
-export async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, files: UploadedFiles, spent: Spent, pictures: Pictures = picturesOf): Promise<string> {
+export async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, signal: AbortSignal, files: UploadedFiles, spent: Spent, pictures: Pictures = picturesOf): Promise<string> {
   const authorization = { Authorization: `Bearer ${config.apiKey.trim()}` }
   const keyOf = (document: WholeDocument): string => `lector:deepseek:partes:${document.fileId}`
 
@@ -77,17 +80,19 @@ export async function readWithDeepseek(config: AiConfig, request: ReadRequest, s
 
   const orNull = <T>(work: Promise<T>): Promise<T | null> =>
     work.catch((error: unknown) => {
+      if (signal.aborted) throw error
       console.warn(JSON.stringify({ message: "document-pictures-unavailable", error: error instanceof Error ? error.message.split("\n")[0].slice(0, 200) : "" }))
       return null
     })
 
   async function upload(document: WholeDocument): Promise<Uploaded> {
     const [response, found] = await Promise.all([post(document.pdf, "rich_layout_recognition", "application/pdf", "documento.pdf"), orNull(pictures(document.pdf))])
-    const unreadable = UNREADABLE.includes(response.status)
+    const passing = PASSING.includes(response.status)
+    const unreadable = passing || UNREADABLE.includes(response.status)
     const seen = unreadable ? await orNull(pictures(document.pdf, { every: true })) : found
     const pages = seen === null ? null : await orNull(uploadPictures(seen))
     const uploaded: Uploaded = { pdf: unreadable && pages !== null && pages.length > 0 ? null : await idOf(response), pages: pages ?? [] }
-    await files.set(keyOf(document), JSON.stringify(uploaded), pages === null ? RETRY_PICTURES_SECONDS : UPLOAD_SECONDS - CACHE_MARGIN_SECONDS)
+    await files.set(keyOf(document), JSON.stringify(uploaded), pages === null || passing ? RETRY_SECONDS : UPLOAD_SECONDS - CACHE_MARGIN_SECONDS)
     return uploaded
   }
 

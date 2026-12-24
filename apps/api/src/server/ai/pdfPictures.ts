@@ -26,7 +26,7 @@ const PICTURE_AREA = 0.1
 const PICTURE_BYTES = 10 * 1024
 const DETAIL_BYTES_PER_PIXEL = 0.003
 const OVERLAP = 0.12
-const JPEG = ["-jpeg", "-jpegopt", "quality=85"]
+const JPEG = ["-jpeg", "-jpegopt", "quality=85", "-cropbox"]
 const TILE_STEPS = [
   { tiles: 6, from: 4.5 },
   { tiles: 4, from: 3.2 },
