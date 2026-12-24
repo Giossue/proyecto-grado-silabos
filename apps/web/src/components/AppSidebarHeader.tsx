@@ -54,7 +54,7 @@ export function AppHeaderFrame({ sidebar = true, actions, children }: AppHeaderF
             <Menu className="size-6" aria-hidden="true" />
           </Button>
         ) : null}
-        <div className={cn("flex min-w-0 items-center sm:shrink-0", sidebar && "md:w-[calc(var(--sidebar-width)-1rem)]")} data-app-logo>
+        <div className={cn("flex min-w-0 items-center sm:shrink-0", sidebar && "max-sm:hidden md:w-[calc(var(--sidebar-width)-1rem)]")} data-app-logo>
           <InstitutionalLogo />
         </div>
         {sidebar ? <SidebarToggle /> : null}

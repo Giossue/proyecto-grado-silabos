@@ -253,6 +253,8 @@ describe("AppSidebarLayout", () => {
 
       await user.click(screen.getByRole("button", { name: "Abrir el menú" }))
       const tools = await waitFor(() => document.querySelector<HTMLElement>("[data-phone-tools]")!)
+      expect(document.querySelector("header [data-app-logo]")).toHaveClass("max-sm:hidden")
+      expect(within(tools.closest<HTMLElement>('[data-slot="sidebar"]')!).getByAltText("Universidad Estatal de Bolívar")).toBeInTheDocument()
       expect([...tools.querySelectorAll("button")].map((item) => item.textContent)).toEqual(["Tutorial de pantalla", "Accesibilidad"])
 
       await user.click(within(tools).getByRole("button", { name: "Accesibilidad" }))
