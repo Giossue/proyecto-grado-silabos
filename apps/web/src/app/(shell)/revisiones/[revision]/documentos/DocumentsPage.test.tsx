@@ -1,8 +1,10 @@
 import { cleanup, fireEvent } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "@/api/client"
 import { downloadDocument, getDocuments, type DocumentsPayload } from "@/api/documents"
 import { getSession } from "@/api/session"
 import DocumentsPage from "./DocumentsPage"
+import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
 
 const route = vi.hoisted(() => ({ params: { revision: "revision-1" } as Record<string, string> }))
@@ -46,6 +48,17 @@ describe("DocumentsPage", () => {
     await flush()
     expect(downloadDocument).toHaveBeenCalledWith("artifact-1")
     unmount()
+  })
+
+  it("si la revisión ya no existe muestra 404", async () => {
+    const silent = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    vi.mocked(getDocuments).mockRejectedValue(new ApiError("No se encontró el registro.", 404))
+    const { container } = renderWithProviders(<NotFoundBoundary><DocumentsPage /></NotFoundBoundary>)
+    await flush(5)
+
+    expect(container.querySelector('[data-testid="not-found"]')).not.toBeNull()
+    expect(container.textContent).not.toContain("No se encontró el registro")
+    silent.mockRestore()
   })
 
   it("avisa mientras el PDF se genera", async () => {

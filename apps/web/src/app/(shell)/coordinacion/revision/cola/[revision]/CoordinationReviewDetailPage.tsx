@@ -34,7 +34,8 @@ import { errorMessages, useSchemaForm } from "@/lib/forms"
 import { commentableFields, type ReviewField } from "@/lib/reviewQuotes"
 import { changeRequestSchema, correctionCommentFormSchema, CORRECTION_COMMENT_MAX, type CorrectionCommentInput } from "@silabos/shared/schemas/syllabus"
 import { useDeadline } from "@/state/deadline"
-import { queryErrorMessage } from "@/lib/queryClient"
+import { useMissingPage } from "@/composables/useMissingPage"
+import { missingRecord, queryErrorMessage } from "@/lib/queryClient"
 import { reviewKeys, reviewQuery } from "@/queries/reviews"
 
 const CORRECTION_FAILED = "No se pudo solicitar la corrección. Intente de nuevo"
@@ -80,7 +81,9 @@ export default function CoordinationReviewDetailPage() {
   const query = useQuery({ ...reviewQuery(revisionId), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const loading = query.isFetching
-  const loadError = queryErrorMessage(query, "No se pudo cargar la revisión") ?? ""
+  const missing = missingRecord(query)
+  useMissingPage(missing)
+  const loadError = missing ? "" : (queryErrorMessage(query, "No se pudo cargar la revisión") ?? "")
   const [correctionOpen, setCorrectionOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
   const periodDates = data?.syllabus.period_dates
@@ -457,10 +460,10 @@ export default function CoordinationReviewDetailPage() {
 
   if (loadError) {
     return (
-      <>
+      <PageFrame title="Revisión del sílabo" size="document" eyebrow={backLink}>
         {closedBanner}
         <LoadErrorState message={loadError} onRetry={load} />
-      </>
+      </PageFrame>
     )
   }
 

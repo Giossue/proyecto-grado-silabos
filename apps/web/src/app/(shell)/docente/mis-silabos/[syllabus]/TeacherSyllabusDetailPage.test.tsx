@@ -9,6 +9,7 @@ import { makeTestP12 } from "@/lib/signature/testCertificate"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { handleUnauthorized } from "@/lib/unauthorized"
 import { navigation } from "@/test/nextNavigation"
+import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 import type { StoredResponsible } from "@/types/configuration"
@@ -274,6 +275,18 @@ describe("TeacherSyllabusDetailPage", () => {
     expect(startTeacherSyllabus).not.toHaveBeenCalled()
     await click(buttonNamed(page, "Volver a mis sílabos")!)
     expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos")
+  })
+
+  it("si el sílabo ya no existe muestra 404, sin mandarlo a otra pantalla", async () => {
+    const silent = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    vi.mocked(getTeacherSyllabus).mockRejectedValue(new ApiError("No se encontró el registro.", 404))
+    const page = renderWithProviders(<NotFoundBoundary><TeacherSyllabusDetailPage /></NotFoundBoundary>)
+    await settle()
+    await settle()
+
+    expect(page.container.querySelector('[data-testid="not-found"]')).not.toBeNull()
+    expect(navigation.replace).not.toHaveBeenCalled()
+    silent.mockRestore()
   })
 
   it("presenta como documento de solo lectura una revisión enviada", async () => {

@@ -7,6 +7,7 @@ import { trackNavigation } from "@/lib/goBack"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import LibraryReviewDetailPage from "./LibraryReviewDetailPage"
 import { navigation } from "@/test/nextNavigation"
+import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
@@ -371,13 +372,25 @@ describe("LibraryReviewDetailPage", () => {
     expect(commentLibraryReview).not.toHaveBeenCalled()
   })
 
+  it("si la revisión ya no existe muestra 404", async () => {
+    const silent = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    vi.mocked(getLibraryReview).mockRejectedValue(new ApiError("No se encontró el registro.", 404))
+    const { container } = renderWithProviders(<NotFoundBoundary><LibraryReviewDetailPage /></NotFoundBoundary>)
+    await flush(5)
+
+    expect(container.querySelector('[data-testid="not-found"]')).not.toBeNull()
+    expect(container.textContent).not.toContain("No se encontró el registro")
+    silent.mockRestore()
+  })
+
   it("distingue un fallo inicial de carga y permite reintentar", async () => {
     vi.mocked(getLibraryReview).mockRejectedValueOnce(new ApiError("Revisión no disponible", 503))
     const { container } = await mountPage()
 
     expect(container.textContent).toContain("Revisión no disponible")
+    expect(screen.getByRole("button", { name: "Volver a revisiones" })).toBeInTheDocument()
     vi.mocked(getLibraryReview).mockResolvedValueOnce({ review: detail() })
-    fireEvent.click(container.querySelector("button")!)
+    fireEvent.click(screen.getByRole("button", { name: "Reintentar" }))
     await flush()
 
     expect(getLibraryReview).toHaveBeenCalledTimes(2)

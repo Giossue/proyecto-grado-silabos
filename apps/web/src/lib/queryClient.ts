@@ -48,4 +48,6 @@ type QueryErrorState = { isError: boolean; isFetching: boolean; error: unknown }
 
 export const failedQuery = (query: QueryErrorState): boolean => query.isError && !query.isFetching
 
+export const missingRecord = (query: QueryErrorState): boolean => failedQuery(query) && query.error instanceof ApiError && query.error.status === 404
+
 export const queryErrorMessage = (query: QueryErrorState, fallback: string): string | null => (failedQuery(query) ? errorMessage(query.error, fallback) : null)

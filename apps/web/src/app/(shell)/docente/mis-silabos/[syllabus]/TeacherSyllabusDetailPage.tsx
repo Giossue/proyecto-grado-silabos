@@ -44,6 +44,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
+import { useMissingPage } from "@/composables/useMissingPage"
 import { attemptKey } from "@/lib/attemptKey"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { goBack } from "@/lib/goBack"
@@ -167,6 +168,8 @@ export default function TeacherSyllabusDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const saveError = useRef<string | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [missing, setMissing] = useState(false)
+  useMissingPage(missing)
   const [validationResults, setValidationResults] = useState<ValidationResult[]>(NO_RESULTS)
   const [processingAction, setProcessingAction] = useState(false)
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false)
@@ -271,7 +274,7 @@ export default function TeacherSyllabusDetailPage() {
       return
     }
     if (reason instanceof ApiError && reason.status === 404) {
-      router.replace(paths.teacher.syllabi)
+      setMissing(true)
       return
     }
     const message = reason instanceof ApiError && reason.status === 403 ? NO_ACCESS_MESSAGE : (reason instanceof ApiError && reason.message) || "No se pudo cargar el sílabo"

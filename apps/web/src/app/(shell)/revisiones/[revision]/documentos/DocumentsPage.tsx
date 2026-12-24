@@ -17,7 +17,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { attemptKey } from "@/lib/attemptKey"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { openPdfWindow, pdfViewerAddress, showInPdfWindow } from "@/lib/openPdf"
-import { failedQuery, queryErrorMessage } from "@/lib/queryClient"
+import { useMissingPage } from "@/composables/useMissingPage"
+import { failedQuery, missingRecord, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { revisionDocumentsQuery } from "@/queries/documents"
 
@@ -38,7 +39,9 @@ export default function DocumentsPage() {
   const session = query.data?.session ?? null
   const loading = query.isFetching
   const unauthorized = failedQuery(query) && query.error instanceof ApiError && query.error.status === 401
-  const loadError = unauthorized ? null : queryErrorMessage(query, "No se pudo cargar el PDF")
+  const missing = missingRecord(query)
+  useMissingPage(missing)
+  const loadError = unauthorized || missing ? null : queryErrorMessage(query, "No se pudo cargar el PDF")
   const [actionError, setActionError] = useState<string | null>(null)
   const [working, setWorking] = useState(false)
   const [retryKey] = useState(attemptKey)

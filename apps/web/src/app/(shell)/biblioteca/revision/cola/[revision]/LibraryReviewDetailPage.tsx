@@ -38,7 +38,8 @@ import { toast } from "@/lib/toast"
 import { LibraryBookReasons } from "@/components/domain/library/LibraryBookReasons"
 import { libraryBooks } from "@silabos/shared/lib/libraryBooks"
 import { libraryCommentFormSchema, OTHER_REASON, type LibraryCommentValues } from "@silabos/shared/schemas/library"
-import { queryErrorMessage } from "@/lib/queryClient"
+import { useMissingPage } from "@/composables/useMissingPage"
+import { missingRecord, queryErrorMessage } from "@/lib/queryClient"
 import { libraryReviewQuery } from "@/queries/library"
 import { useDeadline } from "@/state/deadline"
 
@@ -61,7 +62,9 @@ export default function LibraryReviewDetailPage() {
   const query = useQuery({ ...libraryReviewQuery(revisionId), placeholderData: keepPreviousData })
   const review: LibraryReview | null = query.data?.review ?? null
   const loading = query.isFetching
-  const loadError = queryErrorMessage(query, "No se pudo cargar la bibliografía") ?? ""
+  const missing = missingRecord(query)
+  useMissingPage(missing)
+  const loadError = missing ? "" : (queryErrorMessage(query, "No se pudo cargar la bibliografía") ?? "")
   const [returnOpen, setReturnOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
@@ -402,7 +405,13 @@ export default function LibraryReviewDetailPage() {
     )
   }
 
-  if (loadError) return <LoadErrorState message={loadError} onRetry={load} />
+  if (loadError) {
+    return (
+      <PageFrame title="Revisión de bibliografía" size="document" eyebrow={backLink}>
+        <LoadErrorState message={loadError} onRetry={load} />
+      </PageFrame>
+    )
+  }
 
   if (loading) {
     const readOnly = deadline?.state === "closed" || fromHistory

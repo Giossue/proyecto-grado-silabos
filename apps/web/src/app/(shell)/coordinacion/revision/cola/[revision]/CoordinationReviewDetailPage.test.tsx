@@ -9,6 +9,7 @@ import { toast } from "@/lib/toast"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import CoordinationReviewDetailPage from "./CoordinationReviewDetailPage"
 import { navigation } from "@/test/nextNavigation"
+import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
 import { sidebarHidden } from "@/state/sidebarHidden"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
@@ -601,12 +602,24 @@ describe("CoordinationReviewDetailPage", () => {
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
+  it("si la revisión ya no existe muestra 404", async () => {
+    const silent = vi.spyOn(console, "error").mockImplementation(() => undefined)
+    vi.mocked(getReview).mockRejectedValue(new ApiError("No se encontró el registro.", 404))
+    const { container } = renderWithProviders(<NotFoundBoundary><CoordinationReviewDetailPage /></NotFoundBoundary>)
+    await flush(5)
+
+    expect(container.querySelector('[data-testid="not-found"]')).not.toBeNull()
+    expect(container.textContent).not.toContain("No se encontró el registro")
+    silent.mockRestore()
+  })
+
   it("distingue un fallo inicial de carga y permite reintentar", async () => {
     vi.mocked(getReview).mockRejectedValueOnce(new ApiError("Revisión no disponible", 503))
     const { container } = await mountPage()
 
     expect(container.textContent).toContain("Revisión no disponible")
     expect(container.textContent).toContain("Reintentar")
+    expect(container.textContent).toContain("Volver a la cola")
 
     vi.mocked(getReview).mockResolvedValueOnce(detail())
     fireEvent.click([...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Reintentar"))!)
