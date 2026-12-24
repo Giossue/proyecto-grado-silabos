@@ -21,6 +21,7 @@ import { missingRecord, queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { withoutFinalPeriod } from "@/lib/utils"
 import { assistantChatQuery } from "@/queries/assistantUsage"
+import { ChatStateLine } from "../../ChatStateBadge"
 
 const joined = (parts: (string | null)[]): string => parts.filter((part) => part !== null && part !== "").join(" · ")
 
@@ -95,10 +96,11 @@ export default function AssistantChatPage() {
       description={
         data
           ? [
+              <ChatStateLine key="state" chat={data.chat} />,
               joined([data.chat.teacher, `Paralelo ${data.chat.parallel}`, data.chat.career, data.chat.period]),
               joined([counted(data.chat.questions, "pregunta", "preguntas"), data.chat.cost_usd === null ? null : formatDollars(data.chat.cost_usd)]),
             ]
-          : undefined
+          : ["", "", ""]
       }
     >
       {error ? <LoadErrorState message={error} onRetry={() => void query.refetch()} /> : null}

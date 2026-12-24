@@ -8,8 +8,8 @@ import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 
 const ALL = "all"
 
-export type UsageFilters = { q: string; period: string; faculty: string; career: string; teacher: string; sort: string; dir: string }
-export type UsageFilterKey = "period" | "faculty" | "career" | "teacher"
+export type UsageFilters = { q: string; period: string; faculty: string; career: string; teacher: string; state: string; sort: string; dir: string }
+export type UsageFilterKey = "period" | "faculty" | "career" | "teacher" | "state"
 
 type Applied<T> = { page: number; filters: T }
 
@@ -20,7 +20,7 @@ export function useUsageFilters<Extra extends Record<string, string>>(extra: (qu
   const [initial] = useState((): Applied<Filters> => {
     const given = queryOf(searchParams)
     const query = Object.fromEntries(Object.entries(given).map(([key, value]) => [key, queryText(value)]))
-    return { page: queryPage(query.page), filters: { q: query.q ?? "", period: query.period || ALL, faculty: query.faculty || ALL, career: query.career || ALL, teacher: query.teacher || ALL, ...extra(query), ...NO_SORT } }
+    return { page: queryPage(query.page), filters: { q: query.q ?? "", period: query.period || ALL, faculty: query.faculty || ALL, career: query.career || ALL, teacher: query.teacher || ALL, state: query.state || ALL, ...extra(query), ...NO_SORT } }
   })
   const [filters, setFilters] = useState<Filters>(initial.filters)
   const [applied, setApplied] = useState(initial)
@@ -40,11 +40,11 @@ export function useUsageFilters<Extra extends Record<string, string>>(extra: (qu
     router,
     filters,
     applied,
-    active: filters.q !== "" || [filters.period, filters.faculty, filters.career, filters.teacher].some((value) => value !== ALL),
+    active: filters.q !== "" || [filters.period, filters.faculty, filters.career, filters.teacher, filters.state].some((value) => value !== ALL),
     load,
     change,
     write: (next: Partial<Filters>): void => setFilters((current) => ({ ...current, ...next })),
-    clear: (): void => change({ q: "", period: ALL, faculty: ALL, career: ALL, teacher: ALL } as Partial<Filters>),
+    clear: (): void => change({ q: "", period: ALL, faculty: ALL, career: ALL, teacher: ALL, state: ALL } as Partial<Filters>),
     remove: (key: UsageFilterKey): void => change({ [key]: ALL } as Partial<Filters>),
     sortBy: (next: ServerSortState): void => change(next as Partial<Filters>),
     submit: (event: FormEvent<HTMLFormElement>): void => {

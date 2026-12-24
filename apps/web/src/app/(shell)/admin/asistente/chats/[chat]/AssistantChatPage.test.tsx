@@ -14,7 +14,7 @@ const usage: AssistantAnswerUsage = {
   chat: { input: 12000, cached: 4000, output: 700 }, documents: { times: 1, input: 15000, cached: 0, output: 900 },
 }
 const message = (extra: Partial<AssistantChatMessage>): AssistantChatMessage => ({ id: "m", role: "asistente", status: "completado", content: "", error: null, created_at: "2026-12-24T15:00:00+00:00", sources: [], usage: null, ...extra })
-const chat = { id: "chat-1", teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: "2026-12-24T15:00:00+00:00", last_at: "2026-12-24T15:20:00+00:00", closed: false }
+const chat = { id: "chat-1", teacher: "Rosa Quintanilla", subject: "Redes", code: "SW-701", parallel: "A", career: "Software", faculty: "Ciencias Administrativas", period: "2026-2027", questions: 2, cost_usd: 0.0345, started_at: "2026-12-24T15:00:00+00:00", last_at: "2026-12-24T15:20:00+00:00", state: "abierto" as const, state_reason: null, state_at: null }
 
 const mountPage = async () => {
   const view = renderWithProviders(<AssistantChatPage />)
@@ -43,6 +43,24 @@ describe("un chat del asistente visto por Administración", () => {
     expect(container.querySelector("h1")!.textContent).toBe("Redes")
     for (const text of ["Rosa Quintanilla", "Software", "2026-2027", "Paralelo A", "2 preguntas · 0,035 USD"]) expect(container.textContent).toContain(text)
     expect(container.textContent).toContain("Volver a los chats")
+  })
+
+  it("dice qué pasó con su sílabo, cuándo y por qué, y conserva lo conversado", async () => {
+    vi.mocked(getAssistantChat).mockResolvedValue({
+      chat: { ...chat, state: "silabo_eliminado", state_reason: "Administración eliminó el proceso de sílabos", state_at: "2026-12-24T16:00:00+00:00" },
+      messages: [message({ id: "a1", content: "El **70 %**.", usage })],
+    })
+    const { container } = await mountPage()
+
+    expect(container.textContent).toMatch(/Estado:Sílabo eliminado· 24 dic 2026.*· Administración eliminó el proceso de sílabos/)
+    expect(container.textContent).toContain("El 70 %.")
+  })
+
+  it("en un chat que sigue abierto solo lleva su estado", async () => {
+    const { container } = await mountPage()
+
+    expect(container.textContent).toContain("Estado:Abierto")
+    expect(container.textContent).not.toContain("Sílabo eliminado")
   })
 
   it("muestra cada pregunta y cada respuesta con su modelo, tiempo, lo que consultó, sus tokens y su costo", async () => {

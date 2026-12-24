@@ -42,7 +42,7 @@ describe("gasto del asistente", () => {
   it("muestra por carrera cuántos chats y preguntas hubo, el costo de cada pregunta y el total", async () => {
     const { container } = await mountPage()
 
-    expect(getAssistantSpending).toHaveBeenCalledWith({ q: "", period: "all", faculty: "all", career: "all", teacher: "all", group: "carrera", page: 1 })
+    expect(getAssistantSpending).toHaveBeenCalledWith({ q: "", period: "all", faculty: "all", career: "all", teacher: "all", state: "all", group: "carrera", page: 1 })
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Chats", "Preguntas", "Costo por pregunta", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")]
     expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "0,025 USD", "0,251 USD"])
@@ -52,12 +52,12 @@ describe("gasto del asistente", () => {
   })
 
   it("al pulsar una fila abre sus chats, con los filtros que ya había", async () => {
-    navigation.reset("/admin/asistente/gasto?period=p1")
+    navigation.reset("/admin/asistente/gasto?period=p1&state=silabo_eliminado")
     const { container } = await mountPage()
 
     fireEvent.click(container.querySelector("tbody tr")!)
 
-    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats?period=p1&career=c1")
+    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats?period=p1&state=silabo_eliminado&career=c1")
   })
 
   it("al pulsar a un docente abre los suyos y conserva lo que se buscaba", async () => {

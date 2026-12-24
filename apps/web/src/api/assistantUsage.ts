@@ -1,6 +1,7 @@
 import { api } from "@/api/client"
 import type { TeacherAssistantMessage } from "@/api/teacherAssistant"
 import type { PaginationMeta } from "@/types/pagination"
+import type { ChatState } from "@silabos/shared/lib/assistantChatState"
 import type { SpendingGroup } from "@silabos/shared/schemas/assistantUsage"
 
 export type AssistantTotals = { chats: number; questions: number; cost_usd: number | null }
@@ -25,7 +26,9 @@ export type AssistantChat = {
   cost_usd: number | null
   started_at: string
   last_at: string
-  closed: boolean
+  state: ChatState
+  state_reason: string | null
+  state_at: string | null
 }
 
 type Tokens = { input: number; cached: number; output: number }
@@ -52,7 +55,7 @@ export type AssistantSpendingPage = AssistantUsageOptions & {
   cards: { documents: number; cost_usd: number }
 }
 
-export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; group?: string; sort?: string; dir?: string; page?: number }
+export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; state?: string; group?: string; sort?: string; dir?: string; page?: number }
 
 const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): string => {
   const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]) && entry[1] !== "all"))

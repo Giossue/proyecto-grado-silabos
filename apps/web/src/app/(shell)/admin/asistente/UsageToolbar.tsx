@@ -1,6 +1,7 @@
 "use client"
 
 import type { FormEvent, ReactNode } from "react"
+import { CHAT_STATES, chatStateLabel } from "@silabos/shared/lib/assistantChatState"
 import type { AssistantTotals, AssistantUsageOptions } from "@/api/assistantUsage"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
@@ -20,6 +21,7 @@ const FILTERS: { key: UsageFilterKey; label: string; all: string }[] = [
   { key: "period", label: "Período", all: "Todos los períodos" },
   { key: "faculty", label: "Facultad", all: "Todas las facultades" },
   { key: "career", label: "Carrera", all: "Todas las carreras" },
+  { key: "state", label: "Estado", all: "Todos los estados" },
 ]
 
 type UsageToolbarProps = {
@@ -42,6 +44,7 @@ export function UsageToolbar({ id, filters, options, active, sort, actions, onSu
     faculty: named(options.faculties),
     career: named(options.careers),
     teacher: named(options.teacher ? [options.teacher] : []),
+    state: CHAT_STATES.map((state) => ({ value: state, label: chatStateLabel(state) })),
   }
 
   return (

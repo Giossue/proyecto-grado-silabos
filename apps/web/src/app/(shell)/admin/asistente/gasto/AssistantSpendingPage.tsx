@@ -39,14 +39,14 @@ export default function AssistantSpendingPage() {
   const query = useQuery({ ...assistantSpendingQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const error = queryErrorMessage(query, "No se pudo cargar el gasto del asistente")
-  const { q, period, faculty, career, teacher, group } = applied.filters
-  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, teacher, group: group === "carrera" ? "" : group }, applied.page)
+  const { q, period, faculty, career, teacher, state, group } = applied.filters
+  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, teacher, state, group: group === "carrera" ? "" : group }, applied.page)
   const sort = useServerSort({ columns: SORT_COLUMNS, value: filters, total: data?.spending.total, onSort: sortBy, onChoose: write })
 
   const chatsOf = (item: AssistantSpendingItem): string | null => {
     const key = data ? GROUP_FILTERS[data.group] : undefined
     if (!key || item.id === null) return null
-    const next = new URLSearchParams(Object.entries({ q, period, faculty, career, teacher }).filter(([, value]) => value !== "" && value !== "all"))
+    const next = new URLSearchParams(Object.entries({ q, period, faculty, career, teacher, state }).filter(([, value]) => value !== "" && value !== "all"))
     next.set(key, item.id)
     return `${paths.admin.assistantChats}?${next}`
   }
@@ -54,7 +54,7 @@ export default function AssistantSpendingPage() {
   return (
     <PageFrame title="Gasto del asistente" size="wide" loading={!data && !error}>
       {error ? <LoadErrorState message={error} onRetry={() => void query.refetch()} /> : null}
-      {!data && !error ? <LoadingSkeleton columns={5} filters cardFields={2} /> : null}
+      {!data && !error ? <LoadingSkeleton columns={5} filters heading="group" numbers={[2, 3, 4, 5]} cardFields={2} /> : null}
       {data ? (
         <div className="flex flex-col gap-4">
           <UsageToolbar

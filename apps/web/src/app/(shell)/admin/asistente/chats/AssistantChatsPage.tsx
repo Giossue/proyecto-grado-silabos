@@ -18,6 +18,7 @@ import { queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { assistantChatsQuery } from "@/queries/assistantUsage"
+import { ChatStateBadge } from "../ChatStateBadge"
 import { CostCell, UsageToolbar, UsageTotals } from "../UsageToolbar"
 import { useFiltersInAddress, useUsageFilters } from "../useUsageFilters"
 
@@ -26,6 +27,7 @@ const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
   career: { label: "Carrera" },
   period: { label: "Período", type: "date" },
+  state: { label: "Estado" },
   questions: { label: "Preguntas", type: "number" },
   cost: { label: "Costo", type: "number" },
   last: { label: "Último uso", type: "date" },
@@ -36,14 +38,14 @@ export default function AssistantChatsPage() {
   const query = useQuery({ ...assistantChatsQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const error = queryErrorMessage(query, "No se pudieron cargar los chats del asistente")
-  const { q, period, faculty, career, teacher } = applied.filters
-  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, teacher }, applied.page)
+  const { q, period, faculty, career, teacher, state } = applied.filters
+  useFiltersInAddress(Boolean(query.data) && !query.isPlaceholderData, router, { q, period, faculty, career, teacher, state }, applied.page)
   const sort = useServerSort({ columns: SORT_COLUMNS, value: filters, total: data?.chats.total, onSort: sortBy, onChoose: write })
 
   return (
     <PageFrame title="Chats del asistente" size="wide" loading={!data && !error}>
       {error ? <LoadErrorState message={error} onRetry={() => void query.refetch()} /> : null}
-      {!data && !error ? <LoadingSkeleton columns={7} filters cardLines={2} cardFields={2} /> : null}
+      {!data && !error ? <LoadingSkeleton columns={8} filters heading="group" cellLines={[1, 2]} badges={[5]} numbers={[6, 7]} cardLines={3} cardFields={2} /> : null}
       {data ? (
         <div className="flex flex-col gap-4">
           <UsageToolbar id="assistant-chats" filters={filters} options={data} active={active} sort={sort} onSubmit={submit} onWrite={write} onRemove={remove} onClear={clear} />
@@ -57,6 +59,7 @@ export default function AssistantChatsPage() {
                   <SortableHead sort={sort} column="subject">Asignatura</SortableHead>
                   <SortableHead sort={sort} column="career">Carrera</SortableHead>
                   <SortableHead sort={sort} column="period">Período</SortableHead>
+                  <SortableHead sort={sort} column="state">Estado</SortableHead>
                   <SortableHead sort={sort} column="questions" className="text-right">Preguntas</SortableHead>
                   <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>
                   <SortableHead sort={sort} column="last">Último uso</SortableHead>
@@ -77,6 +80,9 @@ export default function AssistantChatsPage() {
                         <TableCardLine>
                           {chat.career} · {chat.period}
                         </TableCardLine>
+                        <TableCardLine>
+                          <ChatStateBadge chat={chat} />
+                        </TableCardLine>
                       </TableCell>
                       <TableCell data-card-hide="true">
                         {chat.subject}
@@ -84,13 +90,16 @@ export default function AssistantChatsPage() {
                       </TableCell>
                       <TableCell data-card-hide="true">{chat.career}</TableCell>
                       <TableCell data-card-hide="true">{chat.period}</TableCell>
+                      <TableCell data-card-hide="true">
+                        <ChatStateBadge chat={chat} />
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">{formatCount(chat.questions)}</TableCell>
                       <CostCell usd={chat.cost_usd} />
                       <TableCell data-card-hide="true">{formatDateDisplay(chat.last_at)}</TableCell>
                     </TableRow>
                   )
                 })}
-                {data.chats.data.length === 0 ? <TableEmpty colSpan={7}>No hay chats del asistente con estos filtros</TableEmpty> : null}
+                {data.chats.data.length === 0 ? <TableEmpty colSpan={8}>No hay chats del asistente con estos filtros</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

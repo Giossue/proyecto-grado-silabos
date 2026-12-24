@@ -45,15 +45,15 @@
     },
     "/admin/asistente/chats": {
         "title": "Chats del asistente",
-        "content": "Aquí están las conversaciones de los docentes con el asistente de sus sílabos, la más reciente primero.\n\nBusque por docente o asignatura y filtre por período, facultad o carrera. Pulse un chat para leerlo y ver cuánto costó. Si un sílabo se reinicia o se elimina, sus chats se borran con él."
+        "content": "Aquí están las conversaciones de los docentes con el asistente de sus sílabos, la más reciente primero.\n\nBusque por docente o asignatura y filtre por período, facultad, carrera o estado. Pulse un chat para leerlo y ver cuánto costó.\n\nLos chats no se borran: si un sílabo se reinicia o se elimina, su estado lo dice."
     },
     "/admin/asistente/chats/:chat": {
         "title": "Chat del asistente",
-        "content": "Aquí lee un chat completo. Bajo cada respuesta ve el modelo que la dio, cuánto tardó, qué consultó, cuántos tokens usó y su costo.\n\nLas respuestas anteriores al registro del gasto muestran «—»."
+        "content": "Aquí lee un chat completo. Bajo cada respuesta ve el modelo que la dio, cuánto tardó, qué consultó, cuántos tokens usó y su costo.\n\nEl estado dice si sigue abierto o qué pasó con su sílabo, cuándo y por qué. Las respuestas anteriores al registro del gasto muestran «—»."
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
-        "content": "Aquí ve cuánto cuesta el asistente de los docentes, en dólares, según el precio de cada modelo.\n\nElija si lo quiere por período, facultad, carrera, docente o modelo. El total cambia con los filtros. Pulse una fila para ver sus chats."
+        "content": "Aquí ve cuánto cuesta el asistente de los docentes, en dólares, según el precio de cada modelo.\n\nElija si lo quiere por período, facultad, carrera, docente o modelo. El total cambia con los filtros e incluye los chats de sílabos reiniciados o eliminados. Pulse una fila para ver sus chats."
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",

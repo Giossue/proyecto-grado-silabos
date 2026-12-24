@@ -58,15 +58,15 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/admin/asistente/gasto': [
     step('[data-tour="assistant-group"]', 'Ver por', 'Elija si quiere ver el gasto por período, facultad, carrera, docente o modelo de IA', 'bottom'),
-    step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad o carrera. El total cambia con los filtros', 'bottom'),
+    step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad, carrera o estado del chat. El total cambia con los filtros', 'bottom'),
     step(TABLE, 'Gasto', 'Pulse una fila para ver los chats que suman ese gasto', 'top'),
   ],
   '/admin/asistente/chats': [
-    step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad o carrera', 'bottom'),
-    step(TABLE, 'Chats', 'Pulse un chat para leer sus preguntas y respuestas, y lo que costó cada una', 'top'),
+    step(FILTERS, 'Buscar', 'Busque un docente o una asignatura, y filtre por período, facultad, carrera o estado', 'bottom'),
+    step(TABLE, 'Chats', 'Pulse un chat para leer sus preguntas y respuestas, y lo que costó cada una. Si su sílabo se reinicia o se elimina, el chat se conserva y su estado lo dice', 'top'),
   ],
   '/admin/asistente/chats/:chat': [
-    step('[data-tour="assistant-chat"]', 'Chat', 'Bajo cada respuesta ve el modelo, cuánto tardó, qué consultó, cuántos tokens usó y su costo', 'top'),
+    step('[data-tour="assistant-chat"]', 'Chat', 'Bajo cada respuesta ve el modelo, cuánto tardó, qué consultó, cuántos tokens usó y su costo. El estado, bajo el título, dice si sigue abierto o qué pasó con su sílabo', 'top'),
   ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Formulario', 'Así lo verá el docente. Desde ahí, «Editar formulario» cambia las preguntas; con un proceso abierto, primero páuselo', 'bottom'),
