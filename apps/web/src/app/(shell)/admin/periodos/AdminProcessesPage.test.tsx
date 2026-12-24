@@ -119,7 +119,7 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
-  it("la tarjeta del proceso en curso muestra plazo, avance y acciones, y debajo la tabla dice que no hay periodos anteriores", async () => {
+  it("la tarjeta del proceso en curso muestra el plazo y las acciones, sin cifras, y debajo la tabla dice que no hay periodos anteriores", async () => {
     vi.setSystemTime(new Date("2026-10-05T12:00:00"))
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [period("p1", "Septiembre-Marzo 2026-2027", { id: "pr1", state: "en_curso" })] }, options: {} })
@@ -137,16 +137,17 @@ describe("AdminProcessesPage", () => {
     const card = getByRole("region", { name: "Proceso de sílabos en curso" })
 
     expect(card.textContent).toContain("Quedan 15 días")
-    expect(card.textContent).not.toContain("Plazo: día")
-    expect([...card.querySelectorAll("dt")].map((term) => term.textContent)).toEqual(["Avance del proceso", "Pendientes del docente", "Pendientes de revisión"])
-    expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Pausar", "Prorrogar plazo", "Más acciones del proceso"])
+    expect([...card.querySelectorAll("p")].map((line) => line.textContent!.split(":")[0])).toEqual(["Plazo de elaboración", "Periodo académico"])
+    expect(card.querySelector("dl")).toBeNull()
+    expect(card.querySelector('[role="progressbar"]')).toBeNull()
+    expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Acciones del proceso"])
     expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
     expect(container.querySelector("tbody")!.textContent).toBe("No hay periodos anteriores")
-    fireEvent.keyDown(getByRole("button", { name: "Más acciones del proceso" }), { key: "Enter" })
+    fireEvent.keyDown(getByRole("button", { name: "Acciones del proceso" }), { key: "Enter" })
     await flush()
     const options = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
-    expect(options.map((option) => option.querySelector("span")!.firstChild!.textContent)).toEqual(["Finalizar"])
-    fireEvent.click(options[0]!)
+    expect(options.map((option) => option.querySelector("span")!.firstChild!.textContent)).toEqual(["Pausar", "Prorrogar plazo", "Finalizar"])
+    fireEvent.click(options.at(-1)!)
     await flush()
     expect(document.body.textContent).toContain("¿Finalizar el proceso de sílabos?")
     unmount()
@@ -243,7 +244,7 @@ describe("AdminProcessesPage", () => {
 
     expect(card.textContent).toContain("Finalizado")
     expect([...card.querySelectorAll("time")].map((time) => time.getAttribute("dateTime"))).toEqual(["2026-11-27", "2026-12-18", "2026-07-17", "2026-12-18"])
-    expect([...card.querySelectorAll("dl > div")].map((figure) => figure.textContent)).toEqual(["Avance del proceso18%2 de 11 sílabos aprobados", "Pendientes del docente87 sin iniciar", "Pendientes de revisión1Quedaron en Coordinación o Biblioteca"])
+    expect(card.querySelector("dl")).toBeNull()
     expect(card.querySelector('[role="progressbar"]')).toBeNull()
     expect(card.textContent).not.toMatch(/Quedan? \d|plazo venció/)
     expect(card.querySelectorAll("button")).toHaveLength(0)

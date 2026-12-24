@@ -161,7 +161,6 @@ export default function AdminProcessesPage() {
           key={featured.process.id}
           row={featured}
           status={<StatusBadge label={stateLabel(featured)} tone={stateTone(featured)} />}
-          metrics={summary?.metrics ?? []}
           onChanged={(message) => void changed(message)}
         />
       ) : null}

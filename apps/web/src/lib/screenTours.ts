@@ -44,7 +44,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/docente/inicio': homeTour,
   '/biblioteca/inicio': homeTour,
   '/admin/periodos': [
-    step(METRICS, 'Resumen', 'Proceso de sílabos en curso o pausado, con su avance y su plazo; desde aquí se prorroga, pausa o finaliza. Sin proceso vigente, muestra el resultado del último', 'bottom'),
+    step(METRICS, 'Resumen', 'Proceso de sílabos en curso o pausado, con sus fechas y los días que quedan; el menú de tres puntos lo pausa, prorroga o finaliza. Sin proceso vigente, muestra el último', 'bottom'),
     step(ACTIONS, 'Nuevo periodo académico', 'Defina las fechas de clases y, dentro de ellas, las de elaboración. El proceso se abre en todas las carreras. Si faltan requisitos, se muestra «Antes de empezar»', 'left'),
     step(FILTERS, 'Buscar', 'Busque un período o filtre por estado', 'bottom'),
     step(TABLE, 'Períodos', 'Pulse un período para abrirlo, reabrirlo o, si nunca se abrió, eliminarlo', 'top'),
