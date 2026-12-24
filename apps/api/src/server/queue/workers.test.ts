@@ -82,6 +82,29 @@ describe.skipIf(testRedisUrl() === null)("createWorkers", () => {
     expect(await queueFor("general").getJobCounts("failed", "wait", "delayed")).toEqual({ failed: 0, wait: 0, delayed: 0 })
   })
 
+  it("answers several teachers at once in the queue of the assistant, while the others run one job at a time", async () => {
+    const running = { ia: 0, general: 0 }
+    const most = { ia: 0, general: 0 }
+    let done = 0
+    const slow = (queue: "ia" | "general") =>
+      defineJob<{ id: number }>({
+        name: `Slow-${queue}`,
+        queue,
+        handle: async () => {
+          running[queue] += 1
+          most[queue] = Math.max(most[queue], running[queue])
+          await new Promise((resolve) => setTimeout(resolve, 80))
+          running[queue] -= 1
+          done += 1
+        },
+      })
+    const jobs = [slow("ia"), slow("general")]
+    for (const job of jobs) for (const id of [1, 2, 3]) await dispatcher.dispatch(job, { id })
+    start(jobs)
+    await until(() => done === 6)
+    expect(most).toEqual({ ia: 3, general: 1 })
+  })
+
   it("recovers when a later attempt succeeds and does not call failed()", async () => {
     let calls = 0
     const failures: string[] = []

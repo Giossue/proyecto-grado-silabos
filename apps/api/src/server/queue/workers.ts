@@ -1,7 +1,7 @@
 import { Worker, type Job, type WorkerOptions } from "bullmq"
 import type { Redis } from "ioredis"
 import { createRedis } from "../redis/connection"
-import { QUEUE_NAMES, type QueueName } from "./config"
+import { JOBS_AT_ONCE, QUEUE_NAMES, type QueueName } from "./config"
 import { retryDelay, type AnyJobDefinition, type JobDefinition } from "./job"
 import { runJob } from "./runner"
 
@@ -18,9 +18,9 @@ export type WorkerSetup = {
   log?: (event: WorkerEvent) => void
 }
 
-export function workerOptions(retryAfter: number, definitionOf: (name: string) => AnyJobDefinition | undefined = () => undefined): Pick<WorkerOptions, "concurrency" | "lockDuration" | "settings"> {
+export function workerOptions(queue: QueueName, retryAfter: number, definitionOf: (name: string) => AnyJobDefinition | undefined = () => undefined): Pick<WorkerOptions, "concurrency" | "lockDuration" | "settings"> {
   return {
-    concurrency: 1,
+    concurrency: JOBS_AT_ONCE[queue],
     lockDuration: retryAfter * 1000,
     settings: {
       backoffStrategy: (attemptsMade, _type, error, job) => retryDelay(definitionOf(job?.name ?? "") ?? {}, attemptsMade, error, retryAfter),
@@ -47,7 +47,7 @@ export function createWorkers(setup: WorkerSetup): Worker[] {
       {
         connection: createRedis({ maxRetriesPerRequest: null }, setup.connectionUrl),
         prefix: setup.prefix,
-        ...workerOptions(setup.retryAfter, (name) => definitions.get(name) as AnyJobDefinition | undefined),
+        ...workerOptions(queue, setup.retryAfter, (name) => definitions.get(name) as AnyJobDefinition | undefined),
       },
     )
     worker.on("failed", (job, error) => {

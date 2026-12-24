@@ -19,11 +19,14 @@ describe("queue configuration", () => {
     expect(retryAfterSeconds({ QUEUE_RETRY_AFTER: "" })).toBe(960)
   })
 
-  it("hands a stalled job back after retry_after and runs one job per queue at a time", () => {
-    const options = workerOptions(180)
+  it("hands a stalled job back after retry_after", () => {
+    const options = workerOptions("general", 180)
     expect(options.lockDuration).toBe(180_000)
-    expect(options.concurrency).toBe(1)
     expect(options.settings?.backoffStrategy).toBeTypeOf("function")
+  })
+
+  it("answers ten requests of the assistant at a time and runs one job at a time in every other queue", () => {
+    expect(QUEUE_NAMES.map((queue) => [queue, workerOptions(queue, 180).concurrency])).toEqual([["critica", 1], ["documentos", 1], ["ia", 10], ["general", 1]])
   })
 })
 
