@@ -9,7 +9,7 @@ describe("the state of a chat of the assistant", () => {
 
   it("explains itself with the reason that was kept, or in its own words", () => {
     expect(chatStateNote("silabo_reiniciado", "cambió el docente del paralelo")).toBe("Cambió el docente del paralelo")
-    expect(chatStateNote("silabo_eliminado", null)).toBe("El sílabo ya no existe")
-    expect(chatStateNote("cerrado", null)).toBe("El docente empezó un chat nuevo")
+    expect(chatStateNote("silabo_eliminado", null)).toBe("El sílabo se eliminó")
+    expect(chatStateNote("cerrado", null)).toBe("El docente inició otro chat")
   })
 })

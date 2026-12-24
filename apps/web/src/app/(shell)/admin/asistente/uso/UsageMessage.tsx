@@ -16,7 +16,7 @@ function AnswerUsage({ usage }: { usage: AssistantAnswerUsage }) {
     <div className="flex flex-col gap-0.5 border-t pt-2 text-xs text-muted-foreground" data-answer-usage="">
       <p className="font-medium">{joined([model, seconds === null ? null : `${formatCount(seconds)} s`, cost_usd === null ? "—" : formatSpent(cost_usd)])}</p>
       <p>
-        Chat: {formatCount(chat.input + chat.output)} tokens{chat.cached > 0 ? `, ${formatCount(chat.cached)} de ellos en caché` : ""}
+        Chat: {formatCount(chat.input + chat.output)} tokens{chat.cached > 0 ? `, ${formatCount(chat.cached)} en caché` : ""}
       </p>
       {documents ? (
         <p>

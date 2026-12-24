@@ -27,11 +27,11 @@ export function SpendingChart({ unit, uses, series }: SpendingChartProps) {
     <Card data-tour="spending-chart">
       <CardHeader>
         <CardTitle>{unit === "month" ? "Gasto por mes" : "Gasto por día"}</CardTitle>
-        <p className="text-sm text-muted-foreground">En dólares</p>
+        <p className="text-sm text-muted-foreground">En USD</p>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {shown.length === 0 ? (
-          <EmptyState bare title="No hay gasto en estos días" className="flex min-h-64 items-center justify-center" />
+          <EmptyState bare title="Sin gasto registrado" className="flex min-h-64 items-center justify-center" />
         ) : (
           <>
             <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Usos">

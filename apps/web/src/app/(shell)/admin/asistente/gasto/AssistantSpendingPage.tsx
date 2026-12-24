@@ -96,12 +96,12 @@ export default function AssistantSpendingPage() {
               <SpendingTiles summary={summary} balance={balance} />
               <SpendingChart unit={summary.unit} uses={summary.uses} series={summary.series} />
               <div className="grid gap-4 lg:grid-cols-2">
-                <SpendingBars title="En qué se va" bars={barsOf(summary.uses)} empty="No hay gasto en estos días" swatches data-tour="spending-uses" />
+                <SpendingBars title="Gasto por uso" bars={barsOf(summary.uses)} empty="Sin gasto registrado" swatches data-tour="spending-uses" />
                 <SpendingBars
-                  title="Quién gasta más"
+                  title="Mayor gasto"
                   bars={topBars}
-                  empty="No hay gasto en estos días"
-                  footer={others > 0 ? `Y ${others} más en el detalle` : undefined}
+                  empty="Sin gasto registrado"
+                  footer={others > 0 ? `${others} más en el detalle` : undefined}
                   data-tour="assistant-group"
                   action={
                     <Field className="w-auto">
@@ -172,7 +172,7 @@ export default function AssistantSpendingPage() {
                       </TableRow>
                     )
                   })}
-                  {data.spending.data.length === 0 ? <TableEmpty colSpan={5}>No hay gasto en estos días</TableEmpty> : null}
+                  {data.spending.data.length === 0 ? <TableEmpty colSpan={5}>Sin gasto registrado</TableEmpty> : null}
                 </TableBody>
               </Table>
             </RefreshingList>

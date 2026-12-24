@@ -53,35 +53,35 @@
     },
     "/admin/asistente/uso": {
         "title": "Uso por carrera",
-        "content": "Aquí ve cuánto usa la IA cada carrera: cuántos docentes, cuántas preguntas, qué documentos se leyeron y cuánto costó.\n\n• Pulse una carrera para ver el desglose por docente, materia y documento.\n• «Institucional» son los documentos que Administración sube para todas las carreras."
+        "content": "Muestra el uso de la IA en cada carrera: docentes activos, preguntas, documentos procesados y costo.\n\n• Pulse una carrera para consultar el desglose por docente, materia y documento.\n• «Institucional» agrupa los documentos que Administración sube para todas las carreras."
     },
     "/admin/asistente/uso/carreras/:career": {
         "title": "Uso de la carrera",
-        "content": "Aquí ve lo que gastó esta carrera. Elija arriba los días.\n\n• El resumen compara con los días anteriores.\n• La gráfica divide cada día en el chat, los PDF que abre, internet y los documentos leídos al subirlos.\n• «Quién gasta más» abre lo que preguntó cada docente.\n• Con las pestañas pasa a docentes, materias y documentos."
+        "content": "Muestra el gasto de la carrera en el rango de fechas seleccionado.\n\n• El resumen lo compara con el rango anterior.\n• La gráfica divide cada día por tipo de uso: chat, consulta de documentos, búsquedas en internet y procesamiento de documentos.\n• «Mayor gasto» enlaza con las conversaciones de cada docente.\n• Las pestañas muestran docentes, materias y documentos."
     },
     "/admin/asistente/uso/carreras/:career/docentes": {
-        "title": "Docentes de la carrera",
-        "content": "Aquí están los docentes de la carrera que usaron el asistente, con cuántas materias, cuántas preguntas y cuánto costó cada uno.\n\nPulse uno para leer lo que preguntó."
+        "title": "Uso por docente",
+        "content": "Lista los docentes de la carrera que usaron el asistente, con sus materias, preguntas y costo.\n\nPulse uno para consultar sus conversaciones."
     },
     "/admin/asistente/uso/carreras/:career/materias": {
-        "title": "Materias de la carrera",
-        "content": "Aquí ve en qué materias y paralelos se usó el asistente, quién lo usó y cuánto costó.\n\nPulse una para leer lo que se preguntó en ella."
+        "title": "Uso por materia",
+        "content": "Lista las materias y paralelos en los que se usó el asistente, con su docente, preguntas y costo.\n\nPulse una fila para consultar la conversación."
     },
     "/admin/asistente/uso/carreras/:career/documentos": {
-        "title": "Documentos leídos",
-        "content": "Aquí están los PDF que la IA leyó al subirlos, quién los subió y cuánto costó cada lectura.\n\nSi alguien borra o reemplaza un documento, lo que costó se conserva y la fila dice «Documento que ya no está»."
+        "title": "Documentos procesados",
+        "content": "Lista los documentos de apoyo procesados por la IA, con la persona que los subió, la fecha y el costo.\n\nEl registro se conserva aunque el archivo se elimine o se reemplace; en ese caso figura como «Documento eliminado»."
     },
     "/admin/asistente/uso/docentes/:teacher": {
-        "title": "Lo que preguntó el docente",
-        "content": "Elija una materia para leer, en orden, todo lo que preguntó en ella y lo que respondió la IA.\n\n• «Consulto…» dice qué revisó; debajo están el modelo, el tiempo, los tokens y el costo.\n• Los chats no se borran: si el sílabo se reinicia o se elimina, se indica ahí mismo.\n• Lo anterior al registro del gasto muestra «—»."
+        "title": "Conversaciones del docente",
+        "content": "Seleccione una materia para consultar, en orden cronológico, las preguntas del docente y las respuestas de la IA.\n\n• Cada respuesta indica las fuentes consultadas, el modelo, el tiempo, los tokens y el costo.\n• Los chats se conservan aunque el sílabo se reinicie o se elimine; la conversación lo señala.\n• «—» indica respuestas anteriores al registro del gasto."
     },
     "/admin/asistente/configuracion": {
         "title": "Configuración del asistente",
-        "content": "Hay un dibujo por cada trabajo de la IA; pulse un recuadro con lápiz para cambiarlo.\n\nEn «Chat»:\n• «Asistente»: lo activa o lo apaga; empieza apagado.\n• «Modelo de IA»: con cuál responde y cuánto razona.\n• «Instrucciones»: cómo responde.\n• «Internet»: las «Páginas confiables» donde busca; sin páginas, no busca.\n\nEn «Documentos»:\n• «Instrucciones»: qué guarda de cada PDF nuevo."
+        "content": "Cada pestaña muestra un flujo de la IA; los recuadros con lápiz son configurables.\n\nEn «Chat»:\n• «Asistente»: activación; empieza apagado.\n• «Modelo de IA»: modelo y nivel de razonamiento.\n• «Instrucciones»: criterios de respuesta.\n• «Internet»: «Páginas confiables» para las búsquedas.\n\nEn «Documentos»:\n• «Instrucciones»: información que se extrae de cada PDF nuevo."
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
-        "content": "Aquí ve cuánto cuesta la IA y en qué se va. Elija arriba los días.\n\n• El resumen compara con los días anteriores y dice para cuánto alcanza el saldo.\n• La gráfica divide cada día en el chat, los PDF que abre, internet y los documentos leídos al subirlos.\n• «Quién gasta más» y el detalle se ven por carrera, facultad, período, persona o modelo; pulse uno para abrir su uso."
+        "content": "Muestra el costo de la IA en el rango de fechas seleccionado.\n\n• El resumen lo compara con el rango anterior y estima la duración del saldo.\n• La gráfica divide cada día por tipo de uso: chat, consulta de documentos, búsquedas en internet y procesamiento de documentos.\n• «Mayor gasto» y el detalle se agrupan por carrera, facultad, período, persona o modelo."
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",

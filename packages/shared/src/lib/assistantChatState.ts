@@ -5,11 +5,11 @@ export const CHAT_STATES = ["abierto", "cerrado", "proceso_cerrado", "silabo_rei
 export type ChatState = (typeof CHAT_STATES)[number]
 
 const ENTRIES: Record<ChatState, { label: string; tone: StatusTone; note: string }> = {
-  abierto: { label: "Abierto", tone: "info", note: "Es el chat actual de este sílabo" },
-  cerrado: { label: "Cerrado", tone: "neutral", note: "El docente empezó un chat nuevo" },
+  abierto: { label: "Abierto", tone: "info", note: "Chat vigente del sílabo" },
+  cerrado: { label: "Cerrado", tone: "neutral", note: "El docente inició otro chat" },
   proceso_cerrado: { label: "Proceso cerrado", tone: "neutral", note: "El proceso de sílabos terminó" },
-  silabo_reiniciado: { label: "Sílabo reiniciado", tone: "warning", note: "El sílabo se empezó de nuevo" },
-  silabo_eliminado: { label: "Sílabo eliminado", tone: "danger", note: "El sílabo ya no existe" },
+  silabo_reiniciado: { label: "Sílabo reiniciado", tone: "warning", note: "El sílabo se reinició" },
+  silabo_eliminado: { label: "Sílabo eliminado", tone: "danger", note: "El sílabo se eliminó" },
 }
 
 export const chatStateLabel = (state: ChatState): string => ENTRIES[state].label

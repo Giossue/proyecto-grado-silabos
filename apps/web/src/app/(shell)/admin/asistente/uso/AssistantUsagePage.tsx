@@ -165,7 +165,7 @@ export default function AssistantUsagePage() {
                     </TableRow>
                   )
                 })}
-                {items.length === 0 ? <TableEmpty colSpan={6}>{filter.active ? "Ninguna carrera coincide con los filtros" : "Todavía nadie ha usado el asistente"}</TableEmpty> : null}
+                {items.length === 0 ? <TableEmpty colSpan={6}>{filter.active ? "Ninguna carrera coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

@@ -57,35 +57,35 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Cuentas', 'Pulse una persona para ver sus datos, cambiar sus roles o quitarle el acceso', 'top'),
   ],
   '/admin/asistente/gasto': [
-    step('[data-tour="spending-range"]', 'Días', 'Elija cuántos días quiere ver, contando hoy. Toda la pantalla cambia con ellos', 'bottom'),
-    step('[data-tour="spending-tiles"]', 'Resumen', 'Lo gastado frente a los días anteriores, el saldo de la cuenta y para cuánto alcanza, y lo que cuesta cada pregunta y cada documento', 'bottom'),
-    step('[data-tour="spending-chart"]', 'Gasto por día', 'Cada barra es un día, dividida según en qué se fue. Pase el cursor para ver los montos', 'top'),
-    step('[data-tour="assistant-group"]', 'Quién gasta más', 'Véalo por carrera, facultad, período, persona o modelo; el detalle de abajo cambia igual. Pulse un nombre para abrir su uso', 'top'),
+    step('[data-tour="spending-range"]', 'Rango de fechas', 'Seleccione los días que abarca el informe, incluido hoy', 'bottom'),
+    step('[data-tour="spending-tiles"]', 'Resumen', 'Gasto comparado con el rango anterior, saldo de la cuenta con su duración estimada y costo promedio por pregunta y por documento', 'bottom'),
+    step('[data-tour="spending-chart"]', 'Gasto por día', 'Cada barra corresponde a un día y se divide por tipo de uso. Pase el cursor para ver los montos', 'top'),
+    step('[data-tour="assistant-group"]', 'Mayor gasto', 'Agrupe por carrera, facultad, período, persona o modelo; el detalle inferior usa la misma agrupación. Pulse un nombre para consultar su uso', 'top'),
   ],
   '/admin/asistente/uso': [
-    step(TABLE, 'Uso por carrera', 'Cuántos docentes lo usan, cuánto preguntan, qué documentos se leyeron y cuánto costó. Pulse una carrera para ver el desglose', 'top'),
+    step(TABLE, 'Uso por carrera', 'Docentes activos, preguntas, documentos procesados y costo de cada carrera. Pulse una para consultar el desglose', 'top'),
   ],
   '/admin/asistente/uso/carreras/:career': [
-    step('[data-tour="spending-range"]', 'Días', 'Elija cuántos días quiere ver, contando hoy', 'bottom'),
-    step('[data-tour="spending-tiles"]', 'Resumen', 'Lo gastado en esta carrera frente a los días anteriores y lo que cuesta cada pregunta y cada documento. Arriba se cambia a docentes, materias y documentos', 'bottom'),
-    step('[data-tour="spending-chart"]', 'Gasto por día', 'Cada barra es un día, dividida según en qué se fue. Pase el cursor para ver los montos', 'top'),
+    step('[data-tour="spending-range"]', 'Rango de fechas', 'Seleccione los días que abarca el informe, incluido hoy', 'bottom'),
+    step('[data-tour="spending-tiles"]', 'Resumen', 'Gasto de la carrera comparado con el rango anterior y costo promedio por pregunta y por documento. Las pestañas superiores muestran docentes, materias y documentos', 'bottom'),
+    step('[data-tour="spending-chart"]', 'Gasto por día', 'Cada barra corresponde a un día y se divide por tipo de uso. Pase el cursor para ver los montos', 'top'),
   ],
   '/admin/asistente/uso/carreras/:career/docentes': [
-    step(TABLE, 'Docentes', 'Quiénes usaron el asistente en esta carrera. Pulse uno para leer lo que preguntó en cada materia', 'top'),
+    step(TABLE, 'Docentes', 'Docentes de la carrera que usaron el asistente. Pulse uno para consultar sus conversaciones por materia', 'top'),
   ],
   '/admin/asistente/uso/carreras/:career/materias': [
-    step(TABLE, 'Materias', 'Cada fila es un paralelo con su docente. Pulse una para leer lo que se preguntó ahí', 'top'),
+    step(TABLE, 'Materias', 'Cada fila corresponde a un paralelo y su docente. Pulse una para consultar la conversación', 'top'),
   ],
   '/admin/asistente/uso/carreras/:career/documentos': [
-    step(TABLE, 'Documentos leídos', 'Los PDF que la IA leyó al subirlos, quién los subió y cuánto costó cada uno. Si se borró uno, su costo se conserva', 'top'),
+    step(TABLE, 'Documentos procesados', 'Documentos de apoyo procesados por la IA, con su responsable y su costo. El registro se conserva aunque el archivo se elimine', 'top'),
   ],
   '/admin/asistente/uso/docentes/:teacher': [
-    step('[data-tour="assistant-subjects"]', 'Materias', 'Elija una para leer lo que se preguntó en ella', 'right'),
-    step('[data-tour="assistant-conversation"]', 'Conversación', 'Todos los chats de la materia, uno tras otro. En cada respuesta, «Consulto…» dice qué revisó; debajo ve el modelo, cuánto tardó, cuántos tokens usó y su costo', 'top'),
+    step('[data-tour="assistant-subjects"]', 'Materias', 'Seleccione la materia que desea consultar', 'right'),
+    step('[data-tour="assistant-conversation"]', 'Conversación', 'Reúne todos los chats de la materia en orden cronológico. Cada respuesta indica las fuentes consultadas, el modelo, el tiempo, los tokens y el costo', 'top'),
   ],
   '/admin/asistente/configuracion': [
-    step('[data-tour="assistant-flows"]', 'Dos trabajos de la IA', 'Conversar con el docente y leer los documentos cuando se suben. Cada pestaña muestra cómo lo hace', 'bottom'),
-    step('[data-tour="assistant-settings"]', 'El recorrido', 'Pulse un recuadro con lápiz para cambiarlo. En el chat: encenderlo (empieza apagado), con qué IA responde, sus instrucciones y las «Páginas confiables» donde busca. En los documentos: qué guarda de cada PDF', 'top'),
+    step('[data-tour="assistant-flows"]', 'Flujos de la IA', '«Chat» corresponde al asistente del docente y «Documentos», al procesamiento de los documentos de apoyo', 'bottom'),
+    step('[data-tour="assistant-settings"]', 'Diagrama', 'Los recuadros con lápiz son configurables. En «Chat»: activación (empieza apagado), modelo, instrucciones y «Páginas confiables». En «Documentos»: la información que se extrae de cada PDF', 'top'),
   ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Formulario', 'Así lo verá el docente. Desde ahí, «Editar formulario» cambia las preguntas; con un proceso abierto, primero páuselo', 'bottom'),

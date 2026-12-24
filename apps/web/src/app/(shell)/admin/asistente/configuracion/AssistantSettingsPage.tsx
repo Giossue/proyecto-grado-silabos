@@ -47,7 +47,7 @@ export default function AssistantSettingsPage() {
       size="wide"
       actions={
         <Tabs value={flow} onValueChange={choose} data-tour="assistant-flows">
-          <TabsList aria-label="Qué hace la IA">
+          <TabsList aria-label="Flujos de la IA">
             {Object.entries(FLOWS).map(([name, label]) => (
               <TabsTrigger key={name} value={name}>
                 {label}

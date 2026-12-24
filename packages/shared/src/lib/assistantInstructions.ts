@@ -8,13 +8,13 @@ export const INSTRUCTION_PARTS = [
   { clave: "ejemplos", nombre: "Ejemplos", etiqueta: "ejemplos", ayuda: "Respuestas modelo: la IA copia su forma, no su contenido" },
 ] as const
 
-const FROM_NOW_ON = "Vale para los PDF que se suban desde ahora"
+const FROM_NOW_ON = "Se aplica a los documentos nuevos"
 
 /** Las del lector que arma la ficha de cada documento de apoyo al subirlo: qué guarda. La forma en que responde queda en el código. */
 export const DOCUMENT_PARTS = [
-  { clave: "ficha_datos", nombre: "Qué datos guardar", ayuda: `Lo que anota de cada PDF, con su página. ${FROM_NOW_ON}` },
-  { clave: "ficha_tablas", nombre: "Qué tablas copiar", ayuda: `Las que guarda completas; si lo deja vacío, no copia ninguna. ${FROM_NOW_ON}` },
-  { clave: "ficha_omitir", nombre: "Qué dejar fuera", ayuda: `Lo que no anota aunque esté en el PDF. ${FROM_NOW_ON}` },
+  { clave: "ficha_datos", nombre: "Datos por extraer", ayuda: `Información que se registra de cada PDF, con su página. ${FROM_NOW_ON}` },
+  { clave: "ficha_tablas", nombre: "Tablas por extraer", ayuda: `Tablas que se conservan completas; vacío, ninguna. ${FROM_NOW_ON}` },
+  { clave: "ficha_omitir", nombre: "Contenido excluido", ayuda: `Información que se omite aunque conste en el PDF. ${FROM_NOW_ON}` },
 ] as const
 
 export const ALL_INSTRUCTION_PARTS = [...INSTRUCTION_PARTS, ...DOCUMENT_PARTS] as const

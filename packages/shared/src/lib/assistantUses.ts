@@ -1,8 +1,8 @@
 export const ASSISTANT_USES = {
   chat: "Chat",
-  lectura: "PDF que abre el chat",
+  lectura: "Consulta de documentos",
   busqueda: "Búsquedas en internet",
-  documento: "Lectura de documentos al subirlos",
+  documento: "Procesamiento de documentos",
 } as const
 
 export type AssistantUse = keyof typeof ASSISTANT_USES

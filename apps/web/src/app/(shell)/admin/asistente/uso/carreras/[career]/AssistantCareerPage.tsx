@@ -30,7 +30,7 @@ import { DocumentsTable, SubjectsTable, TeachersTable } from "./CareerTables"
 
 export type AssistantCareerView = "summary" | "teachers" | "subjects" | "documents"
 
-const TITLES: Record<Exclude<AssistantCareerView, "summary">, string> = { teachers: "Docentes", subjects: "Materias", documents: "Documentos leídos" }
+const TITLES: Record<Exclude<AssistantCareerView, "summary">, string> = { teachers: "Docentes", subjects: "Materias", documents: "Documentos procesados" }
 
 const screensOf = (code: string): SwitchableScreen<AssistantCareerView>[] => {
   const all: SwitchableScreen<AssistantCareerView>[] = [
@@ -70,8 +70,8 @@ const nameOf = (data: AssistantCareerUsage | AssistantCareerSummary | null): str
 
 function TeachersTile({ totals: { teachers, questions } }: { totals: AssistantCareerSummary["summary"]["totals"] }) {
   return (
-    <Tile label="Docentes que lo usaron" value={formatCount(teachers)}>
-      {teachers === 0 ? "Ninguno en estos días" : `${counted(Math.round(questions / teachers), "pregunta", "preguntas")} por docente`}
+    <Tile label="Docentes activos" value={formatCount(teachers)}>
+      {teachers === 0 ? "Sin uso registrado" : `${counted(Math.round(questions / teachers), "pregunta", "preguntas")} por docente`}
     </Tile>
   )
 }
@@ -111,10 +111,10 @@ function SummaryView({ code }: { code: string }) {
             </div>
             <SpendingChart unit={data.summary.unit} uses={data.summary.uses} series={data.summary.series} />
             <div className="grid gap-4 lg:grid-cols-2">
-              <SpendingBars title="En qué se va" bars={barsOf(data.summary.uses)} empty="No hay gasto en estos días" swatches data-tour="spending-uses" />
+              <SpendingBars title="Gasto por uso" bars={barsOf(data.summary.uses)} empty="Sin gasto registrado" swatches data-tour="spending-uses" />
               <SpendingBars
-                title="Quién gasta más"
-                empty="No hay gasto en estos días"
+                title="Mayor gasto"
+                empty="Sin gasto registrado"
                 bars={data.people.map(({ id, name, chats, cost_usd }) => ({ key: id ?? name, name, usd: cost_usd, color: "var(--chart-1)", href: id !== null && chats > 0 ? teacherHref(id) : null }))}
               />
             </div>

@@ -118,7 +118,7 @@ function Conversation({ teacher, thread }: { teacher: { id: string; name: string
         {!chats && !error ? <LoadingSkeleton variant="notifications" rows={3} /> : null}
         {chats?.map((chat, index) => (
           <section key={chat.id} className="flex flex-col gap-5">
-            <Divider>{index === 0 ? shortDate(chat.started_at) : `Chat nuevo · ${shortDate(chat.started_at)}`}</Divider>
+            <Divider>{index === 0 ? shortDate(chat.started_at) : `Nuevo chat · ${shortDate(chat.started_at)}`}</Divider>
             {chat.messages.map((message) => (
               <UsageMessage key={message.id} message={message} teacher={teacher.name} />
             ))}
@@ -138,7 +138,7 @@ export default function AssistantTeacherPage() {
   const query = useQuery(assistantTeacherQuery(id))
   useMissingPage(missingRecord(query))
   const data = query.data ?? null
-  const error = queryErrorMessage(query, "No se pudo cargar lo que preguntó el docente")
+  const error = queryErrorMessage(query, "No se pudo cargar el uso del docente")
   const thread = data?.threads.find((each) => threadKey(each) === asked) ?? data?.threads.find((each) => career !== "" && each.career_code?.toLowerCase() === career.toLowerCase()) ?? data?.threads[0]
 
   const choose = (key: string): void => {
@@ -171,7 +171,7 @@ export default function AssistantTeacherPage() {
           </div>
         ) : (
           <Card>
-            <CardContent className="text-center text-muted-foreground">No ha usado el asistente</CardContent>
+            <CardContent className="text-center text-muted-foreground">Sin uso registrado</CardContent>
           </Card>
         )
       ) : null}

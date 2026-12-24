@@ -26,7 +26,7 @@ const summary = (extra: Partial<AssistantSpendingSummary> = {}): AssistantSpendi
   previous_usd: 0.43,
   uses: [
     { use: "chat", name: "Chat", times: 126, average_usd: 0.002, cost_usd: 0.247 },
-    { use: "documento", name: "Lectura de documentos al subirlos", times: 4, average_usd: 0.0156, cost_usd: 0.0624 },
+    { use: "documento", name: "Procesamiento de documentos", times: 4, average_usd: 0.0156, cost_usd: 0.0624 },
   ],
   series: [{ date: "2026-12-23", uses: {} }, { date: "2026-12-24", uses: { chat: 0.02, documento: 0.0148 } }],
   ...extra,
@@ -55,9 +55,9 @@ describe("gasto del asistente", () => {
     expect(getAssistantSpending).toHaveBeenCalledWith({ range: "30", group: "carrera", page: 1 })
     expect(tiles(container)).toEqual([
       ["Gasto", "0,53 USD", "24 % más que en los 30 días anteriores"],
-      ["Saldo en DeepSeek", "9,32 USD", "A este ritmo alcanza para 75 días"],
-      ["Preguntas al asistente", "1.260", "0,0037 USD cada una, en 42 chats"],
-      ["Documentos leídos", "4", "0,0156 USD cada uno"],
+      ["Saldo en DeepSeek", "9,32 USD", "Duración estimada: 75 días"],
+      ["Preguntas", "1.260", "0,0037 USD por pregunta · 42 chats"],
+      ["Documentos procesados", "4", "0,0156 USD por documento"],
     ])
     expect(container.querySelector('input[type="search"]')).toBeNull()
   })
@@ -71,10 +71,10 @@ describe("gasto del asistente", () => {
 
   it("dice con palabras cada caso del resumen", async () => {
     const cases: [Partial<AssistantSpendingSummary>, Awaited<ReturnType<typeof getAssistantBalance>>, string[]][] = [
-      [{ previous_usd: 1.068 }, { balance: null }, ["50 % menos que en los 30 días anteriores", "La IA elegida no lo informa ahora"]],
-      [{ previous_usd: null }, { balance: { provider: "DeepSeek", amount: 1, currency: "USD", days: 5 } }, ["Nada en los 30 días anteriores", "A este ritmo alcanza para 5 días: conviene recargar"]],
-      [{ range: "todo", previous_usd: null }, { balance: { provider: "DeepSeek", amount: 900, currency: "USD", days: 4000 } }, ["Desde el 25 nov 2026", "A este ritmo alcanza para más de un año"]],
-      [{ uses: [], series: [], totals: { chats: 0, questions: 0, teachers: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Todavía no hay gasto para calcular cuánto alcanza", "Nadie preguntó en estos días", "Ninguno en estos días", "No hay gasto en estos días"]],
+      [{ previous_usd: 1.068 }, { balance: null }, ["50 % menos que en los 30 días anteriores", "Dato no disponible"]],
+      [{ previous_usd: null }, { balance: { provider: "DeepSeek", amount: 1, currency: "USD", days: 5 } }, ["Sin gasto en los 30 días anteriores", "Duración estimada: 5 días. Se recomienda recargar"]],
+      [{ range: "todo", previous_usd: null }, { balance: { provider: "DeepSeek", amount: 900, currency: "USD", days: 4000 } }, ["Desde el 25 nov 2026", "Duración estimada: más de un año"]],
+      [{ uses: [], series: [], totals: { chats: 0, questions: 0, teachers: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Sin gasto para estimar su duración", "Sin preguntas registradas", "Sin documentos registrados", "Sin gasto registrado"]],
     ]
     for (const [given, balance, texts] of cases) {
       vi.mocked(getAssistantSpendingSummary).mockResolvedValue(summary(given))
@@ -88,24 +88,24 @@ describe("gasto del asistente", () => {
   it("la gráfica dice de qué color es cada uso y, para quien no la ve, cuánto se gastó cada día", async () => {
     await mountPage()
 
-    expect(within(screen.getByRole("list", { name: "Usos" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Chat", "Lectura de documentos al subirlos"])
+    expect(within(screen.getByRole("list", { name: "Usos" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Chat", "Procesamiento de documentos"])
     expect(within(screen.getByRole("list", { name: "Gasto de cada día" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "jueves, 24 de diciembre: 0,0348 USD (Chat, 0,0200 USD; Lectura de documentos al subirlos, 0,0148 USD)",
+      "jueves, 24 de diciembre: 0,0348 USD (Chat, 0,0200 USD; Procesamiento de documentos, 0,0148 USD)",
     ])
   })
 
   it("dice en qué se va el dinero, cuántas veces y cuánto cuesta cada una", async () => {
     await mountPage()
-    expect(within(screen.getByRole("list", { name: "En qué se va" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Chat0,2470 USD126 veces · 0,002 USD cada una",
-      "Lectura de documentos al subirlos0,0624 USD4 veces · 0,0156 USD cada una",
+    expect(within(screen.getByRole("list", { name: "Gasto por uso" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Chat0,2470 USD126 usos · 0,002 USD por uso",
+      "Procesamiento de documentos0,0624 USD4 usos · 0,0156 USD por uso",
     ])
   })
 
   it("muestra quién gasta más, de donde se abre su uso, y el detalle con los mismos decimales en cada columna", async () => {
     const { container } = await mountPage()
 
-    const top = screen.getByRole("list", { name: "Quién gasta más" })
+    const top = screen.getByRole("list", { name: "Mayor gasto" })
     expect(within(top).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Software", "/admin/asistente/uso/carreras/sw"], ["Institucional", "/admin/asistente/uso/carreras/institucional"]])
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Chats", "Preguntas", "Costo por pregunta", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")]
@@ -145,7 +145,7 @@ describe("gasto del asistente", () => {
 
     expect(getAssistantSpending).toHaveBeenCalledWith({ range: "todo", group: "modelo", page: 1 })
     expect(screen.getByRole("heading", { name: "Detalle por modelo" })).toBeTruthy()
-    expect(container.textContent).toContain("Y 7 más en el detalle")
+    expect(container.textContent).toContain("7 más en el detalle")
     expect(container.querySelector("tbody a, ol a")).toBeNull()
   })
 

@@ -35,9 +35,9 @@ const chatSteps = ({ enabled, provider, model, trusted_sites, instructions }: Te
   agente: { id: "asistente", icon: Bot, title: "Asistente", detail: enabled ? "Activado" : "Apagado", muted: !enabled, onOpen: () => open("asistente") },
   salida: { id: "respuesta", icon: MessageSquareText, title: "Respuesta", detail: "Al docente" },
   modelo: { id: "modelo", icon: Brain, title: "Modelo de IA", detail: modelName(provider, model), onOpen: () => open("modelo") },
-  centro: { id: "fuentes", icon: Library, title: "Fuentes", detail: "Lo que consulta" },
+  centro: { id: "fuentes", icon: Library, title: "Fuentes", detail: "Información disponible" },
   instrucciones: { id: "instrucciones", icon: ListChecks, title: "Instrucciones", detail: changesIn(INSTRUCTION_PARTS, instructions), onOpen: () => open("instrucciones") },
-  primera: { id: "silabo", icon: FileText, title: "Sílabo", detail: "Y sus correcciones" },
+  primera: { id: "silabo", icon: FileText, title: "Sílabo", detail: "Campos y revisiones" },
   segunda: { id: "malla", icon: Network, title: "Malla", detail: "Ciclos y requisitos" },
   tercera: { id: "documentos", icon: BookOpen, title: "Documentos", detail: "De apoyo" },
   cuarta: {
@@ -54,14 +54,14 @@ const documentSteps = ({ provider, model, instructions }: TeacherAssistantForm, 
   const tables = instructions.ficha_tablas.trim() !== ""
   return {
     entrada: { id: "pdf", icon: FileUp, title: "PDF", detail: "De apoyo" },
-    agente: { id: "lector", icon: ScanText, title: "Lector", detail: ready ? "Lee al subirlo" : "Falta la clave", muted: !ready },
-    salida: { id: "chat", icon: MessagesSquare, title: "Chat", detail: "Usa la ficha" },
+    agente: { id: "lector", icon: ScanText, title: "Lector", detail: ready ? "Al subir el archivo" : "Sin clave", muted: !ready },
+    salida: { id: "chat", icon: MessagesSquare, title: "Chat", detail: "Del docente" },
     modelo: { id: "modelo-lector", icon: Brain, title: "Modelo de IA", detail: modelName(provider, provider === "deepseek" ? DEEPSEEK_READER : model) },
-    centro: { id: "ficha", icon: IdCard, title: "Ficha", detail: "Lo que guarda" },
+    centro: { id: "ficha", icon: IdCard, title: "Ficha", detail: "Contenido extraído" },
     instrucciones: { id: "lectura", icon: ListChecks, title: "Instrucciones", detail: changesIn(DOCUMENT_PARTS, instructions), onOpen: () => open("lectura") },
-    primera: { id: "resumen", icon: TextQuote, title: "Resumen", detail: "De qué trata" },
-    segunda: { id: "datos", icon: NotebookText, title: "Datos", detail: "Con su página" },
-    tercera: { id: "tablas", icon: Table2, title: "Tablas", detail: tables ? "Completas" : "No copia", muted: !tables },
+    primera: { id: "resumen", icon: TextQuote, title: "Resumen", detail: "Tema y propósito" },
+    segunda: { id: "datos", icon: NotebookText, title: "Datos", detail: "Página de origen" },
+    tercera: { id: "tablas", icon: Table2, title: "Tablas", detail: tables ? "Completas" : "Omitidas", muted: !tables },
     cuarta: { id: "secciones", icon: ListTree, title: "Secciones", detail: "Títulos y páginas" },
   }
 }
@@ -78,7 +78,7 @@ export function TeacherAssistantSettings({ flow, value, providersReady }: Teache
       {flow === "chat" ? (
         <AssistantFlow key="chat" id="asistente-docente" label="Cómo trabaja el asistente" active={value.enabled} steps={chatSteps(value, setOpen)} />
       ) : (
-        <AssistantFlow key="documentos" id="lector-documentos" label="Cómo se leen los documentos" active={ready} steps={documentSteps(value, ready, setOpen)} />
+        <AssistantFlow key="documentos" id="lector-documentos" label="Flujo de lectura de documentos" active={ready} steps={documentSteps(value, ready, setOpen)} />
       )}
       <FormModal
         open={open !== null}

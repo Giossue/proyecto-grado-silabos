@@ -41,5 +41,5 @@ export const barsOf = (uses: readonly AssistantSpendingUse[]): SpendingBar[] =>
     name,
     usd: cost_usd,
     color: colorOf(use),
-    note: `${counted(times, "vez", "veces")}${average_usd === null ? "" : ` · ${formatSpent(average_usd)} cada una`}`,
+    note: `${counted(times, "uso", "usos")}${average_usd === null ? "" : ` · ${formatSpent(average_usd)} por uso`}`,
   }))

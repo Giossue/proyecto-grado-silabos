@@ -83,7 +83,7 @@ describe("uso de la IA por carrera", () => {
   it("dice cuando nadie lo ha usado, y si no carga deja intentarlo otra vez", async () => {
     vi.mocked(getAssistantUsage).mockResolvedValue({ periods: [], careers: [] })
     const empty = await mountPage()
-    expect(empty.container.textContent).toContain("Todavía nadie ha usado el asistente")
+    expect(empty.container.textContent).toContain("Sin uso registrado")
     empty.unmount()
 
     vi.mocked(getAssistantUsage).mockRejectedValueOnce(new Error("sin red")).mockResolvedValue(usage())

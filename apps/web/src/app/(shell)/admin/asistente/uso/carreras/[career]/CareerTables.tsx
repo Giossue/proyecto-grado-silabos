@@ -111,7 +111,7 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
               </TableRow>
             )
           })}
-          {items.length === 0 ? <TableEmpty colSpan={5}>{filter.active ? "Ningún docente coincide con los filtros" : "Ningún docente ha usado el asistente"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={5}>{filter.active ? "Ningún docente coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de los docentes" onPageChange={setPage} />
@@ -171,7 +171,7 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
               </TableRow>
             )
           })}
-          {items.length === 0 ? <TableEmpty colSpan={5}>{filter.active ? "Ninguna materia coincide con los filtros" : "Todavía no se ha usado el asistente en ninguna materia"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={5}>{filter.active ? "Ninguna materia coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de las materias" onPageChange={setPage} />
@@ -179,14 +179,14 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
   )
 }
 
-const REMOVED = "Documento que ya no está"
+const REMOVED = "Documento eliminado"
 const documentName = (row: AssistantReadDocument): string => row.name ?? REMOVED
 const documentOf = (row: AssistantReadDocument): string[] => [documentName(row)]
 
 const DOCUMENT_COLUMNS = {
   name: { label: "Documento", value: documentName },
-  person: { label: "Quién lo subió", value: (row: AssistantReadDocument) => row.person },
-  read: { label: "Leído", type: "date", value: (row: AssistantReadDocument) => row.read_at },
+  person: { label: "Subido por", value: (row: AssistantReadDocument) => row.person },
+  read: { label: "Fecha", type: "date", value: (row: AssistantReadDocument) => row.read_at },
   cost: { label: "Costo", type: "number", value: (row: AssistantReadDocument) => row.cost_usd },
 } satisfies SortColumns<AssistantReadDocument>
 
@@ -200,12 +200,12 @@ export function DocumentsTable({ documents }: { documents: AssistantReadDocument
     <div className="flex flex-col gap-4">
       <Toolbar id="career-documents" label="Buscar documento" filter={filter} periods={periodsOf(documents)} sort={sort} />
       <SortStatus sort={sort} />
-      <Table label="Documentos que leyó la IA al subirlos">
+      <Table label="Documentos procesados por la IA">
         <TableHeader>
           <TableRow>
             <SortableHead sort={sort} column="name">Documento</SortableHead>
-            <SortableHead sort={sort} column="person">Quién lo subió</SortableHead>
-            <SortableHead sort={sort} column="read">Leído</SortableHead>
+            <SortableHead sort={sort} column="person">Subido por</SortableHead>
+            <SortableHead sort={sort} column="read">Fecha</SortableHead>
             <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>
           </TableRow>
         </TableHeader>
@@ -221,7 +221,7 @@ export function DocumentsTable({ documents }: { documents: AssistantReadDocument
               <MoneyCell usd={row.cost_usd} decimals={decimals} />
             </TableRow>
           ))}
-          {items.length === 0 ? <TableEmpty colSpan={4}>{filter.active ? "Ningún documento coincide con los filtros" : "La IA todavía no ha leído ningún documento"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={4}>{filter.active ? "Ningún documento coincide con los filtros" : "Sin documentos procesados"}</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de los documentos" onPageChange={setPage} />

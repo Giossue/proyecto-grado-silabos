@@ -79,7 +79,7 @@ describe("lo que un docente preguntó al asistente", () => {
   it("junta los chats de la materia: dice dónde empieza cada uno y qué pasó con el sílabo del anterior", async () => {
     const { container } = await mountPage()
 
-    expect(dividers(container)).toEqual(["20 dic 2026", "Administración eliminó el proceso de sílabos · 21 dic 2026", "Chat nuevo · 24 dic 2026"])
+    expect(dividers(container)).toEqual(["20 dic 2026", "Administración eliminó el proceso de sílabos · 21 dic 2026", "Nuevo chat · 24 dic 2026"])
     expect(container.textContent).toContain("¿De antes?")
     expect(container.querySelector('[data-tour="assistant-conversation"]')!.textContent).toContain("Abierto")
   })
@@ -94,7 +94,7 @@ describe("lo que un docente preguntó al asistente", () => {
     expect(steps.map((line) => line.textContent)).toEqual(["Consulto los documentos de apoyo"])
     fireEvent.click(steps[0]!)
     expect([...container.querySelectorAll("[data-answer-steps] li")].map((item) => item.textContent)).toEqual(["Reviso las fichas de los documentos de apoyoReglamento", "Leo los documentos de apoyoReglamento"])
-    expect(first!.textContent).toContain("Chat: 12.700 tokens, 4.000 de ellos en caché")
+    expect(first!.textContent).toContain("Chat: 12.700 tokens, 4.000 en caché")
     expect(first!.textContent).toContain("Documentos: 15.900 tokens en 1 lectura")
     expect(first!.textContent).toContain("Internet: 4 consultas")
     expect(second!.textContent).toContain("Gemini Helium · 8 s · —")
@@ -112,7 +112,7 @@ describe("lo que un docente preguntó al asistente", () => {
   it("quien no lo ha usado lo dice, y quien no existe muestra 404", async () => {
     vi.mocked(getAssistantTeacher).mockResolvedValue({ teacher: { id: "t1", name: "Rosa Quintanilla" }, threads: [] })
     const { container, unmount } = await mountPage()
-    expect(container.textContent).toContain("No ha usado el asistente")
+    expect(container.textContent).toContain("Sin uso registrado")
     expect(getAssistantConversation).not.toHaveBeenCalled()
     unmount()
 

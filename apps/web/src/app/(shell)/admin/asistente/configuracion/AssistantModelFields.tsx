@@ -67,7 +67,7 @@ export function AssistantModelFields({ value: { provider, model, reasoning }, pr
         error={errors.model}
         onChange={(next) => onChange(assistantChoiceFrom({ provider, model: next, reasoning }))}
       >
-        {provider === "deepseek" && model !== DEEPSEEK_READER ? <FieldDescription>Los PDF los lee siempre {assistantModelFrom(provider, DEEPSEEK_READER).name}</FieldDescription> : null}
+        {provider === "deepseek" && model !== DEEPSEEK_READER ? <FieldDescription>Los documentos se procesan siempre con {assistantModelFrom(provider, DEEPSEEK_READER).name}</FieldDescription> : null}
       </ChoiceField>
       <ChoiceField
         id="settings-assistant-reasoning"
@@ -77,7 +77,7 @@ export function AssistantModelFields({ value: { provider, model, reasoning }, pr
         error={errors.reasoning}
         onChange={(next) => onChange(assistantChoiceFrom({ provider, model, reasoning: next }))}
       >
-        <FieldDescription>Con más razonamiento tarda más y cuesta más</FieldDescription>
+        <FieldDescription>Un nivel mayor aumenta el tiempo y el costo</FieldDescription>
       </ChoiceField>
     </>
   )

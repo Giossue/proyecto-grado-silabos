@@ -59,7 +59,7 @@ describe("the summary for the charts", () => {
     expect(summary).toMatchObject({ range: "7", from: "2026-12-18", to: TODAY, unit: "day", previous_usd: 0.31, totals: { chats: 4, questions: 12, teachers: 3, cost_usd: 0.31, question_usd: 0.24 / 12 } })
     expect(scopes).toEqual([{ days: { from: "2026-12-18", to: TODAY } }, { days: { from: "2026-12-11", to: "2026-12-17" } }, { days: { from: "2026-12-18", to: TODAY } }])
     expect(asked).toEqual([{ group: "uso", page: 1, sort: null }])
-    expect(summary.uses.map(({ use, name, times }) => [use, name, times])).toEqual([["chat", "Chat", 2], ["documento", "Lectura de documentos al subirlos", 3], ["correo", "correo", 4]])
+    expect(summary.uses.map(({ use, name, times }) => [use, name, times])).toEqual([["chat", "Chat", 2], ["documento", "Procesamiento de documentos", 3], ["correo", "correo", 4]])
     expect(summary.series).toHaveLength(7)
     expect(summary.series.filter(({ uses: spent }) => Object.keys(spent).length > 0)).toEqual([{ date: "2026-12-20", uses: { chat: 0.1, documento: 0.05 } }, { date: TODAY, uses: { chat: 0.02 } }])
   })

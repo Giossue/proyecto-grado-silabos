@@ -22,14 +22,14 @@ describe("the instructions of the teacher assistant", () => {
   })
 
   it("have three more for the reader of the documents: what it keeps, which tables it copies and what it leaves out", () => {
-    expect(DOCUMENT_PARTS.map(({ nombre }) => nombre)).toEqual(["Qué datos guardar", "Qué tablas copiar", "Qué dejar fuera"])
+    expect(DOCUMENT_PARTS.map(({ nombre }) => nombre)).toEqual(["Datos por extraer", "Tablas por extraer", "Contenido excluido"])
     expect(ALL_INSTRUCTION_PARTS.map(({ clave }) => clave).sort()).toEqual(Object.keys(DEFAULT_INSTRUCTIONS).sort())
     for (const { clave, ayuda } of DOCUMENT_PARTS) {
       expect(DEFAULT_INSTRUCTIONS[clave], clave).toMatch(/^La?[os]? .+\.$/)
-      expect(ayuda, clave).toContain("los PDF que se suban desde ahora")
+      expect(ayuda, clave).toContain("los documentos nuevos")
     }
     expect(changedInstructions({ ...DEFAULT_INSTRUCTIONS, ficha_tablas: "" })).toEqual({ ficha_tablas: "" })
-    expect(instructionFailures({ ficha_datos: "x".repeat(INSTRUCTION_MAX + 1) })).toEqual([`«Qué datos guardar» admite hasta ${INSTRUCTION_MAX} caracteres.`])
+    expect(instructionFailures({ ficha_datos: "x".repeat(INSTRUCTION_MAX + 1) })).toEqual([`«Datos por extraer» admite hasta ${INSTRUCTION_MAX} caracteres.`])
   })
 
   it("tell the assistant to choose the documents by title and summary, look at their cards first and open them only for what is missing", () => {

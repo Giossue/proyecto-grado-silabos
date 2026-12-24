@@ -37,7 +37,7 @@ const summary = (extra: Partial<AssistantCareerSummary> = {}): AssistantCareerSu
     previous_usd: 0.4216,
     uses: [
       { use: "chat", name: "Chat", times: 126, average_usd: 0.002, cost_usd: 0.247 },
-      { use: "documento", name: "Lectura de documentos al subirlos", times: 3, average_usd: 0.0186, cost_usd: 0.0558 },
+      { use: "documento", name: "Procesamiento de documentos", times: 3, average_usd: 0.0186, cost_usd: 0.0558 },
     ],
     series: [{ date: "2026-12-24", uses: { chat: 0.02 } }],
   },
@@ -70,11 +70,11 @@ describe("el uso de una carrera", () => {
     expect(container.querySelector("h1")!.textContent).toBe("Software")
     expect([...container.querySelectorAll("[data-spending-tile]")].map((tile) => [...tile.children].map((line) => line.textContent))).toEqual([
       ["Gasto", "0,53 USD", "25 % más que en los 30 días anteriores"],
-      ["Docentes que lo usaron", "7", "18 preguntas por docente"],
-      ["Preguntas al asistente", "126", "0,0037 USD cada una, en 42 chats"],
-      ["Documentos leídos", "3", "0,0186 USD cada uno"],
+      ["Docentes activos", "7", "18 preguntas por docente"],
+      ["Preguntas", "126", "0,0037 USD por pregunta · 42 chats"],
+      ["Documentos procesados", "3", "0,0186 USD por documento"],
     ])
-    const people = screen.getByRole("list", { name: "Quién gasta más" })
+    const people = screen.getByRole("list", { name: "Mayor gasto" })
     expect(within(people).getAllByRole("listitem")).toHaveLength(3)
     expect(within(people).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/admin/asistente/uso/docentes/t1?carrera=SW"])
   })
@@ -123,10 +123,10 @@ describe("el uso de una carrera", () => {
   it("lista los documentos que leyó la IA, también los que ya no están", async () => {
     const { container } = await mountPage("documents")
 
-    expect(headers(container)).toEqual(["Documento", "Quién lo subió", "Leído", "Costo"])
+    expect(headers(container)).toEqual(["Documento", "Subido por", "Fecha", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")].map((row) => row.textContent)
     for (const text of ["Reglamento", "Coordinación", "22 dic 2026", "0,0148 USD"]) expect(rows[0]).toContain(text)
-    for (const text of ["Documento que ya no está", "Cuenta eliminada", "—", "0,0231 USD"]) expect(rows[1]).toContain(text)
+    for (const text of ["Documento eliminado", "Cuenta eliminada", "—", "0,0231 USD"]) expect(rows[1]).toContain(text)
     expect(container.querySelector("tbody a")).toBeNull()
   })
 
@@ -150,7 +150,7 @@ describe("los documentos institucionales, como una carrera más", () => {
 
     expect(container.querySelector("h1")!.textContent).toBe("Institucional")
     expect(within(screen.getByRole("tablist", { name: "Uso de la carrera" })).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Resumen", "Documentos"])
-    expect([...container.querySelectorAll("[data-spending-tile] > :first-child")].map((label) => label.textContent)).toEqual(["Gasto", "Documentos leídos"])
+    expect([...container.querySelectorAll("[data-spending-tile] > :first-child")].map((label) => label.textContent)).toEqual(["Gasto", "Documentos procesados"])
   })
 })
 
