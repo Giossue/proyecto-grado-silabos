@@ -34,6 +34,12 @@ export const saveMuted = (muted: boolean): void => {
 
 const EFFECTS_VOLUME = 0.55
 
+/** Grabación de cinco teclas reales, una detrás de otra; su licencia está al lado, en `teclado-licencia.txt`. */
+const KEYS_FILE = "/audio/teclado.wav"
+const KEY_COUNT = 5
+const KEY_LENGTH = 0.2
+const KEY_VOLUME = 0.9
+
 /** El archivo está a -16 LUFS: con este volumen la música queda a unos -31, por debajo de los efectos. */
 const MUSIC_VOLUME = 0.18
 const MUSIC_IN = 0.8
@@ -44,7 +50,6 @@ type Note = { from: number; to?: number; at?: number; length: number; volume: nu
 type Breath = { from: number; to: number; length: number; volume: number; sharpness: number }
 
 const NOTES: Partial<Record<SoundName, Note[]>> = {
-  key: [{ from: 320, to: 140, length: 0.05, volume: 0.45, type: "triangle" }],
   pop: [{ from: 520, to: 840, length: 0.12, volume: 0.35 }],
   click: [
     { from: 1500, to: 700, length: 0.035, volume: 0.6, type: "triangle" },
@@ -59,7 +64,6 @@ const NOTES: Partial<Record<SoundName, Note[]>> = {
 }
 
 const BREATHS: Partial<Record<SoundName, Breath>> = {
-  key: { from: 3200, to: 1800, length: 0.045, volume: 1.1, sharpness: 0.8 },
   paper: { from: 500, to: 2400, length: 0.5, volume: 0.85, sharpness: 0.9 },
 }
 
@@ -107,10 +111,31 @@ export const createSoundboard = (muted: boolean): Soundboard => {
     filter.Q.value = sharpness
     filter.frequency.setValueAtTime(from, start)
     filter.frequency.exponentialRampToValueAtTime(to, start + length)
-    const shape = envelope(start, length, volume, length < 0.1 ? 0.002 : 0.1)
+    const shape = envelope(start, length, volume, 0.1)
     source.connect(filter).connect(shape)
     source.start(start, Math.random() * 0.2, length)
   }
+
+  let keys: AudioBuffer | null = null
+  let lastKey = -1
+
+  const strike = (): void => {
+    if (keys === null) return
+    lastKey = (lastKey + 1 + Math.floor(Math.random() * (KEY_COUNT - 1))) % KEY_COUNT
+    const source = context.createBufferSource()
+    const gain = context.createGain()
+    source.buffer = keys
+    source.playbackRate.value = 0.95 + Math.random() * 0.1
+    gain.gain.value = KEY_VOLUME * (0.7 + Math.random() * 0.3)
+    source.connect(gain).connect(output)
+    source.start(context.currentTime + Math.random() * 0.015, lastKey * KEY_LENGTH, KEY_LENGTH)
+  }
+
+  const loadKeys = async (): Promise<void> => {
+    const response = await fetch(KEYS_FILE)
+    if (response.ok) keys = await context.decodeAudioData(await response.arrayBuffer())
+  }
+  void loadKeys().catch(() => undefined)
 
   let track: AudioBuffer | null = null
   let wanted = false
@@ -152,6 +177,7 @@ export const createSoundboard = (muted: boolean): Soundboard => {
   return {
     play: (name) => {
       if (context.state !== "running") return
+      if (name === "key") strike()
       NOTES[name]?.forEach(note)
       const air = BREATHS[name]
       if (air) breath(air)

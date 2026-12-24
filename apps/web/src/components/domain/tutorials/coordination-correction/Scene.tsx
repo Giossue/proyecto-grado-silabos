@@ -43,8 +43,8 @@ export function CoordinationCorrectionScene() {
             </>
           }
         />
-        <div className="rounded-[0.3em] bg-muted p-[0.8em]">
-          <div className="flex flex-col gap-[0.8em] rounded-[0.15em] bg-card px-[1.2em] py-[1em] shadow-surface">
+        <div className="rounded-[0.3em] bg-muted p-[0.6em]">
+          <div className="flex flex-col gap-[0.7em] rounded-[0.15em] bg-card px-[1.2em] py-[0.8em] shadow-surface">
             {["Breve descripción", FIELD, "Contenidos temáticos"].map((title, index) => (
               <div key={title} className="flex items-center gap-[1em]">
                 <div className="flex flex-1 flex-col gap-[0.5em]">

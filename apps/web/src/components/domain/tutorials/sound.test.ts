@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createSoundboard, MUSIC_OUT, silent } from "./sound"
 
 type Ramp = { value: number; at: number }
-const sources: { loop: boolean; buffer: unknown; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[] = []
+const sources: { loop: boolean; playbackRate: { value: number }; buffer: unknown; start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn> }[] = []
 const gains: { ramps: Ramp[] }[] = []
 const chain = <T extends object>(node: T): T & { connect: (next: unknown) => unknown } => Object.assign(node, { connect: (next: unknown) => next })
 
@@ -22,7 +22,7 @@ class FakeContext {
   createBiquadFilter = () => chain({ type: "", Q: { value: 0 }, frequency: { setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() } })
   createBuffer = () => ({ getChannelData: () => new Float32Array(10) })
   createBufferSource() {
-    const source = chain({ loop: false, buffer: null as unknown, start: vi.fn(), stop: vi.fn() })
+    const source = chain({ loop: false, playbackRate: { value: 1 }, buffer: null as unknown, start: vi.fn(), stop: vi.fn() })
     sources.push(source)
     return source
   }
@@ -76,13 +76,32 @@ describe("música de los tutoriales", () => {
   })
 
   it("sin el archivo, el tutorial sigue con sus efectos y sin música", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 204 })))
+    vi.stubGlobal("fetch", vi.fn(async (address: string) => (address.endsWith("tutorial-music") ? new Response(null, { status: 204 }) : new Response(new ArrayBuffer(8)))))
     const sounds = createSoundboard(false)
     sounds.resume()
     await settle()
     expect(sources).toHaveLength(0)
     sounds.play("key")
     expect(sources.map((source) => source.loop)).toEqual([false])
+  })
+
+  it("cada tecla es una grabación distinta de la anterior", async () => {
+    const sounds = createSoundboard(false)
+    await settle()
+    for (let index = 0; index < 20; index++) sounds.play("key")
+    const starts = sources.map((source) => source.start.mock.calls[0]![1] as number)
+
+    expect(starts).toHaveLength(20)
+    expect(starts.every((start, index) => start !== starts[index - 1])).toBe(true)
+    expect(Math.max(...starts)).toBeLessThan(1)
+  })
+
+  it("sin la grabación del teclado no suena nada en su lugar", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 404 })))
+    const sounds = createSoundboard(false)
+    await settle()
+    sounds.play("key")
+    expect(sources).toHaveLength(0)
   })
 
   it("sin Web Audio no hace nada", () => {

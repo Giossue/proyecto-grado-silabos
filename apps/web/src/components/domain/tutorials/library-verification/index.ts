@@ -11,7 +11,7 @@ const TOTAL = STATIONS.length
 export const libraryVerification: Tutorial = {
   ...TUTORIALS.libraryVerification,
   chapters: [
-    { id: "open", title: "Apertura de la revisión", caption: "«Revisiones de biblioteca» reúne los sílabos de todas las carreras aprobados por Coordinación. Pulse uno para revisarlo." },
+    { id: "open", title: "Apertura de la revisión", caption: "«Revisiones de biblioteca» reúne los sílabos aprobados por Coordinación. Pulse uno para revisarlo." },
     { id: "check", title: "Revisión de los libros", caption: "Verifique que cada libro conste en la biblioteca y que sus datos sean correctos" },
     { id: "request", title: "Solicitud de corrección", caption: "Si hay un error, pulse «Solicitar corrección» y marque el libro observado con sus motivos" },
     { id: "sign", title: "Firma de la bibliografía", caption: "Si todo es correcto, pulse «Firmar bibliografía». Después firma el docente." },

@@ -42,10 +42,20 @@ export const centerOf = (stage: HTMLElement, element: HTMLElement): Point => {
 export const appear = (targets: gsap.TweenTarget, vars: gsap.TweenVars = {}): gsap.core.Tween =>
   gsap.fromTo(targets, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.45, ease: "back.out(1.8)", ...vars })
 
+/** Pausas entre teclas, desiguales como al escribir a mano: unas nueve por segundo, aunque aparezcan más letras. */
+const KEY_GAPS = [0.11, 0.09, 0.14, 0.1, 0.12, 0.09, 0.16]
+
+const strokeTimes = (duration: number): number[] => {
+  const times: number[] = []
+  for (let at = 0.02; at < duration - 0.05; at += KEY_GAPS[(times.length - 1) % KEY_GAPS.length]!) times.push(at)
+  return times
+}
+
 export const typeLines = (tools: SceneTools, lines: HTMLElement[], secondsPerLine = 0.9): gsap.core.Timeline => {
   const timeline = gsap.timeline()
   for (const line of lines) {
     const letters = Math.max(line.textContent?.length ?? 0, 1)
+    const times = strokeTimes(secondsPerLine)
     let typed = 0
     timeline.fromTo(
       line,
@@ -55,7 +65,7 @@ export const typeLines = (tools: SceneTools, lines: HTMLElement[], secondsPerLin
         duration: secondsPerLine,
         ease: `steps(${letters})`,
         onUpdate() {
-          const strokes = Math.floor((this.progress() * letters) / 2)
+          const strokes = times.filter((at) => at <= this.time()).length
           if (strokes > typed) tools.sound("key")
           typed = strokes
         },
