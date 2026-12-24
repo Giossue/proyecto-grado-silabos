@@ -2,6 +2,8 @@
 
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
 import type { PaginationMeta } from "@/types/pagination"
 
 type PageItem = { type: "page"; value: number } | { type: "ellipsis" }
@@ -34,6 +36,7 @@ type TablePaginationProps = {
 }
 
 export function TablePagination({ meta, label = "Paginación de la tabla", onPageChange }: TablePaginationProps) {
+  const compact = useMediaQuery(PHONE)
   const pageCount = Math.max(1, Math.ceil(meta.total / Math.max(1, meta.per_page)))
   const changePage = (page: number): void => {
     if (page === meta.current_page || page < 1 || page > meta.last_page) return
@@ -41,7 +44,7 @@ export function TablePagination({ meta, label = "Paginación de la tabla", onPag
   }
 
   return (
-    <div className="-mt-2 flex items-center justify-between gap-3">
+    <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p className="text-pagination text-muted-foreground" aria-live="polite">
         {meta.from ?? 0}–{meta.to ?? 0} de {meta.total}
       </p>
@@ -59,9 +62,28 @@ export function TablePagination({ meta, label = "Paginación de la tabla", onPag
               <span className="hidden sm:inline">Anterior</span>
             </PaginationPrevious>
           </li>
-          <li className="px-2 text-pagination sm:hidden">
-            Página {meta.current_page} de {meta.last_page}
-          </li>
+          {compact && pageCount > 1 ? (
+            <li>
+              <Select value={String(meta.current_page)} onValueChange={(page) => changePage(Number(page))}>
+                <SelectTrigger aria-label={`Página ${meta.current_page} de ${pageCount}. Elegir otra página`} className="bg-card text-pagination">
+                  <SelectValue>
+                    Página {meta.current_page} de {pageCount}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent align="center">
+                  {range(1, pageCount).map((page) => (
+                    <SelectItem key={page} value={String(page)}>
+                      Página {page}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </li>
+          ) : (
+            <li className="px-2 text-pagination sm:hidden">
+              Página {meta.current_page} de {meta.last_page}
+            </li>
+          )}
           {pageItems(meta.current_page, pageCount).map((item, index) =>
             item.type === "page" ? (
               <PaginationItem key={index} className="hidden sm:inline-flex">

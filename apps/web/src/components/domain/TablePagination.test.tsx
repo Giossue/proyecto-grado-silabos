@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { renderWithProviders } from "@/test/render"
 
@@ -43,5 +43,34 @@ describe("TablePagination", () => {
 
     expect(screen.getByText("0–0 de 0")).toBeInTheDocument()
     expect((screen.getByRole("button", { name: "Página siguiente" }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  describe("en celular", () => {
+    beforeEach(() => {
+      vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({ matches: query.includes("width < 40rem"), media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList)
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it("«Página 1 de 3» es un desplegable que lleva a la página que se elija", async () => {
+      const onPageChange = vi.fn()
+      const user = userEvent.setup()
+      renderWithProviders(<TablePagination meta={meta(1, 3)} onPageChange={onPageChange} />)
+
+      const picker = screen.getByRole("combobox", { name: "Página 1 de 3. Elegir otra página" })
+      expect(picker).toHaveTextContent("Página 1 de 3")
+      await user.click(picker)
+      expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Página 1", "Página 2", "Página 3"])
+      await user.click(screen.getByRole("option", { name: "Página 3" }))
+      expect(onPageChange.mock.calls).toEqual([[3]])
+    })
+
+    it("con una sola página no hay nada que elegir", () => {
+      renderWithProviders(<TablePagination meta={meta(1, 1)} onPageChange={vi.fn()} />)
+
+      expect(screen.queryByRole("combobox")).toBeNull()
+      expect(screen.getByText("Página 1 de 1")).toBeInTheDocument()
+    })
   })
 })
