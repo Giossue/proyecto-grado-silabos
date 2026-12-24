@@ -21,7 +21,7 @@ export function NavUser() {
           className={HEADER_USER_CLASSES}
           data-user-menu=""
         >
-          <div className="flex min-w-0 flex-1 items-center gap-2 max-sm:[&>[data-user-text]]:sr-only">
+          <div className="flex min-w-0 flex-1 items-center gap-2 [&>[data-user-text]]:sr-only">
             <UserInfo user={user} showFullName />
             <ChevronDown className="max-sm:hidden" data-icon="inline-end" aria-hidden="true" />
           </div>

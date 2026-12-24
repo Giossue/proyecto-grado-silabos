@@ -11,7 +11,7 @@ export const rememberHeader = (actions: HTMLDivElement | null): (() => void) | u
     if (user === 0) return
     const extras = Object.entries(EXTRAS).flatMap(([name, selector]) => (actions.querySelector(selector) ? [name] : []))
     try {
-      localStorage.setItem(KEY, JSON.stringify({ user, extras }))
+      localStorage.setItem(KEY, JSON.stringify({ extras }))
     } catch {
       return
     }

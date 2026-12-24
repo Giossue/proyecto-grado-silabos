@@ -27,13 +27,12 @@ describe("la forma de la barra superior entre recargas", () => {
 
   afterEach(() => vi.unstubAllGlobals())
 
-  it("recuerda el ancho del botón de usuario y los íconos opcionales, sin ningún dato de la persona, y los aplica antes de pintar", () => {
+  it("recuerda los íconos opcionales, sin ningún dato de la persona, y los aplica antes de pintar", () => {
     const stop = rememberHeader(headerWith('<button data-test="switch-scope"></button><button data-setup-checklist=""></button><button data-user-menu="">Ada Persona</button>', 171))
     resized()
 
-    expect(localStorage.getItem("silabos:barra")).toBe('{"user":171,"extras":["scope","checklist"]}')
+    expect(localStorage.getItem("silabos:barra")).toBe('{"extras":["scope","checklist"]}')
     new Function(preferencesScript)()
-    expect(root.style.getPropertyValue("--header-user-width")).toBe("171px")
     expect(root.dataset.headerExtras).toBe("scope checklist")
     stop?.()
     expect(disconnect).toHaveBeenCalled()
@@ -45,10 +44,9 @@ describe("la forma de la barra superior entre recargas", () => {
     expect(localStorage.getItem("silabos:barra")).toBeNull()
     expect(rememberHeader(null)).toBeUndefined()
 
-    for (const saved of ["{roto", "null", '{"user":"ancho"}', '{"extras":["scope"]}']) {
+    for (const saved of ["{roto", "null", '{"user":171}', '{"extras":"scope"}']) {
       localStorage.setItem("silabos:barra", saved)
       new Function(preferencesScript)()
-      expect(root.style.getPropertyValue("--header-user-width"), saved).toBe("")
       expect(root.dataset.headerExtras, saved).toBeUndefined()
     }
   })

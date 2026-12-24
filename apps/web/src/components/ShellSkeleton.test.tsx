@@ -46,7 +46,7 @@ const pieces = () => ({
 const actions = () =>
   [...document.querySelectorAll('[data-app-header] > div:last-child :is(button, [data-header-shape])')]
     .filter((item) => !item.classList.contains("hidden") && !item.classList.contains("sm:hidden"))
-    .map((item) => ({ icon: [...item.querySelectorAll("svg")].map((icon) => icon.getAttribute("class")!.match(/lucide-[a-z-]+/)![0]), classes: item.getAttribute("class")!.replace(" sm:w-[var(--header-user-width,10rem)]", "") }))
+    .map((item) => ({ icon: [...item.querySelectorAll("svg")].map((icon) => icon.getAttribute("class")!.match(/lucide-[a-z-]+/)![0]), classes: item.getAttribute("class")! }))
 
 const loading = () => {
   search.forbidden = true
@@ -86,13 +86,13 @@ describe("la carcasa mientras se confirma la sesión", () => {
     expect(actions()[1]!.classes).toBe(before.actions[1]!.classes)
   })
 
-  it("no enseña ningún dato de la persona y deja en gris su nombre y la franja del plazo", () => {
+  it("no enseña ningún dato de la persona y deja en gris su foto y la franja del plazo", () => {
     navigation.reset("/coordinacion/revision/cola")
     act(() => sessionState.replace(sessionOf("coordinador")))
     const { container } = render(<ShellSkeleton />)
 
     expect(container.textContent).not.toContain("Ada")
-    expect(container.querySelector('[data-header-shape="user"]')!.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(2)
+    expect(container.querySelector('[data-header-shape="user"]')!.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(1)
     expect(container.querySelector("[data-notice-skeleton]")).not.toBeNull()
     expect(container.querySelector('[role="status"]')!.textContent).toBe("Cargando la pantalla…")
   })

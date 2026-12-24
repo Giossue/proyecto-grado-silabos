@@ -25,10 +25,9 @@ export function HeaderActionShape({ icon: Icon, extra, className }: { icon: Luci
 
 export function HeaderUserShape() {
   return (
-    <span aria-hidden="true" data-header-shape="user" className={cn(buttonVariants({ variant: "ghost" }), HEADER_USER_CLASSES, "sm:w-[var(--header-user-width,10rem)]")}>
+    <span aria-hidden="true" data-header-shape="user" className={cn(buttonVariants({ variant: "ghost" }), HEADER_USER_CLASSES)}>
       <span className="flex min-w-0 flex-1 items-center gap-2">
         <Skeleton className="size-8 shrink-0 rounded-full bg-sidebar-foreground/20" />
-        <Skeleton className="h-3.5 min-w-0 flex-1 bg-sidebar-foreground/20 max-sm:hidden" />
         <ChevronDown className="max-sm:hidden" data-icon="inline-end" />
       </span>
     </span>
