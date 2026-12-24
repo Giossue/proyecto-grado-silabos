@@ -1,4 +1,5 @@
 import type { SupportDocumentEntry } from "@/api/support-documents"
+import { stageDisplay } from "@/components/domain/academic/supportDocumentStage"
 import { StatusBadge } from "@/components/domain/StatusBadge"
 import { FieldLabel } from "@/components/ui/field"
 import { withoutEndPeriod } from "@/lib/text"
@@ -14,6 +15,7 @@ export function SupportDocumentTitle({ entry, editable, inputId, className }: Su
           {entry.name}
         </FieldLabel>
         {entry.required && editable && entry.document === null ? <StatusBadge label="Falta" tone="warning" /> : null}
+        {entry.document ? <StatusBadge {...stageDisplay(entry.document, editable)} /> : null}
         {entry.institutional ? <StatusBadge label="Institucional" tone="neutral" hint="Lo sube Administración, uno solo para todas las carreras." /> : null}
       </div>
       {entry.hint ? <p className="text-sm text-muted-foreground">{withoutEndPeriod(entry.hint)}</p> : null}

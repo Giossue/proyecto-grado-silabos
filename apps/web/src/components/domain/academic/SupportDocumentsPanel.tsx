@@ -36,7 +36,7 @@ export function SupportDocumentsPanel({ careerId = null }: { careerId?: string |
         {entries.map((entry) => {
           const inputId = `support-document-${entry.id}`
           return (
-            <li key={entry.id} className="grid gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
+            <li key={entry.id} className="grid items-start gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
               <SupportDocumentTitle entry={entry} editable={!entry.institutional} inputId={inputId} className="@2xl:pt-1.5" />
               <SupportDocumentFile entry={entry} filePath={entry.institutional ? null : careerFilePath(careerId, career, entry.id)} inputId={inputId} onChange={(document) => change(entry.id, document)} />
             </li>

@@ -4,13 +4,11 @@ import { Download, Eye, FileText, Pencil, RefreshCw, Trash2, X } from "lucide-re
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { deleteSupportDocument, uploadSupportDocument, type StoredSupportDocument, type SupportDocumentEntry } from "@/api/support-documents"
-import { stageDisplay } from "@/components/domain/academic/supportDocumentStage"
 import { openSupportDocument, saveSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
-import { StatusBadge } from "@/components/domain/StatusBadge"
 import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
-import { Attachment, AttachmentActions, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle, AttachmentTrigger } from "@/components/ui/attachment"
+import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle, AttachmentTrigger } from "@/components/ui/attachment"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
@@ -185,7 +183,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
   )
 
   return (
-    <div ref={box} className={cn("min-w-0", onEdit && "flex items-center gap-4 @2xl:gap-6")}>
+    <div ref={box} className="flex min-w-0 items-center gap-4 @2xl:gap-6">
       {document === null || choosing ? (
         <Field data-invalid={Boolean(error)} className="min-w-0 flex-1">
           <FileDropzone
@@ -211,22 +209,16 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
           ) : null}
         </Field>
       ) : (
-        <div className="@container min-w-0 flex-1">
-          <Attachment className={cn(highlightBoxClass, "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] gap-y-1 pr-2 focus-within:outline-none has-[>a,>button]:hover:bg-card @md:grid-cols-[auto_minmax(0,1fr)_auto_auto]")}>
-            <AttachmentMedia className="row-span-2 self-start @md:row-span-1">{fetching ? <Spinner /> : <FileText aria-hidden="true" />}</AttachmentMedia>
-            <AttachmentContent>
-              <AttachmentTitle className="transition-colors group-hover/attachment:text-primary-readable">{document.file_name}</AttachmentTitle>
-              <AttachmentDescription>{`${supportDocumentSize(document.size)} · Subido el ${formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })}`}</AttachmentDescription>
-            </AttachmentContent>
-            <AttachmentTrigger type="button" aria-label={`Ver ${name}`} data-document-view="" className="focus-ring rounded-[inherit]" onClick={() => void fetchFile(openSupportDocument)} />
-            <AttachmentActions className="col-start-2 row-start-2 justify-self-start @md:col-start-3 @md:row-start-1">
-              <StatusBadge {...stageDisplay(document, filePath !== null)} />
-            </AttachmentActions>
-            {onEdit ? null : <AttachmentActions className="col-start-3 row-start-1 @md:col-start-4">{menu}</AttachmentActions>}
-          </Attachment>
-        </div>
+        <Attachment className={cn(highlightBoxClass, "grid w-auto flex-1 grid-cols-[auto_minmax(0,1fr)] focus-within:outline-none has-[>a,>button]:hover:bg-card")}>
+          <AttachmentMedia>{fetching ? <Spinner /> : <FileText aria-hidden="true" />}</AttachmentMedia>
+          <AttachmentContent>
+            <AttachmentTitle className="transition-colors group-hover/attachment:text-primary-readable">{document.file_name}</AttachmentTitle>
+            <AttachmentDescription>{`${supportDocumentSize(document.size)} · Subido el ${formatDateDisplay(document.uploaded_at, { dateStyle: "medium" })}`}</AttachmentDescription>
+          </AttachmentContent>
+          <AttachmentTrigger type="button" aria-label={`Ver ${name}`} data-document-view="" className="focus-ring rounded-[inherit]" onClick={() => void fetchFile(openSupportDocument)} />
+        </Attachment>
       )}
-      {onEdit ? menu : null}
+      {choosing && !onEdit ? null : menu}
       {dialog}
     </div>
   )

@@ -31,7 +31,10 @@ export function SupportDocumentsLoadingSkeleton({ rows = 4 }: { rows?: number })
       {range(rows).map((row) => (
         <div key={row} data-skeleton="support-document" className="grid gap-3 py-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:gap-6">
           <TitleSkeleton className="@2xl:pt-1.5" />
-          <Skeleton className="h-20 w-full rounded-lg @2xl:h-14.5" />
+          <div className="flex items-center gap-4 @2xl:gap-6">
+            <Skeleton className="h-14.5 min-w-0 flex-1 rounded-lg" />
+            <Skeleton className="size-(--control-height-sm) shrink-0" />
+          </div>
         </div>
       ))}
     </ListSkeleton>
