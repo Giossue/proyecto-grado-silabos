@@ -1,27 +1,34 @@
-import { fireEvent, screen } from "@testing-library/react"
+import { fireEvent, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { getAssistantBalance, getAssistantSpending, type AssistantSpendingPage as Payload } from "@/api/assistantUsage"
+import { getAssistantBalance, getAssistantSpending, getAssistantSpendingSummary, type AssistantSpendingPage as Listing, type AssistantSpendingSummary } from "@/api/assistantUsage"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 import AssistantSpendingPage from "./AssistantSpendingPage"
+import { colorOf, formatSpent, inChartOrder } from "./spendingDisplay"
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
-vi.mock("@/api/assistantUsage", () => ({ getAssistantSpending: vi.fn(), getAssistantBalance: vi.fn() }))
+vi.mock("@/api/assistantUsage", () => ({ getAssistantSpending: vi.fn(), getAssistantSpendingSummary: vi.fn(), getAssistantBalance: vi.fn() }))
 
-const spending = (extra: Partial<Payload> = {}): Payload => ({
+const listing = (extra: Partial<Listing> = {}): Listing => ({
   group: "carrera",
-  periods: [{ id: "p1", code: "2026-2027" }],
-  faculties: [{ id: "f1", name: "Ciencias Administrativas" }],
-  careers: [{ id: "c1", name: "Software" }],
-  teacher: null,
-  totals: { chats: 1310, questions: 12500, cost_usd: 214.5 },
   spending: {
     data: [
-      { id: "c1", name: "Software", chats: 3, questions: 10, average_usd: 0.0251, cost_usd: 0.251 },
-      { id: "c2", name: "Turismo", chats: 1, questions: 2, average_usd: null, cost_usd: null },
+      { id: "c1", name: "Software", chats: 3, questions: 10, average_usd: 0.0251, cost_usd: 1.251 },
+      { id: null, name: "Institucional", chats: 0, questions: 0, average_usd: null, cost_usd: 0.02 },
     ],
     current_page: 1, last_page: 1, per_page: 20, from: 1, to: 2, total: 2,
   },
+  ...extra,
+})
+const summary = (extra: Partial<AssistantSpendingSummary> = {}): AssistantSpendingSummary => ({
+  range: "30", from: "2026-11-25", to: "2026-12-24", unit: "day",
+  totals: { chats: 42, questions: 1260, cost_usd: 0.534, question_usd: 0.0037 },
+  previous_usd: 0.43,
+  uses: [
+    { use: "chat", name: "Chat", times: 126, average_usd: 0.002, cost_usd: 0.247 },
+    { use: "documento", name: "Lectura de documentos al subirlos", times: 4, average_usd: 0.0156, cost_usd: 0.0624 },
+  ],
+  series: [{ date: "2026-12-23", uses: {} }, { date: "2026-12-24", uses: { chat: 0.02, documento: 0.0148 } }],
   ...extra,
 })
 
@@ -30,113 +37,124 @@ const mountPage = async () => {
   await flush()
   return view
 }
+const tiles = (container: HTMLElement) => [...container.querySelectorAll("[data-spending-tile]")].map((tile) => [...tile.children].map((line) => line.textContent))
 const cells = (row: Element) => [...row.querySelectorAll("td")].map((cell) => cell.textContent!.replace(cell.querySelector("[data-card-line]")?.textContent ?? "", ""))
 
 describe("gasto del asistente", () => {
   beforeEach(() => {
     navigation.reset("/admin/asistente/gasto")
-    vi.mocked(getAssistantSpending).mockReset().mockResolvedValue(spending())
-    vi.mocked(getAssistantBalance).mockReset().mockResolvedValue({ balance: { provider: "DeepSeek", amount: 1234.2, currency: "USD" } })
+    vi.mocked(getAssistantSpending).mockReset().mockResolvedValue(listing())
+    vi.mocked(getAssistantSpendingSummary).mockReset().mockResolvedValue(summary())
+    vi.mocked(getAssistantBalance).mockReset().mockResolvedValue({ balance: { provider: "DeepSeek", amount: 9.32, currency: "USD", days: 75 } })
   })
 
-  it("empieza por uso: en qué se va el dinero, cuántas veces y cuánto cada una, con el saldo de la cuenta", async () => {
-    vi.mocked(getAssistantSpending).mockResolvedValue(
-      spending({
-        group: "uso",
-        spending: {
-          ...spending().spending,
-          data: [
-            { id: "chat", name: "Chat", chats: 5, questions: 11, average_usd: 0.0004, cost_usd: 0.0044 },
-            { id: "documento", name: "Lectura de documentos al subirlos", chats: 0, questions: 2, average_usd: 0.011, cost_usd: 0.022 },
-          ],
-        },
-      }),
-    )
+  it("resume los últimos 30 días: lo gastado frente a los anteriores, el saldo y para cuánto alcanza, las preguntas y los documentos", async () => {
     const { container } = await mountPage()
 
-    expect(getAssistantSpending).toHaveBeenCalledWith(expect.objectContaining({ group: "uso" }))
-    expect(navigation.fullPath).toBe("/admin/asistente/gasto")
-    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Uso", "Chats", "Veces", "Costo por vez", "Costo"])
-    const rows = [...container.querySelectorAll("tbody tr")]
-    expect(cells(rows[0]!)).toEqual(["Chat", "5", "11", "menos de 0,001 USD", "0,004 USD"])
-    expect(cells(rows[1]!)).toEqual(["Lectura de documentos al subirlos", "—", "2", "0,011 USD", "0,022 USD"])
-    expect(container.querySelector("tbody a")).toBeNull()
-    expect(container.textContent).toContain("Saldo en DeepSeek: 1.234,20 USD")
+    expect(getAssistantSpendingSummary).toHaveBeenCalledWith("30")
+    expect(getAssistantSpending).toHaveBeenCalledWith({ range: "30", group: "carrera", page: 1 })
+    expect(tiles(container)).toEqual([
+      ["Gasto", "53,4 centavos", "24 % más que en los 30 días anteriores"],
+      ["Saldo en DeepSeek", "9,32 USD", "A este ritmo alcanza para 75 días"],
+      ["Preguntas al asistente", "1.260", "0,37 centavos cada una, en 42 chats"],
+      ["Documentos leídos", "4", "1,56 centavos cada uno"],
+    ])
+    expect(container.querySelector('input[type="search"]')).toBeNull()
   })
 
-  it("sin el saldo, que el proveedor puede no decir, el gasto se ve igual", async () => {
-    for (const answer of [async () => ({ balance: null }), async () => Promise.reject(new Error("sin red"))]) {
-      vi.mocked(getAssistantBalance).mockImplementation(answer)
+  it("dice con palabras cada caso del resumen", async () => {
+    const cases: [Partial<AssistantSpendingSummary>, Awaited<ReturnType<typeof getAssistantBalance>>, string[]][] = [
+      [{ previous_usd: 1.068 }, { balance: null }, ["50 % menos que en los 30 días anteriores", "La IA elegida no lo informa ahora"]],
+      [{ previous_usd: null }, { balance: { provider: "DeepSeek", amount: 1, currency: "USD", days: 5 } }, ["Nada en los 30 días anteriores", "A este ritmo alcanza para 5 días: conviene recargar"]],
+      [{ range: "todo", previous_usd: null }, { balance: { provider: "DeepSeek", amount: 900, currency: "USD", days: 4000 } }, ["Desde el 25 nov 2026", "A este ritmo alcanza para más de un año"]],
+      [{ uses: [], series: [], totals: { chats: 0, questions: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Todavía no hay gasto para calcular cuánto alcanza", "Nadie preguntó en estos días", "Ninguno en estos días", "No hay gasto en estos días"]],
+    ]
+    for (const [given, balance, texts] of cases) {
+      vi.mocked(getAssistantSpendingSummary).mockResolvedValue(summary(given))
+      vi.mocked(getAssistantBalance).mockResolvedValue(balance)
       const { container, unmount } = await mountPage()
-      expect(container.textContent).toContain("214,500 USD")
-      expect(container.textContent).not.toContain("Saldo")
+      for (const text of texts) expect(container.textContent).toContain(text)
       unmount()
     }
   })
 
-  it("una carrera que solo gastó en documentos no lleva a ningún chat", async () => {
-    vi.mocked(getAssistantSpending).mockResolvedValue(spending({ spending: { ...spending().spending, data: [{ id: "c1", name: "Software", chats: 0, questions: 0, average_usd: null, cost_usd: 0.02 }] } }))
-    const { container } = await mountPage()
-    expect(cells(container.querySelector("tbody tr")!)).toEqual(["Software", "—", "—", "—", "0,020 USD"])
-    expect(container.querySelector("tbody a")).toBeNull()
+  it("la gráfica dice de qué color es cada uso y, para quien no la ve, cuánto se gastó cada día", async () => {
+    await mountPage()
+
+    expect(within(screen.getByRole("list", { name: "Usos" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Chat", "Lectura de documentos al subirlos"])
+    expect(within(screen.getByRole("list", { name: "Gasto de cada día" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "jueves, 24 de diciembre: 3,48 centavos (Chat, 2 centavos; Lectura de documentos al subirlos, 1,48 centavos)",
+    ])
   })
 
-  it("muestra por carrera cuántos chats y preguntas hubo, el costo de cada pregunta y el total", async () => {
-    navigation.reset("/admin/asistente/gasto?group=carrera")
+  it("dice en qué se va el dinero, cuántas veces y cuánto cuesta cada una", async () => {
+    await mountPage()
+    expect(within(screen.getByRole("list", { name: "En qué se va" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Chat24,7 centavos126 veces · 0,2 centavos cada una",
+      "Lectura de documentos al subirlos6,24 centavos4 veces · 1,56 centavos cada una",
+    ])
+  })
+
+  it("muestra quién gasta más, de donde se abren sus chats, y el detalle con las mismas unidades en cada columna", async () => {
     const { container } = await mountPage()
 
-    expect(getAssistantSpending).toHaveBeenCalledWith({ q: "", period: "all", faculty: "all", career: "all", teacher: "all", state: "all", group: "carrera", page: 1 })
+    const top = screen.getByRole("list", { name: "Quién gasta más" })
+    expect(within(top).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Software", "/admin/asistente/chats?career=c1"]])
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Chats", "Preguntas", "Costo por pregunta", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")]
-    expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "0,025 USD", "0,251 USD"])
-    expect(cells(rows[1]!)).toEqual(["Turismo", "1", "2", "—", "—"])
-    expect(container.textContent).toContain("12.500 preguntas en 1.310 chats · 214,500 USD")
-  })
-
-  it("al pulsar una fila abre sus chats, con los filtros que ya había", async () => {
-    navigation.reset("/admin/asistente/gasto?group=carrera&period=p1&state=silabo_eliminado")
-    const { container } = await mountPage()
-
-    fireEvent.click(container.querySelector("tbody tr")!)
-
-    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats?period=p1&state=silabo_eliminado&career=c1")
-  })
-
-  it("al pulsar a una persona abre los suyos y conserva lo que se buscaba", async () => {
-    navigation.reset("/admin/asistente/gasto?group=docente&q=redes")
-    vi.mocked(getAssistantSpending).mockResolvedValue(spending({ group: "docente", spending: { ...spending().spending, data: [{ id: "t1", name: "Rosa Quintanilla", chats: 1, questions: 4, average_usd: 0.02, cost_usd: 0.08 }] } }))
-    const { container } = await mountPage()
-
-    fireEvent.click(container.querySelector("tbody tr")!)
-
-    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats?q=redes&teacher=t1")
-  })
-
-  it("cambia de agrupación y lo deja en la dirección; un modelo no lleva a ninguna lista", async () => {
-    navigation.reset("/admin/asistente/gasto?group=modelo")
-    vi.mocked(getAssistantSpending).mockResolvedValue(spending({ group: "modelo", spending: { ...spending().spending, data: [{ id: "gemini:gemini-helium", name: "Gemini Helium", chats: 2, questions: 4, average_usd: 0.02, cost_usd: 0.08 }] } }))
-    const { container } = await mountPage()
-
-    expect(getAssistantSpending).toHaveBeenCalledWith(expect.objectContaining({ group: "modelo" }))
-    expect(container.querySelector("thead th")!.textContent).toBe("Modelo")
-    expect(navigation.fullPath).toBe("/admin/asistente/gasto?group=modelo")
-    fireEvent.click(container.querySelector("tbody tr")!)
+    expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "2,51 centavos", "1,25 USD"])
+    expect(cells(rows[1]!)).toEqual(["Institucional", "—", "—", "—", "0,02 USD"])
+    fireEvent.click(rows[1]!)
     expect(navigation.push).not.toHaveBeenCalled()
-    expect(container.querySelector("tbody a")).toBeNull()
+    fireEvent.click(rows[0]!)
+    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats?career=c1")
   })
 
-  it("sin uso todavía lo dice", async () => {
-    vi.mocked(getAssistantSpending).mockResolvedValue(spending({ totals: { chats: 0, questions: 0, cost_usd: 0 }, spending: { ...spending().spending, data: [], total: 0, from: null, to: null } }))
+  it("cambia de días con las pestañas y lo deja en la dirección", async () => {
+    await mountPage()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "7 días" }))
+    await flush()
+
+    expect(getAssistantSpendingSummary).toHaveBeenLastCalledWith("7")
+    expect(getAssistantSpending).toHaveBeenLastCalledWith({ range: "7", group: "carrera", page: 1 })
+    expect(navigation.fullPath).toBe("/admin/asistente/gasto?range=7")
+  })
+
+  it("abre como dice la dirección, y un modelo no lleva a ninguna lista", async () => {
+    navigation.reset("/admin/asistente/gasto?group=modelo&range=todo")
+    vi.mocked(getAssistantSpending).mockResolvedValue(listing({ group: "modelo", spending: { ...listing().spending, data: [{ id: "deepseek-flash", name: "DeepSeek Flash", chats: 2, questions: 4, average_usd: 0.02, cost_usd: 0.08 }], total: 8 } }))
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("No hay gasto con estos filtros")
+    expect(getAssistantSpending).toHaveBeenCalledWith({ range: "todo", group: "modelo", page: 1 })
+    expect(screen.getByRole("heading", { name: "Detalle por modelo" })).toBeTruthy()
+    expect(container.textContent).toContain("Y 7 más en el detalle")
+    expect(container.querySelector("tbody a, ol a")).toBeNull()
   })
 
-  it("ordena desde el encabezado", async () => {
-    navigation.reset("/admin/asistente/gasto?group=carrera")
+  it("ordena el detalle desde el encabezado sin cambiar quién gasta más", async () => {
     await mountPage()
     fireEvent.click(screen.getByRole("button", { name: "Preguntas" }))
     await flush()
-    expect(getAssistantSpending).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "questions", dir: "asc" }))
+    expect(vi.mocked(getAssistantSpending).mock.calls).toEqual([[{ range: "30", group: "carrera", page: 1 }], [{ range: "30", group: "carrera", sort: "questions", dir: "asc", page: 1 }]])
+  })
+
+  it("si algo no carga lo dice y deja intentarlo otra vez", async () => {
+    vi.mocked(getAssistantSpendingSummary).mockRejectedValueOnce(new Error("sin red"))
+    const { container } = await mountPage()
+    expect(container.textContent).toContain("No se pudo cargar el gasto del asistente")
+    fireEvent.click(screen.getByRole("button", { name: /intentar|reintentar/i }))
+    await flush()
+    expect(tiles(container)).toHaveLength(4)
+  })
+})
+
+describe("cómo se escribe el dinero y se pinta cada uso", () => {
+  it("usa centavos por debajo de un dólar y nunca dice cero si algo costó", () => {
+    expect([0, 0.00004, 0.0004, 0.01, 0.123, 0.9996, 1, 1234.5].map(formatSpent)).toEqual(["0 centavos", "menos de 0,01 centavos", "0,04 centavos", "1 centavo", "12,3 centavos", "100 centavos", "1,00 USD", "1.234,50 USD"])
+  })
+
+  it("cada uso conserva su color y su lugar aunque falten otros, y uno nuevo va al final", () => {
+    expect(inChartOrder([{ use: "nuevo" }, { use: "busqueda" }, { use: "chat" }]).map(({ use }) => use)).toEqual(["chat", "busqueda", "nuevo"])
+    expect(["chat", "documento", "lectura", "busqueda", "nuevo"].map(colorOf)).toEqual([1, 2, 3, 4, 5].map((slot) => `var(--chart-${slot})`))
   })
 })

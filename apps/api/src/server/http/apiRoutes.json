@@ -351,6 +351,15 @@
       "GET",
       "HEAD"
     ],
+    "uri": "api/v1/admin/assistant/spending/summary",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
     "uri": "api/v1/admin/academic/{section?}",
     "wheres": {},
     "bindings": {}

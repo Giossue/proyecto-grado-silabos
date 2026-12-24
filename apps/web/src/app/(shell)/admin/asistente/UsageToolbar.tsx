@@ -1,6 +1,6 @@
 "use client"
 
-import type { FormEvent, ReactNode } from "react"
+import type { FormEvent } from "react"
 import { CHAT_STATES, chatStateLabel } from "@silabos/shared/lib/assistantChatState"
 import type { AssistantTotals, AssistantUsageOptions } from "@/api/assistantUsage"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
@@ -30,14 +30,13 @@ type UsageToolbarProps = {
   options: AssistantUsageOptions
   active: boolean
   sort: Pick<TableSort, "options" | "selected" | "choose">
-  actions?: ReactNode
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   onWrite: (next: Partial<UsageFilters>) => void
   onRemove: (key: UsageFilterKey) => void
   onClear: () => void
 }
 
-export function UsageToolbar({ id, filters, options, active, sort, actions, onSubmit, onWrite, onRemove, onClear }: UsageToolbarProps) {
+export function UsageToolbar({ id, filters, options, active, sort, onSubmit, onWrite, onRemove, onClear }: UsageToolbarProps) {
   const named = (items: { id: string; name: string }[]): Choice[] => items.map((item) => ({ value: item.id, label: item.name }))
   const choices: Record<UsageFilterKey, Choice[]> = {
     period: options.periods.map((period) => ({ value: period.id, label: period.code })),
@@ -52,7 +51,6 @@ export function UsageToolbar({ id, filters, options, active, sort, actions, onSu
       <FilterToolbar
         active={active}
         onClear={onClear}
-        actions={actions}
         applied={[...FILTERS, { key: "teacher" as const, label: "Docente" }].flatMap(({ key, label }) => appliedFilter(filters[key], choices[key], () => onRemove(key), label))}
         search={
           <Field>
@@ -98,14 +96,13 @@ export function CostCell({ usd }: { usd: number | null }) {
   return <TableCell className={cn("text-right whitespace-nowrap tabular-nums", usd === null && "text-muted-foreground")}>{formatDollars(usd)}</TableCell>
 }
 
-export function UsageTotals({ totals, children }: { totals: AssistantTotals; children?: ReactNode }) {
+export function UsageTotals({ totals }: { totals: AssistantTotals }) {
   return (
     <p className="flex flex-wrap gap-x-4 gap-y-1" data-usage-totals="">
       <span className="font-medium">
         {counted(totals.questions, "pregunta", "preguntas")} en {counted(totals.chats, "chat", "chats")}
         {totals.cost_usd === null ? "" : ` · ${formatDollars(totals.cost_usd)}`}
       </span>
-      {children}
     </p>
   )
 }

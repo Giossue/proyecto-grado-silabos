@@ -65,7 +65,7 @@
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
-        "content": "Aquí ve cuánto cuesta la IA, en dólares. Arriba, el total y el saldo de la cuenta.\n\n• «Por uso» dice en qué se va: el chat, los PDF que abre, las búsquedas en internet y la lectura de los documentos al subirlos.\n• También puede verlo por período, facultad, carrera, persona o modelo; pulse una fila para abrir sus chats.\n\nEl total cambia con los filtros. Nada se borra de esta cuenta."
+        "content": "Aquí ve cuánto cuesta la IA y en qué se va. Elija arriba los días.\n\n• El resumen compara con los días anteriores y dice para cuánto alcanza el saldo.\n• La gráfica divide cada día en el chat, los PDF que abre, internet y los documentos leídos al subirlos.\n• «Quién gasta más» y el detalle se ven por carrera, facultad, período, persona o modelo; pulse uno para abrir sus chats."
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",

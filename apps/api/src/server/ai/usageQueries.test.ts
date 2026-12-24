@@ -61,15 +61,18 @@ describe("the queries of the use of the assistant, against the real tables", () 
 
     for (const filters of [NO_FILTERS, ALL_FILTERS]) {
       for (const column of ASSISTANT_CHAT_SORTS) await usage.chats(filters, 2, 20, { column, direction: "desc" })
-      for (const group of SPENDING_GROUPS) for (const column of ASSISTANT_SPENDING_SORTS) await usage.spending(group, filters, 1, 20, { column, direction: "asc" })
       await usage.chats(filters, 1, 20, null)
-      await usage.spending("carrera", filters, 1, 20, null)
       await usage.totals(filters)
-      await usage.spendingTotals(filters)
+    }
+    for (const days of [null, { from: "2026-12-01", to: "2026-12-24" }]) {
+      for (const group of ["uso", ...SPENDING_GROUPS] as const) for (const column of ASSISTANT_SPENDING_SORTS) await usage.spending(group, days, 1, 20, { column, direction: "asc" })
+      await usage.spending("carrera", days, 1, 20, null)
+      await usage.spendingTotals(days)
+      for (const unit of ["day", "month"] as const) await usage.spendingSeries(days, unit)
+      await usage.firstSpending(days)
     }
     await usage.options(null)
     await usage.options(ID)
-    await usage.options(null, true)
     expect(await usage.chat(ID)).toBeNull()
 
     expect(statements.length).toBeGreaterThan(70)

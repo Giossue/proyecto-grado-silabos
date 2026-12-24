@@ -29,9 +29,11 @@ let asked: UsageFilters[]
 
 const usage: AssistantUsageRepository = {
   chats: async (filters) => (asked.push(filters), { total: 1, items: [row] }),
-  spending: async (_group, filters) => (asked.push(filters), { total: 0, items: [] }),
+  spending: async () => ({ total: 0, items: [] }),
   totals: async () => ({ chats: 1, questions: 1, usd: 0.01 }),
-  spendingTotals: async () => ({ chats: 1, questions: 1, usd: 0.02 }),
+  spendingTotals: async () => ({ chats: 1, questions: 1, usd: 0.02, asked: 0.01 }),
+  spendingSeries: async () => [],
+  firstSpending: async () => null,
   options: async (teacherId) => ({ periods: [], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa" } }),
   chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
 }
@@ -84,8 +86,9 @@ describe("the use of the assistant served to Administration", () => {
   it("lists the chats and the spending with the filters of the address, and opens one chat", async () => {
     const chats = await get(`/chats?career=${CAREER}&q=redes`)
     expect([chats.status, chats.body.chats.data[0].teacher, asked[0]]).toEqual([200, "Rosa", { search: "redes", periodId: null, facultyId: null, careerId: CAREER, teacherId: null, state: null }])
-    expect((await get("/spending?group=docente")).body).toMatchObject({ group: "docente", totals: { questions: 1, cost_usd: 0.02 } })
-    expect((await get("/balance")).body).toEqual({ balance: { provider: "DeepSeek", amount: 4.2, currency: "USD" } })
+    expect((await get("/spending?group=docente")).body).toMatchObject({ group: "docente", spending: { data: [] } })
+    expect((await get("/spending/summary?range=7")).body).toMatchObject({ range: "7", totals: { questions: 1, cost_usd: 0.02 }, series: { length: 7 } })
+    expect((await get("/balance")).body).toEqual({ balance: { provider: "DeepSeek", amount: 4.2, currency: "USD", days: null } })
     expect((await get(`/chats/${CHAT}`)).body).toMatchObject({ chat: { id: CHAT }, messages: [] })
   })
 
@@ -95,6 +98,7 @@ describe("the use of the assistant served to Administration", () => {
     expect((await get("/chats?state=borrado")).status).toBe(422)
     expect((await get("/chats?state=silabo_eliminado")).status).toBe(200)
     expect((await get("/spending?group=correo")).status).toBe(422)
+    expect((await get("/spending/summary?range=5")).status).toBe(422)
     expect((await get("/chats/c0000000-0000-4000-8000-000000000009")).status).toBe(404)
     expect((await get("/chats/otro")).status).toBe(404)
   })
@@ -102,7 +106,7 @@ describe("the use of the assistant served to Administration", () => {
   it("is only for Administration: nobody else reads the chats of the teachers", async () => {
     for (const role of ["docente", "coordinador", "bibliotecario"]) {
       sessions = signedAs(role)
-      for (const path of ["/chats", "/spending", "/balance", `/chats/${CHAT}`]) expect((await get(path)).status, `${role} ${path}`).toBe(403)
+      for (const path of ["/chats", "/spending", "/spending/summary", "/balance", `/chats/${CHAT}`]) expect((await get(path)).status, `${role} ${path}`).toBe(403)
     }
     expect((await get("/chats", false)).status).toBe(401)
     expect(asked).toEqual([])

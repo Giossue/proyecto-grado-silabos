@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { chatDetail, chatsListing, spendingListing, type AssistantUsageRepository, type ChatRow, type TimedMessage, type UsageFilters } from "./usageListing"
+import { chatDetail, chatsListing, spendingListing, spendingSummary, type AssistantUsageRepository, type ChatRow, type SpendingDays, type TimedMessage, type UsageFilters } from "./usageListing"
 
 const CHAT = "c0000000-0000-4000-8000-000000000001"
 const CAREER = "a0000000-0000-4000-8000-000000000001"
@@ -11,17 +11,20 @@ const row: ChatRow = {
 const links = { path: "http://localhost/api/v1/admin/assistant/chats", query: new Map<string, string>() } as unknown as Parameters<typeof chatsListing>[1]
 
 function repository(overrides: Partial<AssistantUsageRepository> = {}) {
-  const asked: { filters: UsageFilters; page?: number; sort?: unknown; group?: string }[] = []
+  const asked: { filters?: UsageFilters; page?: number; sort?: unknown; group?: string }[] = []
+  const periods: (SpendingDays | null)[] = []
   const usage: AssistantUsageRepository = {
     chats: async (filters, page, _perPage, sort) => (asked.push({ filters, page, sort }), { total: 1, items: [row] }),
-    spending: async (group, filters, page, _perPage, sort) => (asked.push({ group, filters, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25, average: 0.05 }, { id: null, name: null, chats: 1, questions: 2, usd: null, average: null }] }),
+    spending: async (group, days, page, _perPage, sort) => (periods.push(days), asked.push({ group, page, sort }), { total: 2, items: [{ id: CAREER, name: "Software", chats: 3, questions: 10, usd: 0.25, average: 0.05 }, { id: null, name: null, chats: 1, questions: 2, usd: null, average: null }] }),
     totals: async () => ({ chats: 4, questions: 10, usd: 0.25 }),
-    spendingTotals: async () => ({ chats: 4, questions: 12, usd: 0.31 }),
+    spendingTotals: async (days) => (periods.push(days), { chats: 4, questions: 12, usd: 0.31, asked: 0.24 }),
+    spendingSeries: async () => [],
+    firstSpending: async () => null,
     options: async (teacherId) => ({ periods: [{ id: "p", code: "2026-2027" }], faculties: [], careers: [], teacher: teacherId === null ? null : { id: teacherId, name: "Rosa Quintanilla" } }),
     chat: async (id) => (id === CHAT ? { ...row, messages: [] } : null),
     ...overrides,
   }
-  return { usage, asked }
+  return { usage, asked, periods }
 }
 
 const message = (extra: Partial<TimedMessage>): TimedMessage => ({
@@ -110,35 +113,65 @@ describe("the chats of the assistant that Administration sees", () => {
   })
 })
 
-describe("what the assistant costs, as Administration sees it", () => {
-  it("is grouped by use unless another group is asked for, with its own totals and the average", async () => {
-    const { usage, asked } = repository()
+const TODAY = "2026-12-24"
 
-    expect((await spendingListing(usage, links, {})).group).toBe("uso")
-    const listed = await spendingListing(usage, links, { group: "carrera" })
-    expect(asked.map(({ group }) => group)).toEqual(["uso", "carrera"])
-    expect(listed.totals).toEqual({ chats: 4, questions: 12, cost_usd: 0.31 })
+describe("what the assistant costs, as Administration sees it", () => {
+  it("is grouped by career over the last 30 days unless something else is asked for", async () => {
+    const { usage, asked, periods } = repository()
+
+    const listed = await spendingListing(usage, links, {}, TODAY)
     expect(listed.group).toBe("carrera")
     expect(listed.spending.data).toEqual([
       { id: CAREER, name: "Software", chats: 3, questions: 10, average_usd: 0.05, cost_usd: 0.25 },
       { id: null, name: "Institucional", chats: 1, questions: 2, average_usd: null, cost_usd: null },
     ])
+    await spendingListing(usage, links, { group: "docente", range: "7", sort: "cost", dir: "asc" }, TODAY)
+    await spendingListing(usage, links, { range: "todo" }, TODAY)
+    expect(periods).toEqual([{ from: "2026-11-25", to: TODAY }, { from: "2026-12-18", to: TODAY }, null])
+    expect(asked[1]).toEqual({ group: "docente", page: 1, sort: { column: "cost", direction: "asc" } })
   })
 
-  it("names each use, and what has no career, period, person or model", async () => {
+  it("names what has no career, period, person or model, and the models as Administration chooses them", async () => {
     const named = async (group: string, names: (string | null)[]) => {
       const { usage } = repository({ spending: async () => ({ total: names.length, items: names.map((name) => ({ id: name, name, chats: 1, questions: 1, usd: 0, average: 0 })) }) })
-      return (await spendingListing(usage, links, { group })).spending.data.map(({ name }) => name)
+      return (await spendingListing(usage, links, { group }, TODAY)).spending.data.map(({ name }) => name)
     }
-    expect(await named("uso", ["chat", "lectura", "busqueda", "documento", "correo"])).toEqual(["Chat", "PDF que abre el chat", "Búsquedas en internet", "Lectura de documentos al subirlos", "correo"])
     expect(await Promise.all(["periodo", "facultad", "carrera", "docente", "modelo"].map((group) => named(group, [null])))).toEqual([["Sin período"], ["Institucional"], ["Institucional"], ["Cuenta eliminada"], ["Sin modelo (internet)"]])
+    expect(await named("modelo", ["gemini:gemini-helium", "teacher-simulator-v1", "deepseek:retirado"])).toEqual(["Gemini Helium", "Simulador", "retirado"])
+  })
+})
+
+describe("the summary for the charts", () => {
+  const uses = ["chat", "documento", "correo"].map((name, index) => ({ id: name, name, chats: 1, questions: 2 + index, usd: 0.2 / (index + 1), average: 0.01 }))
+
+  it("gives the totals, the days before to compare, each use by its name and every day, also the empty ones", async () => {
+    const { usage, asked, periods } = repository({ spendingSeries: async (_days, unit) => (expect(unit).toBe("day"), [{ date: "2026-12-20", use: "chat", usd: 0.1 }, { date: "2026-12-20", use: "documento", usd: 0.05 }, { date: TODAY, use: "chat", usd: 0.02 }]) })
+    const spending = usage.spending
+    usage.spending = async (...given) => ({ ...(await spending(...given)), items: uses })
+
+    const summary = await spendingSummary(usage, { range: "7" }, TODAY)
+
+    expect(summary).toMatchObject({ range: "7", from: "2026-12-18", to: TODAY, unit: "day", previous_usd: 0.31, totals: { chats: 4, questions: 12, cost_usd: 0.31, question_usd: 0.24 / 12 } })
+    expect(periods).toEqual([{ from: "2026-12-18", to: TODAY }, { from: "2026-12-11", to: "2026-12-17" }, { from: "2026-12-18", to: TODAY }])
+    expect(asked).toEqual([{ group: "uso", page: 1, sort: null }])
+    expect(summary.uses.map(({ use, name, times }) => [use, name, times])).toEqual([["chat", "Chat", 2], ["documento", "Lectura de documentos al subirlos", 3], ["correo", "correo", 4]])
+    expect(summary.series).toHaveLength(7)
+    expect(summary.series.filter(({ uses: spent }) => Object.keys(spent).length > 0)).toEqual([{ date: "2026-12-20", uses: { chat: 0.1, documento: 0.05 } }, { date: TODAY, uses: { chat: 0.02 } }])
   })
 
-  it("names the models as Administration chooses them", async () => {
-    const { usage } = repository({ spending: async () => ({ total: 3, items: ["gemini:gemini-helium", "teacher-simulator-v1", "deepseek:retirado"].map((name) => ({ id: name, name, chats: 1, questions: 1, usd: 0, average: 0 })) }) })
+  it("starts everything on the first day something was spent, by month when it is long, without comparing", async () => {
+    const all = async (first: string | null) => spendingSummary(repository({ firstSpending: async () => first, spendingSeries: async () => [{ date: "2026-11-01", use: "chat", usd: 0.1 }] }).usage, { range: "todo" }, TODAY)
 
-    const listed = await spendingListing(usage, links, { group: "modelo" })
+    const long = await all("2025-11-20")
+    expect(long).toMatchObject({ from: "2025-11-20", unit: "month", previous_usd: null })
+    expect([long.series.length, long.series[0]!.date, long.series.at(-1)!.date]).toEqual([14, "2025-11-01", "2026-12-01"])
+    expect(long.series.find(({ date }) => date === "2026-11-01")!.uses).toEqual({ chat: 0.1 })
+    expect(await all("2026-12-20")).toMatchObject({ from: "2026-12-20", unit: "day", series: { length: 5 } })
+    expect(await all(null)).toMatchObject({ from: TODAY, series: { length: 1 } })
+  })
 
-    expect(listed.spending.data.map(({ name }) => name)).toEqual(["Gemini Helium", "Simulador", "retirado"])
+  it("has nothing to compare or to divide when nothing was spent", async () => {
+    const { usage } = repository({ spendingTotals: async () => ({ chats: 0, questions: 0, usd: 0, asked: 0 }), spending: async () => ({ total: 0, items: [] }) })
+    expect(await spendingSummary(usage, {}, TODAY)).toMatchObject({ range: "30", previous_usd: null, uses: [], totals: { cost_usd: 0, question_usd: null } })
   })
 })

@@ -1,21 +1,22 @@
 import { Controller, Get, Inject, Param } from "@nestjs/common"
 import { ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { CHAT_STATES } from "@silabos/shared/lib/assistantChatState"
-import { SPENDING_GROUPS } from "@silabos/shared/schemas/assistantUsage"
+import { SPENDING_GROUPS, SPENDING_RANGES } from "@silabos/shared/schemas/assistantUsage"
 import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS, SORT_DIRECTIONS } from "@silabos/shared/schemas/listSort"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { PageContext, QueryInput, type PageLinks } from "../../common/decorators/query-input.decorator"
 import { Roles } from "../../common/decorators/roles.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
-import type { AssistantBalance } from "../../server/ai/balance"
-import { chatDetail, chatsListing, spendingListing, type AssistantUsageRepository } from "../../server/ai/usageListing"
+import { balanceDays, type AssistantBalance } from "../../server/ai/balance"
+import { chatDetail, chatsListing, spendingListing, spendingSummary, type AssistantUsageRepository } from "../../server/ai/usageListing"
 import { jsonError } from "../../server/http/responses"
-import { systemNow } from "../../server/shared/clock"
+import { institutionToday, systemNow } from "../../server/shared/clock"
 import { ROLE_ADMINISTRATOR } from "../../server/syllabus/policy"
 import { ASSISTANT_BALANCE, ASSISTANT_USAGE } from "./assistant-usage.tokens"
-import { AssistantChatFiltersDto, AssistantSpendingFiltersDto } from "./dto/assistant-usage.dto"
+import { AssistantChatFiltersDto, AssistantSpendingFiltersDto, AssistantSpendingSummaryDto } from "./dto/assistant-usage.dto"
 
 const VALIDATION = { description: "Errores por filtro.", type: ValidationErrorDto }
+const RANGE = { name: "range", required: false, enum: SPENDING_RANGES, description: "Últimos días, contando hoy; 30 de entrada." }
 const NOT_FOUND = { description: "El chat no existe.", type: MessageDto }
 
 function FilterQueries(sorts: readonly string[]) {
@@ -61,19 +62,33 @@ export class AssistantUsageController {
   @Get("spending")
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
-  @FilterQueries(ASSISTANT_SPENDING_SORTS)
+  @ApiQuery(RANGE)
+  @ApiQuery({ name: "sort", required: false, enum: ASSISTANT_SPENDING_SORTS })
+  @ApiQuery({ name: "dir", required: false, enum: SORT_DIRECTIONS })
+  @ApiQuery({ name: "page", required: false, type: Number })
   @ApiQuery({ name: "group", required: false, enum: SPENDING_GROUPS })
-  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, docente o modelo, o por uso: el chat, los PDF que abre, las búsquedas en internet y la lectura de los documentos al subirlos. Por uso, `questions` son las veces y `average_usd`, el costo de cada una; en los demás grupos cuentan solo las preguntas." })
+  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, persona o modelo; `average_usd` es lo que costó cada pregunta, sin los documentos." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   spending(@QueryInput() filters: AssistantSpendingFiltersDto, @PageContext() links: PageLinks) {
-    return spendingListing(this.usage, links, filters)
+    return spendingListing(this.usage, links, filters, institutionToday())
+  }
+
+  @Get("spending/summary")
+  @Authenticated({ verified: true, activeRole: "required" })
+  @Roles(ROLE_ADMINISTRATOR)
+  @ApiQuery(RANGE)
+  @ApiOkResponse({ description: "Resumen del gasto para las gráficas: totales, lo gastado en los días anteriores a ese tramo (`previous_usd`), cuánto se fue en cada uso y una serie por día, o por mes si pasa de 92 días." })
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  summary(@QueryInput() filters: AssistantSpendingSummaryDto) {
+    return spendingSummary(this.usage, filters, institutionToday())
   }
 
   @Get("balance")
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
-  @ApiOkResponse({ description: "Saldo que queda en la cuenta del proveedor de la IA elegida; `null` si no lo informa o no contesta." })
+  @ApiOkResponse({ description: "Saldo que queda en la cuenta del proveedor de la IA elegida; `null` si no lo informa o no contesta; `days` dice para cuántos días alcanza al ritmo del último mes." })
   async balance() {
-    return { balance: await this.balanceNow() }
+    const balance = await this.balanceNow()
+    return { balance: balance === null ? null : { ...balance, days: await balanceDays(balance, this.usage, institutionToday()) } }
   }
 }

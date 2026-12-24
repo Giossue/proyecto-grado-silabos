@@ -1,12 +1,12 @@
 import type { AssistantChatSort, AssistantSpendingSort, ListSort } from "@silabos/shared/schemas/listSort"
-import type { SpendingGroup } from "@silabos/shared/schemas/assistantUsage"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { accentMatches, isoText } from "../../prisma/sql"
+import { institutionTimezone } from "../shared/clock"
 import { consumptionOfSession } from "./consumption"
 import { PAST_SYLLABUS_SUBJECT, SYLLABUS_SUBJECT } from "./sessionStore"
 import { sessionMessages } from "./teacherAssistantStore"
-import type { AssistantUsageRepository, ChatRow, SpendingRow, UsageFilters, UsageTotals } from "./usageListing"
+import type { AssistantUsageRepository, ChatRow, SpendingDays, SpendingPoint, SpendingRow, SpendingTotals, SpendingView, UsageFilters, UsageTotals } from "./usageListing"
 
 const SUBJECT = Prisma.raw("asunto.asignatura")
 const CAREER = Prisma.raw(`case when (select count(*) from carreras igual where igual.nombre_carrera = carrera.nombre_carrera) > 1
@@ -57,7 +57,7 @@ const CHAT_ORDER: Record<AssistantChatSort, Prisma.Sql> = {
   last: Prisma.raw("uso.ultimo"),
 }
 
-const GROUPS: Record<SpendingGroup, { id: Prisma.Sql; name: Prisma.Sql }> = {
+const GROUPS: Record<SpendingView, { id: Prisma.Sql; name: Prisma.Sql }> = {
   uso: { id: Prisma.raw("consumo.uso"), name: Prisma.raw("consumo.uso") },
   periodo: { id: Prisma.raw("consumo.periodo_academico_id::text"), name: PERIOD_CODE },
   facultad: { id: Prisma.raw("facultad.facultad_id::text"), name: Prisma.raw("facultad.nombre_facultad") },
@@ -74,24 +74,25 @@ const SPENDING_ORDER: Record<AssistantSpendingSort, Prisma.Sql> = {
   cost: Prisma.raw("usd"),
 }
 
-const CHAT_PERIOD = Prisma.raw("asunto.periodo_academico_id")
-const SPENT_PERIOD = Prisma.raw("consumo.periodo_academico_id")
 
-function conditions({ search, periodId, facultyId, careerId, teacherId, state }: UsageFilters, period = CHAT_PERIOD): Prisma.Sql {
+const SPENT_DAY = Prisma.sql`(consumo.creado_en at time zone ${institutionTimezone()})`
+
+function conditions({ search, periodId, facultyId, careerId, teacherId, state }: UsageFilters): Prisma.Sql {
   const where = [
     ...(search === null ? [] : [Prisma.sql`(${accentMatches(Prisma.raw("usuario.nombre_usuario"), search)} or ${accentMatches(Prisma.sql`(${SUBJECT})`, search)})`]),
-    ...(periodId === null ? [] : [Prisma.sql`${period} = ${periodId}::uuid`]),
+    ...(periodId === null ? [] : [Prisma.sql`asunto.periodo_academico_id = ${periodId}::uuid`]),
     ...(facultyId === null ? [] : [Prisma.sql`carrera.facultad_id = ${facultyId}::uuid`]),
     ...(careerId === null ? [] : [Prisma.sql`carrera.carrera_id = ${careerId}::uuid`]),
     ...(teacherId === null ? [] : [Prisma.sql`usuario.usuario_id = ${teacherId}::uuid`]),
-    ...(state === null ? [] : [Prisma.sql`sesion.sesion_ia_id is not null and ${STATE} = ${state}`]),
+    ...(state === null ? [] : [Prisma.sql`${STATE} = ${state}`]),
   ]
   return where.length === 0 ? Prisma.sql`true` : Prisma.join(where, " and ")
 }
 
+const during = (days: SpendingDays | null): Prisma.Sql => (days === null ? Prisma.sql`true` : Prisma.sql`${SPENT_DAY}::date between ${days.from}::date and ${days.to}::date`)
 const direction = (sort: { direction: string }): Prisma.Sql => Prisma.raw(sort.direction)
 
-type OptionRow = { period: string | null; code: string; faculty: string | null; facultyName: string | null; career: string | null; careerName: string }
+type OptionRow = { period: string; code: string; faculty: string | null; facultyName: string | null; career: string | null; careerName: string }
 
 const distinct = <T>(rows: OptionRow[], key: (row: OptionRow) => string | null, value: (row: OptionRow) => T): T[] => [...new Map(rows.flatMap((row) => (key(row) === null ? [] : [[key(row), value(row)] as const]))).values()]
 const byName = (left: { name: string }, right: { name: string }): number => left.name.localeCompare(right.name, "es")
@@ -105,13 +106,13 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
       const items = await db.$queryRaw<ChatRow[]>`select ${CHAT_COLUMNS} ${CHATS} where ${where} order by ${order}, sesion.sesion_ia_id asc limit ${perPage} offset ${(page - 1) * perPage}`
       return { total: counted?.total ?? 0, items }
     },
-    async spending(group, filters, page, perPage, sort: ListSort<AssistantSpendingSort>) {
+    async spending(group, days, page, perPage, sort: ListSort<AssistantSpendingSort>) {
       const { id, name } = GROUPS[group]
       const questions = group === "uso" ? Prisma.sql`sum(consumo.veces)` : Prisma.sql`count(distinct respuesta.mensaje_ia_id)`
       const asked = group === "uso" ? Prisma.sql`true` : Prisma.sql`respuesta.mensaje_ia_id is not null`
       const grouped = Prisma.sql`select ${id} as id, ${name} as name, count(distinct sesion.sesion_ia_id)::int as chats, ${questions}::int as questions, sum(consumo.costo_usd)::float8 as usd,
           (sum(consumo.costo_usd) filter (where ${asked}) / nullif(${questions}, 0))::float8 as average
-        ${SPENT} where ${conditions(filters, SPENT_PERIOD)} group by 1, 2`
+        ${SPENT} where ${during(days)} group by 1, 2`
       const [counted] = await db.$queryRaw<{ total: number }[]>`select count(*)::int as total from (${grouped}) grupos`
       const order = sort === null ? Prisma.sql`usd desc nulls last` : Prisma.sql`${SPENDING_ORDER[sort.column]} ${direction(sort)} nulls last`
       const items = await db.$queryRaw<SpendingRow[]>`select * from (${grouped}) grupos order by ${order}, name asc, id asc limit ${perPage} offset ${(page - 1) * perPage}`
@@ -122,18 +123,26 @@ export function assistantUsageOn(db: Db): AssistantUsageRepository {
         ${ANSWERS} where ${conditions(filters)}`
       return row ?? { chats: 0, questions: 0, usd: null }
     },
-    async spendingTotals(filters) {
-      const [row] = await db.$queryRaw<UsageTotals[]>`select count(distinct sesion.sesion_ia_id)::int as chats, count(distinct respuesta.mensaje_ia_id)::int as questions, coalesce(sum(consumo.costo_usd), 0)::float8 as usd
-        ${SPENT} where ${conditions(filters, SPENT_PERIOD)}`
-      return row ?? { chats: 0, questions: 0, usd: 0 }
+    async spendingTotals(days) {
+      const [row] = await db.$queryRaw<SpendingTotals[]>`select count(distinct sesion.sesion_ia_id)::int as chats, count(distinct respuesta.mensaje_ia_id)::int as questions, coalesce(sum(consumo.costo_usd), 0)::float8 as usd,
+          coalesce(sum(consumo.costo_usd) filter (where respuesta.mensaje_ia_id is not null), 0)::float8 as asked
+        ${SPENT} where ${during(days)}`
+      return row ?? { chats: 0, questions: 0, usd: 0, asked: 0 }
     },
-    async options(teacherId, spending = false) {
+    spendingSeries: (days, unit) =>
+      db.$queryRaw<SpendingPoint[]>`select to_char(date_trunc(${unit}, ${SPENT_DAY}), 'YYYY-MM-DD') as date, consumo.uso as use, sum(consumo.costo_usd)::float8 as usd
+        from consumo_ia consumo where ${during(days)} group by 1, 2 order by 1, 2`,
+    async firstSpending(days) {
+      const [row] = await db.$queryRaw<{ date: string | null }[]>`select to_char(min(${SPENT_DAY}), 'YYYY-MM-DD') as date from consumo_ia consumo where ${during(days)}`
+      return row?.date ?? null
+    },
+    async options(teacherId) {
       const [teacher] = teacherId === null ? [] : await db.$queryRaw<{ id: string; name: string }[]>`select usuario_id::text as id, nombre_usuario as name from usuarios where usuario_id = ${teacherId}::uuid`
-      const rows = await db.$queryRaw<OptionRow[]>`select distinct ${spending ? SPENT_PERIOD : CHAT_PERIOD}::text as period, ${PERIOD_CODE} as code, periodo.fecha_fin_periodo,
+      const rows = await db.$queryRaw<OptionRow[]>`select distinct asunto.periodo_academico_id::text as period, ${PERIOD_CODE} as code, periodo.fecha_fin_periodo,
           facultad.facultad_id::text as faculty, facultad.nombre_facultad as "facultyName", carrera.carrera_id::text as career, ${CAREER} as "careerName"
-        ${spending ? SPENT : CHATS} order by periodo.fecha_fin_periodo desc nulls last`
+        ${CHATS} order by periodo.fecha_fin_periodo desc nulls last`
       return {
-        periods: distinct(rows, ({ period }) => period, ({ period: id, code }) => ({ id: id ?? "", code })),
+        periods: distinct(rows, ({ period }) => period, ({ period: id, code }) => ({ id, code })),
         faculties: distinct(rows, ({ faculty }) => faculty, ({ faculty, facultyName }) => ({ id: faculty ?? "", name: facultyName ?? "" })).toSorted(byName),
         careers: distinct(rows, ({ career }) => career, ({ career, careerName: name }) => ({ id: career ?? "", name })).toSorted(byName),
         teacher: teacher ?? null,

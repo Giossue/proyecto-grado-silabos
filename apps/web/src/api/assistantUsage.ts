@@ -2,7 +2,7 @@ import { api } from "@/api/client"
 import type { TeacherAssistantMessage } from "@/api/teacherAssistant"
 import type { PaginationMeta } from "@/types/pagination"
 import type { ChatState } from "@silabos/shared/lib/assistantChatState"
-import type { SpendingGroup } from "@silabos/shared/schemas/assistantUsage"
+import type { SpendingGroup, SpendingRange } from "@silabos/shared/schemas/assistantUsage"
 
 export type AssistantTotals = { chats: number; questions: number; cost_usd: number | null }
 
@@ -48,15 +48,27 @@ export type AssistantSpendingItem = { id: string | null; name: string; chats: nu
 
 export type AssistantChatsPage = AssistantUsageOptions & { chats: PaginationMeta & { data: AssistantChat[] }; totals: AssistantTotals }
 
-export type AssistantSpendingPage = AssistantUsageOptions & {
+export type AssistantSpendingPage = {
   group: SpendingGroup
   spending: PaginationMeta & { data: AssistantSpendingItem[] }
-  totals: AssistantTotals
 }
 
-export type AssistantBalance = { provider: string; amount: number; currency: string }
+export type AssistantSpendingUse = { use: string; name: string; times: number; average_usd: number | null; cost_usd: number }
 
-export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; state?: string; group?: string; sort?: string; dir?: string; page?: number }
+export type AssistantSpendingSummary = {
+  range: SpendingRange
+  from: string
+  to: string
+  unit: "day" | "month"
+  totals: { chats: number; questions: number; cost_usd: number; question_usd: number | null }
+  previous_usd: number | null
+  uses: AssistantSpendingUse[]
+  series: Array<{ date: string; uses: Record<string, number> }>
+}
+
+export type AssistantBalance = { provider: string; amount: number; currency: string; days: number | null }
+
+export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; state?: string; range?: string; group?: string; sort?: string; dir?: string; page?: number }
 
 const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): string => {
   const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]) && entry[1] !== "all"))
@@ -67,6 +79,8 @@ const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): s
 export const getAssistantChats = (filters: AssistantUsageFilters = {}) => api<AssistantChatsPage>(withQuery("/admin/assistant/chats", filters))
 
 export const getAssistantSpending = (filters: AssistantUsageFilters = {}) => api<AssistantSpendingPage>(withQuery("/admin/assistant/spending", filters))
+
+export const getAssistantSpendingSummary = (range: string) => api<AssistantSpendingSummary>(withQuery("/admin/assistant/spending/summary", { range }))
 
 export const getAssistantBalance = () => api<{ balance: AssistantBalance | null }>("/admin/assistant/balance")
 
