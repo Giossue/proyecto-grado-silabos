@@ -132,10 +132,10 @@ async function messageWhere(db: Db, where: Prisma.Sql, lock = false): Promise<Te
   return row ? messageOf(row) : null
 }
 
-export async function sessionMessages(db: Db, sessionId: string): Promise<(TeacherMessage & { seconds: number | null })[]> {
-  const rows = await db.$queryRaw<(MessageRow & { seconds: number | null })[]>`select ${COLUMNS}, extract(epoch from m.completado_en - m.creado_en)::double precision as seconds
-    ${MESSAGES} where s.sesion_ia_id = ${sessionId}::uuid and s.plantilla_id is null order by m.creado_en asc`
-  return rows.map(({ seconds, ...row }) => ({ ...messageOf(row), seconds: seconds === null ? null : Number(seconds) }))
+export async function sessionMessages(db: Db, sessionIds: string[]): Promise<(TeacherMessage & { sessionId: string; seconds: number | null })[]> {
+  const rows = await db.$queryRaw<(MessageRow & { sessionId: string; seconds: number | null })[]>`select ${COLUMNS}, m.sesion_ia_id::text as "sessionId", extract(epoch from m.completado_en - m.creado_en)::double precision as seconds
+    ${MESSAGES} where s.sesion_ia_id = any(${sessionIds}::uuid[]) and s.plantilla_id is null order by m.creado_en asc`
+  return rows.map(({ seconds, sessionId, ...row }) => ({ ...messageOf(row), sessionId, seconds: seconds === null ? null : Number(seconds) }))
 }
 
 function latestCorrection([latest]: ReviewComment[]): RequestedCorrection | null {

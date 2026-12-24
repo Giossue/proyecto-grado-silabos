@@ -324,24 +324,6 @@
       "GET",
       "HEAD"
     ],
-    "uri": "api/v1/admin/assistant/chats",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
-    "uri": "api/v1/admin/assistant/chats/{chat}",
-    "wheres": {},
-    "bindings": {}
-  },
-  {
-    "methods": [
-      "GET",
-      "HEAD"
-    ],
     "uri": "api/v1/admin/assistant/spending",
     "wheres": {},
     "bindings": {}
@@ -352,6 +334,51 @@
       "HEAD"
     ],
     "uri": "api/v1/admin/assistant/spending/summary",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/assistant/usage",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/assistant/usage/careers/{career}",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/assistant/usage/careers/{career}/summary",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/assistant/usage/teachers/{teacher}",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/admin/assistant/usage/teachers/{teacher}/parallels/{parallel}/periods/{period}",
     "wheres": {},
     "bindings": {}
   },

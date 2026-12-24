@@ -51,13 +51,29 @@
         "title": "Notificaciones",
         "content": "Aquí están sus avisos del período actual.\n\nPulse «Abrir» para ir a donde corresponde, o «Marcar leída» para quitarlo de los nuevos."
     },
-    "/admin/asistente/chats": {
-        "title": "Chats del asistente",
-        "content": "Aquí están las conversaciones de los docentes con el asistente de sus sílabos, la más reciente primero.\n\nBusque por docente o asignatura y filtre por período, facultad, carrera o estado. Pulse un chat para leerlo y ver cuánto costó.\n\nLos chats no se borran: si un sílabo se reinicia o se elimina, su estado lo dice."
+    "/admin/asistente/uso": {
+        "title": "Uso por carrera",
+        "content": "Aquí ve cuánto usa la IA cada carrera: cuántos docentes, cuántas preguntas, qué documentos se leyeron y cuánto costó.\n\n• Pulse una carrera para ver el desglose por docente, materia y documento.\n• «Institucional» son los documentos que Administración sube para todas las carreras."
     },
-    "/admin/asistente/chats/:chat": {
-        "title": "Chat del asistente",
-        "content": "Aquí lee un chat completo. En cada respuesta, «Consulto…» dice qué revisó: púlselo para ver el detalle. Debajo ve el modelo que la dio, cuánto tardó, cuántos tokens usó y su costo.\n\nEl estado dice si sigue abierto o qué pasó con su sílabo, cuándo y por qué. Las respuestas anteriores al registro del gasto muestran «—»."
+    "/admin/asistente/uso/carreras/:career": {
+        "title": "Uso de la carrera",
+        "content": "Aquí ve lo que gastó esta carrera. Elija arriba los días.\n\n• El resumen compara con los días anteriores.\n• La gráfica divide cada día en el chat, los PDF que abre, internet y los documentos leídos al subirlos.\n• «Quién gasta más» abre lo que preguntó cada docente.\n• Con las pestañas pasa a docentes, materias y documentos."
+    },
+    "/admin/asistente/uso/carreras/:career/docentes": {
+        "title": "Docentes de la carrera",
+        "content": "Aquí están los docentes de la carrera que usaron el asistente, con cuántas materias, cuántas preguntas y cuánto costó cada uno.\n\nPulse uno para leer lo que preguntó."
+    },
+    "/admin/asistente/uso/carreras/:career/materias": {
+        "title": "Materias de la carrera",
+        "content": "Aquí ve en qué materias y paralelos se usó el asistente, quién lo usó y cuánto costó.\n\nPulse una para leer lo que se preguntó en ella."
+    },
+    "/admin/asistente/uso/carreras/:career/documentos": {
+        "title": "Documentos leídos",
+        "content": "Aquí están los PDF que la IA leyó al subirlos, quién los subió y cuánto costó cada lectura.\n\nSi alguien borra o reemplaza un documento, lo que costó se conserva y la fila dice «Documento que ya no está»."
+    },
+    "/admin/asistente/uso/docentes/:teacher": {
+        "title": "Lo que preguntó el docente",
+        "content": "Elija una materia para leer, en orden, todo lo que preguntó en ella y lo que respondió la IA.\n\n• «Consulto…» dice qué revisó; debajo están el modelo, el tiempo, los tokens y el costo.\n• Los chats no se borran: si el sílabo se reinicia o se elimina, se indica ahí mismo.\n• Lo anterior al registro del gasto muestra «—»."
     },
     "/admin/asistente/configuracion": {
         "title": "Configuración del asistente",
@@ -65,7 +81,7 @@
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
-        "content": "Aquí ve cuánto cuesta la IA y en qué se va. Elija arriba los días.\n\n• El resumen compara con los días anteriores y dice para cuánto alcanza el saldo.\n• La gráfica divide cada día en el chat, los PDF que abre, internet y los documentos leídos al subirlos.\n• «Quién gasta más» y el detalle se ven por carrera, facultad, período, persona o modelo; pulse uno para abrir sus chats."
+        "content": "Aquí ve cuánto cuesta la IA y en qué se va. Elija arriba los días.\n\n• El resumen compara con los días anteriores y dice para cuánto alcanza el saldo.\n• La gráfica divide cada día en el chat, los PDF que abre, internet y los documentos leídos al subirlos.\n• «Quién gasta más» y el detalle se ven por carrera, facultad, período, persona o modelo; pulse uno para abrir su uso."
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",

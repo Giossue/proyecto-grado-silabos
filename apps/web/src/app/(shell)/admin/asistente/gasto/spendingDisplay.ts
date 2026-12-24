@@ -1,5 +1,7 @@
+import type { AssistantSpendingUse } from "@/api/assistantUsage"
 import { DISPLAY_LOCALE } from "@/lib/dateDisplay"
-import { formatMoney } from "@/lib/numberDisplay"
+import { counted, formatMoney } from "@/lib/numberDisplay"
+import type { SpendingBar } from "./SpendingBars"
 
 export type MoneyUnit = "dolares" | "centavos"
 
@@ -29,3 +31,12 @@ export const colorOf = (use: string): string => COLORS[use] ?? "var(--chart-5)"
 const placeOf = (use: string): number => (ORDER.includes(use) ? ORDER.indexOf(use) : ORDER.length)
 
 export const inChartOrder = <T extends { use: string }>(uses: readonly T[]): T[] => uses.toSorted((left, right) => placeOf(left.use) - placeOf(right.use) || left.use.localeCompare(right.use, "es"))
+
+export const barsOf = (uses: readonly AssistantSpendingUse[]): SpendingBar[] =>
+  uses.map(({ use, name, times, average_usd, cost_usd }) => ({
+    key: use,
+    name,
+    usd: cost_usd,
+    color: colorOf(use),
+    note: `${counted(times, "vez", "veces")}${average_usd === null ? "" : ` · ${formatSpent(average_usd)} cada una`}`,
+  }))

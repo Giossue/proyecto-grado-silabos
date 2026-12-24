@@ -4,32 +4,46 @@ import type { PaginationMeta } from "@/types/pagination"
 import type { ChatState } from "@silabos/shared/lib/assistantChatState"
 import type { SpendingGroup, SpendingRange } from "@silabos/shared/schemas/assistantUsage"
 
-export type AssistantTotals = { chats: number; questions: number; cost_usd: number | null }
+export type AssistantPeriod = { id: string; code: string }
 
-export type AssistantUsageOptions = {
-  periods: Array<{ id: string; code: string }>
-  faculties: Array<{ id: string; name: string }>
-  careers: Array<{ id: string; name: string }>
-  teacher: { id: string; name: string } | null
+export type AssistantCareerRow = {
+  id: string | null
+  code: string | null
+  name: string | null
+  faculty: string | null
+  teachers: number
+  questions: number
+  documents: number
+  cost_usd: number
+  last_at: string
 }
 
-export type AssistantChat = {
-  id: string
+export type AssistantUsage = { periods: AssistantPeriod[]; careers: AssistantCareerRow[] }
+
+export type AssistantThread = {
+  teacher_id: string
   teacher: string
+  parallel_id: string
+  period_id: string
+  period: string
   subject: string
-  code: string
   parallel: string
   career: string
-  faculty: string | null
-  period: string
+  career_code: string | null
   questions: number
   cost_usd: number | null
-  started_at: string
   last_at: string
-  state: ChatState
-  state_reason: string | null
-  state_at: string | null
 }
+
+export type AssistantReadDocument = { id: string; name: string | null; person: string | null; period: string | null; cost_usd: number; read_at: string }
+
+export type AssistantCareer = { id: string; code: string; name: string; faculty: string }
+
+export type AssistantCareerUsage = { career: AssistantCareer | null; threads: AssistantThread[]; documents: AssistantReadDocument[] }
+
+export type AssistantCareerSummary = { career: AssistantCareer | null; summary: AssistantSpendingSummary; people: Array<{ id: string | null; name: string; chats: number; cost_usd: number }> }
+
+export type AssistantTeacherUsage = { teacher: { id: string; name: string }; threads: AssistantThread[] }
 
 type Tokens = { input: number; cached: number; output: number }
 
@@ -44,9 +58,9 @@ export type AssistantAnswerUsage = {
 
 export type AssistantChatMessage = TeacherAssistantMessage & { usage: AssistantAnswerUsage | null }
 
-export type AssistantSpendingItem = { id: string | null; name: string; chats: number; questions: number; average_usd: number | null; cost_usd: number | null }
+export type AssistantConversationChat = { id: string; started_at: string; state: ChatState; state_reason: string | null; state_at: string | null; messages: AssistantChatMessage[] }
 
-export type AssistantChatsPage = AssistantUsageOptions & { chats: PaginationMeta & { data: AssistantChat[] }; totals: AssistantTotals }
+export type AssistantSpendingItem = { id: string | null; code: string | null; name: string; chats: number; questions: number; average_usd: number | null; cost_usd: number | null }
 
 export type AssistantSpendingPage = {
   group: SpendingGroup
@@ -60,7 +74,7 @@ export type AssistantSpendingSummary = {
   from: string
   to: string
   unit: "day" | "month"
-  totals: { chats: number; questions: number; cost_usd: number; question_usd: number | null }
+  totals: { chats: number; questions: number; teachers: number; cost_usd: number; question_usd: number | null }
   previous_usd: number | null
   uses: AssistantSpendingUse[]
   series: Array<{ date: string; uses: Record<string, number> }>
@@ -68,7 +82,7 @@ export type AssistantSpendingSummary = {
 
 export type AssistantBalance = { provider: string; amount: number; currency: string; days: number | null }
 
-export type AssistantUsageFilters = { q?: string; period?: string; faculty?: string; career?: string; teacher?: string; state?: string; range?: string; group?: string; sort?: string; dir?: string; page?: number }
+export type AssistantUsageFilters = { period?: string; range?: string; group?: string; sort?: string; dir?: string; page?: number }
 
 const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): string => {
   const query = new URLSearchParams(Object.entries(filters).filter((entry): entry is [string, string] => Boolean(entry[1]) && entry[1] !== "all"))
@@ -76,12 +90,21 @@ const withQuery = (path: string, { page, ...filters }: AssistantUsageFilters): s
   return query.size ? `${path}?${query}` : path
 }
 
-export const getAssistantChats = (filters: AssistantUsageFilters = {}) => api<AssistantChatsPage>(withQuery("/admin/assistant/chats", filters))
-
 export const getAssistantSpending = (filters: AssistantUsageFilters = {}) => api<AssistantSpendingPage>(withQuery("/admin/assistant/spending", filters))
 
 export const getAssistantSpendingSummary = (range: string) => api<AssistantSpendingSummary>(withQuery("/admin/assistant/spending/summary", { range }))
 
 export const getAssistantBalance = () => api<{ balance: AssistantBalance | null }>("/admin/assistant/balance")
 
-export const getAssistantChat = (id: string) => api<{ chat: AssistantChat; messages: AssistantChatMessage[] }>(`/admin/assistant/chats/${encodeURIComponent(id)}`)
+export const getAssistantUsage = (period: string) => api<AssistantUsage>(withQuery("/admin/assistant/usage", { period }))
+
+const careerPath = (code: string): string => `/admin/assistant/usage/careers/${encodeURIComponent(code)}`
+
+export const getAssistantCareer = (code: string) => api<AssistantCareerUsage>(careerPath(code))
+
+export const getAssistantCareerSummary = (code: string, range: string) => api<AssistantCareerSummary>(withQuery(`${careerPath(code)}/summary`, { range }))
+
+export const getAssistantTeacher = (id: string) => api<AssistantTeacherUsage>(`/admin/assistant/usage/teachers/${encodeURIComponent(id)}`)
+
+export const getAssistantConversation = (teacher: string, parallel: string, period: string) =>
+  api<{ chats: AssistantConversationChat[] }>(`/admin/assistant/usage/teachers/${encodeURIComponent(teacher)}/parallels/${encodeURIComponent(parallel)}/periods/${encodeURIComponent(period)}`)

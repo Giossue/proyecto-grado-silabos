@@ -40,8 +40,9 @@ describe("menú lateral de Administración", () => {
 describe("menú lateral de Administración: el asistente", () => {
   it.each([
     ["/admin/asistente/gasto", "Gasto"],
-    ["/admin/asistente/chats", "Chats"],
-    ["/admin/asistente/chats/chat-1", "Chats"],
+    ["/admin/asistente/uso", "Uso por carrera"],
+    ["/admin/asistente/uso/carreras/SW/docentes", "Uso por carrera"],
+    ["/admin/asistente/uso/docentes/teacher-1", "Uso por carrera"],
   ])("en %s «Asistente IA» está desplegado y marca «%s»", (path, current) => {
     navigation.reset(path)
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor(administrator)} /></SidebarProvider>)

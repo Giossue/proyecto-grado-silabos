@@ -11,14 +11,12 @@ export const COORDINATION_REVIEW_SORTS = ["subject", "teacher", "revision", "sub
 export const COORDINATION_HISTORY_SORTS = ["subject", "code", "parallel", "author", "approved"] as const
 export const LIBRARY_SORTS = ["faculty", "career", "subject", "responsible", "state", "period", "teacher", "signed"] as const
 
-export const ASSISTANT_CHAT_SORTS = ["teacher", "subject", "career", "period", "state", "questions", "cost", "last"] as const
 export const ASSISTANT_SPENDING_SORTS = ["name", "chats", "questions", "average", "cost"] as const
 
 export type ManagedUserSort = (typeof MANAGED_USER_SORTS)[number]
 export type CoordinationReviewSort = (typeof COORDINATION_REVIEW_SORTS)[number]
 export type CoordinationHistorySort = (typeof COORDINATION_HISTORY_SORTS)[number]
 export type LibrarySort = (typeof LIBRARY_SORTS)[number]
-export type AssistantChatSort = (typeof ASSISTANT_CHAT_SORTS)[number]
 export type AssistantSpendingSort = (typeof ASSISTANT_SPENDING_SORTS)[number]
 
 export function sortFields(columns: readonly string[]) {

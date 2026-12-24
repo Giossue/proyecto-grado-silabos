@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { DEFAULT_SPENDING_GROUP, DEFAULT_SPENDING_RANGE, spendingGroupFrom, spendingRangeFrom, SPENDING_GROUPS, SPENDING_RANGES, type SpendingGroup, type SpendingRange } from "@silabos/shared/schemas/assistantUsage"
+import { DEFAULT_SPENDING_GROUP, DEFAULT_SPENDING_RANGE, spendingGroupFrom, spendingRangeFrom, SPENDING_GROUPS, type SpendingGroup, type SpendingRange } from "@silabos/shared/schemas/assistantUsage"
 import type { AssistantSpendingItem } from "@/api/assistantUsage"
 import { ColumnsMenu } from "@/components/domain/ColumnsMenu"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
@@ -16,24 +16,24 @@ import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableS
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableEmpty, TableHeader, TableRow } from "@/components/ui/table"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
-import { counted, formatCount } from "@/lib/numberDisplay"
+import { counted } from "@/lib/numberDisplay"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { paths } from "@/lib/routes"
 import { queryOf, queryPage } from "@/lib/urlFilters"
 import { activateRow, clickableRowClass, rowLinkClass } from "@/lib/rowActivation"
 import { assistantBalanceQuery, assistantSpendingQuery, assistantSpendingSummaryQuery } from "@/queries/assistantUsage"
-import { useFiltersInAddress } from "../useUsageFilters"
+import { useFiltersInAddress } from "../useFiltersInAddress"
+import { CountCell, NoValue } from "../uso/cells"
+import { INSTITUTIONAL } from "../uso/usageRows"
+import { RangeTabs } from "./RangeTabs"
 import { SpendingBars, type SpendingBar } from "./SpendingBars"
 import { SpendingChart } from "./SpendingChart"
-import { colorOf, formatIn, formatSpent, moneyUnitFor } from "./spendingDisplay"
+import { barsOf, formatIn, moneyUnitFor } from "./spendingDisplay"
 import { SpendingSkeleton } from "./SpendingSkeleton"
 import { SpendingTiles } from "./SpendingTiles"
 
 const GROUP_LABELS: Record<SpendingGroup, string> = { carrera: "Carrera", facultad: "Facultad", periodo: "Período", docente: "Persona", modelo: "Modelo" }
-const GROUP_FILTERS: Partial<Record<SpendingGroup, string>> = { periodo: "period", facultad: "faculty", carrera: "career", docente: "teacher" }
-const RANGE_LABELS: Record<SpendingRange, string> = { "7": "7 días", "30": "30 días", "90": "90 días", todo: "Todo" }
 const TOP = 5
 
 const SORT_COLUMNS = {
@@ -44,7 +44,15 @@ const SORT_COLUMNS = {
   cost: { label: "Costo", type: "number" },
 } satisfies ServerSortColumns
 
-const NoValue = () => <span className="text-muted-foreground">—</span>
+function detailOf(item: AssistantSpendingItem, group: SpendingGroup): string | null {
+  const list = (filter: Record<string, string>): string => `${paths.admin.assistantUsage}?${new URLSearchParams(filter)}`
+  if (group === "carrera") return paths.admin.assistantCareer(item.code ?? INSTITUTIONAL)
+  if (item.id === null) return null
+  if (group === "docente") return item.chats === 0 ? null : paths.admin.assistantTeacher(item.id)
+  if (group === "periodo") return list({ period: item.id })
+  return group === "facultad" ? list({ facultad: item.name }) : null
+}
+
 const largestOf = (values: (number | null)[]): number => Math.max(0, ...values.map((value) => value ?? 0))
 
 type View = { page: number; range: SpendingRange; group: SpendingGroup } & ServerSortState
@@ -67,19 +75,7 @@ export default function AssistantSpendingPage() {
   useFiltersInAddress(ready && !query.isPlaceholderData, router, { group: group === DEFAULT_SPENDING_GROUP ? "" : group, range: range === DEFAULT_SPENDING_RANGE ? "" : range }, page)
   const sort = useServerSort({ columns: SORT_COLUMNS, value: { sort: sortedBy, dir }, total: data?.spending.total, onSort: change })
 
-  const chatsOf = (item: AssistantSpendingItem, shownGroup: SpendingGroup): string | null => {
-    const key = GROUP_FILTERS[shownGroup]
-    return !key || item.id === null || item.chats === 0 ? null : `${paths.admin.assistantChats}?${new URLSearchParams({ [key]: item.id })}`
-  }
-
-  const useBars: SpendingBar[] = (summary?.uses ?? []).map(({ use, name, times, average_usd, cost_usd }) => ({
-    key: use,
-    name,
-    usd: cost_usd,
-    color: colorOf(use),
-    note: `${counted(times, "vez", "veces")}${average_usd === null ? "" : ` · ${formatSpent(average_usd)} cada una`}`,
-  }))
-  const topBars: SpendingBar[] = (top?.spending.data ?? []).slice(0, TOP).map((item) => ({ key: `${item.id ?? ""}:${item.name}`, name: item.name, usd: item.cost_usd ?? 0, color: "var(--chart-1)", href: chatsOf(item, top!.group) }))
+  const topBars: SpendingBar[] = (top?.spending.data ?? []).slice(0, TOP).map((item) => ({ key: `${item.id ?? ""}:${item.name}`, name: item.name, usd: item.cost_usd ?? 0, color: "var(--chart-1)", href: detailOf(item, top!.group) }))
   const others = (top?.spending.total ?? 0) - topBars.length
   const averageUnit = moneyUnitFor(largestOf((data?.spending.data ?? []).map(({ average_usd }) => average_usd)))
   const costUnit = moneyUnitFor(largestOf((data?.spending.data ?? []).map(({ cost_usd }) => cost_usd)))
@@ -90,15 +86,7 @@ export default function AssistantSpendingPage() {
       size="wide"
       loading={!ready && !error}
       actions={
-        <Tabs value={range} onValueChange={(next) => change({ range: spendingRangeFrom(next) })} data-tour="spending-range">
-          <TabsList className="justify-start" aria-label="Días">
-            {SPENDING_RANGES.map((option) => (
-              <TabsTrigger key={option} value={option} className="px-2 sm:px-3">
-                {RANGE_LABELS[option]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <RangeTabs value={range} onChange={(next) => change({ range: next })} />
       }
     >
       {error ? <LoadErrorState message={error} onRetry={() => [summaryQuery, query, topQuery].forEach((each) => void each.refetch())} /> : null}
@@ -110,7 +98,7 @@ export default function AssistantSpendingPage() {
               <SpendingTiles summary={summary} balance={balance} />
               <SpendingChart unit={summary.unit} uses={summary.uses} series={summary.series} />
               <div className="grid gap-4 lg:grid-cols-2">
-                <SpendingBars title="En qué se va" bars={useBars} empty="No hay gasto en estos días" swatches data-tour="spending-uses" />
+                <SpendingBars title="En qué se va" bars={barsOf(summary.uses)} empty="No hay gasto en estos días" swatches data-tour="spending-uses" />
                 <SpendingBars
                   title="Quién gasta más"
                   bars={topBars}
@@ -166,7 +154,7 @@ export default function AssistantSpendingPage() {
                 </TableHeader>
                 <TableBody>
                   {data.spending.data.map((item) => {
-                    const href = chatsOf(item, data.group)
+                    const href = detailOf(item, data.group)
                     return (
                       <TableRow key={`${item.id ?? ""}:${item.name}`} {...(href ? { className: clickableRowClass, onClick: (event) => activateRow(event.nativeEvent, () => router.push(href)) } : {})}>
                         <TableCell>
@@ -179,8 +167,8 @@ export default function AssistantSpendingPage() {
                           )}
                           <TableCardLine>{counted(item.questions, "pregunta", "preguntas")}</TableCardLine>
                         </TableCell>
-                        <TableCell className="text-right tabular-nums" data-card-hide="true">{item.chats === 0 ? <NoValue /> : formatCount(item.chats)}</TableCell>
-                        <TableCell className="text-right tabular-nums" data-card-hide="true">{item.questions === 0 ? <NoValue /> : formatCount(item.questions)}</TableCell>
+                        <CountCell value={item.chats} hidden />
+                        <CountCell value={item.questions} hidden />
                         <TableCell className="text-right whitespace-nowrap tabular-nums">{item.average_usd === null ? <NoValue /> : formatIn(item.average_usd, averageUnit)}</TableCell>
                         <TableCell className="text-right whitespace-nowrap tabular-nums">{formatIn(item.cost_usd ?? 0, costUnit)}</TableCell>
                       </TableRow>

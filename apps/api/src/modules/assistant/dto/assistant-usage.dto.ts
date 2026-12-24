@@ -1,7 +1,7 @@
-import { assistantChatFiltersSchema, assistantSpendingFiltersSchema, assistantSpendingSummarySchema } from "@silabos/shared/schemas/assistantUsage"
+import { assistantSpendingFiltersSchema, assistantSpendingSummarySchema, assistantUsageFiltersSchema } from "@silabos/shared/schemas/assistantUsage"
 import { createZodDto } from "nestjs-zod"
 
-export class AssistantChatFiltersDto extends createZodDto(assistantChatFiltersSchema) {}
+export class AssistantUsageFiltersDto extends createZodDto(assistantUsageFiltersSchema) {}
 
 export class AssistantSpendingSummaryDto extends createZodDto(assistantSpendingSummarySchema) {}
 

@@ -62,6 +62,7 @@ describe("next.config", () => {
       ["/admin/estructura-academica/:section", "/admin/facultades-y-carreras/facultades"],
       ["/admin/carreras/:path*", "/admin/facultades-y-carreras/carreras/:path*"],
       ["/admin/facultades-y-carreras", "/admin/facultades-y-carreras/facultades"],
+      ["/admin/asistente/chats/:path*", "/admin/asistente/uso"],
       ["/coordinacion/revisiones/:path*", "/coordinacion/revision/cola/:path*"],
       ["/coordinacion/revision", "/coordinacion/revision/cola"],
       ["/coordinacion/seguimiento", "/coordinacion/revision/seguimiento"],

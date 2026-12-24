@@ -1,7 +1,6 @@
 import { z } from "zod"
-import { CHAT_STATES } from "../lib/assistantChatState"
 import { is, nullableField } from "./fields"
-import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS, sortFields } from "./listSort"
+import { ASSISTANT_SPENDING_SORTS, sortFields } from "./listSort"
 
 export const SPENDING_GROUPS = ["carrera", "facultad", "periodo", "docente", "modelo"] as const
 
@@ -15,16 +14,7 @@ export type SpendingRange = (typeof SPENDING_RANGES)[number]
 
 export const DEFAULT_SPENDING_RANGE: SpendingRange = "30"
 
-const filters = {
-  q: nullableField("búsqueda", [is.string(), is.max(120)]),
-  period: nullableField("período", [is.uuid()]),
-  faculty: nullableField("facultad", [is.uuid()]),
-  career: nullableField("carrera", [is.uuid()]),
-  teacher: nullableField("docente", [is.uuid()]),
-  state: nullableField("estado", [is.string(), is.oneOf(CHAT_STATES)]),
-}
-
-export const assistantChatFiltersSchema = z.object({ ...filters, ...sortFields(ASSISTANT_CHAT_SORTS) })
+export const assistantUsageFiltersSchema = z.object({ period: nullableField("período", [is.uuid()]) })
 
 const spendingFilters = { range: nullableField("días", [is.string(), is.oneOf(SPENDING_RANGES)]) }
 

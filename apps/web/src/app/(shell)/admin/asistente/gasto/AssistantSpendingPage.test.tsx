@@ -13,8 +13,8 @@ const listing = (extra: Partial<Listing> = {}): Listing => ({
   group: "carrera",
   spending: {
     data: [
-      { id: "c1", name: "Software", chats: 3, questions: 10, average_usd: 0.0251, cost_usd: 1.251 },
-      { id: null, name: "Institucional", chats: 0, questions: 0, average_usd: null, cost_usd: 0.02 },
+      { id: "c1", code: "SW", name: "Software", chats: 3, questions: 10, average_usd: 0.0251, cost_usd: 1.251 },
+      { id: null, code: null, name: "Institucional", chats: 0, questions: 0, average_usd: null, cost_usd: 0.02 },
     ],
     current_page: 1, last_page: 1, per_page: 20, from: 1, to: 2, total: 2,
   },
@@ -22,7 +22,7 @@ const listing = (extra: Partial<Listing> = {}): Listing => ({
 })
 const summary = (extra: Partial<AssistantSpendingSummary> = {}): AssistantSpendingSummary => ({
   range: "30", from: "2026-11-25", to: "2026-12-24", unit: "day",
-  totals: { chats: 42, questions: 1260, cost_usd: 0.534, question_usd: 0.0037 },
+  totals: { chats: 42, questions: 1260, teachers: 7, cost_usd: 0.534, question_usd: 0.0037 },
   previous_usd: 0.43,
   uses: [
     { use: "chat", name: "Chat", times: 126, average_usd: 0.002, cost_usd: 0.247 },
@@ -67,7 +67,7 @@ describe("gasto del asistente", () => {
       [{ previous_usd: 1.068 }, { balance: null }, ["50 % menos que en los 30 días anteriores", "La IA elegida no lo informa ahora"]],
       [{ previous_usd: null }, { balance: { provider: "DeepSeek", amount: 1, currency: "USD", days: 5 } }, ["Nada en los 30 días anteriores", "A este ritmo alcanza para 5 días: conviene recargar"]],
       [{ range: "todo", previous_usd: null }, { balance: { provider: "DeepSeek", amount: 900, currency: "USD", days: 4000 } }, ["Desde el 25 nov 2026", "A este ritmo alcanza para más de un año"]],
-      [{ uses: [], series: [], totals: { chats: 0, questions: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Todavía no hay gasto para calcular cuánto alcanza", "Nadie preguntó en estos días", "Ninguno en estos días", "No hay gasto en estos días"]],
+      [{ uses: [], series: [], totals: { chats: 0, questions: 0, teachers: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Todavía no hay gasto para calcular cuánto alcanza", "Nadie preguntó en estos días", "Ninguno en estos días", "No hay gasto en estos días"]],
     ]
     for (const [given, balance, texts] of cases) {
       vi.mocked(getAssistantSpendingSummary).mockResolvedValue(summary(given))
@@ -95,19 +95,30 @@ describe("gasto del asistente", () => {
     ])
   })
 
-  it("muestra quién gasta más, de donde se abren sus chats, y el detalle con las mismas unidades en cada columna", async () => {
+  it("muestra quién gasta más, de donde se abre su uso, y el detalle con las mismas unidades en cada columna", async () => {
     const { container } = await mountPage()
 
     const top = screen.getByRole("list", { name: "Quién gasta más" })
-    expect(within(top).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Software", "/admin/asistente/chats?career=c1"]])
+    expect(within(top).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Software", "/admin/asistente/uso/carreras/sw"], ["Institucional", "/admin/asistente/uso/carreras/institucional"]])
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Carrera", "Chats", "Preguntas", "Costo por pregunta", "Costo"])
     const rows = [...container.querySelectorAll("tbody tr")]
     expect(cells(rows[0]!)).toEqual(["Software", "3", "10", "2,51 centavos", "1,25 USD"])
     expect(cells(rows[1]!)).toEqual(["Institucional", "—", "—", "—", "0,02 USD"])
-    fireEvent.click(rows[1]!)
-    expect(navigation.push).not.toHaveBeenCalled()
     fireEvent.click(rows[0]!)
-    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/chats?career=c1")
+    expect(navigation.push).toHaveBeenCalledWith("/admin/asistente/uso/carreras/sw")
+  })
+
+  it.each([
+    ["docente", { id: "t1", name: "Rosa", chats: 2 }, "/admin/asistente/uso/docentes/t1"],
+    ["docente", { id: "t2", name: "Quien solo subió documentos", chats: 0 }, null],
+    ["periodo", { id: "p1", name: "2026-2027", chats: 2 }, "/admin/asistente/uso?period=p1"],
+    ["facultad", { id: "f1", name: "Ciencias Administrativas", chats: 2 }, "/admin/asistente/uso?facultad=Ciencias+Administrativas"],
+    ["periodo", { id: null, name: "Sin período", chats: 0 }, null],
+  ] as const)("agrupado por %s, «$1.name» abre lo suyo o nada", async (group, item, href) => {
+    navigation.reset(`/admin/asistente/gasto?group=${group}`)
+    vi.mocked(getAssistantSpending).mockResolvedValue(listing({ group, spending: { ...listing().spending, data: [{ code: null, questions: 1, average_usd: 0.01, cost_usd: 0.01, ...item }], total: 1 } }))
+    const { container } = await mountPage()
+    expect(container.querySelector("tbody a")?.getAttribute("href") ?? null).toBe(href)
   })
 
   it("cambia de días con las pestañas y lo deja en la dirección", async () => {
@@ -122,7 +133,7 @@ describe("gasto del asistente", () => {
 
   it("abre como dice la dirección, y un modelo no lleva a ninguna lista", async () => {
     navigation.reset("/admin/asistente/gasto?group=modelo&range=todo")
-    vi.mocked(getAssistantSpending).mockResolvedValue(listing({ group: "modelo", spending: { ...listing().spending, data: [{ id: "deepseek-flash", name: "DeepSeek Flash", chats: 2, questions: 4, average_usd: 0.02, cost_usd: 0.08 }], total: 8 } }))
+    vi.mocked(getAssistantSpending).mockResolvedValue(listing({ group: "modelo", spending: { ...listing().spending, data: [{ id: "deepseek-flash", code: null, name: "DeepSeek Flash", chats: 2, questions: 4, average_usd: 0.02, cost_usd: 0.08 }], total: 8 } }))
     const { container } = await mountPage()
 
     expect(getAssistantSpending).toHaveBeenCalledWith({ range: "todo", group: "modelo", page: 1 })

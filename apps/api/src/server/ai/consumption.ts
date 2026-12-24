@@ -58,10 +58,10 @@ export async function consumptionOfAnswer(db: Db, messageId: string): Promise<Co
   return rows.map(({ input, cached, output, ...row }) => ({ ...row, usage: { prompt: input, cached, completion: output } }))
 }
 
-export async function consumptionOfSession(db: Db, sessionId: string): Promise<Map<string, StoredConsumption[]>> {
+export async function consumptionOfSessions(db: Db, sessionIds: string[]): Promise<Map<string, StoredConsumption[]>> {
   const rows = await db.$queryRaw<(StoredConsumption & { message: string })[]>`select gasto.referencia_id::text as message, gasto.uso as use, gasto.modelo as model, gasto.veces as times,
       gasto.tokens_entrada as input, gasto.tokens_cache as cached, gasto.tokens_salida as output, gasto.costo_usd::float8 as usd
     from consumo_ia gasto inner join mensajes_ia respuesta on respuesta.mensaje_ia_id = gasto.referencia_id
-    where respuesta.sesion_ia_id = ${sessionId}::uuid`
+    where respuesta.sesion_ia_id = any(${sessionIds}::uuid[])`
   return Map.groupBy(rows, ({ message }) => message)
 }

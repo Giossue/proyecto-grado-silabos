@@ -8,13 +8,13 @@ const answering = (body: unknown, status = 200) => ({ fetch: vi.fn<(url: string,
 const info = (currency: string, total_balance: unknown) => ({ currency, total_balance, granted_balance: "0.00", topped_up_balance: "0.00" })
 
 describe("how long the balance lasts", () => {
-  const spent = (usd: number, first: string | null) => ({ spendingTotals: async () => ({ chats: 0, questions: 0, usd, asked: usd }), firstSpending: vi.fn(async () => first) })
+  const spent = (usd: number, first: string | null) => ({ spendingTotals: async () => ({ chats: 0, questions: 0, teachers: 0, usd, asked: usd }), firstSpending: vi.fn(async () => first) })
   const balance = { provider: "DeepSeek", amount: 9, currency: "USD" }
 
   it("follows the pace of the last month, counting from the first day something was spent", async () => {
     const month = spent(3, "2026-11-25")
     expect(await balanceDays(balance, month, "2026-12-24")).toBe(90)
-    expect(month.firstSpending).toHaveBeenCalledWith({ from: "2026-11-25", to: "2026-12-24" })
+    expect(month.firstSpending).toHaveBeenCalledWith({ days: { from: "2026-11-25", to: "2026-12-24" } })
     expect(await balanceDays(balance, spent(3, "2026-12-22"), "2026-12-24")).toBe(9)
     expect(await balanceDays({ ...balance, amount: -1 }, month, "2026-12-24")).toBe(0)
   })

@@ -1,6 +1,6 @@
 import { isRecord } from "../configuration/phpValues"
 import type { AiConfig } from "./config"
-import type { AssistantUsageRepository } from "./usageListing"
+import type { SpendingRepository } from "./usageListing"
 import { DEEPSEEK_API, defaultHttpDeps, type HttpDeps } from "./gateway"
 
 export type AssistantBalance = { provider: string; amount: number; currency: string }
@@ -11,10 +11,10 @@ const RECENT_DAYS = 30
 const DAY = 86_400_000
 
 /** How many whole days the balance lasts at the pace of the last month; `null` when nothing was spent or it is not in dollars. */
-export async function balanceDays({ amount, currency }: AssistantBalance, usage: Pick<AssistantUsageRepository, "firstSpending" | "spendingTotals">, today: string): Promise<number | null> {
+export async function balanceDays({ amount, currency }: AssistantBalance, usage: Pick<SpendingRepository, "firstSpending" | "spendingTotals">, today: string): Promise<number | null> {
   if (currency !== "USD") return null
   const days = { from: new Date(Date.parse(today) - (RECENT_DAYS - 1) * DAY).toISOString().slice(0, 10), to: today }
-  const [first, { usd }] = await Promise.all([usage.firstSpending(days), usage.spendingTotals(days)])
+  const [first, { usd }] = await Promise.all([usage.firstSpending({ days }), usage.spendingTotals({ days })])
   if (first === null || usd <= 0) return null
   const elapsed = Math.round((Date.parse(today) - Date.parse(first)) / DAY) + 1
   return Math.floor(Math.max(0, amount) / (usd / elapsed))

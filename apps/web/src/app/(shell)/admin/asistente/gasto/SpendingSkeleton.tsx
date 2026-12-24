@@ -22,7 +22,7 @@ const BarsSkeleton = () => (
   </Card>
 )
 
-export function SpendingSkeleton() {
+export function SpendingSkeleton({ detail = true }: { detail?: boolean }) {
   return (
     <div className="flex flex-col gap-4" data-skeleton="spending" aria-busy="true">
       <span className="sr-only">Cargando contenido…</span>
@@ -49,7 +49,7 @@ export function SpendingSkeleton() {
           <BarsSkeleton />
           <BarsSkeleton />
         </div>
-        <TableLoadingSkeleton search={false} columns={5} rows={3} numbers={[2, 3, 4, 5]} cardFields={2} />
+        {detail ? <TableLoadingSkeleton search={false} columns={5} rows={3} numbers={[2, 3, 4, 5]} cardFields={2} /> : null}
       </div>
     </div>
   )

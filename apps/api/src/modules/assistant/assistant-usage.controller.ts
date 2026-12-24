@@ -1,34 +1,26 @@
 import { Controller, Get, Inject, Param } from "@nestjs/common"
 import { ApiForbiddenResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiQuery, ApiTags, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
-import { CHAT_STATES } from "@silabos/shared/lib/assistantChatState"
 import { SPENDING_GROUPS, SPENDING_RANGES } from "@silabos/shared/schemas/assistantUsage"
-import { ASSISTANT_CHAT_SORTS, ASSISTANT_SPENDING_SORTS, SORT_DIRECTIONS } from "@silabos/shared/schemas/listSort"
+import { ASSISTANT_SPENDING_SORTS, SORT_DIRECTIONS } from "@silabos/shared/schemas/listSort"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { PageContext, QueryInput, type PageLinks } from "../../common/decorators/query-input.decorator"
 import { Roles } from "../../common/decorators/roles.decorator"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
 import { balanceDays, type AssistantBalance } from "../../server/ai/balance"
-import { chatDetail, chatsListing, spendingListing, spendingSummary, type AssistantUsageRepository } from "../../server/ai/usageListing"
+import { careerSummary, careerUsage, teacherConversation, teacherUsage, usageByCareer, type AssistantUsageRepository } from "../../server/ai/usageByCareer"
+import { spendingListing, spendingSummary } from "../../server/ai/usageListing"
 import { jsonError } from "../../server/http/responses"
 import { institutionToday, systemNow } from "../../server/shared/clock"
 import { ROLE_ADMINISTRATOR } from "../../server/syllabus/policy"
 import { ASSISTANT_BALANCE, ASSISTANT_USAGE } from "./assistant-usage.tokens"
-import { AssistantChatFiltersDto, AssistantSpendingFiltersDto, AssistantSpendingSummaryDto } from "./dto/assistant-usage.dto"
+import { AssistantSpendingFiltersDto, AssistantSpendingSummaryDto, AssistantUsageFiltersDto } from "./dto/assistant-usage.dto"
 
 const VALIDATION = { description: "Errores por filtro.", type: ValidationErrorDto }
 const RANGE = { name: "range", required: false, enum: SPENDING_RANGES, description: "Últimos días, contando hoy; 30 de entrada." }
-const NOT_FOUND = { description: "El chat no existe.", type: MessageDto }
-
-function FilterQueries(sorts: readonly string[]) {
-  return (target: object, key: string | symbol, descriptor: PropertyDescriptor) => {
-    ApiQuery({ name: "q", required: false, type: String, description: "Nombre del docente o de la asignatura." })(target, key, descriptor)
-    for (const name of ["period", "faculty", "career", "teacher"]) ApiQuery({ name, required: false, format: "uuid", type: String })(target, key, descriptor)
-    ApiQuery({ name: "state", required: false, enum: CHAT_STATES, description: "Estado del chat: si sigue abierto o qué pasó con él o con su sílabo." })(target, key, descriptor)
-    ApiQuery({ name: "sort", required: false, enum: sorts })(target, key, descriptor)
-    ApiQuery({ name: "dir", required: false, enum: SORT_DIRECTIONS })(target, key, descriptor)
-    ApiQuery({ name: "page", required: false, type: Number })(target, key, descriptor)
-  }
-}
+const NO_CAREER = { description: "La carrera no existe.", type: MessageDto }
+const NO_TEACHER = { description: "El docente no existe.", type: MessageDto }
+const NO_CONVERSATION = { description: "No hay chats de ese docente en esa materia.", type: MessageDto }
+const CAREER = { name: "career", type: String, description: "Código de la carrera, o `institucional` para los documentos de todas." }
 
 @ApiTags("Uso del asistente del docente")
 @Controller("admin/assistant")
@@ -39,24 +31,58 @@ export class AssistantUsageController {
     @Inject(ASSISTANT_BALANCE) private readonly balanceNow: () => Promise<AssistantBalance | null>,
   ) {}
 
-  @Get("chats")
+  @Get("usage")
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
-  @FilterQueries(ASSISTANT_CHAT_SORTS)
-  @ApiOkResponse({ description: "Chats del asistente, de 20 en 20, con docente, asignatura, carrera, período, estado, preguntas y costo en dólares; en `state_reason` y `state_at`, por qué y cuándo dejó de existir su sílabo; `totals` suma todos los que pasan los filtros." })
+  @ApiQuery({ name: "period", required: false, format: "uuid", type: String })
+  @ApiOkResponse({ description: "Lo que usó cada carrera: docentes, preguntas, documentos leídos, costo en dólares y último uso. Los documentos institucionales van en una fila sin carrera." })
   @ApiUnprocessableEntityResponse(VALIDATION)
-  chats(@QueryInput() filters: AssistantChatFiltersDto, @PageContext() links: PageLinks) {
-    return chatsListing(this.usage, links, filters)
+  byCareer(@QueryInput() filters: AssistantUsageFiltersDto) {
+    return usageByCareer(this.usage, filters)
   }
 
-  @Get("chats/:chat")
+  @Get("usage/careers/:career")
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
-  @ApiParam({ name: "chat", format: "uuid" })
-  @ApiOkResponse({ description: "Un chat con sus preguntas y respuestas; cada respuesta trae en `usage` el modelo, los segundos, las herramientas, los tokens del chat y de los documentos, las consultas a internet y su costo." })
-  @ApiNotFoundResponse(NOT_FOUND)
-  async chat(@Param("chat") id: string) {
-    return (await chatDetail(this.usage, id, systemNow())) ?? jsonError(404, NOT_FOUND.description)
+  @ApiParam(CAREER)
+  @ApiOkResponse({ description: "El desglose de una carrera: en `threads`, lo que preguntó cada docente en cada materia y período; en `documents`, cada documento leído al subirlo, con su costo." })
+  @ApiNotFoundResponse(NO_CAREER)
+  async career(@Param("career") code: string) {
+    return (await careerUsage(this.usage, code)) ?? jsonError(404, NO_CAREER.description)
+  }
+
+  @Get("usage/careers/:career/summary")
+  @Authenticated({ verified: true, activeRole: "required" })
+  @Roles(ROLE_ADMINISTRATOR)
+  @ApiParam(CAREER)
+  @ApiQuery(RANGE)
+  @ApiOkResponse({ description: "El mismo resumen del gasto (`spending/summary`), solo de esa carrera, y las cinco personas que más gastaron." })
+  @ApiNotFoundResponse(NO_CAREER)
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  async careerSummary(@Param("career") code: string, @QueryInput() filters: AssistantSpendingSummaryDto) {
+    return (await careerSummary(this.usage, code, filters, institutionToday())) ?? jsonError(404, NO_CAREER.description)
+  }
+
+  @Get("usage/teachers/:teacher")
+  @Authenticated({ verified: true, activeRole: "required" })
+  @Roles(ROLE_ADMINISTRATOR)
+  @ApiParam({ name: "teacher", format: "uuid" })
+  @ApiOkResponse({ description: "Un docente y las materias en las que usó el asistente, la más reciente primero." })
+  @ApiNotFoundResponse(NO_TEACHER)
+  async teacher(@Param("teacher") id: string) {
+    return (await teacherUsage(this.usage, id)) ?? jsonError(404, NO_TEACHER.description)
+  }
+
+  @Get("usage/teachers/:teacher/parallels/:parallel/periods/:period")
+  @Authenticated({ verified: true, activeRole: "required" })
+  @Roles(ROLE_ADMINISTRATOR)
+  @ApiParam({ name: "teacher", format: "uuid" })
+  @ApiParam({ name: "parallel", format: "uuid" })
+  @ApiParam({ name: "period", format: "uuid" })
+  @ApiOkResponse({ description: "Todos los chats de un docente en una materia y un período, en orden, con sus mensajes; cada respuesta trae en `usage` el modelo, los segundos, los tokens, las consultas a internet y su costo, y cada chat, si sigue abierto o qué pasó con su sílabo." })
+  @ApiNotFoundResponse(NO_CONVERSATION)
+  async conversation(@Param("teacher") teacher: string, @Param("parallel") parallel: string, @Param("period") period: string) {
+    return (await teacherConversation(this.usage, teacher, parallel, period, systemNow())) ?? jsonError(404, NO_CONVERSATION.description)
   }
 
   @Get("spending")

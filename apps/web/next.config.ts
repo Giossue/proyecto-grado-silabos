@@ -33,6 +33,7 @@ const movedPages = [
   { source: `${oldStructure}/:section`, destination: faculties },
   { source: "/admin/carreras/:path*", destination: `${careers}/:path*` },
   { source: "/admin/facultades-y-carreras", destination: faculties },
+  { source: "/admin/asistente/chats/:path*", destination: "/admin/asistente/uso" },
   { source: `${coordination}/revisiones/:path*`, destination: `${coordination}/revision/cola/:path*` },
   { source: `${coordination}/revision`, destination: `${coordination}/revision/cola` },
   { source: `${coordination}/seguimiento`, destination: `${coordination}/revision/seguimiento` },

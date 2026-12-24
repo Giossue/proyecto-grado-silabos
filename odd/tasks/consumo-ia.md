@@ -10,6 +10,7 @@ Objetivo: que «Gasto» diga en qué se va el dinero (chat, documentos, internet
 - S4 — «Gasto» suma solo esa tabla: agrega «Por uso», que es la vista de entrada, y el saldo de la cuenta de DeepSeek.
 - S5 — Las búsquedas en internet también cuentan: 0,75 USD por cada 1000 consultas con resultado.
 - S6 — Tablero (2026-12-24), textual: «en gasto sería como graficas, tablas y así, no el mismo diseño como el resto, que muestras una tabla y ya, veamos que librerias importamos para gráficas» y «ok hagamoslo». Recuadros, gráfica por día, en qué se va, quién gasta más y el detalle. Sin buscador ni filtros («Este buscador ya no tiene sentido y mucho menos ese filtro»). Reemplaza la vista «Por uso» de S4.
+- S7 — Uso por carrera (2026-12-24), textual: «ahora arreglemos acá, toca mejorar el orden, porque ver una fila por chat es lo peor que podemos hacer», «meejor por carrera creo, cuando le doy click me manda a otra pagina con detalles, similar a como lo hace cuando admin da click en una carrera, ahí si que desgloce cada cosa» y «ya no debe llamarse chats, otra cosa, porque ahí incluirá ya no solo chat». La lista «Chats» pasa a «Uso por carrera»; cada carrera abre su desglose en Resumen, Docentes, Materias y Documentos, y cada docente, lo que preguntó en cada materia.
 
 ## Tasks
 
@@ -19,6 +20,7 @@ Objetivo: que «Gasto» diga en qué se va el dinero (chat, documentos, internet
 - [x] T4 — revisión independiente (L7).
 - [ ] T5 — producción: migración aplicada el 2026-12-24 (L6); el push lo hace el usuario. Una respuesta que se escriba entre la migración y el despliegue deja su costo en el JSON: después del despliegue, buscar `contenido_mensaje ? 'costo_usd'` y pasarla, borrando antes las filas que ya tuviera esa respuesta para no contarla dos veces.
 - [x] T6 (S6) — resumen en la API, tablero con Recharts y colores validados.
+- [x] T7 (S7) — «Uso por carrera» en la API y en la pantalla; se quitan la lista y la página de un chat.
 
 ## Log
 
@@ -32,3 +34,4 @@ Objetivo: que «Gasto» diga en qué se va el dinero (chat, documentos, internet
 - L8 (2026-12-24) — El usuario subió el código y pidió borrar los chats y el consumo en producción (3 chats, 12 mensajes, 6 consumos) y en local (7, 28 y 11). En producción, con respaldo; sílabos y usuarios, iguales antes y después.
 - L9 (2026-12-24) — Recharts, porque ya venía en el paquete de la UEB y es el que usa shadcn; se descartaron ECharts, Nivo y Tremor por sumar otra librería. Los cuatro tonos se distinguen también con daltonismo (diferencia mínima 14,6); no cumplen el mínimo de color de una paleta de categorías porque el tema oscuro del proyecto no admite azul ni colores sueltos, así que cada uno va siempre con su nombre y su monto.
 - L10 (2026-12-24) — Datos de ejemplo en la base local para verlo lleno (`temp/gasto-ejemplo/poner.sql`, identificadores que empiezan por `eeeeeeee-`): se quitan con `quitar.sql` cuando el usuario apruebe la pantalla. La suma de la gráfica es igual al total en los cuatro tramos.
+- L11 (2026-12-24) — En la base local, las carreras más «Institucional» suman lo mismo que «Gasto» (1,136612 USD), y los docentes de una carrera suman lo de sus chats. Los chats de una misma materia se leen unidos porque el docente abre varios para lo mismo. No hay migración.
