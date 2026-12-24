@@ -7,7 +7,7 @@ import { STEP_LIMIT, TEACHER_NOT_ALLOWED, TIME_LIMIT, TOO_MANY_ERRORS, userTag }
 import { aiConfig, type AiConfig } from "./config"
 import { AiContractException, AiProviderError, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
 import { assistantSnapshot, OMITTED } from "./teacherContext"
-import { DocumentReaderUnavailable, READER_BYTES, READER_INSTRUCTIONS, type DocumentReader, type ReadRequest } from "./documentReader"
+import { DocumentReaderUnavailable, READER_BYTES, READER_DOCUMENTS, READER_INSTRUCTIONS, type DocumentReader, type ReadRequest } from "./documentReader"
 import { runTeacherAssistant, teacherHistory, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
 import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER } from "./teacherGateway"
 import type { SupportDocuments } from "./teacherDocuments"
@@ -221,12 +221,14 @@ describe("reading the support documents", () => {
   it("refuses documents outside the list, an empty question and files that are too large together, without calling the reader", async () => {
     const { reader, received } = reading()
     const large = documents({ list: [{ title: "Grande", summary: "", bytes: READER_BYTES, fileId: "v-1" }, { title: "Otro", summary: "", bytes: 1, fileId: "v-2" }] })
+    const many = documents({ list: Array.from({ length: READER_DOCUMENTS + 1 }, (_, index) => ({ title: `D${index}`, summary: "", bytes: 1, fileId: `v-${index}` })) })
     for (const [asked, error, found] of [
       [readingOf([]), "«documentos» debe ser", documents()],
       [readingOf([1, 3]), "«documentos» debe ser", documents()],
       [readingOf("1"), "«documentos» debe ser", documents()],
       [readingOf([1], " "), "Escriba en «pregunta»", documents()],
       [readingOf([1, 2]), "demasiado grandes", large],
+      [readingOf(many.list.map((_, index) => index + 1)), `hasta ${READER_DOCUMENTS} documentos`, many],
     ] as const) {
       world.documents = found
       script([asked, answer("Listo.")])

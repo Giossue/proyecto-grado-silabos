@@ -25,6 +25,9 @@ RUN rm -rf node_modules apps/api/node_modules packages/shared/node_modules apps/
   && rm -rf node_modules/.pnpm/next@* node_modules/.pnpm/@next+*
 
 FROM node:24-bookworm-slim AS runtime
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends poppler-utils \
+  && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production API_PORT=8000 PUBLIC_ASSETS_PATH=/app/assets STORAGE_PATH=/data/storage
 COPY --from=production /app /app
 COPY assets /app/assets

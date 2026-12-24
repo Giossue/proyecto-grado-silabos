@@ -3,7 +3,7 @@ import { ANSWER, toolError, toolFinish, toolOk, type ToolResult } from "./assist
 import type { AiToolCall, AiToolSpec } from "./gateway"
 import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
-import { DocumentReaderUnavailable, READER_BYTES, READER_INSTRUCTIONS, type DocumentReader, type Spent } from "./documentReader"
+import { DocumentReaderUnavailable, READER_BYTES, READER_DOCUMENTS, READER_INSTRUCTIONS, type DocumentReader, type Spent } from "./documentReader"
 import type { DocumentFact, ListedDocument } from "./teacherDocuments"
 import { WebPageRefused, WebSearchUnavailable, type WebSearch, type WebSource } from "./webSearch"
 
@@ -109,6 +109,7 @@ const ANSWER_SECONDS = 30
 const MIN_READ_SECONDS = 10
 const NO_TIME = "No queda tiempo para leer los documentos. Responda con lo que ya tiene."
 const TOO_LARGE = "Esos documentos juntos son demasiado grandes. Pida menos documentos por vez."
+const TOO_MANY = `Pida hasta ${READER_DOCUMENTS} documentos por vez.`
 
 const readDocuments: TeacherTool = {
   spec: {
@@ -125,6 +126,7 @@ const readDocuments: TeacherTool = {
     if (asked === null) return toolError(NOT_LISTED)
     const question = typeof args.pregunta === "string" ? cleanText(args.pregunta) : ""
     if (question === "" || [...question].length > QUESTION_CHARACTERS) return toolError(`Escriba en «pregunta» de 1 a ${QUESTION_CHARACTERS} caracteres.`)
+    if (asked.length > READER_DOCUMENTS) return toolError(TOO_MANY)
     if (asked.reduce((sum, document) => sum + document.bytes, 0) > READER_BYTES) return toolError(TOO_LARGE)
     const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
     if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
