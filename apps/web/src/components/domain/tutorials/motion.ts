@@ -55,7 +55,7 @@ export const typeLines = (tools: SceneTools, lines: HTMLElement[], secondsPerLin
         duration: secondsPerLine,
         ease: `steps(${letters})`,
         onUpdate() {
-          const strokes = Math.floor((this.progress() * letters) / 3)
+          const strokes = Math.floor((this.progress() * letters) / 2)
           if (strokes > typed) tools.sound("key")
           typed = strokes
         },

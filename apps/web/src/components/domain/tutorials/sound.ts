@@ -10,10 +10,11 @@ type Note = { from: number; to?: number; at?: number; length: number; volume: nu
 type Breath = { from: number; to: number; length: number; volume: number; sharpness: number; tremor?: number }
 
 const NOTES: Partial<Record<SoundName, Note[]>> = {
+  key: [{ from: 320, to: 140, length: 0.05, volume: 0.45, type: "triangle" }],
   pop: [{ from: 520, to: 840, length: 0.12, volume: 0.35 }],
   click: [
-    { from: 1500, to: 700, length: 0.035, volume: 0.45, type: "triangle" },
-    { from: 1000, to: 500, at: 0.09, length: 0.035, volume: 0.25, type: "triangle" },
+    { from: 1500, to: 700, length: 0.035, volume: 0.6, type: "triangle" },
+    { from: 1000, to: 500, at: 0.09, length: 0.035, volume: 0.35, type: "triangle" },
   ],
   status: [
     { from: 587, length: 0.16, volume: 0.3 },
@@ -23,9 +24,9 @@ const NOTES: Partial<Record<SoundName, Note[]>> = {
 }
 
 const BREATHS: Partial<Record<SoundName, Breath>> = {
-  key: { from: 2600, to: 1800, length: 0.03, volume: 0.3, sharpness: 1.5 },
-  paper: { from: 500, to: 2400, length: 0.5, volume: 0.35, sharpness: 0.9 },
-  sign: { from: 2600, to: 3600, length: 0.8, volume: 0.22, sharpness: 2.5, tremor: 9 },
+  key: { from: 3200, to: 1800, length: 0.045, volume: 1.1, sharpness: 0.8 },
+  paper: { from: 500, to: 2400, length: 0.5, volume: 0.85, sharpness: 0.9 },
+  sign: { from: 2600, to: 3600, length: 0.8, volume: 0.75, sharpness: 2.5, tremor: 9 },
 }
 
 const silent: Soundboard = { play: () => {}, mute: () => {}, resume: () => {}, pause: () => {}, close: () => {} }
@@ -55,7 +56,7 @@ export const createSoundboard = (muted: boolean): Soundboard => {
     source.type = type
     source.frequency.setValueAtTime(from, start)
     source.frequency.exponentialRampToValueAtTime(to, start + length)
-    source.connect(envelope(start, length, volume, 0.008))
+    source.connect(envelope(start, length, volume, Math.min(length * 0.1, 0.008)))
     source.start(start)
     source.stop(start + length)
   }
@@ -69,7 +70,7 @@ export const createSoundboard = (muted: boolean): Soundboard => {
     filter.Q.value = sharpness
     filter.frequency.setValueAtTime(from, start)
     filter.frequency.exponentialRampToValueAtTime(to, start + length)
-    const shape = envelope(start, length, volume, Math.min(length * 0.3, 0.1))
+    const shape = envelope(start, length, volume, length < 0.1 ? 0.002 : 0.1)
     source.connect(filter)
     if (tremor) {
       const strokes = context.createGain()
