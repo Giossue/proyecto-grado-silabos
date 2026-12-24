@@ -96,7 +96,7 @@ export async function approvedRevisionOf(page: Page): Promise<string> {
 export const stampCount = (text: string): number => (text.match(/Firmado electrónicamente por/gi) ?? []).length
 
 const sectionTabs = (page: Page): Locator => page.getByRole("tablist", { name: "Secciones del sílabo" })
-const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
+const HOLD_MESSAGE = "Este campo es obligatorio."
 
 /** Presses «Siguiente». When the wizard holds the section, fills what it marks as missing and presses again. */
 async function nextSection(page: Page): Promise<void> {

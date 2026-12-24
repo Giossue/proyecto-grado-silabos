@@ -1444,10 +1444,10 @@ describe("TeacherSyllabusDetailPage", () => {
     await click(buttonNamed(page, "Siguiente")!)
     expect(tab("Descripción").getAttribute("aria-selected")).toBe("true")
     expect(page.container.querySelector("#field-field-1")!.getAttribute("data-invalid")).toBe("true")
-    expect(page.container.textContent).toContain("Complete este campo para pasar a la siguiente sección.")
+    expect(page.container.textContent).toContain("Este campo es obligatorio.")
 
     await typeText(page, "Contenido nuevo")
-    expect(page.container.textContent).not.toContain("Complete este campo para pasar a la siguiente sección.")
+    expect(page.container.textContent).not.toContain("Este campo es obligatorio.")
     expect(tab("Bibliografía").hasAttribute("data-locked")).toBe(false)
     await click(buttonNamed(page, "Siguiente")!)
     expect(tab("Bibliografía").getAttribute("aria-selected")).toBe("true")

@@ -44,7 +44,7 @@ export type SyllabusTeacherFormProps = {
   comments?: TeacherComment[]
 }
 
-export const HOLD_MESSAGE = "Complete este campo para pasar a la siguiente sección."
+export const HOLD_MESSAGE = "Este campo es obligatorio."
 
 const SURFACE = "rounded-md bg-card shadow-surface ring-1 ring-surface-ring"
 
