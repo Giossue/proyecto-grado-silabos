@@ -127,8 +127,8 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
 
   const facultyName = faculties.find((faculty) => faculty.id === career.faculty_id)?.nombre ?? "Facultad no disponible"
   const statusAction: DialogAction = career.active
-    ? { key: "status", label: "Desactivar carrera", icon: PowerOff, destructive: true, disabled: Boolean(career.deactivate_block), disabledReason: career.deactivate_block ?? undefined }
-    : { key: "status", label: "Reactivar carrera", icon: Power }
+    ? { key: "status", label: "Desactivar", icon: PowerOff, destructive: true, disabled: Boolean(career.deactivate_block), disabledReason: career.deactivate_block ?? undefined }
+    : { key: "status", label: "Reactivar", icon: Power }
 
   const cancel = (): void => {
     form.reset(initial)
@@ -272,7 +272,7 @@ function DataRow({ label, htmlFor, children }: { label: ReactNode; htmlFor?: str
 
 export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title="Datos de la carrera" size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-46", "w-33"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode={careerCode} current="data" />}>
+    <PageFrame title="Datos de la carrera" size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-31", "w-33"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerPicker careerCode={careerCode} current="data" />}>
       <AdminCareerTabs careerCode={careerCode} current="data" />
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />

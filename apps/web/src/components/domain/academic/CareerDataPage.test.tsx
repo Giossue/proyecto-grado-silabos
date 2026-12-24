@@ -37,7 +37,7 @@ beforeEach(() => {
 })
 
 describe("CareerDataPage", () => {
-  it("muestra los datos de la carrera en una lista, con «Desactivar carrera» y «Editar datos» arriba, sin ventana", async () => {
+  it("muestra los datos de la carrera en una lista, con «Desactivar» y «Editar datos» arriba, sin ventana", async () => {
     show()
     await flush()
 
@@ -46,7 +46,7 @@ describe("CareerDataPage", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(rows()).toEqual(["Facultad asociada | Ciencias", "Nombre de carrera | Software", "Código de carrera | SW", "Estado | Activa"])
     expect(document.body.querySelector("input")).toBeNull()
-    expect(screen.getByRole("button", { name: "Desactivar carrera" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Desactivar" })).toBeEnabled()
     expect(screen.queryByRole("button", { name: "Guardar cambios" })).toBeNull()
   })
 
@@ -56,7 +56,7 @@ describe("CareerDataPage", () => {
     await edit()
 
     expect(screen.queryByRole("button", { name: "Editar datos" })).toBeNull()
-    expect(screen.queryByRole("button", { name: "Desactivar carrera" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Desactivar" })).toBeNull()
     expect(screen.getByLabelText(/Facultad asociada/).textContent).toBe("Ciencias")
     expect(input("career-name").value).toBe("Software")
     expect(input("career-code").value).toBe("SW")
@@ -121,7 +121,7 @@ describe("CareerDataPage", () => {
     show()
     await flush()
     expect(document.body.textContent).toContain("Activa")
-    fireEvent.click(screen.getByRole("button", { name: "Desactivar carrera" }))
+    fireEvent.click(screen.getByRole("button", { name: "Desactivar" }))
     await flush()
 
     expect(screen.getByRole("dialog").textContent).toContain(
@@ -138,7 +138,7 @@ describe("CareerDataPage", () => {
     show({ deactivate_block: "La carrera participa en un proceso de sílabos en curso. Espere a que se cierre." })
     await flush()
 
-    expect(screen.getByRole("button", { name: "Desactivar carrera" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Desactivar" })).toBeDisabled()
     expect(document.body.textContent).toContain("La carrera participa en un proceso de sílabos en curso. Espere a que se cierre.")
   })
 
@@ -147,7 +147,7 @@ describe("CareerDataPage", () => {
     show({ active: false })
     await flush()
     expect(document.body.textContent).toContain("Inactiva")
-    fireEvent.click(screen.getByRole("button", { name: "Reactivar carrera" }))
+    fireEvent.click(screen.getByRole("button", { name: "Reactivar" }))
     await flush()
 
     expect(screen.getByRole("dialog").textContent).toContain("«Software» volverá a participar en los próximos procesos de sílabos")

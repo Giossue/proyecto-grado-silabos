@@ -167,7 +167,7 @@ for (const screen of ['malla', 'materias-asignaciones', 'docentes']) {
 }
 screenTours['/admin/facultades-y-carreras/carreras/:career/datos'] = [
   step('[data-tour="career-data"]', 'Datos', 'Aquí ve la facultad, el nombre, el código y el estado de la carrera', 'top'),
-  step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar carrera» la saca de los procesos de sílabos; su historial se conserva', 'left'),
+  step(ACTIONS, 'Editar y desactivar', 'Con «Editar datos» los cambia y luego pulsa «Guardar cambios». «Desactivar» la saca de los procesos de sílabos; su historial se conserva', 'left'),
 ];
 screenTours['/admin/facultades-y-carreras/carreras/:career/proyecto-carrera'] = [
   step(ACTIONS, 'Nuevo grupo', 'Se abre una ventana de tres pasos: nombre y opciones (Enter agrega cada una), en qué campos las verá el docente y para qué materias', 'left'),
