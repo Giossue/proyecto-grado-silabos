@@ -29,7 +29,7 @@ import { TEACHER_ASSISTANT_MESSAGE_MAX, teacherAssistantRequestSchema } from "@s
 const SUGGESTIONS = [
   "Mejore la redacción de lo que ya escribí",
   "¿Qué me recomienda en los campos vacíos?",
-  "Compare mis textos con las horas y semanas",
+  "Revise si mis textos concuerdan entre sí",
 ]
 
 const PANEL_ID = "teacher-assistant-panel"

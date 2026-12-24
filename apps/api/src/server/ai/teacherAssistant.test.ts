@@ -409,7 +409,7 @@ describe("what the teacher assistant knows about each field", () => {
 
     const system = gateway.requests[0]!.system
     for (const rule of [
-      "redacta cada resultado a partir del objetivo del mismo número",
+      "si cada entrada sale de la del mismo número en otra lista, sugiere la misma cantidad y en el mismo orden",
       "Nada se copia solo de un campo a otro",
       "«Escriba de 1 a 8 respuestas»",
       "cada casilla como «columna: contenido»",

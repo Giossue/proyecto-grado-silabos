@@ -30,10 +30,16 @@ describe("the instructions of the teacher assistant", () => {
   })
 
   it("tell the assistant to use the documents before suggesting what they regulate, not to repeat a useless reading and to give both sides of a contradiction", () => {
-    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("antes de sugerir textos para los campos de evaluación")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("antes de sugerir un texto nuevo para un campo cuyo tema trate alguno de ellos")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("no leas otra vez el mismo documento con otras palabras")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("da las dos con su página")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La malla de leer_malla es la que vale para el sílabo")
+  })
+
+  it("work with any template: no rule names a field or a datum of a particular one", () => {
+    const particular = /\b(semanas?|unidad(es)?|objetivos?|resultados? de aprendizaje|habilidades|evaluación|metodología|conducta|descripción|correquisitos?)\b/iu
+    for (const clave of ["contexto", "trabajo", "recomendar", "limites"] as const) expect(DEFAULT_INSTRUCTIONS[clave].match(particular)?.[0], clave).toBeUndefined()
+    expect(DEFAULT_INSTRUCTIONS.contexto).toContain("no por cómo suele ser un sílabo")
   })
 
   it("answer a short question with just what was asked", () => {

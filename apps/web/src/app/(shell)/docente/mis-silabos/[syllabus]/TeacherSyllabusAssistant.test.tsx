@@ -363,7 +363,7 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     expect(suggestions.length).toBeGreaterThan(0)
     expect(suggestions.length).toBeLessThanOrEqual(3)
     for (const suggestion of suggestions) {
-      expect(suggestion.textContent).not.toMatch(/internet|bibliotec|bibliograf|libro|tabla|enlace/i)
+      expect(suggestion.textContent).not.toMatch(/internet|bibliotec|bibliograf|libro|tabla|enlace|semana/i)
       expect(suggestion.querySelector("svg")).not.toBeNull()
     }
     await click(suggestions[0]!)
