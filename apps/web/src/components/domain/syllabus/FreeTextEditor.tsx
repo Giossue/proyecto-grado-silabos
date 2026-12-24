@@ -17,6 +17,7 @@ import { MenuTooltip } from "@/components/domain/MenuTooltip"
 import { DocumentResponse, DocumentTableCell, DocumentTableHeader, DocumentVariable, variableNode } from "@/components/domain/syllabus/fieldDocumentExtensions"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useFieldControl } from "@/components/ui/field-context"
 import { pageSpacersPlugin } from "@/lib/editorPageSpacers"
 import { onlyTeacherWrites } from "@/lib/fieldResponses"
 import { DOCUMENT_CELL_COLORS, paintCell } from "@/lib/documentPalette"
@@ -242,9 +243,10 @@ export function FreeTextEditor({
     extensions: editorExtensions({ bare, align, spaces, lockTables, labels: Object.fromEntries(variables.map((item) => [item.key, item.label])) }),
   }))
 
+  const { "aria-invalid": invalid = false, "aria-describedby": described = describedBy } = useFieldControl(describedBy)
   const editorProps = useMemo(
-    () => ({ ...setup.editorProps, attributes: { ...setup.editorProps.attributes, "aria-label": label, ...(describedBy ? { "aria-describedby": describedBy } : {}) } }),
-    [setup, label, describedBy],
+    () => ({ ...setup.editorProps, attributes: { ...setup.editorProps.attributes, "aria-label": label, ...(described ? { "aria-describedby": described } : {}), ...(invalid ? { "aria-invalid": "true" } : {}) } }),
+    [setup, label, described, invalid],
   )
 
   const editor = useEditor({
@@ -362,8 +364,9 @@ export function FreeTextEditor({
 
   return (
     <div
-      className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-md border border-input bg-control", offered && "relative", "data-disabled:cursor-not-allowed data-disabled:opacity-50", !bare && "data-disabled:bg-input/50 dark:data-disabled:bg-input/80")}
+      className={cn("free-text-editor group/editor flex min-w-0 flex-col", spaces && "free-text-editor--app", bare ? "bg-transparent" : "rounded-md border border-input bg-control data-invalid:border-destructive! data-invalid:ring-3 data-invalid:ring-destructive/20 dark:data-invalid:ring-destructive/40", offered && "relative", "data-disabled:cursor-not-allowed data-disabled:opacity-50", !bare && "data-disabled:bg-input/50 dark:data-disabled:bg-input/80")}
       data-disabled={disabled || undefined}
+      data-invalid={invalid || undefined}
       {...(offered ? focusProps : {})}
     >
       {editor && toolbar ? (

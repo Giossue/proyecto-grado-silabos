@@ -116,7 +116,7 @@ async function nextSection(page: Page): Promise<void> {
       await chooseFirstOption(page, choice.first())
       continue
     }
-    const box = held.locator('[data-invalid="true"]').getByRole("textbox").first()
+    const box = held.getByRole("textbox").first()
     const text = `Completado por la prueba ${filled + 1}`
     if (await box.evaluate((element) => element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement)) await box.fill(text)
     else {

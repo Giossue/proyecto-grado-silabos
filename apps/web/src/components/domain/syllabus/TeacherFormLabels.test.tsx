@@ -155,6 +155,23 @@ describe("Formulario del docente", () => {
     expect(tabs[1]!.hasAttribute("aria-controls")).toBe(false)
   })
 
+  it("con un error el editor de texto lleva el borde rojo y lo que hay dentro del campo conserva su color", async () => {
+    const [plain] = sections("formacion_docente", "Formación")
+    const { container, rerender } = render(<SyllabusTeacherForm sections={[plain!]} errors={() => ["Falta"]} />)
+    await flush()
+    const editor = (): HTMLElement => container.querySelector<HTMLElement>(".free-text-editor")!
+    const box = (): HTMLElement => editor().querySelector<HTMLElement>('[role="textbox"]')!
+    expect(editor()).toHaveAttribute("data-invalid", "true")
+    expect(box()).toHaveAttribute("aria-invalid", "true")
+    expect(document.getElementById(box().getAttribute("aria-describedby")!.split(" ").at(-1)!)).toHaveTextContent("Falta")
+    expect(container.querySelector('[data-slot="field"]')!.className).not.toContain("text-destructive-text")
+
+    rerender(<SyllabusTeacherForm sections={[plain!]} />)
+    await flush()
+    expect(editor()).not.toHaveAttribute("data-invalid")
+    expect(box()).not.toHaveAttribute("aria-invalid")
+  })
+
   it("con una sola sección no hay pestañas ni panel de pestaña", async () => {
     const { container } = render(<SyllabusTeacherForm sections={sections("formacion_docente", "Formación")} />)
     await flush()

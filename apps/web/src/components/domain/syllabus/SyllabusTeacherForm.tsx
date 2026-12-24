@@ -284,7 +284,7 @@ export function SyllabusTeacherForm({
                           <CommentCard key={comment.index} comment={comment} inField />
                         ))}
                         {isTeacherField(field) ? (
-                          <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0}>
+                          <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0} className="data-[invalid=true]:text-card-foreground">
                             <FieldLabel htmlFor={`input-${field.id}`} required={field.required} className="sr-only">
                               {fieldTitle(field, section)}
                             </FieldLabel>
@@ -299,13 +299,16 @@ export function SyllabusTeacherForm({
                               />
                               {titled ? null : statusNode}
                             </OptionFieldProvider>
+                            <FieldError errors={fieldErrors} />
                           </Field>
                         ) : (
-                          <div id={`field-${field.id}`} data-locked-field={field.id}>
-                            <FreeTextContent value={field.document ?? field.value} />
-                          </div>
+                          <>
+                            <div id={`field-${field.id}`} data-locked-field={field.id}>
+                              <FreeTextContent value={field.document ?? field.value} />
+                            </div>
+                            <FieldError errors={fieldErrors} />
+                          </>
                         )}
-                        <FieldError errors={fieldErrors} />
                       </div>
                     </div>
                   )
