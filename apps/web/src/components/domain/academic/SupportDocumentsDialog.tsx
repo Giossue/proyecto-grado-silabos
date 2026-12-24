@@ -7,6 +7,7 @@ import { type SupportDocument } from "@/api/support-documents"
 import { openSupportDocument } from "@/components/domain/academic/supportDocumentViewer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { Spinner } from "@/components/ui/spinner"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { teacherSupportDocumentsQuery } from "@/queries/supportDocuments"
@@ -41,7 +42,7 @@ export function SupportDocumentsDialog({ documents, open, onOpenChange }: Suppor
             <DialogDescription>Documentación de apoyo para la elaboración del sílabo</DialogDescription>
           </DialogHeader>
           {documents.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Sin documentos compartidos</p>
+            <EmptyState bare title="Sin documentos compartidos" />
           ) : (
             <ul className="flex flex-col divide-y rounded-md border">
               {documents.map((document) => (

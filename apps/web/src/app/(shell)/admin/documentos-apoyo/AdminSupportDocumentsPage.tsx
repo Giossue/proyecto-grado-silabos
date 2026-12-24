@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText, ListX, Pencil, Plus } from "lucide-react"
+import { ListX, Pencil, Plus } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useRef, useState } from "react"
 import { ApiError } from "@/api/client"
@@ -131,7 +131,7 @@ export default function AdminSupportDocumentsPage() {
           <SupportDocumentTypesSkeleton />
         )
       ) : types.length === 0 ? (
-        <EmptyState icon={FileText} title="Sin documentos requeridos" />
+        <EmptyState title="Sin documentos requeridos" />
       ) : (
         <Card data-tour="support-document-types" className="gap-0 px-(--card-spacing) py-2">
           <ul aria-label="Documentos requeridos" className="@container divide-y">

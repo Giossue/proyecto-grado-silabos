@@ -12,6 +12,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useMissingPage } from "@/composables/useMissingPage"
 import { PHONE, useMediaQuery } from "@/hooks/useMediaQuery"
@@ -170,9 +171,7 @@ export default function AssistantTeacherPage() {
             <Conversation key={threadKey(thread)} teacher={data.teacher} thread={thread} />
           </div>
         ) : (
-          <Card>
-            <CardContent className="text-center text-muted-foreground">Sin uso registrado</CardContent>
-          </Card>
+          <EmptyState title="Sin uso registrado" />
         )
       ) : null}
     </PageFrame>

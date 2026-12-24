@@ -5,6 +5,7 @@ import { useQuery, type QueryKey } from "@tanstack/react-query"
 import { ApiError } from "@/api/client"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
 
 type DocumentPdfProps = {
@@ -28,7 +29,7 @@ const PREPARING_POLL_MS = 3000
 export function DocumentPdf({ queryKey, load, title, missing, loading, keep = true, fileName, viewer }: DocumentPdfProps) {
   const pdf = useQuery({ queryKey, queryFn: load, staleTime: Infinity, gcTime: keep ? undefined : 0, refetchOnWindowFocus: false, retry: false, refetchInterval: (query) => (isPreparing(query.state.error) ? PREPARING_POLL_MS : false) })
 
-  if (pdf.isError && isMissing(pdf.error)) return missing ?? <p className="rounded-lg border bg-card py-10 text-center text-sm text-muted-foreground">Sin documento</p>
+  if (pdf.isError && isMissing(pdf.error)) return missing ?? <EmptyState title="Sin documento" />
   if (pdf.isError && isPreparing(pdf.error)) {
     return (
       <div role="status" aria-live="polite" className="relative">

@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import { InboxIcon } from "lucide-react"
+import { EmptyBox } from "@/components/ui/empty-box"
 
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { withoutFinalPeriodText } from "@/components/ui/plain-text"
@@ -269,8 +269,8 @@ function TableEmpty({
       >
         <Empty className="gap-3 rounded-none border-0 p-6 md:p-10">
           <EmptyHeader className="gap-3">
-            <EmptyMedia className="text-muted-foreground [&_svg]:size-6">
-              <InboxIcon aria-hidden="true" />
+            <EmptyMedia>
+              <EmptyBox />
             </EmptyMedia>
             <EmptyTitle className="text-base font-normal text-muted-foreground">
               {withoutFinalPeriodText(children)}

@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/domain/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { facultyWindowToOpen, rememberCareerOrigin, saveFacultyWindow } from "@/lib/facultyWindow"
 import { clickableRowClass, highlightCardClass, rowLinkClass } from "@/lib/rowActivation"
 import { paths } from "@/lib/routes"
@@ -77,7 +78,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
   const viewing = faculties.find((faculty) => faculty.id === viewingId) ?? null
 
   if (faculties.length === 0) {
-    return <p className="py-10 text-center text-muted-foreground">No existen facultades registradas</p>
+    return <EmptyState title="No existen facultades registradas" />
   }
 
   return (
@@ -91,7 +92,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
         filters={<CatalogStatusFilter id="faculties-status" value={filter.values.estado} onChange={(value) => filter.setValue("estado", value)} />}
       />
       {filter.items.length === 0 ? (
-        <p className="py-10 text-center text-muted-foreground">Ninguna facultad coincide con la búsqueda</p>
+        <EmptyState title="Ninguna facultad coincide con la búsqueda" />
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label="Facultades">
           {filter.items.map((faculty) => (

@@ -1,6 +1,5 @@
 "use client"
 
-import { FileText } from "lucide-react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { careerFilePath, type CareerSupportDocuments, type StoredSupportDocument } from "@/api/support-documents"
 import { SupportDocumentFile } from "@/components/domain/academic/SupportDocumentFile"
@@ -30,7 +29,7 @@ export function SupportDocumentsPanel({ careerId = null }: { careerId?: string |
 
   if (!query.data) return loadError ? <LoadErrorState message={loadError} onRetry={() => void query.refetch()} /> : <SupportDocumentsLoadingSkeleton />
   const { data: entries, career } = query.data
-  if (entries.length === 0) return <EmptyState icon={FileText} title="Administración no ha definido los documentos requeridos" />
+  if (entries.length === 0) return <EmptyState title="Administración no ha definido los documentos requeridos" />
 
   return (
     <Card data-tour="support-documents" className="gap-0 px-(--card-spacing) py-2">

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowLeft, Download } from "lucide-react"
+import { ArrowLeft, Download, FileClock } from "lucide-react"
 import Link from "next/link"
 import { useParams, useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -168,7 +168,7 @@ export default function DocumentsPage() {
               </AlertDescription>
             </Alert>
           ) : (
-            <EmptyState title="El PDF aún no está listo" />
+            <EmptyState icon={FileClock} title="El PDF aún no está listo" />
           )}
         </>
       ) : null}
