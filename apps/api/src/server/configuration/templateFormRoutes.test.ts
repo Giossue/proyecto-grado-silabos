@@ -433,6 +433,17 @@ describe("GET admin/template/{template}/document", () => {
 })
 
 describe("PUT admin/template/{template}/document", () => {
+  it("gives two documents saved in the same second different files, so one never deletes the other", async () => {
+    state.formulario = SAVED_FORM
+    storeOld()
+    const paths: string[] = []
+    for (const field of ["nombre_carrera", "nombre_facultad"]) {
+      expect((await upload(await docx([sdt("Dato", `sistema:${field}`)]))).status).toBe(200)
+      paths.push((state.documento as StoredTemplateDocument).path)
+    }
+    expect(new Set(paths).size).toBe(2)
+  })
+
   it("stores the Word document, replaces the previous file and returns its fields", async () => {
     state.formulario = SAVED_FORM
     storeOld()
@@ -455,7 +466,7 @@ describe("PUT admin/template/{template}/document", () => {
     ])
     const saved = state.documento as StoredTemplateDocument
     expect(saved.id).not.toBe(OLD_ID)
-    expect(saved).toEqual({ id: saved.id, disk: "private", path: "formato-silabo/plantilla-2027-01-15-03-00-00.docx" })
+    expect(saved).toEqual({ id: saved.id, disk: "private", path: `formato-silabo/plantilla-2027-01-15-03-00-00-${saved.id.slice(-6)}.docx` })
     expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `object:${saved.id}`, `document:${saved.id}`, `delete:${OLD_ID}`])
     expect(state.objects.get(saved.id)).toEqual({
       id: saved.id,

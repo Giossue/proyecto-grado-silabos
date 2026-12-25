@@ -230,7 +230,7 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
   const opened = await openedGrids(deps.sheets, hoja, template.id)
   const read = await sheetRead(bytes, opened)
   const objectId = deps.newObjectId()
-  const path = `formato-silabo/plantilla-${stampOf(deps.now())}.docx`
+  const path = `formato-silabo/plantilla-${stampOf(deps.now())}-${objectId.slice(-6)}.docx`
   let written = false
   let saved: DocumentSave
   try {
