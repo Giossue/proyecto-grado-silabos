@@ -373,16 +373,13 @@ model mallas {
   numero_ciclos               Int                  @db.SmallInt
   modalidad_malla             String               @db.VarChar(20)
   estado_malla                String               @db.VarChar(20)
-  periodo_academico_inicio_id String?              @db.Uuid
   creado_en                   DateTime             @default(now()) @db.Timestamptz(6)
   actualizado_en              DateTime             @default(now()) @db.Timestamptz(6)
   asignaturas                 asignaturas[]
   carreras                    carreras             @relation(fields: [carrera_id], references: [carrera_id], onUpdate: NoAction, map: "mallas_carrera_id_fk")
-  periodos_academicos         periodos_academicos? @relation(fields: [periodo_academico_inicio_id], references: [periodo_academico_id], onDelete: Restrict, onUpdate: NoAction, map: "mallas_periodo_academico_inicio_id_fk")
 
   @@unique([malla_id, carrera_id], map: "mallas_malla_id_carrera_id_unica")
   @@unique([carrera_id, codigo_malla], map: "mallas_carrera_id_codigo_malla_unica")
-  @@index([periodo_academico_inicio_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -474,7 +471,6 @@ model periodos_academicos {
   actualizado_en            DateTime                   @default(now()) @db.Timestamptz(6)
   consumo_ia                consumo_ia[]
   convocatorias_universidad convocatorias_universidad?
-  mallas                    mallas[]
   notificaciones            notificaciones[]
 }
 
