@@ -77,13 +77,14 @@ const SORT_KEYS: Record<LibrarySort, Prisma.Sql> = {
     " ",
   )} end`,
   period: CONVOCATION_OF("periodo_orden.fecha_fin_periodo"),
-  teacher: Prisma.sql`(select min(usuario_docente.nombre_usuario) from docentes_vigentes_silabo as docente_orden
-    inner join usuarios as usuario_docente on usuario_docente.usuario_id = docente_orden.usuario_id
-    where docente_orden.silabo_id = silabo.silabo_id)`,
-  signed: USER_NAME(Prisma.sql`envios_biblioteca.verificado_por`),
+  parallel: Prisma.sql`(select case when jsonb_typeof(silabo.datos_academicos_silabo #> '{parallel,code}') = 'string'
+      then silabo.datos_academicos_silabo #>> '{parallel,code}' else paralelo_orden.codigo_paralelo end
+    from paralelos as paralelo_orden where paralelo_orden.paralelo_id = silabo.paralelo_id)`,
+  teacher: USER_NAME(Prisma.sql`revision.enviado_por`),
 }
 
-export function libraryOrder(sort: ListSort<LibrarySort>): Prisma.Sql {
+export function libraryOrder(sort: ListSort<LibrarySort>, past = false): Prisma.Sql {
+  if (sort === null && past) return Prisma.sql`${SORT_KEYS.period} desc, ${SORT_KEYS.subject}, ${SORT_KEYS.parallel}, envios_biblioteca.envio_biblioteca_id asc`
   if (sort === null) return Prisma.sql`revision.enviado_en desc`
   return Prisma.sql`${SORT_KEYS[sort.column]} ${Prisma.raw(sort.direction)} nulls last, revision.enviado_en desc, envios_biblioteca.envio_biblioteca_id asc`
 }
@@ -117,7 +118,9 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
       or exists (select 1 from docentes_vigentes_silabo as docente_busqueda
         inner join usuarios as usuario_busqueda on usuario_busqueda.usuario_id = docente_busqueda.usuario_id
         where docente_busqueda.silabo_id = silabo.silabo_id
-          and ${accentMatches(Prisma.raw("usuario_busqueda.nombre_usuario"), term)}))`)
+          and ${accentMatches(Prisma.raw("usuario_busqueda.nombre_usuario"), term)})
+      or exists (select 1 from usuarios as usuario_envio
+        where usuario_envio.usuario_id = revision.enviado_por and ${accentMatches(Prisma.raw("usuario_envio.nombre_usuario"), term)}))`)
   }
   if (filters.facultyId !== null) {
     where.push(Prisma.sql`exists (select 1 from convocatorias_carreras as convocatoria
@@ -173,7 +176,7 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
           ${LATEST_APPROVED_SQL} as "latestApproved", ${LATEST_VERIFIED_SQL} as "latestVerified"
         ${LIBRARY_FROM}
         where ${where}
-        order by ${libraryOrder(sort)}
+        order by ${libraryOrder(sort, filters.period !== "actual")}
         limit ${perPage} offset ${(page - 1) * perPage}`
       const people = await names([...new Set(found.flatMap((row) => [row.sentBy, ...(row.signedBy ? [row.signedBy] : [])]))])
       return {

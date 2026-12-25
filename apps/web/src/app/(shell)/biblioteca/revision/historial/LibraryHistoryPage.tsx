@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
@@ -11,28 +10,21 @@ import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
-import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
-import { TableCardLine } from "@/components/domain/TableCardLine"
+import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
-import { SortableHead, SortSelect, SortStatus } from "@/components/domain/TableSort"
+import { SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useSelection } from "@/composables/useSelection"
 import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { libraryHistoryQuery } from "@/queries/library"
 import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
-import { libraryOutcomeLabel } from "@silabos/shared/lib/syllabusVisibleStatus"
-import { cn } from "@/lib/utils"
 import { paths } from "@/lib/routes"
-import { rowLinkClass } from "@/lib/rowActivation"
-import { selectableRow } from "@/lib/selectableRow"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 
 type Filters = { q: string; faculty: string; period: string; who: string; sort: string; dir: string }
@@ -43,12 +35,24 @@ const NO_FILTERS: Filters = { q: "", faculty: "all", period: "all", who: "all", 
 
 const SORT_COLUMNS = {
   period: { label: "Período", type: "date" },
+  subject: { label: "Asignatura" },
+  parallel: { label: "Paralelo" },
   career: { label: "Carrera" },
   teacher: { label: "Docente" },
-  signed: { label: "Firmado por" },
+  state: { label: "Estado" },
 } satisfies ServerSortColumns
 
-const approvedId = (item: LibraryReviewItem): string | null => (item.syllabus_state === "aprobado" ? item.syllabus_id : null)
+const entryOf = (item: LibraryReviewItem): HistoryEntry => ({
+  key: item.revision_id,
+  href: paths.library.review(item.revision_id),
+  period: item.period,
+  subject: item.subject,
+  parallels: item.parallels,
+  career: item.career,
+  teacher: item.sent_by,
+  status: item.estado_visible,
+  approvedId: item.syllabus_state === "aprobado" ? item.syllabus_id : null,
+})
 
 export default function LibraryHistoryPage() {
   const router = useRouter()
@@ -127,8 +131,6 @@ export default function LibraryHistoryPage() {
     onSort: applySort,
     onChoose: (next) => setFilters((current) => ({ ...current, ...next })),
   })
-
-  const open = (revision: string): void => router.push(paths.library.review(revision))
 
   return (
     <PageFrame
@@ -238,62 +240,13 @@ export default function LibraryHistoryPage() {
           <SyllabusArchiveBar selection={selection} approved={approved} />
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
-            <Table label="Historial de biblioteca">
-              <TableHeader>
-                <TableRow>
-                  <SelectionHead selection={selection} ids={data.reviews.data.flatMap((item) => approvedId(item) ?? [])} label="Seleccionar los sílabos aprobados de esta página" />
-                  <SortableHead sort={sort} column="period">
-                    Período
-                  </SortableHead>
-                  <SortableHead sort={sort} column="career">
-                    Carrera
-                  </SortableHead>
-                  <SortableHead sort={sort} column="teacher">
-                    Docente
-                  </SortableHead>
-                  <SortableHead sort={sort} column="signed">
-                    Firmado por
-                  </SortableHead>
-                  <TableHead scope="col">Mi revisión</TableHead>
-                  <TableHead scope="col">Estado del sílabo</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.reviews.data.map((item) => (
-                  <TableRow key={item.revision_id} {...selectableRow(selection, approvedId(item), () => open(item.revision_id))}>
-                    <SelectionCell selection={selection} id={approvedId(item)} label={`Seleccionar ${item.subject}, paralelo ${item.parallels.join(", ")}`} />
-                    <TableCell>
-                      {selection.active ? (
-                        item.period
-                      ) : (
-                        <Link href={paths.library.review(item.revision_id)} className={rowLinkClass}>
-                          {item.period}
-                          <span className="sr-only"> · {item.subject}</span>
-                        </Link>
-                      )}
-                      <TableCardLine>
-                        {item.career} · {item.teachers.join(", ")}
-                      </TableCardLine>
-                      <TableCardLine>
-                        <SyllabusStateBadge status={item.estado_visible} />
-                      </TableCardLine>
-                    </TableCell>
-                    <TableCell data-card-hide="true">{item.career}</TableCell>
-                    <TableCell data-card-hide="true">{item.teachers.join(", ")}</TableCell>
-                    <TableCell>{item.signed_by ?? "—"}</TableCell>
-                    <TableCell className={cn(!item.outcome && "text-muted-foreground")}>{item.outcome ? libraryOutcomeLabel(item.outcome) : "—"}</TableCell>
-                    <TableCell>
-                      <SyllabusStateBadge status={item.estado_visible} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {data.reviews.data.length === 0 ? (
-                  <TableEmpty colSpan={selection.active ? 7 : 6}>
-                    {filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : "No hay sílabos de periodos académicos anteriores con estos filtros"}
-                  </TableEmpty>
-                ) : null}
-              </TableBody>
-            </Table>
+            <SyllabusHistoryTable
+              entries={data.reviews.data.map(entryOf)}
+              sort={sort}
+              selection={selection}
+              empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con los filtros" : "No hay sílabos de períodos anteriores"}
+              onOpen={(entry) => router.push(entry.href)}
+            />
           </RefreshingList>
           <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
         </div>

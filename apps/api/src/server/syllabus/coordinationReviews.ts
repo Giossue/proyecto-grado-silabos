@@ -40,6 +40,7 @@ export type HistoryRow = {
   code: string
   period: string
   parallel: string
+  visibleStatus: string
   revisionId: string | null
   author: string | null
   approvedAt: string | null
@@ -150,6 +151,7 @@ export async function coordinationHistoryFor(request: Request, authenticated: Ap
     subject: item.subject,
     code: item.code,
     parallels: [item.parallel],
+    estado_visible: item.visibleStatus,
     author: item.author,
     approved_at: item.approvedAt,
   }))

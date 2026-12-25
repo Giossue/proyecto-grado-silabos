@@ -11,9 +11,15 @@ describe("library list order", () => {
     expect(order.values).toEqual([])
   })
 
+  it("opens the history by latest period, subject and parallel, like the other roles", () => {
+    const order = libraryOrder(null, true).text.replace(/\s+/g, " ")
+    expect(order).toMatch(/fecha_fin_periodo .* desc, .*nombre_asignatura .*codigo_paralelo .*, envios_biblioteca\.envio_biblioteca_id asc$/)
+    expect(order).not.toContain("enviado_en")
+  })
+
   it("puts the chosen column first with nulls last and keeps the send date and id as tie-breakers", () => {
-    expect(libraryOrder({ column: "signed", direction: "desc" }).text).toBe(
-      "(select usuario_orden.nombre_usuario from usuarios as usuario_orden where usuario_orden.usuario_id = envios_biblioteca.verificado_por) desc nulls last, " +
+    expect(libraryOrder({ column: "teacher", direction: "desc" }).text).toBe(
+      "(select usuario_orden.nombre_usuario from usuarios as usuario_orden where usuario_orden.usuario_id = revision.enviado_por) desc nulls last, " +
         "revision.enviado_en desc, envios_biblioteca.envio_biblioteca_id asc",
     )
   })

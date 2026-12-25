@@ -2,19 +2,18 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { teacherHistory, teacherHistoryCareer, teacherSyllabi, type PastSyllabusRow, type TeacherPageFilters, type TeacherSyllabusRepository, type TeacherSyllabusRow } from "./teacherSyllabi"
+import { teacherHistory, teacherSyllabi, type PastSyllabusRow, type TeacherPageFilters, type TeacherSyllabusRepository, type TeacherSyllabusRow } from "./teacherSyllabi"
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
 const CAREER = "c0000000-0000-4000-8000-000000000001"
-const OTHER_CAREER = "c0000000-0000-4000-8000-000000000002"
 
 let world: FakeWorld
 let approvedCalls: TeacherPageFilters[]
 let pages: { filters: TeacherPageFilters; page: number; perPage: number }[]
 let current: TeacherSyllabusRow[]
 let past: PastSyllabusRow[]
-let pastCalls: { userId: string; careerId: string | null }[]
+let pastCalls: string[]
 let open: boolean
 
 const row = (overrides: Partial<TeacherSyllabusRow> = {}): TeacherSyllabusRow => ({
@@ -35,8 +34,6 @@ const row = (overrides: Partial<TeacherSyllabusRow> = {}): TeacherSyllabusRow =>
 
 const pastRow = (overrides: Partial<PastSyllabusRow> = {}): PastSyllabusRow => ({
   id: "50000000-0000-4000-8000-000000000009",
-  careerId: CAREER,
-  careerCode: "SW",
   career: "Software",
   subject: "Álgebra",
   period: "2025-2",
@@ -44,7 +41,6 @@ const pastRow = (overrides: Partial<PastSyllabusRow> = {}): PastSyllabusRow => (
   state: "aprobado",
   visibleStatus: "aprobado",
   parallel: "A",
-  savedAt: "2026-01-10T15:00:00+00:00",
   ...overrides,
 })
 
@@ -60,9 +56,9 @@ const repository = (): TeacherSyllabusRepository => ({
   async convocationOpen(careerId) {
     return open && careerId === CAREER
   },
-  async past(userId, careerId) {
-    pastCalls.push({ userId, careerId })
-    return past.filter((item) => careerId === null || item.careerId === careerId.toLowerCase())
+  async past(userId) {
+    pastCalls.push(userId)
+    return past
   },
 })
 
@@ -76,7 +72,6 @@ async function call(handler: (request: Request) => Promise<Response>, path: stri
 
 const list = (path: string) => call((request) => teacherSyllabi(request, deps()), path)
 const history = (path: string) => call((request) => teacherHistory(request, deps()), path)
-const historyCareer = (path: string, career: string) => call((request) => teacherHistoryCareer(request, career, deps()), path)
 
 beforeEach(() => {
   world = {
@@ -180,65 +175,29 @@ describe("GET /api/v1/teacher/syllabi", () => {
 })
 
 describe("GET /api/v1/teacher/history", () => {
-  it("groups the past syllabi by career in natural name order", async () => {
+  it("lists the past syllabi of every career, from the latest period and then by subject and parallel", async () => {
     past = [
-      pastRow({ careerId: OTHER_CAREER, careerCode: "SW-10", career: "Software 10" }),
-      pastRow(),
-      pastRow({ id: "50000000-0000-4000-8000-00000000000a" }),
-      pastRow({ id: "50000000-0000-4000-8000-00000000000b", careerId: "c0000000-0000-4000-8000-000000000003", careerCode: "SW-2", career: "software 2" }),
+      pastRow({ id: "s1", periodEndsOn: "2025-08-01", period: "2025-1", career: "Enfermería" }),
+      pastRow({ id: "s2", subject: "Redes", parallel: "B" }),
+      pastRow({ id: "s3", subject: "Redes", state: "borrador", visibleStatus: "borrador" }),
+      pastRow({ id: "s4" }),
     ]
-    const { status, text } = await history("/api/v1/teacher/history")
+    const { status, json } = await history("/api/v1/teacher/history")
+    const syllabi = json?.syllabi as Record<string, unknown>[]
     expect(status).toBe(200)
-    expect(pastCalls).toEqual([{ userId: golden.userId, careerId: null }])
-    expect(text).toBe(
-      JSON.stringify({
-        careers: [
-          { id: CAREER, code: "SW", name: "Software", syllabi_count: 2 },
-          { id: "c0000000-0000-4000-8000-000000000003", code: "SW-2", name: "software 2", syllabi_count: 1 },
-          { id: OTHER_CAREER, code: "SW-10", name: "Software 10", syllabi_count: 1 },
-        ],
-      }),
-    )
+    expect(pastCalls).toEqual([golden.userId])
+    expect(syllabi.map((item) => item.id)).toEqual(["s4", "s3", "s2", "s1"])
+    expect(syllabi[1]).toEqual({ id: "s3", period: "2025-2", period_ends_on: "2026-03-01", subject: "Redes", parallels: ["A"], career: "Software", state: "borrador", estado_visible: "borrador" })
+    expect(syllabi[3]).toMatchObject({ period: "2025-1", career: "Enfermería", state: "aprobado" })
   })
 
   it("returns an empty list and validates like the current list", async () => {
-    expect((await history("/api/v1/teacher/history")).text).toBe('{"careers":[]}')
+    expect((await history("/api/v1/teacher/history")).text).toBe('{"syllabi":[]}')
     expect((await history("/api/v1/teacher/history?state=x")).status).toBe(422)
   })
 
   it("forbids a librarian", async () => {
     world.assignments = [makeAssignment({ role: "bibliotecario", careerId: null })]
     expect((await history("/api/v1/teacher/history")).text).toBe(FORBIDDEN)
-  })
-})
-
-describe("GET /api/v1/teacher/history/{career}", () => {
-  it("lists the career's past syllabi from the latest period", async () => {
-    past = [pastRow({ periodEndsOn: "2025-08-01", period: "2025-1" }), pastRow({ id: "50000000-0000-4000-8000-00000000000c", periodEndsOn: "2026-03-01", state: "borrador", visibleStatus: "borrador", savedAt: null })]
-    const career = CAREER.toUpperCase()
-    const { status, text } = await historyCareer(`/api/v1/teacher/history/${career}`, career)
-    expect(status).toBe(200)
-    expect(pastCalls).toEqual([{ userId: golden.userId, careerId: career }])
-    expect(text).toBe(
-      JSON.stringify({
-        career: { id: career, name: "Software" },
-        syllabi: [
-          { id: "50000000-0000-4000-8000-00000000000c", subject: "Álgebra", period: "2025-2", state: "borrador", estado_visible: "borrador", parallels: ["A"], guardado_en: null },
-          { id: "50000000-0000-4000-8000-000000000009", subject: "Álgebra", period: "2025-1", state: "aprobado", estado_visible: "aprobado", parallels: ["A"], guardado_en: "2026-01-10T15:00:00+00:00" },
-        ],
-      }),
-    )
-  })
-
-  it("aborts with an empty 404 when the teacher wrote nothing there", async () => {
-    const { status, text } = await historyCareer(`/api/v1/teacher/history/${OTHER_CAREER}`, OTHER_CAREER)
-    expect(status).toBe(404)
-    expect(text).toBe('{"message":""}')
-  })
-
-  it("answers a non UUID career like Laravel's router", async () => {
-    const { status, text } = await historyCareer("/api/v1/teacher/history/abc", "abc")
-    expect(status).toBe(404)
-    expect(text).toBe('{"message":"The route api/v1/teacher/history/abc could not be found."}')
   })
 })

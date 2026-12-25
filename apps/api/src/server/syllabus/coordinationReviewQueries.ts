@@ -78,22 +78,21 @@ const LATEST_APPROVED = (column: Prisma.Sql): Prisma.Sql => Prisma.sql`(select $
   where revisiones_silabo.silabo_id = silabos.silabo_id and ${REVISION_EXISTS}
   order by revisiones_silabo.numero_revision desc limit 1)`
 
+const PERIOD_ENDS_ON = Prisma.sql`(select pa.fecha_fin_periodo from convocatorias_carreras as cc
+                inner join convocatorias_universidad as cu on cu.convocatoria_universidad_id = cc.convocatoria_universidad_id
+                inner join periodos_academicos as pa on pa.periodo_academico_id = cu.periodo_academico_id
+                where cc.convocatoria_carrera_id = silabos.convocatoria_carrera_id)`
+
 const HISTORY_SORT_KEYS: Record<CoordinationHistorySort, Prisma.Sql> = {
+  period: PERIOD_ENDS_ON,
   subject: SUBJECT_OF(SUBJECT_NAME),
-  code: SUBJECT_OF(SUBJECT_CODE),
   parallel: Prisma.sql`(select ${PARALLEL_CODE} from paralelos paralelo where paralelo.paralelo_id = silabos.paralelo_id)`,
-  author: LATEST_APPROVED(Prisma.sql`(select usuarios.nombre_usuario from usuarios where usuarios.usuario_id = revisiones_silabo.enviado_por)`),
-  approved: LATEST_APPROVED(Prisma.sql`aprobaciones_silabo.aprobado_en`),
+  teacher: LATEST_APPROVED(Prisma.sql`(select usuarios.nombre_usuario from usuarios where usuarios.usuario_id = revisiones_silabo.enviado_por)`),
 }
 
 const SILABO_ID_ASC = Prisma.sql`"silabos"."silabo_id" asc`
 
 const SAVED_LAST = Prisma.sql`"silabos"."guardado_en" desc nulls last`
-
-const PERIOD_END = Prisma.sql`(select pa.fecha_fin_periodo from convocatorias_carreras as cc
-                inner join convocatorias_universidad as cu on cu.convocatoria_universidad_id = cc.convocatoria_universidad_id
-                inner join periodos_academicos as pa on pa.periodo_academico_id = cu.periodo_academico_id
-                where cc.convocatoria_carrera_id = silabos.convocatoria_carrera_id) desc`
 
 const sortedBy = (key: Prisma.Sql, sort: NonNullable<ListSort>): Prisma.Sql => Prisma.sql`${key} ${Prisma.raw(sort.direction)} nulls last`
 
@@ -105,8 +104,8 @@ export function reviewOrder(sort: ListSort<CoordinationReviewSort>): Prisma.Sql[
 export function historyOrder(sort: ListSort<CoordinationHistorySort>): Prisma.Sql[] {
   const chosen = sort === null ? [] : [sortedBy(HISTORY_SORT_KEYS[sort.column], sort)]
   return [
-    PERIOD_END,
     ...chosen,
+    Prisma.sql`${PERIOD_ENDS_ON} desc`,
     Prisma.sql`"silabos"."datos_academicos_silabo"->'subject'->>'name'`,
     Prisma.sql`"silabos"."datos_academicos_silabo"->'parallel'->>'code'`,
     SILABO_ID_ASC,
@@ -216,6 +215,7 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
           code: row.code,
           period: row.period,
           parallel: row.parallel,
+          visibleStatus: row.visible_status,
           revisionId: revision?.id ?? null,
           author: revision?.author ?? null,
           approvedAt: revision?.approvedAt ?? null,

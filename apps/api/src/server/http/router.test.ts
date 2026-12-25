@@ -36,7 +36,7 @@ describe("routesMatching", () => {
   })
 
   it("lets \\d in a where constraint match any Unicode digit, like PCRE with the u modifier", () => {
-    expect(routesMatching("/api/v1/teacher/history/\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661-1111-1111-1111-111111111111")).toHaveLength(1)
+    expect(routesMatching("/api/v1/coordination/academic/curriculum/\u0661\u0661\u0661\u0661\u0661\u0661\u0661\u0661-1111-1111-1111-111111111111")).toHaveLength(1)
   })
 
   it("tells whether Laravel has a route for the request's path and method", () => {

@@ -8,8 +8,8 @@ export type ListSort<K extends string = string> = { column: K; direction: SortDi
 
 export const MANAGED_USER_SORTS = ["name", "role", "career", "status"] as const
 export const COORDINATION_REVIEW_SORTS = ["subject", "code", "teacher", "revision", "submitted"] as const
-export const COORDINATION_HISTORY_SORTS = ["subject", "code", "parallel", "author", "approved"] as const
-export const LIBRARY_SORTS = ["faculty", "career", "subject", "responsible", "state", "period", "teacher", "signed"] as const
+export const COORDINATION_HISTORY_SORTS = ["period", "subject", "parallel", "teacher"] as const
+export const LIBRARY_SORTS = ["faculty", "career", "subject", "responsible", "state", "period", "parallel", "teacher"] as const
 
 export const ASSISTANT_SPENDING_SORTS = ["name", "chats", "questions", "average", "cost"] as const
 

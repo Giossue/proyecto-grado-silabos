@@ -41,6 +41,7 @@ const movedPages = [
   { source: `${coordination}/documentos-apoyo`, destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
   { source: `${coordination}/proyecto-carrera`, has: query("tab", "documentos"), destination: `${coordination}/proyecto-carrera/documentos-apoyo` },
   { source: `${coordination}/proyecto-carrera`, destination: `${coordination}/proyecto-carrera/banco-de-opciones` },
+  { source: "/docente/historial/:career", destination: "/docente/historial" },
   { source: `${library}/revisiones/:path*`, destination: `${library}/revision/cola/:path*` },
   { source: `${library}/revision`, destination: `${library}/revision/cola` },
   { source: `${library}/historial`, destination: `${library}/revision/historial` },

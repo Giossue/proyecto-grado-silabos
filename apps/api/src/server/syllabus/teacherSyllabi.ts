@@ -4,17 +4,15 @@ import { defaultBridgeDeps, requireSession } from "../auth/requireSession"
 import type { PrismaService } from "../../prisma/prisma.service"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { phpQuery, type PhpArray } from "../http/input"
-import { strnatcasecmp } from "../http/naturalSort"
 import { lengthAwarePaginator, resolveCurrentPage } from "../http/pagination"
 import { queryParams, requestUrl } from "../http/request"
-import { aborted, forbidden, apiJson, validationError } from "../http/responses"
+import { forbidden, apiJson, validationError } from "../http/responses"
 import { listingFiltersSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
 import { hasRole, processAvailability, ROLE_TEACHER } from "./policy"
 import { institutionToday } from "../shared/clock"
 import { convocationName } from "../shared/convocationName"
 import { createTeacherSyllabusRepository } from "./teacherSyllabusQueries"
-import { unmatchedRoute, routeAllows } from "../http/router"
 import { SYLLABUS_STATES } from "@silabos/shared/lib/syllabusStates"
 import { SYLLABUS_VISIBLE_STATUSES } from "@silabos/shared/lib/syllabusVisibleStatus"
 
@@ -37,8 +35,6 @@ export type TeacherSyllabusRow = {
 
 export type PastSyllabusRow = {
   id: string
-  careerId: string
-  careerCode: string
   career: string
   subject: string
   period: string
@@ -46,19 +42,19 @@ export type PastSyllabusRow = {
   state: string
   visibleStatus: string
   parallel: string
-  savedAt: string | null
 }
 
 export interface TeacherSyllabusRepository {
   page(filters: TeacherPageFilters, page: number, perPage: number): Promise<{ total: number; items: TeacherSyllabusRow[] }>
   approved(filters: TeacherPageFilters): Promise<ApprovedSyllabi>
   convocationOpen(careerId: string | null): Promise<boolean>
-  past(userId: string, careerId: string | null): Promise<PastSyllabusRow[]>
+  past(userId: string): Promise<PastSyllabusRow[]>
 }
 
 export type TeacherSyllabusDeps = { bridge: BridgeDeps; syllabi: TeacherSyllabusRepository }
 
 const PER_PAGE = 20
+const names = new Intl.Collator("es", { numeric: true, sensitivity: "base" })
 const FILTER_STATES = [...SYLLABUS_STATES, ...SYLLABUS_VISIBLE_STATUSES]
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
@@ -127,29 +123,10 @@ export async function teacherHistory(request: Request, deps: TeacherSyllabusDeps
 export async function teacherHistoryFor(request: Request, authenticated: AppSession, deps: TeacherSyllabusDeps): Promise<Response> {
   const authorized = await teacherInput(request, authenticated)
   if (authorized instanceof Response) return authorized
-  const groups = new Map<string, { id: string; code: string; name: string; syllabi_count: number }>()
-  for (const item of await deps.syllabi.past(authorized.session.user.id, null)) {
-    const group = groups.get(item.careerId)
-    if (group) group.syllabi_count++
-    else groups.set(item.careerId, { id: item.careerId, code: item.careerCode, name: item.career, syllabi_count: 1 })
-  }
-  return apiJson({ careers: [...groups.values()].sort((left, right) => strnatcasecmp(left.name, right.name)) })
-}
-
-export async function teacherHistoryCareer(request: Request, career: string, deps: TeacherSyllabusDeps): Promise<Response> {
-  if (!routeAllows(request)) return unmatchedRoute(request)
-  const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
-  if (session instanceof Response) return session
-  return teacherHistoryCareerFor(request, session, career, deps)
-}
-
-export async function teacherHistoryCareerFor(request: Request, authenticated: AppSession, career: string, deps: TeacherSyllabusDeps): Promise<Response> {
-  const authorized = await teacherInput(request, authenticated)
-  if (authorized instanceof Response) return authorized
-  const syllabi = (await deps.syllabi.past(authorized.session.user.id, career)).sort((left, right) => (left.periodEndsOn === right.periodEndsOn ? 0 : left.periodEndsOn < right.periodEndsOn ? 1 : -1))
-  if (syllabi.length === 0) return aborted(404)
+  const syllabi = (await deps.syllabi.past(authorized.session.user.id)).sort(
+    (left, right) => right.periodEndsOn.localeCompare(left.periodEndsOn) || names.compare(left.subject, right.subject) || names.compare(left.parallel, right.parallel),
+  )
   return apiJson({
-    career: { id: career, name: syllabi[0].career },
-    syllabi: syllabi.map((item) => ({ id: item.id, subject: item.subject, period: item.period, state: item.state, estado_visible: item.visibleStatus, parallels: [item.parallel], guardado_en: item.savedAt })),
+    syllabi: syllabi.map((item) => ({ id: item.id, period: item.period, period_ends_on: item.periodEndsOn, subject: item.subject, parallels: [item.parallel], career: item.career, state: item.state, estado_visible: item.visibleStatus })),
   })
 }

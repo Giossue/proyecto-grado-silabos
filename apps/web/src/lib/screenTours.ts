@@ -151,9 +151,8 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Seguimiento', 'Estado de cada sílabo de la carrera. Solo se abren los enviados por el docente. «Seleccionar» permite descargar varios aprobados', 'top'),
   ],
   '/coordinacion/revision/historial': [
-    step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período finalizado. Pulse una para consultar sus sílabos aprobados', 'bottom'),
-    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por materia', 'bottom'),
-    step(TABLE, 'Sílabos aprobados', 'Pulse un sílabo para consultarlo o «Ver PDF» para abrir el documento firmado. «Seleccionar» permite descargar varios, o todos, en un ZIP', 'top'),
+    step(FILTERS, 'Buscar', 'Busque por asignatura o filtre por período', 'bottom'),
+    step(TABLE, 'Sílabos aprobados', 'Pulse un sílabo para consultarlo y descargar su PDF. «Seleccionar» permite descargar varios, o todos, en un ZIP', 'top'),
   ],
   '/coordinacion/malla': [
     step(ACTIONS, 'Editar malla', 'Modifique ciclos, materias y requisitos. En el menú de tres puntos, «Importación masiva» carga la malla desde Excel', 'left'),
@@ -198,10 +197,8 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="syllabus-submit"]', 'Enviar', 'Si hay campos pendientes, la parte superior muestra la lista; pulse cada aviso para ir a la pregunta. Con la aprobación de Coordinación y Biblioteca, fírmelo y seleccione la fecha de entrega', 'top'),
   ],
   '/docente/historial': [
-    step(TABLE, 'Carreras', 'Pulse una carrera para consultar sus sílabos de períodos anteriores', 'top'),
-  ],
-  '/docente/historial/:career': [
-    step(TABLE, 'Sílabos anteriores', 'Un sílabo por período. Pulse uno para consultarlo. «Seleccionar» permite descargar los aprobados', 'top'),
+    step(FILTERS, 'Buscar', 'Busque por asignatura o filtre por período o carrera', 'bottom'),
+    step(TABLE, 'Sílabos anteriores', 'Pulse un sílabo para consultarlo. «Seleccionar» permite descargar los aprobados', 'top'),
   ],
 };
 

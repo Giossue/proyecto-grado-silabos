@@ -1,4 +1,4 @@
-import { Controller, Get, Inject, Post, Put, Req, UseGuards } from "@nestjs/common"
+import { Controller, Get, Inject, Post, Put, Req } from "@nestjs/common"
 import { ApiBody, ApiConflictResponse, ApiNotFoundResponse, ApiOkResponse, ApiParam, ApiProduces, ApiQuery, ApiServiceUnavailableResponse, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { Authenticated } from "../../common/decorators/authenticated.decorator"
 import { CurrentSession, Preloaded } from "../../common/decorators/current-session.decorator"
@@ -12,11 +12,10 @@ import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "
 import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
 import { teacherSyllabusPdfFor, type SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { saveTeacherAnswerFor, teacherAnswersFor } from "../../server/syllabus/teacherAnswers"
-import { teacherHistoryCareerFor, teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
+import { teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
 import { LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
 import { TeacherAnswerDto } from "./dto/teacher-answers.dto"
 import { respond } from "./queued-response"
-import { RouteAllowsGuard } from "./route-allows.guard"
 import { DraftCopyPreloader, DraftStartPreloader, DraftValidationPreloader, SubmissionPreloader, SyllabusDetailPreloader } from "./syllabus.preloaders"
 import type { TeacherResources } from "./syllabus.providers"
 import {
@@ -161,19 +160,9 @@ export class TeacherController {
 
   @Get("history")
   @Authenticated(ACTIVE_ROLE)
-  @ApiOkResponse({ description: "Carreras con sílabos del docente en períodos anteriores." })
+  @ApiOkResponse({ description: "Sílabos del docente en períodos anteriores, de todas sus carreras." })
   history(@Req() request: ApiRequest, @CurrentSession() session: AppSession) {
     return respond(request, (web) => teacherHistoryFor(web, session, this.syllabi))
-  }
-
-  @Get("history/:career")
-  @Authenticated(ACTIVE_ROLE)
-  @UseGuards(RouteAllowsGuard)
-  @ApiParam({ name: "career", format: "uuid" })
-  @ApiOkResponse({ description: "Sílabos anteriores del docente en una carrera." })
-  @ApiNotFoundResponse({ description: "Sin sílabos anteriores en esa carrera." })
-  historyCareer(@Req() request: ApiRequest, @CurrentSession() session: AppSession) {
-    return respond(request, (web) => teacherHistoryCareerFor(web, session, String(request.params.career), this.syllabi))
   }
 
   @Get("support-documents")

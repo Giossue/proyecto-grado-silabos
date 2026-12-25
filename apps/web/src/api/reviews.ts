@@ -151,6 +151,8 @@ export type CoordinationHistoryItem = {
   subject: string;
   code: string;
   parallels: string[];
+  estado_visible: SyllabusVisibleStatus;
+  /** Quien envió el sílabo, aunque ya no dicte ese paralelo. */
   author: string | null;
   approved_at: string | null;
 };

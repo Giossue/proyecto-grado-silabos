@@ -1,4 +1,4 @@
-import { getTeacherHistory, getTeacherHistoryCareer, getTeacherSyllabi, getTeacherSyllabus } from "@/api/syllabi"
+import { getTeacherHistory, getTeacherSyllabi, getTeacherSyllabus } from "@/api/syllabi"
 
 export type TeacherSyllabiFilters = { q: string; state: string }
 
@@ -8,7 +8,6 @@ export const teacherKeys = {
   syllabus: (syllabusId: string) => ["teacher", "syllabus", syllabusId] as const,
   syllabusPdf: (syllabusId: string, version: number) => ["teacher", "syllabus-pdf", syllabusId, version] as const,
   history: () => ["teacher", "history"] as const,
-  historyCareer: (career: string) => ["teacher", "history", career] as const,
 }
 
 export const teacherSyllabiQuery = (page: number, filters: TeacherSyllabiFilters) => ({
@@ -22,8 +21,3 @@ export const teacherSyllabusQuery = (syllabusId: string) => ({
 })
 
 export const teacherHistoryQuery = () => ({ queryKey: teacherKeys.history(), queryFn: getTeacherHistory })
-
-export const teacherHistoryCareerQuery = (career: string) => ({
-  queryKey: teacherKeys.historyCareer(career),
-  queryFn: () => getTeacherHistoryCareer(career),
-})

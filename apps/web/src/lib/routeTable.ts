@@ -93,7 +93,6 @@ export const routeTable: readonly RouteRecord[] = [
   { path: '/docente/configuracion', meta: { ...teacher, title: 'Configuración' } },
   { path: '/docente/mis-silabos', meta: { ...teacher, title: 'Mis sílabos' } },
   { path: '/docente/historial', meta: { ...teacher, title: 'Historial' } },
-  { path: '/docente/historial/:career', meta: { ...teacher, title: 'Historial' } },
   { path: '/docente/mis-silabos/:syllabus', meta: { ...teacher, title: 'Mis sílabos' } },
   { path: '/docente/revisiones/:revision/documentos', meta: { ...teacher, title: 'Documentos' } },
 

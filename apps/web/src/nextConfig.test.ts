@@ -70,6 +70,7 @@ describe("next.config", () => {
       ["/coordinacion/documentos-apoyo", "/coordinacion/proyecto-carrera/documentos-apoyo"],
       ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/documentos-apoyo"],
       ["/coordinacion/proyecto-carrera", "/coordinacion/proyecto-carrera/banco-de-opciones"],
+      ["/docente/historial/:career", "/docente/historial"],
       ["/biblioteca/revisiones/:path*", "/biblioteca/revision/cola/:path*"],
       ["/biblioteca/revision", "/biblioteca/revision/cola"],
       ["/biblioteca/historial", "/biblioteca/revision/historial"],

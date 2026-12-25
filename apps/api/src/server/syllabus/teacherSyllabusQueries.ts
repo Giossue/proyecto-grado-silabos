@@ -91,8 +91,6 @@ function teacherRow(row: SyllabusDetailRow, process: ProcessFacts): TeacherSylla
 function pastRow(row: SyllabusDetailRow): PastSyllabusRow {
   return {
     id: row.id,
-    careerId: row.career_id,
-    careerCode: row.career_code,
     career: row.career,
     subject: row.subject,
     period: row.period,
@@ -100,7 +98,6 @@ function pastRow(row: SyllabusDetailRow): PastSyllabusRow {
     state: row.state,
     visibleStatus: row.visible_status,
     parallel: row.parallel,
-    savedAt: row.saved_at,
   }
 }
 
@@ -129,10 +126,8 @@ export function createTeacherSyllabusRepository(executor: Db): TeacherSyllabusRe
       )
       return row?.found === true
     },
-    async past(userId, careerId) {
-      const conditions: Prisma.Sql[] = [authoredBySql(userId), IN_PAST_PERIOD]
-      if (careerId !== null) conditions.push(convocationWhere(Prisma.sql`convocatoria_filtro.carrera_id = ${careerId}::uuid`))
-      conditions.push(SYLLABUS_EXISTS)
+    async past(userId) {
+      const conditions = [authoredBySql(userId), IN_PAST_PERIOD, SYLLABUS_EXISTS]
       const ids = await rowsOf<{ id: string }>(executor, Prisma.sql`select silabos.silabo_id::text as id from silabos where ${Prisma.join(conditions, " and ")}`)
       return (await syllabusDetails(executor, ids.map((row) => row.id))).map(pastRow)
     },

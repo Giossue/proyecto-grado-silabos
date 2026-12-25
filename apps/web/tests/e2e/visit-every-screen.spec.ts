@@ -28,13 +28,6 @@ async function walk(page: Page, visits: Visit[]): Promise<void> {
   issues.expectClean()
 }
 
-/** Code of the first career of the teacher's history, or undefined when there are no past periods. */
-const historyCareerCode = async (page: Page): Promise<string | undefined> => {
-  const response = await page.request.get("/api/v1/teacher/history", { headers: { Accept: "application/json", Referer: page.url() } })
-  const body = (await response.json()) as { careers?: { code: string }[] }
-  return body.careers?.[0]?.code
-}
-
 const roleScreens: Record<string, { key: AccountKey; visits: () => Visit[] }> = {
   administration: {
     key: "admin",
@@ -117,12 +110,10 @@ test.describe("screens reached from data", () => {
       else await page.goto(`/docente/mis-silabos/${await latestSyllabusOf(accounts.teacher.email)}`)
       await expect(page).toHaveURL(/\/docente\/mis-silabos\/[0-9a-f-]{36}$/)
       await expect(page.getByRole("tablist", { name: "Secciones del sílabo" }).or(page.getByRole("region", { name: "Vista previa del sílabo" }))).toBeVisible()
-      const career = await historyCareerCode(page)
-      if (career) await expectScreen(page, { path: `/docente/historial/${career}` })
       issues.expectClean()
 
-      await page.goto("/docente/historial/CODIGO-QUE-NO-EXISTE")
-      await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible()
+      await page.goto("/docente/historial/SW")
+      await expect(page).toHaveURL(/\/docente\/historial$/)
     })
   })
 

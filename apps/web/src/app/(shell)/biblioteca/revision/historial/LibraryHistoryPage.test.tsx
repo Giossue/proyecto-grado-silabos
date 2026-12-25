@@ -37,23 +37,14 @@ describe("LibraryHistoryPage", () => {
     vi.mocked(getLibraryHistory).mockReset().mockResolvedValue(history())
   })
 
-  it("dice qué hizo Biblioteca en cada revisión y dónde está hoy el sílabo", async () => {
-    const { container } = await mountPage()
-
-    const row = container.querySelector("tbody tr")!
-    const cells = [...row.querySelectorAll("td")].map((cell) => cell.textContent)
-    expect(cells.slice(-2)).toEqual(["Verificada", "Aprobado"])
-  })
-
   it("lista los períodos terminados y respeta «Solo mis revisiones» de la URL", async () => {
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, page: 1 })
     expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1")
-    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Período", "Carrera", "Docente", "Firmado por", "Mi revisión", "Estado del sílabo"])
+    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Período", "Asignatura", "Paralelo", "Carrera", "Docente", "Estado"])
     const row = container.querySelector("tbody tr")!
-    expect(row.textContent).toContain("2025-2026")
-    expect(row.textContent).toContain("Bibliotecaria Demo")
+    expect([...row.querySelectorAll("td")].map((cell) => cell.querySelector("a")?.textContent ?? cell.textContent)).toEqual(["2025-2026", "Álgebra Lineal", "A", "Software", "Domenica Arias", "Aprobado"])
     fireEvent.click(row)
     expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revision/cola/revision-1")
   })
@@ -80,7 +71,7 @@ describe("LibraryHistoryPage", () => {
     await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith({ q: "", faculty: "all", period: "all", mine: true, page: 1 })
-    fireEvent.click(screen.getByRole("button", { name: "Firmado por" }))
+    fireEvent.click(screen.getByRole("button", { name: "Paralelo" }))
     await flush()
 
     fireEvent.click(screen.getByRole("button", { name: "Período" }))
@@ -88,7 +79,7 @@ describe("LibraryHistoryPage", () => {
 
     expect(getLibraryHistory).toHaveBeenLastCalledWith({ q: "", faculty: "all", period: "all", mine: true, sort: "period", dir: "asc", page: 1 })
     expect(screen.getByRole("columnheader", { name: "Período" }).getAttribute("aria-sort")).toBe("ascending")
-    expect(screen.getByRole("columnheader", { name: "Firmado por" }).hasAttribute("aria-sort")).toBe(false)
+    expect(screen.getByRole("columnheader", { name: "Paralelo" }).hasAttribute("aria-sort")).toBe(false)
     expect(navigation.fullPath).toBe("/biblioteca/revision/historial?mine=1")
   })
 
@@ -102,6 +93,6 @@ describe("LibraryHistoryPage", () => {
     await mountPage()
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
     expect(screen.getByRole("button", { name: "Descargar todos (32)" })).toBeTruthy()
-    expect(screen.getByRole("checkbox", { name: "Seleccionar Álgebra Lineal, paralelo A" })).toBeTruthy()
+    expect(screen.getByRole("checkbox", { name: "Seleccionar Álgebra Lineal, paralelo A, 2025-2026" })).toBeTruthy()
   })
 })

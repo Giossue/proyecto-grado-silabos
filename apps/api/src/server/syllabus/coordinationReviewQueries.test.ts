@@ -8,14 +8,14 @@ const render = (terms: Prisma.Sql[]): string => Prisma.join(terms, ", ").text
 const PERIOD_END = Prisma.sql`(select pa.fecha_fin_periodo from convocatorias_carreras as cc
                 inner join convocatorias_universidad as cu on cu.convocatoria_universidad_id = cc.convocatoria_universidad_id
                 inner join periodos_academicos as pa on pa.periodo_academico_id = cu.periodo_academico_id
-                where cc.convocatoria_carrera_id = silabos.convocatoria_carrera_id) desc`
+                where cc.convocatoria_carrera_id = silabos.convocatoria_carrera_id)`
 
 describe("coordination list order", () => {
   it("keeps today's ORDER BY when no column is chosen", () => {
     expect(render(reviewOrder(null))).toBe(render([Prisma.sql`"silabos"."guardado_en" desc nulls last`]))
     expect(render(historyOrder(null))).toBe(
       render([
-        PERIOD_END,
+        Prisma.sql`${PERIOD_END} desc`,
         Prisma.sql`"silabos"."datos_academicos_silabo"->'subject'->>'name'`,
         Prisma.sql`"silabos"."datos_academicos_silabo"->'parallel'->>'code'`,
         Prisma.sql`"silabos"."silabo_id" asc`,
@@ -30,10 +30,10 @@ describe("coordination list order", () => {
     expect(render(reviewOrder({ column: "teacher", direction: "asc" }))).toMatch(/min\(usuario_docente\.nombre_usuario\)[\s\S]* asc nulls last, /)
   })
 
-  it("always groups the history by period end before the chosen column", () => {
-    const history = render(historyOrder({ column: "approved", direction: "asc" }))
-    expect(history.startsWith(render([PERIOD_END]))).toBe(true)
-    expect(history).toMatch(/aprobaciones_silabo\.aprobado_en[\s\S]* asc nulls last, "silabos"\."datos_academicos_silabo"->'subject'->>'name', [\s\S]*"silabos"\."silabo_id" asc$/)
+  it("sorts the whole history by the chosen column and leaves the latest period as the first tie-breaker", () => {
+    expect(render(historyOrder({ column: "period", direction: "asc" })).startsWith(render([Prisma.sql`${PERIOD_END} asc nulls last, ${PERIOD_END} desc`]))).toBe(true)
+    const history = render(historyOrder({ column: "teacher", direction: "asc" }))
+    expect(history).toMatch(/revisiones_silabo\.enviado_por[\s\S]* asc nulls last, \(select pa\.fecha_fin_periodo [\s\S]* desc, "silabos"\."datos_academicos_silabo"->'subject'->>'name', [\s\S]*"silabos"\."silabo_id" asc$/)
   })
 })
 

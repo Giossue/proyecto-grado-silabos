@@ -26,7 +26,7 @@ import { coordinationReviewDetail, coordinationReviewPdf, type ReviewDetailDeps,
 import type { SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { submissionStatement, submitSyllabus, type SubmissionDeps } from "../../server/syllabus/submission"
 import { teacherSyllabusDetail, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
-import { teacherHistory, teacherHistoryCareer, teacherSyllabi, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
+import { teacherHistory, teacherSyllabi, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
 import { configureApi } from "../../bootstrap"
 import { WebResponseExpressAdapter } from "../../common/http/web-response.adapter"
 import { PrismaService } from "../../prisma/prisma.service"
@@ -249,7 +249,7 @@ function deps() {
       teacherNames: async () => new Map([[SYLLABUS, ["Ana Pérez"]]]),
       historyPage: async (...args: unknown[]) => {
         note("reviews.history", ...args)
-        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", period: "2026-2027", parallel: "A", revisionId: REVISION, author: "Ana Pérez", approvedAt: "2026-11-04T10:00:00+00:00" }] }
+        return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", period: "2026-2027", parallel: "A", visibleStatus: "aprobado", revisionId: REVISION, author: "Ana Pérez", approvedAt: "2026-11-04T10:00:00+00:00" }] }
       },
       historyPeriods: async () => [{ id: PERIOD, code: "2026-2027", syllabi_count: 1 }],
       periodExists: async (id: string) => {
@@ -302,12 +302,10 @@ function deps() {
       },
       approved: async () => ({ total: 0, ids: [] }),
       convocationOpen: async () => true,
-      past: async (userId, careerId) => {
-        note("teacher.past", userId, careerId)
-        return Array.from({ length: careerId === null || careerId === CAREER ? state.pastCareerSyllabi : 0 }, (_, index) => ({
+      past: async (userId) => {
+        note("teacher.past", userId)
+        return Array.from({ length: state.pastCareerSyllabi }, (_, index) => ({
           id: `past-${index}`,
-          careerId: CAREER,
-          careerCode: "SW",
           career: "Software",
           subject: `Asignatura ${index}`,
           period: `202${index}`,
@@ -315,7 +313,6 @@ function deps() {
           state: "aprobado",
           visibleStatus: "aprobado",
           parallel: "A",
-          savedAt: null,
         }))
       },
     },
@@ -445,7 +442,6 @@ const ROUTES: Route[] = [
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/signing-statement$/, (web, m) => submissionStatement(web, m[1], current.submissions)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/submit$/, (web, m) => submitSyllabus(web, m[1], current.submissions)],
   ["GET", /^\/api\/v1\/teacher\/history$/, (web) => teacherHistory(web, current.teacher)],
-  ["GET", /^\/api\/v1\/teacher\/history\/([^/]+)$/, (web, m) => teacherHistoryCareer(web, m[1], current.teacher)],
   ["GET", /^\/api\/v1\/teacher\/support-documents$/, (web) => current.resources.supportDocuments(web)],
   ["GET", /^\/api\/v1\/teacher\/library-catalog\/search$/, (web) => current.resources.catalogSearch(web)],
   ["GET", /^\/api\/v1\/revisions\/([^/]+)\/documents$/, (web, m) => revisionDocuments(web, m[1], current.documents)],
@@ -640,7 +636,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
       const answers = await expectSame(
         { method: "GET", path: "/api/v1/coordination/reviews?search=redes&sort=submitted&dir=desc&page=2" },
         { method: "GET", path: "/api/v1/coordination/reviews?sort=otro&dir=arriba" },
-        { method: "GET", path: `/api/v1/coordination/history?q=red&period=${PERIOD}&sort=approved&dir=asc` },
+        { method: "GET", path: `/api/v1/coordination/history?q=red&period=${PERIOD}&sort=teacher&dir=asc` },
         { method: "GET", path: `/api/v1/coordination/history?period=${MISSING}` },
         { method: "GET", path: "/api/v1/coordination/history?period=no-es-uuid&sort=x" },
       )
@@ -728,14 +724,11 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
         { method: "GET", path: "/api/v1/teacher/syllabi?q=redes&state=borrador&page=1" },
         { method: "GET", path: "/api/v1/teacher/syllabi?state=otro" },
         { method: "GET", path: "/api/v1/teacher/history" },
-        { method: "GET", path: `/api/v1/teacher/history/${CAREER}` },
-        { method: "GET", path: `/api/v1/teacher/history/${OTHER_CAREER}` },
       )
-      expect(statuses(answers)).toEqual([200, 422, 200, 200, 404])
+      expect(statuses(answers)).toEqual([200, 422, 200])
     })
 
-    it("answers the career history route check before the session the same way", async () => {
-      await expectSame({ method: "GET", path: "/api/v1/teacher/history/no-es-uuid" }, { method: "GET", path: "/api/v1/teacher/history/no-es-uuid", cookie: false })
+    it("keeps the teacher's lists from a coordinator the same way", async () => {
       scenario = asCoordinator
       expect(statuses(await expectSame({ method: "GET", path: "/api/v1/teacher/syllabi" }, { method: "GET", path: "/api/v1/teacher/history" }))).toEqual([403, 403])
     })

@@ -39,7 +39,7 @@ describe("teacher syllabus queries", () => {
 
   it("lists in the history only the past syllabi the teacher wrote or sent, with the same authorship rule as copying", async () => {
     const { db, queries } = recordingDb()
-    await createTeacherSyllabusRepository(db).past(TEACHER, CAREER)
+    await createTeacherSyllabusRepository(db).past(TEACHER)
 
     expect(queries).toHaveLength(1)
     const history = text(queries[0])
@@ -49,7 +49,7 @@ describe("teacher syllabus queries", () => {
 
   it("a teacher who got the parallel after another teacher started the draft does not see that unsent draft in the history", async () => {
     const { db, queries } = recordingDb()
-    await createTeacherSyllabusRepository(db).past(TEACHER, null)
+    await createTeacherSyllabusRepository(db).past(TEACHER)
 
     const history = text(queries[0])
     expect(history).toContain("greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en")

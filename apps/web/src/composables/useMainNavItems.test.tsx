@@ -73,7 +73,6 @@ describe("menú lateral de Docente", () => {
     ["/docente/mis-silabos", "Vigentes"],
     ["/docente/mis-silabos/silabo-1", "Vigentes"],
     ["/docente/historial", "Historial"],
-    ["/docente/historial/software", "Historial"],
   ])("en %s «Mis sílabos» está desplegado y marca «%s»", (path, current) => {
     navigation.reset(path)
     renderWithProviders(<SidebarProvider><NavMain items={mainNavItemsFor({ active_role: { code: "docente" } } as unknown as Session)} /></SidebarProvider>)

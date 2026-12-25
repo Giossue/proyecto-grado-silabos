@@ -131,7 +131,7 @@ beforeEach(() => {
   historyCalls = []
   approvedCalls = []
   reviewRows = [reviewRow()]
-  historyRows = [{ id: SYLLABUS, subject: "Bases de Datos", code: "SW-602", period: "2024-2025", parallel: "B", revisionId: REVISION_1, author: "Ana", approvedAt: "2025-02-01T10:00:00+00:00" }]
+  historyRows = [{ id: SYLLABUS, subject: "Bases de Datos", code: "SW-602", period: "2024-2025", parallel: "B", visibleStatus: "aprobado", revisionId: REVISION_1, author: "Ana", approvedAt: "2025-02-01T10:00:00+00:00" }]
   facts = new Map([
     [SYLLABUS, syllabusFacts()],
     [OTHER_SYLLABUS, syllabusFacts({ id: OTHER_SYLLABUS })],
@@ -230,8 +230,8 @@ describe("ordering the coordination lists", () => {
   })
 
   it("sorts the history by the chosen column and defaults the direction to ascending", async () => {
-    const { json } = await call((request) => coordinationHistory(request, sortingDeps()), "/api/v1/coordination/history?sort=code")
-    expect(sorts).toEqual([{ column: "code", direction: "asc" }])
+    const { json } = await call((request) => coordinationHistory(request, sortingDeps()), "/api/v1/coordination/history?sort=parallel")
+    expect(sorts).toEqual([{ column: "parallel", direction: "asc" }])
     expect(json?.filters).toEqual({ q: null, period: null })
   })
 
@@ -250,7 +250,7 @@ describe("ordering the coordination lists", () => {
       sort: ["El valor seleccionado en orden no es válido."],
       dir: ["El valor seleccionado en dirección del orden no es válido."],
     })
-    const history = await call((request) => coordinationHistory(request, sortingDeps()), "/api/v1/coordination/history?sort=teacher")
+    const history = await call((request) => coordinationHistory(request, sortingDeps()), "/api/v1/coordination/history?sort=approved")
     expect(history.status).toBe(422)
     expect(sorts).toEqual([])
   })
@@ -266,7 +266,7 @@ describe("GET /api/v1/coordination/history", () => {
     expect(json.filters).toEqual({ q: "bases de dátos", period: PERIOD })
     expect(json.periods).toEqual([{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }])
     expect(json.syllabi.data).toEqual([
-      { id: SYLLABUS, revision_id: REVISION_1, period: "2024-2025", subject: "Bases de Datos", code: "SW-602", parallels: ["B"], author: "Ana", approved_at: "2025-02-01T10:00:00+00:00" },
+      { id: SYLLABUS, revision_id: REVISION_1, period: "2024-2025", subject: "Bases de Datos", code: "SW-602", parallels: ["B"], estado_visible: "aprobado", author: "Ana", approved_at: "2025-02-01T10:00:00+00:00" },
     ])
     expect(Object.keys(json)).toEqual(["filters", "periods", "syllabi", "approved"])
   })

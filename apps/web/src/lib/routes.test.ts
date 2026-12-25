@@ -91,7 +91,6 @@ describe('contrato de rutas', () => {
     expect(paths.admin.careerProject('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/proyecto-carrera');
     expect(paths.admin.careerDocuments('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/documentos-apoyo');
     expect(paths.admin.careerData('SW')).toBe('/admin/facultades-y-carreras/carreras/sw/datos');
-    expect(paths.teacher.historyCareer('SW')).toBe('/docente/historial/sw');
     const adminCareer = routeRegistry.filter((route) => route.path.startsWith('/admin/facultades-y-carreras/carreras/'));
     expect(adminCareer.map((route) => [route.path, route.component])).toEqual([
       ['/admin/facultades-y-carreras/carreras/:career/malla', 'CoordinationAcademicStructurePage'],
@@ -111,7 +110,6 @@ describe('contrato de rutas', () => {
       ['/admin/facultades-y-carreras/carreras/sw/docentes', '(shell)/admin/facultades-y-carreras/carreras/[career]/docentes', 'administrador'],
       ['/admin/facultades-y-carreras/carreras/sw/proyecto-carrera', '(shell)/admin/facultades-y-carreras/carreras/[career]/proyecto-carrera', 'administrador'],
       ['/admin/facultades-y-carreras/carreras/sw/documentos-apoyo', '(shell)/admin/facultades-y-carreras/carreras/[career]/documentos-apoyo', 'administrador'],
-      ['/docente/historial/SW', '(shell)/docente/historial/[career]', 'docente'],
     ];
     for (const [path, folder, role] of screens) {
       expect(matchRoute(path!).record.meta.roles, path).toEqual([role]);

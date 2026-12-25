@@ -216,21 +216,15 @@ export const submitTeacherSyllabus = (
       }),
     },
   );
-export type HistoryCareer = { id: string; code: string; name: string; syllabi_count: number };
-
 export type HistorySyllabus = {
   id: string;
-  subject: string;
   period: string;
+  period_ends_on: string;
+  subject: string;
+  parallels: string[];
+  career: string;
   state: SyllabusRow["state"];
   estado_visible: SyllabusVisibleStatus;
-  parallels: string[];
-  guardado_en: string | null;
 };
 
-export const getTeacherHistory = () => api<{ careers: HistoryCareer[] }>("/teacher/history");
-
-export const getTeacherHistoryCareer = (career: string) =>
-  api<{ career: { id: string; name: string }; syllabi: HistorySyllabus[] }>(
-    `/teacher/history/${encodeURIComponent(career)}`,
-  );
+export const getTeacherHistory = () => api<{ syllabi: HistorySyllabus[] }>("/teacher/history");

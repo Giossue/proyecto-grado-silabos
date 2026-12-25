@@ -147,6 +147,7 @@ const annotateCardRow = (node: HTMLTableRowElement): void => {
     else if (
       !titled &&
       text !== "" &&
+      cell.dataset.cardHide !== "true" &&
       !["Fila", "#"].includes(name) &&
       cell.colSpan === 1
     ) {
