@@ -72,8 +72,8 @@ function deps(): GovernanceWriteDeps {
           updateColumns: async (entity, id, columns) => void log.push(`update:${entity}:${id}:${JSON.stringify(columns)}`),
           facultyHasActiveCareers: async (id) => [...careers.values()].some((career) => career.facultyId === id && career.active),
           careerInProgress: async (id) => careers.get(id)?.inProgress === true,
-          retireCareerUsers: async (id) => {
-            log.push(`retire:${id}`)
+          retireCareerUsers: async (id, exceptUserId) => {
+            log.push(`retire:${id}:${exceptUserId}`)
             return careers.get(id)?.roles === true ? 2 : 0
           },
           setActive: async (entity, id, active) => void log.push(`active:${entity}:${id}:${active}`),
@@ -369,7 +369,7 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}/status", () => {
   it("retires the coordinator and teachers of a deactivated career, like SetAcademicRecordStatus::retireUsers, and forbids coordinators", async () => {
     careers.set(CAREER, { ...(careers.get(CAREER) as CareerRow & { active: boolean; roles: boolean; inProgress: boolean }), roles: true })
     expect((await status("carrera", CAREER, { active: false })).status).toBe(200)
-    expect(log.filter((entry) => entry.startsWith("retire:") || entry.startsWith("active:"))).toEqual([`retire:${CAREER}`, `active:carrera:${CAREER}:false`])
+    expect(log.filter((entry) => entry.startsWith("retire:") || entry.startsWith("active:"))).toEqual([`retire:${CAREER}:${golden.userId}`, `active:carrera:${CAREER}:false`])
     world.assignments = [makeAssignment({ role: "coordinador", careerId: CAREER })]
     expect((await status("carrera", CAREER, { active: true })).text).toBe(FORBIDDEN)
     expect((await status("carrera", CAREER, { active: "x" })).status).toBe(403)

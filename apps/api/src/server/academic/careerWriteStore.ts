@@ -123,11 +123,6 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
           where asignaciones_rol.asignacion_rol_activa = true and asignaciones_rol.usuario_id = ${userId}::uuid
             and asignaciones_rol.carrera_id = ${careerId}::uuid and asignaciones_rol.rol = ${"coordinador"} limit 1`,
       ),
-    async effectiveRoles(userId) {
-      const rows = await db.$queryRaw<{ role: string }[]>`select asignaciones_rol.rol as role from asignaciones_rol
-        where asignaciones_rol.asignacion_rol_activa = true and asignaciones_rol.usuario_id = ${userId}::uuid`
-      return rows.map((row) => row.role)
-    },
     teacherGrant: (userId, careerId) =>
       first(
         db,

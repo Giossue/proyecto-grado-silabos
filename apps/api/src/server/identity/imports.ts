@@ -142,7 +142,7 @@ async function checkTeachers(rows: ImportRow[], deps: IdentityImportDeps): Promi
     const payload: PhpArray = { nombre: values.nombre, correo_electronico: email, cedula }
     const ownedByOther = async (value: string) => ((await deps.accounts.idNumberOwnerEmail(value)) ?? email) === email
     const validation = (await validateSchema(importedTeacherSchema(ownedByOther), payload)).errors ?? {}
-    const blocked = await deps.accounts.direct(async (tx) => teacherBlockedReason(tx, await tx.lockAccountByEmail(email)))
+    const blocked = await deps.accounts.direct(async (tx) => teacherBlockedReason(await tx.lockAccountByEmail(email)))
     const errors = [...nameErrors, ...messagesOf(validation), ...(blocked === null ? [] : [blocked])]
     seenCheck(seen, email, row.line, errors)
     seenIdNumber(seenIds, cedula, row.line, errors)

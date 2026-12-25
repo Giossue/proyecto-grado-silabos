@@ -15,13 +15,6 @@ export const ROLE_LABELS: Record<string, string> = {
 }
 
 export const hasCareerScope = (role: string) => role === ROLE_COORDINATOR || role === ROLE_TEACHER
-const isInstitutional = (role: string) => role === ROLE_ADMINISTRATOR || role === ROLE_LIBRARIAN
-
-export const ROLE_COMBINATION_MESSAGE = "Administración y Biblioteca no pueden tener los roles Docente ni Coordinador."
-
-export function roleCombinationConflicts(incoming: string, current: string[]): boolean {
-  return current.some((role) => role in ROLE_LABELS && isInstitutional(incoming) !== isInstitutional(role))
-}
 
 export { collapseName, isValidFullName, isValidNamePart, NAME_MAX_LENGTH } from "@silabos/shared/schemas/people"
 

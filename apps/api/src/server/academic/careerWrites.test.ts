@@ -133,7 +133,6 @@ function deps(): CareerWriteDeps {
             return parallel && subjects.get(parallel.subjectId)?.careerId === careerId ? { id: parallel.id, subjectId: parallel.subjectId, code: parallel.code, shift: parallel.shift } : null
           },
           hasCoordinatorRole: async (userId, careerId) => grants.some((grant) => grant.userId === userId && grant.careerId === careerId && grant.role === "coordinador" && grant.active),
-          effectiveRoles: async (userId) => grants.filter((grant) => grant.userId === userId && grant.active).map((grant) => grant.role),
           teacherGrant: async (userId, careerId) => {
             const found = grants.filter((grant) => grant.userId === userId && grant.careerId === careerId && grant.role === "docente").sort((a, b) => Number(b.active) - Number(a.active))[0]
             return found ? { id: found.id, active: found.active } : null
@@ -369,15 +368,14 @@ describe("POST /api/v1/coordination/academic/asignacion_docente", () => {
     expect(grants.filter((grant) => grant.userId === golden.userId && grant.role === "docente").map((grant) => grant.active)).toEqual([false])
   })
 
-  it("refuses a person who is not an active teacher of the career and an institutional coordinator", async () => {
+  it("refuses a person who is not an active teacher of the career, and accepts a coordinator who is also an administrator", async () => {
     grants[0].eligible = false
     expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).json?.errors).toEqual({
       user_id: ["La persona no es docente activo de esta carrera. Revise «Docentes»."],
     })
     grants.push({ id: "01a2bbbb-0000-7000-8000-000000000001", userId: golden.userId, careerId: "", role: "administrador", active: true, eligible: true })
-    expect((await create("asignacion_docente", { user_id: golden.userId, parallel_id: PARALLEL })).json?.errors).toEqual({
-      user_id: ["Administración y Biblioteca no pueden tener los roles Docente ni Coordinador."],
-    })
+    expect((await create("asignacion_docente", { user_id: golden.userId, parallel_id: PARALLEL })).json?.errors).toBeUndefined()
+    expect(grants.some((grant) => grant.userId === golden.userId && grant.role === "docente" && grant.active)).toBe(true)
   })
 
   it("validates the teacher and the parallel of the career", async () => {

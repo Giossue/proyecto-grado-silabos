@@ -26,6 +26,8 @@ type ManagedUserEditFormProps = {
   careers: { id: string; nombre: string }[]
   onSaved: (message: string) => void
   onCancel: () => void
+  /** La cuenta de quien edita: no puede quitarse su rol de Administrador. */
+  own?: boolean
   secondary?: ReactNode
 }
 
@@ -33,7 +35,7 @@ type Role = ManagedUser["roles"][number]
 
 const formFor = (user: ManagedUser): ManagedUserEditFormValues => ({ ...splitName(user.nombre), correo_electronico: user.correo_electronico, cedula: user.cedula ?? "", role_code: "", career_id: "" })
 
-export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, secondary }: ManagedUserEditFormProps) {
+export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, own = false, secondary }: ManagedUserEditFormProps) {
   const [processing, setProcessing] = useState(false)
   const savedName = joinName(splitName(user.nombre))
   const form = useSchemaForm(
@@ -52,14 +54,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
   const [removeError, setRemoveError] = useState<string | null>(null)
   const [replacement, setReplacement] = useState<string | null>(null)
 
-  const assignableRoles = user.roles.some((role) => role.code === "administrador")
-    ? []
-    : roles.filter(
-        (role) =>
-          role.codigo === "docente" ||
-          role.codigo === "coordinador" ||
-          (role.codigo === "bibliotecario" && !user.roles.some((current) => current.code === "bibliotecario")),
-      )
+  const assignableRoles = roles.filter((role) => roleNeedsCareer(role.codigo) || !user.roles.some((current) => current.code === role.codigo))
   const values = form.watch()
   const unchanged = joinName(values) === savedName && values.correo_electronico === user.correo_electronico && (values.cedula ?? "").trim() === (user.cedula ?? "") && !values.role_code
   const nameMessages = [...(errorMessages(errors.nombres) ?? []), ...(errorMessages(errors.apellidos) ?? []), ...(errorMessages((errors as Record<string, never>).nombre) ?? [])]
@@ -170,19 +165,21 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, s
                       {role.name}
                       {role.career_name ? <span className="text-muted-foreground"> · {role.career_name}</span> : null}
                     </span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-label={`Quitar el rol ${role.name}${role.career_name ? ` de ${role.career_name}` : ""}`}
-                      onClick={() => {
-                        setRemoving(role)
-                        setRemoveError(null)
-                      }}
-                    >
-                      <Trash2 aria-hidden="true" />
-                      Quitar
-                    </Button>
+                    {own && role.code === "administrador" ? null : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        aria-label={`Quitar el rol ${role.name}${role.career_name ? ` de ${role.career_name}` : ""}`}
+                        onClick={() => {
+                          setRemoving(role)
+                          setRemoveError(null)
+                        }}
+                      >
+                        <Trash2 aria-hidden="true" />
+                        Quitar
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>

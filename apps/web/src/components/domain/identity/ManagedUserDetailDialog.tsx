@@ -38,7 +38,8 @@ type ManagedUserDetailDialogProps = {
   user: ManagedUser
   roles: { codigo: string; nombre: string }[]
   careers: { id: string; nombre: string }[]
-  canEdit: boolean
+  /** La cuenta de quien mira: edita sus datos y sus roles, pero no deshabilita su acceso. */
+  own?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
   onSaved?: (message: string) => void
@@ -47,8 +48,8 @@ type ManagedUserDetailDialogProps = {
 
 const scopeOf = (assignment: ManagedUserRoleAssignment): string => assignment.career_name ?? "Todas las carreras"
 
-const actionsFor = (user: ManagedUser, canEdit: boolean): DialogAction[] => {
-  if (!canEdit) return []
+const actionsFor = (user: ManagedUser, own: boolean): DialogAction[] => {
+  if (own) return []
   if (user.pending_activation) {
     return user.active
       ? [
@@ -61,13 +62,13 @@ const actionsFor = (user: ManagedUser, canEdit: boolean): DialogAction[] => {
   return [user.active ? { key: "access", label: "Deshabilitar acceso", icon: Ban, destructive: true } : { key: "access", label: "Habilitar acceso", icon: CircleCheck }]
 }
 
-export function ManagedUserDetailDialog({ user, roles, careers, canEdit, open, onOpenChange, onSaved, onAction }: ManagedUserDetailDialogProps) {
+export function ManagedUserDetailDialog({ user, roles, careers, own = false, open, onOpenChange, onSaved, onAction }: ManagedUserDetailDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
   const [editing, setEditing] = useState(false)
   useOpened(isOpen, () => setEditing(false))
   const status = managedUserStatus(user)
   const currentAssignments = user.assignments.filter((assignment) => assignment.active)
-  const accountActions = actionsFor(user, canEdit)
+  const accountActions = actionsFor(user, own)
 
   const runAction = (key: string): void => {
     setOpen(false)
@@ -96,6 +97,7 @@ export function ManagedUserDetailDialog({ user, roles, careers, canEdit, open, o
           careers={careers}
           onSaved={saved}
           onCancel={() => setEditing(false)}
+          own={own}
           secondary={<DialogActions actions={accountActions} onSelect={runAction} />}
         />
       ) : (
@@ -144,12 +146,10 @@ export function ManagedUserDetailDialog({ user, roles, careers, canEdit, open, o
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cerrar
             </Button>
-            {canEdit ? (
-              <Button type="button" onClick={() => setEditing(true)}>
-                <Pencil data-icon="inline-start" aria-hidden="true" />
-                Editar
-              </Button>
-            ) : null}
+            <Button type="button" onClick={() => setEditing(true)}>
+              <Pencil data-icon="inline-start" aria-hidden="true" />
+              Editar
+            </Button>
           </FormDialogFooter>
         </>
       )}

@@ -126,14 +126,14 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
         Prisma.sql`convocatoria.estado_convocatoria_carrera <> ${"cerrado"}`,
         processWhere(Prisma.sql`proceso.estado_convocatoria_universidad <> ${"cerrado"}`),
       ),
-    async retireCareerUsers(id) {
+    async retireCareerUsers(id, exceptUserId) {
       const assignments = await db.$queryRaw<{ id: string; user_id: string }[]>`select asignaciones_rol.asignacion_rol_id::text as id, asignaciones_rol.usuario_id::text as user_id
         from asignaciones_rol where asignaciones_rol.carrera_id = ${id}::uuid and asignaciones_rol.asignacion_rol_activa = true for update`
       for (const assignment of assignments) {
         await db.$executeRaw`delete from asignaciones_paralelo
           where asignaciones_paralelo.asignacion_rol_id = ${assignment.id}::uuid and asignaciones_paralelo.asignacion_paralelo_activa = true`
         await db.$executeRaw`update asignaciones_rol set asignacion_rol_activa = false where asignaciones_rol.asignacion_rol_id = ${assignment.id}::uuid`
-        await db.$executeRaw`delete from sesiones_usuario where sesiones_usuario.user_id = ${assignment.user_id}::uuid`
+        if (assignment.user_id !== exceptUserId) await db.$executeRaw`delete from sesiones_usuario where sesiones_usuario.user_id = ${assignment.user_id}::uuid`
         const stillActive = await found(
           db,
           Prisma.sql`select asignaciones_rol.asignacion_rol_id from asignaciones_rol

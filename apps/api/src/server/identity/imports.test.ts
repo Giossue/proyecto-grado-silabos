@@ -228,7 +228,7 @@ describe("POST /api/v1/coordination/academic/teachers/import", () => {
     const body = await json(await teachers(test, file, { confirm: "1" }))
     expect(errorsOf(body)).toEqual([
       ["No se puede incorporar esta cuenta. Solicite a Administración que revise su acceso."],
-      ["No se puede incorporar como docente una cuenta con el rol Administrador."],
+      [],
       [],
       [],
     ])

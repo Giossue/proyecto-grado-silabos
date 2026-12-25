@@ -1,7 +1,6 @@
 import { MODELS } from "../http/models"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
-import { ROLE_COMBINATION_MESSAGE, roleCombinationConflicts } from "../identity/accountRules"
 import { isJsonRequest, isPhpArray, requestInput, type PhpArray, type PhpValue } from "../http/input"
 import { forbidden, apiJson, validationError } from "../http/responses"
 import { phpIsNumeric } from "@silabos/shared/schemas/php"
@@ -47,7 +46,6 @@ export interface CareerWriteTx {
   parallelsWithStartedSyllabus(parallelIds: string[]): Promise<string[]>
   lockParallel(parallelId: string, careerId: string): Promise<ParallelRow | null>
   hasCoordinatorRole(userId: string, careerId: string): Promise<boolean>
-  effectiveRoles(userId: string): Promise<string[]>
   teacherGrant(userId: string, careerId: string): Promise<{ id: string; active: boolean } | null>
   insertTeacherGrant(userId: string, careerId: string): Promise<void>
   eligibleTeacherRole(userId: string, careerId: string): Promise<string | null>
@@ -201,7 +199,6 @@ function equivalent(column: SubjectColumn, attribute: PhpValue, original: Subjec
 
 async function teacherRole(tx: CareerWriteTx, userId: string, careerId: string): Promise<string> {
   const coordinator = await tx.hasCoordinatorRole(userId, careerId)
-  if (coordinator && roleCombinationConflicts("docente", await tx.effectiveRoles(userId))) throw invalid("user_id", ROLE_COMBINATION_MESSAGE)
   if (coordinator) {
     const grant = await tx.teacherGrant(userId, careerId)
     if (grant === null) await tx.insertTeacherGrant(userId, careerId)

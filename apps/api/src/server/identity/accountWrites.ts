@@ -173,8 +173,7 @@ export async function updateManagedUser(request: Request, id: string, deps: Iden
   if (bound instanceof Response) return bound
   const { session, target, original } = bound
   const input = await requestInput(request)
-  const governance = "active" in input || "role_code" in input
-  if (!isAdministrator(session) || (governance && session.user.id === target.id)) return forbidden()
+  if (!isAdministrator(session) || ("active" in input && session.user.id === target.id)) return forbidden()
   const { errors } = await validateSchema(
     managedUserSchema({ roleCode: input.role_code, unique: uniqueEmail(deps, target.id), uniqueCedula: uniqueIdNumber(deps, target.id), careerExists: careerExists(deps), currentName: target.name }),
     input,

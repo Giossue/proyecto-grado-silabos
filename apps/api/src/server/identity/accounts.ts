@@ -8,12 +8,9 @@ import {
   hasCareerScope,
   normalizeName,
   ROLE_ADMINISTRATOR,
-  ROLE_COMBINATION_MESSAGE,
   ROLE_COORDINATOR,
   ROLE_LABELS,
-  ROLE_LIBRARIAN,
   ROLE_TEACHER,
-  roleCombinationConflicts,
 } from "./accountRules"
 
 export type Account = { id: string; name: string; email: string; active: boolean; verified: boolean }
@@ -129,18 +126,7 @@ export async function assignRole(ctx: ActionContext, target: { id: string }, req
   const { tx } = ctx
   const role = request.roleCode
   if (!(role in ROLE_LABELS)) throw invalid("role_code", "El rol indicado no es válido.")
-  const current = (await tx.lockEffectiveGrants(target.id)).map((grant) => grant.role)
-  const hasAdministrator = current.includes(ROLE_ADMINISTRATOR)
-  const hasScoped = current.some((code) => code !== ROLE_ADMINISTRATOR)
-  if ((role === ROLE_ADMINISTRATOR && hasScoped) || (role !== ROLE_ADMINISTRATOR && hasAdministrator)) {
-    throw invalid(
-      "role_code",
-      role === ROLE_ADMINISTRATOR
-        ? "El rol Administrador es exclusivo y no puede agregarse mientras la cuenta conserve otro rol activo."
-        : "Una cuenta con el rol Administrador solo puede conservar ese rol.",
-    )
-  }
-  if (roleCombinationConflicts(role, current)) throw invalid("role_code", ROLE_COMBINATION_MESSAGE)
+  await tx.lockEffectiveGrants(target.id)
   const careerId = hasCareerScope(role) ? request.careerId : null
   if (role === ROLE_COORDINATOR) {
     const holder = await tx.lockCurrentCoordinator(careerId, target.id)
@@ -216,11 +202,17 @@ export async function removeUserRole(ctx: ActionContext, target: { id: string },
   const effective = await ctx.tx.lockEffectiveGrants(target.id)
   if (!effective.some((grant) => grant.id === assignment.id)) throw invalid("role", "Ese rol ya no está vigente.")
   if (effective.length === 1) throw invalid("role", "Es el único rol de la cuenta. Deshabilite el acceso en lugar de quitarlo.")
+  const own = target.id === ctx.actorId
+  if (assignment.role === ROLE_ADMINISTRATOR) {
+    if (own) throw invalid("role", "No puede quitarse su propio rol de Administrador. Debe hacerlo otra cuenta de Administración.")
+    // Dos administradores que se quitan el rol a la vez no pueden dejar el sistema sin ninguno.
+    if (!(await ctx.tx.lockEffectiveGrants(ctx.actorId)).some((grant) => grant.role === ROLE_ADMINISTRATOR)) throw invalid("role", "Su cuenta ya no tiene el rol de Administrador.")
+  }
   if (assignment.role === ROLE_TEACHER) {
     for (const id of await ctx.tx.lockActiveParallelAssignments(assignment.id)) await ctx.tx.deleteParallelAssignment(id)
   }
   await ctx.tx.setGrantActive(assignment.id, false)
-  await ctx.tx.deleteSessions(target.id)
+  if (!own) await ctx.tx.deleteSessions(target.id)
 }
 
 export async function deleteManagedUser(ctx: ActionContext, target: { id: string }): Promise<void> {
@@ -231,13 +223,8 @@ export async function deleteManagedUser(ctx: ActionContext, target: { id: string
   await ctx.tx.purgeAccount(locked.id)
 }
 
-export async function teacherBlockedReason(tx: AccountTx, user: Account | null): Promise<string | null> {
-  if (user === null) return null
-  if (!user.active) return "No se puede incorporar esta cuenta. Solicite a Administración que revise su acceso."
-  const roles = await tx.effectiveRoles(user.id)
-  if (roles.includes(ROLE_ADMINISTRATOR)) return "No se puede incorporar como docente una cuenta con el rol Administrador."
-  if (roles.includes(ROLE_LIBRARIAN)) return "No se puede incorporar como docente una cuenta con el rol Bibliotecario."
-  return null
+export function teacherBlockedReason(user: Account | null): string | null {
+  return user === null || user.active ? null : "No se puede incorporar esta cuenta. Solicite a Administración que revise su acceso."
 }
 
 function isUniqueViolation(error: unknown): boolean {
@@ -259,7 +246,7 @@ export async function createCareerTeacher(ctx: ActionContext, data: { name: stri
       if (user === null) throw error
     }
   }
-  const blocked = await teacherBlockedReason(tx, user)
+  const blocked = teacherBlockedReason(user)
   if (blocked !== null) throw invalid("correo_electronico", blocked)
   let grant = await tx.findGrant(user.id, ROLE_TEACHER, careerId, true)
   const reactivated = grant !== null && !grant.active

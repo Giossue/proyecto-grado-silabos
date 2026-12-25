@@ -30,6 +30,7 @@ import { activateRow, clickableRowClass, rowButtonClass } from "@/lib/rowActivat
 import { toast } from "@/lib/toast"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { cn } from "@/lib/utils"
+import { sessionState } from "@/state/session"
 import { adminUserKeys, managedUsersQuery, type ManagedUserFilters } from "@/queries/adminUsers"
 
 type UserFilters = ManagedUserFilters
@@ -302,7 +303,7 @@ export default function AdminUsersPage() {
               </TableHeader>
               <TableBody>
                 {result.users.data.length === 0 ? (
-                  <TableEmpty colSpan={5}>No se encontraron cuentas con estos filtros</TableEmpty>
+                  <TableEmpty colSpan={5}>Ninguna cuenta coincide con la búsqueda</TableEmpty>
                 ) : (
                   result.users.data.map((user) => {
                     const status = managedUserStatus(user)
@@ -401,8 +402,11 @@ export default function AdminUsersPage() {
               user={viewing}
               roles={result.roles}
               careers={result.careers}
-              canEdit={viewing.id !== currentUserId}
-              onSaved={(notice) => void changed(notice)}
+              own={viewing.id === currentUserId}
+              onSaved={(notice) => {
+                void changed(notice)
+                if (viewing.id === currentUserId) void sessionState.load(true)
+              }}
               onAction={setDialog}
             />
           ) : null}

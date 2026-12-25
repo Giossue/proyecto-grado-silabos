@@ -1,14 +1,14 @@
 import { fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { getManagedUsers, type ManagedUser, type ManagedUsersResponse } from "@/api/admin-users"
+import { getManagedUsers, updateManagedUser, type ManagedUser, type ManagedUsersResponse } from "@/api/admin-users"
 import { getSession, type Session } from "@/api/session"
 import AdminUsersPage from "./AdminUsersPage"
 import { navigation } from "@/test/nextNavigation"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("next/navigation", () => import("@/test/nextNavigation"))
-vi.mock("@/api/admin-users", async (importOriginal) => ({ ...(await importOriginal<object>()), getManagedUsers: vi.fn() }))
+vi.mock("@/api/admin-users", async (importOriginal) => ({ ...(await importOriginal<object>()), getManagedUsers: vi.fn(), updateManagedUser: vi.fn() }))
 vi.mock("@/api/session", () => ({ getSession: vi.fn() }))
 vi.mock("@/components/domain/ImportSpreadsheetMenu", () => ({ ImportSpreadsheetMenu: () => null }))
 vi.mock("@/components/domain/identity/ManagedUserDialog", () => ({ ManagedUserDialog: () => null }))
@@ -42,6 +42,30 @@ describe("AdminUsersPage", () => {
     vi.resetAllMocks()
     navigation.reset("/admin/usuarios")
     vi.mocked(getSession).mockResolvedValue(session)
+  })
+
+  it.each([
+    ["admin", 1],
+    ["u1", 0],
+  ])("al guardar la cuenta %s vuelve a leer la sesión %i vez, para ofrecer enseguida los roles propios", async (id, reads) => {
+    const account = { ...user, id, cedula: "0102030400" }
+    vi.mocked(getManagedUsers).mockResolvedValue(response([account]))
+    vi.mocked(updateManagedUser).mockResolvedValue({ message: "Cuenta actualizada" })
+    renderWithProviders(<AdminUsersPage />)
+    await flush()
+    fireEvent.click(document.body.querySelector("tbody tr")!)
+    await flush()
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }))
+    await flush()
+    fireEvent.change(document.body.querySelector(`#managed-edit-cedula-${id}`)!, { target: { value: "1710034065" } })
+    await flush()
+    const [sessions, lists] = [vi.mocked(getSession).mock.calls.length, vi.mocked(getManagedUsers).mock.calls.length]
+    fireEvent.submit(document.body.querySelector("form:has([id^=managed-edit])")!)
+    await flush()
+
+    expect(updateManagedUser).toHaveBeenCalledWith(id, expect.objectContaining({ cedula: "1710034065" }))
+    const listReads = vi.mocked(getManagedUsers).mock.calls.length - lists
+    expect(vi.mocked(getSession).mock.calls.length - sessions - listReads).toBe(reads)
   })
 
   it("en móvil muestra el estado junto al correo y oculta la celda de Estado", async () => {

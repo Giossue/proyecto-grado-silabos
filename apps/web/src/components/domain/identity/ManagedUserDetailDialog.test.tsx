@@ -28,7 +28,7 @@ describe("ManagedUserDetailDialog", () => {
   afterAll(() => style.remove())
 
   it("muestra la ficha y pasa a editar dentro de la misma hoja", async () => {
-    renderWithProviders(<ManagedUserDetailDialog {...props} canEdit />)
+    renderWithProviders(<ManagedUserDetailDialog {...props} />)
     await flush()
 
     expect(document.body.textContent).toContain("Datos de la cuenta")
@@ -46,22 +46,26 @@ describe("ManagedUserDetailDialog", () => {
   })
 
   it("muestra la cédula de la cuenta, o un guion cuando todavía no la tiene", async () => {
-    const { unmount } = renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} user={{ ...user, cedula: "1700000019" }} />)
+    const { unmount } = renderWithProviders(<ManagedUserDetailDialog {...props} user={{ ...user, cedula: "1700000019" }} />)
     await flush()
     const cedula = () => [...document.body.querySelectorAll("dt")].find((item) => item.textContent === "Cédula")?.nextElementSibling?.textContent
     expect(cedula()).toBe("1700000019")
     unmount()
 
-    renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} user={{ ...user, cedula: null }} />)
+    renderWithProviders(<ManagedUserDetailDialog {...props} user={{ ...user, cedula: null }} />)
     await flush()
     expect(cedula()).toBe("—")
   })
 
-  it("no ofrece editar cuando no corresponde, como en la propia cuenta", async () => {
-    renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} />)
+  it("en la propia cuenta se editan los datos y los roles, sin quitarse el de Administrador", async () => {
+    const roles = [{ id: "r1", code: "administrador", name: "Administrador", career_name: null }, { id: "r2", code: "bibliotecario", name: "Bibliotecario", career_name: null }]
+    renderWithProviders(<ManagedUserDetailDialog {...props} own user={{ ...user, roles } as ManagedUser} />)
+    await flush()
+    fireEvent.click(button("Editar"))
     await flush()
 
-    expect([...document.body.querySelectorAll("button")].some((item) => item.textContent?.includes("Editar"))).toBe(false)
+    expect(document.body.querySelector('[id="managed-edit-role-u1"]')).not.toBeNull()
+    expect([...document.body.querySelectorAll('button[aria-label^="Quitar el rol"]')].map((item) => item.getAttribute("aria-label"))).toEqual(["Quitar el rol Bibliotecario"])
   })
 
   it("las acciones de la cuenta solo aparecen al editar, en el pie, como botones con texto y sin menú", async () => {
@@ -71,7 +75,7 @@ describe("ManagedUserDetailDialog", () => {
       await flush()
     }
     const onAction = vi.fn()
-    const first = renderWithProviders(<ManagedUserDetailDialog {...props} canEdit onAction={onAction} />)
+    const first = renderWithProviders(<ManagedUserDetailDialog {...props} onAction={onAction} />)
     await flush()
     expect(action("Deshabilitar acceso")).toBeNull()
 
@@ -92,7 +96,7 @@ describe("ManagedUserDetailDialog", () => {
     first.unmount()
 
     const fresh = renderWithProviders(
-      <ManagedUserDetailDialog {...props} user={{ ...user, pending_activation: true, invitation_expired: false } as ManagedUser} canEdit />,
+      <ManagedUserDetailDialog {...props} user={{ ...user, pending_activation: true, invitation_expired: false } as ManagedUser} />,
     )
     await flush()
     expect(action("Eliminar cuenta pendiente")).toBeNull()
@@ -101,7 +105,7 @@ describe("ManagedUserDetailDialog", () => {
     expect(document.body.textContent).not.toContain("Reenviar invitación")
     fresh.unmount()
 
-    renderWithProviders(<ManagedUserDetailDialog {...props} user={{ ...user, pending_activation: true, invitation_expired: true } as ManagedUser} canEdit />)
+    renderWithProviders(<ManagedUserDetailDialog {...props} user={{ ...user, pending_activation: true, invitation_expired: true } as ManagedUser} />)
     await flush()
     expect(document.body.textContent).toContain("Invitación vencida")
     expect(action("Reenviar invitación")).toBeNull()
@@ -111,8 +115,10 @@ describe("ManagedUserDetailDialog", () => {
     expect(action("Eliminar cuenta pendiente")?.textContent).toContain("Eliminar cuenta pendiente")
   })
 
-  it("no ofrece acciones en la propia cuenta", async () => {
-    renderWithProviders(<ManagedUserDetailDialog {...props} canEdit={false} />)
+  it("no ofrece deshabilitar la propia cuenta", async () => {
+    renderWithProviders(<ManagedUserDetailDialog {...props} own />)
+    await flush()
+    fireEvent.click(button("Editar"))
     await flush()
 
     expect(document.body.querySelector('button[aria-label="Deshabilitar acceso"]')).toBeNull()
@@ -123,7 +129,7 @@ describe("ManagedUserDetailDialog", () => {
     vi.mocked(removeManagedUserRole).mockResolvedValue({ message: "Rol quitado" })
     const two = { ...user, roles: [...user.roles, { id: "r2", code: "coordinador", name: "Coordinador", career_name: "Software" }] } as unknown as ManagedUser
     const onSaved = vi.fn()
-    const view = renderWithProviders(<ManagedUserDetailDialog {...props} user={two} canEdit onSaved={onSaved} />)
+    const view = renderWithProviders(<ManagedUserDetailDialog {...props} user={two} onSaved={onSaved} />)
     await flush()
     fireEvent.click(button("Editar"))
     await flush()
@@ -138,9 +144,9 @@ describe("ManagedUserDetailDialog", () => {
     expect(document.body.querySelector("#managed-edit-nombres-u1")).not.toBeNull()
     expect(document.body.textContent).toContain("Ana Pérez deja de ser Coordinador de Software.")
 
-    view.rerender(<ManagedUserDetailDialog {...props} user={two} canEdit onSaved={onSaved} open={false} />)
+    view.rerender(<ManagedUserDetailDialog {...props} user={two} onSaved={onSaved} open={false} />)
     await flush()
-    view.rerender(<ManagedUserDetailDialog {...props} user={two} canEdit onSaved={onSaved} open />)
+    view.rerender(<ManagedUserDetailDialog {...props} user={two} onSaved={onSaved} open />)
     await flush()
     expect(document.body.textContent).toContain("Datos de la cuenta")
     expect(document.body.querySelector("#managed-edit-nombres-u1")).toBeNull()

@@ -62,6 +62,19 @@ describe("ManagedUserEditForm", () => {
     expect(onSaved.mock.calls).toEqual([["Cuenta actualizada"]])
   })
 
+  it.each([
+    [["administrador"], ["Docente", "Coordinador", "Bibliotecario"]],
+    [["docente"], ["Docente", "Coordinador", "Bibliotecario", "Administrador"]],
+    [["bibliotecario", "administrador"], ["Docente", "Coordinador"]],
+  ])("a quien tiene %j le ofrece %j: ningún rol impide otro", async (held, offered) => {
+    const all = [...roles, { codigo: "bibliotecario", nombre: "Bibliotecario" }, { codigo: "administrador", nombre: "Administrador" }]
+    const actor = userEvent.setup()
+    renderWithProviders(<ManagedUserEditForm user={{ ...user, roles: held.map((code) => ({ id: code, code, name: code, career_name: null })) } as ManagedUser} roles={all} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
+    await actor.click(screen.getByRole("combobox", { name: "Agregar otro rol (opcional)" }))
+
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(offered)
+  })
+
   it("a una cuenta sin roles le ofrece agregar un rol, no «otro»", async () => {
     renderWithProviders(<ManagedUserEditForm user={{ ...user, roles: [] }} roles={roles} careers={[]} onSaved={vi.fn()} onCancel={vi.fn()} />)
     await flush()

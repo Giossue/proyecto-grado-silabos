@@ -35,6 +35,8 @@ const identityOf = (id: string, test: ReturnType<typeof harness>) => {
   return { nombre: row?.name, correo_electronico: row?.email }
 }
 
+const activeRoles = (test: ReturnType<typeof harness>, userId: string) => test.identity.grants.filter((row) => row.userId === userId && row.active).map((row) => row.role)
+
 describe("POST /api/v1/admin/users", () => {
   const create = (test: ReturnType<typeof harness>, body: unknown) => storeManagedUser(jsonRequest("/api/v1/admin/users", "POST", body), test.deps)
 
@@ -210,11 +212,14 @@ describe("PATCH /api/v1/admin/users/{user}", () => {
     expect(test.identity.mails).toEqual([])
   })
 
-  it("lets the own account only correct its identity", async () => {
+  it("lets the own account correct its identity and add roles, never deactivate itself", async () => {
     const test = seeded()
     expect((await update(test, ACTOR, { nombre: "Carlos Andrés Ruiz Vega", correo_electronico: "admin@silabos.test" })).status).toBe(200)
     expect(await (await update(test, ACTOR, { nombre: "Carlos Andrés Ruiz Vega", correo_electronico: "admin@silabos.test", active: false })).text()).toBe(FORBIDDEN)
-    expect((await update(test, ACTOR, { nombre: "Carlos Andrés Ruiz Vega", correo_electronico: "admin@silabos.test", role_code: "administrador" })).status).toBe(403)
+    expect(await (await update(test, ACTOR, { nombre: "Carlos Andrés Ruiz Vega", correo_electronico: "admin@silabos.test", role_code: "bibliotecario", active: false })).text()).toBe(FORBIDDEN)
+    expect(activeRoles(test, ACTOR)).toEqual(["administrador"])
+    expect((await update(test, ACTOR, { nombre: "Carlos Andrés Ruiz Vega", correo_electronico: "admin@silabos.test", role_code: "bibliotecario" })).status).toBe(200)
+    expect(activeRoles(test, ACTOR)).toEqual(["administrador", "bibliotecario"])
   })
 
   it("is forbidden for a coordinator", async () => {
@@ -250,16 +255,12 @@ describe("PATCH /api/v1/admin/users/{user}", () => {
     expect(test.identity.returnedApprovals).toEqual([CAREER])
   })
 
-  it("rejects incompatible roles", async () => {
+  it("lets one account hold every role at once, in any order", async () => {
     const test = seeded()
-    const exclusive = await update(test, ACTOR, { ...identityOf(ACTOR, test) })
-    expect(exclusive.status).toBe(200)
-    const librarian = await update(test, TEACHER, { ...identityOf(TEACHER, test), role_code: "bibliotecario" })
-    expect((await librarian.json()).errors).toEqual({ role_code: ["Administración y Biblioteca no pueden tener los roles Docente ni Coordinador."] })
-    const administrator = await update(test, TEACHER, { ...identityOf(TEACHER, test), role_code: "administrador" })
-    expect((await administrator.json()).errors).toEqual({
-      role_code: ["El rol Administrador es exclusivo y no puede agregarse mientras la cuenta conserve otro rol activo."],
-    })
+    for (const role of [{ role_code: "bibliotecario" }, { role_code: "administrador" }, { role_code: "coordinador", career_id: OTHER_CAREER }]) {
+      expect((await update(test, TEACHER, { ...identityOf(TEACHER, test), ...role })).status).toBe(200)
+    }
+    expect(activeRoles(test, TEACHER)).toEqual(["docente", "bibliotecario", "administrador", "coordinador"])
   })
 
   it("does not deactivate the last administrator nor a teacher with syllabi in progress", async () => {
@@ -369,6 +370,32 @@ describe("DELETE /api/v1/admin/users/{user}/roles/{assignment}", () => {
     expect(test.identity.grants.find((row) => row.id === "01a1c5bc-1111-7000-8000-0000000000b1")?.active).toBe(false)
     expect(test.identity.parallels).toEqual([])
     expect(test.identity.sessions.some((row) => row.userId === COORDINATOR)).toBe(false)
+  })
+
+  it("lets the administrator drop another own role without losing the session, never the administrator role", async () => {
+    const test = seeded()
+    const library = "01a1c5bc-1111-7000-8000-0000000000c1"
+    test.identity.grants.push(grant({ id: library, userId: ACTOR, role: "bibliotecario", careerId: null }))
+    expect((await (await remove(test, ACTOR, ACTOR_ROLE)).json()).errors).toEqual({
+      role: ["No puede quitarse su propio rol de Administrador. Debe hacerlo otra cuenta de Administración."],
+    })
+    expect(activeRoles(test, ACTOR)).toEqual(["administrador", "bibliotecario"])
+    expect((await remove(test, ACTOR, library)).status).toBe(200)
+    expect(activeRoles(test, ACTOR)).toEqual(["administrador"])
+    expect(test.identity.sessions.some((row) => row.id === SESSION_ID)).toBe(true)
+  })
+
+  it("does not let two administrators drop each other's role at the same moment", async () => {
+    const test = seeded()
+    const other = "01a1c5bc-1111-7000-8000-0000000000c2"
+    test.identity.grants.push(grant({ id: other, userId: TEACHER, role: "administrador", careerId: null }))
+    const run = test.deps.accounts.transaction.bind(test.deps.accounts)
+    test.deps.accounts.transaction = (work) => {
+      test.identity.grants.find((row) => row.id === ACTOR_ROLE)!.active = false
+      return run(work)
+    }
+    expect((await (await remove(test, TEACHER, other)).json()).errors).toEqual({ role: ["Su cuenta ya no tiene el rol de Administrador."] })
+    expect(test.identity.grants.find((row) => row.id === other)?.active).toBe(true)
   })
 
   it("refuses the only role, a role of another account and a non administrator", async () => {

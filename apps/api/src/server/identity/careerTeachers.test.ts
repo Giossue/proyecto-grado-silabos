@@ -87,7 +87,7 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
     expect(test.identity.mails).toHaveLength(1)
   })
 
-  it("reactivates a removed teacher and refuses administrators, librarians and disabled accounts", async () => {
+  it("reactivates a removed teacher, attaches administrators and librarians, and refuses disabled accounts", async () => {
     const test = coordination()
     test.identity.grants.find((row) => row.id === TEACHER_ROLE)!.active = false
     const back = await store(test, { nombres: "Docente", apellidos: "Demo", correo_electronico: "docente@silabos.test", cedula: "0102030400" })
@@ -103,8 +103,11 @@ describe("POST /api/v1/coordination/academic/teachers", () => {
       grant({ id: "01a1c5bc-2222-7000-8000-0000000000bb", userId: "01a1c5bc-2222-7000-8000-00000000000b", role: "bibliotecario", careerId: null }),
     )
     const errors = async (email: string) => (await (await store(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: email, cedula: "0102030400" })).json()).errors
-    expect(await errors("admin2@silabos.test")).toEqual({ correo_electronico: ["No se puede incorporar como docente una cuenta con el rol Administrador."] })
-    expect(await errors("biblio@silabos.test")).toEqual({ correo_electronico: ["No se puede incorporar como docente una cuenta con el rol Bibliotecario."] })
+    expect(await errors("admin2@silabos.test")).toBeUndefined()
+    expect(await errors("biblio@silabos.test")).toBeUndefined()
+    for (const [userId, role] of [["01a1c5bc-2222-7000-8000-00000000000a", "administrador"], ["01a1c5bc-2222-7000-8000-00000000000b", "bibliotecario"]]) {
+      expect(test.identity.grants.filter((row) => row.userId === userId && row.active).map((row) => row.role)).toEqual([role, "docente"])
+    }
     expect(await errors("inactivo@silabos.test")).toEqual({
       correo_electronico: ["No se puede incorporar esta cuenta. Solicite a Administración que revise su acceso."],
     })
@@ -236,12 +239,12 @@ describe("POST /api/v1/coordination/academic/teachers/{user}/reactivate", () => 
     expect(test.identity.mails).toEqual([])
   })
 
-  it("refuses a former teacher who now holds a role that cannot teach", async () => {
+  it("brings back a former teacher who now also works in the library", async () => {
     const test = coordination()
     test.identity.grants.find((row) => row.id === TEACHER_ROLE)!.active = false
     test.identity.grants.push(grant({ id: "01a1c5bc-2222-7000-8000-0000000000bc", userId: TEACHER, role: "bibliotecario", careerId: null }))
-    expect((await (await reactivate(test, TEACHER)).json()).errors).toEqual({ correo_electronico: ["No se puede incorporar como docente una cuenta con el rol Bibliotecario."] })
-    expect(test.identity.grants.find((row) => row.id === TEACHER_ROLE)?.active).toBe(false)
+    expect((await reactivate(test, TEACHER)).status).toBe(200)
+    expect(test.identity.grants.find((row) => row.id === TEACHER_ROLE)?.active).toBe(true)
   })
 
   it("lets the administrator reactivate in the requested career, never a coordinator who sends one", async () => {

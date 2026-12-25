@@ -77,7 +77,7 @@ cd packages/shared && npx vitest run
 
 ## Restricciones de producto vigentes
 
-- Roles: Administrador, Coordinador (por carrera), Docente y Bibliotecario (global). Administración controla todo, sin las restricciones de periodo de Coordinación.
+- Roles: Administrador, Coordinador (por carrera), Docente y Bibliotecario (global). Una persona puede tener cualquier combinación de roles (pedido por el usuario, 2026-12-25). Administración controla todo, sin las restricciones de periodo de Coordinación.
 - Un sílabo pertenece a un **paralelo** en una convocatoria de carrera (uno por paralelo y periodo). El paralelo tiene código y jornada y un solo docente activo.
 - Estados del sílabo: Sin iniciar, Borrador, En revisión, Corrección solicitada y Aprobado. Sigue en «Sin iniciar» hasta que el docente escribe algo.
 - Revisión en orden Docente → Coordinación → Biblioteca → firma final del docente, con firma electrónica en el navegador (`.p12`). Una corrección de Coordinación o de Biblioteca vuelve al docente y su reenvío empieza otra vez en Coordinación. Una revisión enviada o aprobada congela su contenido y su definición de plantilla (no se migra: tiene huella).

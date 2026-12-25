@@ -105,7 +105,7 @@
     },
     "/admin/usuarios": {
         "title": "Usuarios y roles",
-        "content": "Administra las cuentas y los roles de los usuarios.\n\n• Registre una cuenta o use «Importación masiva», en el menú de tres puntos, para cargar varias desde Excel. Cada persona recibe un correo de activación.\n• La cédula registrada se compara con la del certificado al firmar.\n• Pulse una persona para consultar sus datos, modificar sus roles o deshabilitar su acceso."
+        "content": "Administra las cuentas y los roles de los usuarios.\n\n• Registre una cuenta o use «Importación masiva», en el menú de tres puntos, para cargar varias desde Excel. Cada persona recibe un correo de activación.\n• La cédula registrada se compara con la del certificado al firmar.\n• Pulse una persona para consultar sus datos, modificar sus roles o deshabilitar su acceso. Una persona puede tener varios roles a la vez."
     },
     "/biblioteca/configuracion": {
         "title": "Configuración",
