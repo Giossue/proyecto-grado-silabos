@@ -131,11 +131,11 @@ export function ManagedUserDetailDialog({ user, roles, careers, own = false, ope
               {currentAssignments.length === 0 ? (
                 <p className="text-sm">Sin rol vigente: la cuenta no accede a ningún módulo</p>
               ) : (
-                <ul className="flex flex-col gap-4 text-sm">
+                <ul className="divide-y rounded-md border text-sm">
                   {currentAssignments.map((assignment) => (
-                    <li key={assignment.id} className="flex flex-col gap-0.5 border-l-2 border-primary/40 pl-3">
-                      <span className="font-semibold">{assignment.role_name}</span>
-                      <span>{scopeOf(assignment)}</span>
+                    <li key={assignment.id} className="flex items-center justify-between gap-4 px-3 py-2.5">
+                      <span className="shrink-0 font-semibold">{assignment.role_name}</span>
+                      <span className="min-w-0 text-right wrap-break-word text-muted-foreground">{scopeOf(assignment)}</span>
                     </li>
                   ))}
                 </ul>
