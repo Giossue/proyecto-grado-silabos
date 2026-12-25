@@ -25,7 +25,7 @@ import { sessionQuery, sessionState } from "@/state/session"
 const roleDescription = (role: ActiveRole): string => {
   if (role.code === "docente") return role.career_name ? "Docencia" : "Docencia en la carrera asignada"
   if (role.code === "coordinador") return role.career_name ? "Coordinación" : "Coordinación de la carrera asignada"
-  if (role.code === "bibliotecario") return "Verificación de la bibliografía de los sílabos de todas las carreras"
+  if (role.code === "bibliotecario") return "Todas las carreras"
   if (role.code === "administrador") return "Administración general del sistema"
   return role.career_name ? `${roleLabel(role.code)} · ${role.career_name}` : roleLabel(role.code)
 }
