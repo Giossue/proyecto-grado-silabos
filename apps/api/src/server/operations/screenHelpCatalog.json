@@ -93,7 +93,7 @@
     },
     "/admin/asistente/configuracion": {
         "title": "Configuración del asistente",
-        "content": "Cada pestaña muestra un flujo de la IA; los recuadros con lápiz son configurables.\n\nEn «Chat»:\n• «Asistente»: activación; empieza apagado.\n• «Modelo de IA»: modelo y nivel de razonamiento.\n• «Instrucciones»: criterios de respuesta.\n• «Internet»: «Páginas confiables» para las búsquedas.\n\nEn «Documentos»:\n• «Instrucciones»: información que se extrae de cada PDF nuevo."
+        "content": "Reúne los ajustes del asistente del docente. Los cambios se aplican con «Guardar cambios».\n\n• «Asistente del docente»: activación; empieza apagado.\n• «Modelo de IA»: modelo y nivel de razonamiento, para el chat y los documentos.\n• «Páginas confiables»: únicas páginas donde busca en internet.\n• «Instrucciones»: criterios de respuesta. «Modificada» indica que una parte difiere del texto original.\n• «Lectura de documentos»: información que se extrae de cada PDF nuevo."
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",

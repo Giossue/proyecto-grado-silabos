@@ -285,7 +285,7 @@ test.describe.serial("administration: convocations, settings and template", () =
     await page.getByRole("button", { name: "Asistente IA" }).click()
     await page.getByRole("link", { name: "Configuración", exact: true }).click()
     await expect(page.getByRole("heading", { level: 1, name: "Configuración del asistente" })).toBeVisible()
-    await expect(page.getByRole("group", { name: "Cómo trabaja el asistente" })).toBeVisible()
+    await expect(page.getByRole("region", { name: "Páginas confiables" })).toBeVisible()
     issues.expectClean()
   })
 

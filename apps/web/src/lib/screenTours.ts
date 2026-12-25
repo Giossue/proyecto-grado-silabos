@@ -94,8 +94,9 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="assistant-conversation"]', 'Conversación', 'Reúne todos los chats de la materia en orden cronológico. Cada respuesta indica las fuentes consultadas, el modelo, el tiempo, los tokens y el costo', 'top'),
   ],
   '/admin/asistente/configuracion': [
-    step('[data-tour="assistant-flows"]', 'Flujos de la IA', '«Chat» corresponde al asistente del docente y «Documentos», al procesamiento de los documentos de apoyo', 'bottom'),
-    step('[data-tour="assistant-settings"]', 'Diagrama', 'Los recuadros con lápiz son configurables. En «Chat»: activación (empieza apagado), modelo, instrucciones y «Páginas confiables». En «Documentos»: la información que se extrae de cada PDF', 'top'),
+    step('[data-tour="assistant-settings"]', 'Ajustes', 'Activación (empieza apagado), modelo de IA y «Páginas confiables», donde puede buscar en internet. Los cambios se aplican con «Guardar cambios»', 'bottom'),
+    step('[data-tour="assistant-instructions"]', 'Instrucciones', 'Criterios con los que responde al docente. Pulse una parte para leerla o modificarla; «Restaurar el original» recupera el texto inicial', 'top'),
+    step('[data-tour="assistant-documents"]', 'Lectura de documentos', 'Información que se extrae de cada documento de apoyo nuevo', 'top'),
   ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Formulario', 'Vista del docente. «Editar formulario» modifica las preguntas; con un proceso abierto, primero debe pausarlo', 'bottom'),

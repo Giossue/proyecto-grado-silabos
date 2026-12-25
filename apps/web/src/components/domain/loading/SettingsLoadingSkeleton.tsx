@@ -54,18 +54,33 @@ export function SettingsLoadingSkeleton({ section = "profile", rows = 4 }: Setti
 
   if (section === "assistant") {
     return (
-      <Card data-settings-section="assistant">
-        <CardContent>
-          <div data-skeleton="settings-assistant-flow" className="flex min-w-0 flex-col justify-between gap-12 rounded-xl border bg-background p-5">
-            {[3, 3, 4].map((nodes, row) => (
-              <div key={row} className="flex justify-between gap-4">
-                {range(nodes).map((item) => (
-                  <Skeleton key={item} className={cn("max-w-60 flex-1 rounded-xl", row === 2 ? "h-30" : "h-17")} />
+      <Card data-settings-section="assistant" className="gap-0 divide-y py-0">
+        {[1, 3, 1, 7, 3].map((controls, row) => (
+          <div key={row} data-skeleton="settings-assistant-row" className="grid gap-4 p-(--card-spacing) lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10 lg:py-6">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4.5 w-40" />
+              <Skeleton className="h-3.5 w-56 max-w-full" />
+            </div>
+            {row === 0 ? (
+              <SwitchSkeleton width="w-64" />
+            ) : row < 3 ? (
+              <div className={cn("grid gap-4", row === 1 && "md:grid-cols-3")}>
+                {range(controls).map((control) => (
+                  <Skeleton key={control} className={cn("h-(--control-height)", row === 2 && "max-w-md")} />
                 ))}
               </div>
-            ))}
+            ) : (
+              <div className="divide-y rounded-lg border px-4">
+                {range(controls).map((part) => (
+                  <div key={part} className="flex h-11.5 items-center justify-between">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="size-4" />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
-        </CardContent>
+        ))}
       </Card>
     )
   }

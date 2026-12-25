@@ -36,6 +36,7 @@ Reglas que el usuario pidió en las pantallas. Si una pantalla nueva las contrad
 
 ## Listas, tablas, campos y ventanas
 
+- «Configuración del asistente» es una sola página de ajustes: a la izquierda qué es cada uno y a la derecha su control, sin diagrama, pestañas ni ventanas. Lo pendiente se guarda con la barra fija de abajo («Descartar» y «Guardar cambios»), centrada para no quedar bajo el botón de accesibilidad (elegida por el usuario entre tres variantes, 2026-12-25: «ya no me gusta que sea tipo gráfica»).
 - Las listas para leer o marcar van en una sola columna, de arriba abajo; sin rejillas ni barras de desplazamiento anidadas. Excepciones pedidas por el usuario: los grupos del banco de opciones y los periodos del historial van en tarjetas en rejilla; al pulsar un periodo sale su tabla.
 - Solo en «Mis sílabos» del docente las tarjetas van hasta 4 por fila, con una columna más ancha (`max-w-384`) para que no se encojan; las demás pantallas siguen igual. Ahí sale primero lo que le toca al docente y al final lo aprobado, ordenado en la API antes de paginar (pedido por el usuario, 2026-12-21).
 - Las listas agrupadas (materias por ciclo, por ejemplo) van a la vista, separadas con una etiqueta por grupo, sin acordeón. Solo se pliegan las secciones del constructor de la plantilla, cada copia de una tabla repetible del formulario del docente y, por pedido del usuario, los ciclos del paso «Materias» del grupo del banco de opciones (salen contraídos, con «n de m» marcadas).

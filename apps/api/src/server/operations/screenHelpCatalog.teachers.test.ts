@@ -44,7 +44,7 @@ describe("screen help about what the teacher assistant may read", () => {
 
   it("explains the general switch of the teacher assistant on its own settings screen", () => {
     const text = catalog["/admin/asistente/configuracion"].content
-    for (const part of ["«Asistente»", "apagado", "«Páginas confiables»"]) expect(text).toContain(part)
+    for (const part of ["«Asistente del docente»", "apagado", "«Páginas confiables»"]) expect(text).toContain(part)
     expect(catalog["/admin/configuracion"].content).not.toContain("asistente")
   })
 
