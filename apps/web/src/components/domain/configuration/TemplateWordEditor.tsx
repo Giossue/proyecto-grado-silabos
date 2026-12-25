@@ -4,7 +4,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObjec
 import { useQuery } from "@tanstack/react-query"
 import { openTemplateEditor } from "@/api/template"
 import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
-import { OFFICE_BAR_STYLES, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
+import { OFFICE_BAR_STYLES, scrollLongMenus, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { FIELD_CURSOR_STYLES, pointerOnFields } from "@/components/domain/configuration/templateOfficeFields"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
 import type { WordField } from "@/components/domain/configuration/templateWordFields"
@@ -52,6 +52,7 @@ const dress = (frame: HTMLIFrameElement): void => {
   page.head.append(style)
   keepToolbar(page)
   pointerOnFields(page)
+  scrollLongMenus(page)
   if (frame.contentWindow) passReloadKey(frame.contentWindow)
 }
 

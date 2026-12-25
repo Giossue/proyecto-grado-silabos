@@ -247,6 +247,23 @@ describe("TemplateWordEditor", () => {
     expect(heard).toHaveBeenCalledOnce()
   })
 
+  it("la rueda del ratón desplaza el submenú largo de «Variables», no la hoja", async () => {
+    await mount()
+    const frame = document.querySelector("iframe")!
+    const page = frame.contentDocument!
+    page.body.innerHTML = '<div class="toolbar"><span class="btn-slot"><i class="icon-custom"></i><div class="dropdown-submenu"><ul class="dropdown-menu"><li><a>Ciclo</a></li></ul></div></span></div><div id="hoja"></div>'
+    frame.dispatchEvent(new Event("load"))
+    const sheet = vi.fn()
+    page.body.addEventListener("wheel", sheet)
+    const turn = (part: string) => page.querySelector(part)!.dispatchEvent(new WheelEvent("wheel", { deltaY: 40, bubbles: true, cancelable: true }))
+
+    turn(".dropdown-menu a")
+    expect(page.querySelector(".dropdown-menu")!.scrollTop).toBe(40)
+    expect(sheet).not.toHaveBeenCalled()
+    turn("#hoja")
+    expect(sheet).toHaveBeenCalledOnce()
+  })
+
   it("si ONLYOFFICE no abre, lo dice", async () => {
     const { view } = await mount()
     act(() => opened().config.events.onError())

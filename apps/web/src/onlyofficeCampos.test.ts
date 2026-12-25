@@ -10,6 +10,7 @@ type Plugin = Record<string, unknown> & {
   event_onInputHelperInput: (data: { text: string; add?: boolean }) => void
   event_onInputHelperClear: () => void
   event_onKeyDown: (data: { keyCode: number }) => void
+  attachToolbarMenuClickEvent: ReturnType<typeof vi.fn>
 }
 
 const CODE = readFileSync(join(process.cwd(), "public/onlyoffice-campos/campos.js"), "utf8")
@@ -25,7 +26,7 @@ const [ENTER, ESCAPE, DOWN] = [13, 27, 40] as const
 const start = () => {
   document.body.innerHTML = '<div id="lista"></div>'
   const sheet = { before: "" }
-  const plugin = { guid: CONFIG.guid, executeMethod: vi.fn((_name: string, _args: unknown[], done?: (written: string) => void) => done?.(sheet.before)), callCommand: vi.fn((_command: () => void, _close: boolean, _redraw: boolean, done?: () => void) => done?.()) } as unknown as Plugin
+  const plugin = { guid: CONFIG.guid, executeMethod: vi.fn((_name: string, _args: unknown[], done?: (written: string) => void) => done?.(sheet.before)), callCommand: vi.fn((_command: () => void, _close: boolean, _redraw: boolean, done?: () => void) => done?.()), attachToolbarMenuClickEvent: vi.fn() } as unknown as Plugin
   const scope: Record<string, unknown> = {}
   Object.assign(window, { Asc: { plugin, scope } })
   window.eval(CODE)
@@ -37,12 +38,13 @@ const start = () => {
     plugin.event_onInputHelperInput({ text: before.split(" ").at(-1)! })
     settle()
   }
+  const pick = (key: string) => (plugin.attachToolbarMenuClickEvent.mock.calls[0]![1] as (key: string) => void)(key)
   const erase = (before: string) => {
     sheet.before = before
     plugin.event_onInputHelperClear()
     settle()
   }
-  return { plugin, scope, tell, calls, write, erase }
+  return { plugin, scope, tell, calls, write, erase, pick }
 }
 
 const shown = () => [...document.querySelectorAll("#lista > div")].map((item) => `${item.className === "origen" ? "# " : item.getAttribute("aria-selected") === "true" ? "> " : "  "}${item.textContent}`)
@@ -229,6 +231,63 @@ describe("el menú de campos de la hoja de Word", () => {
     })
   })
 
+  describe("el botón «Variables» de la cinta", () => {
+    type Item = { id: string; text: string; icons: string; items?: Item[] }
+    const buttonOf = (calls: (name: string) => unknown[][]): Item & Record<string, unknown> => (calls("AddToolbarMenuItem").at(-1)![0] as { tabs: { id: string; items: Item[] }[] }).tabs[0]!.items[0]! as Item & Record<string, unknown>
+
+    it("va en «Inicio», con un submenú por sección y otro con los datos del sistema, y se actualiza con la lista", () => {
+      const { plugin, tell, calls } = start()
+      expect(calls("AddToolbarMenuItem")).toEqual([])
+      tell({ campos: "lista", lista: FIELDS })
+
+      expect(calls("AddToolbarMenuItem")[0]![0]).toMatchObject({ guid: plugin.guid, tabs: [{ id: "home", items: [{ type: "big-button", text: "Variables" }] }] })
+      expect(buttonOf(calls).items!.map(({ text, items }) => [text, ...items!.map((item) => item.text)])).toEqual([["6. Distribución", "Unidades"], ["2. Descripción", "Caracterización"], ["Datos del sistema", "Nombre de la universidad"]])
+
+      tell({ campos: "lista", lista: FIELDS.slice(0, 1) })
+      expect(buttonOf(calls).items!.map(({ text }) => text)).toEqual(["6. Distribución"])
+    })
+
+    it("cada icono existe en claro y en oscuro", () => {
+      const { tell, calls } = start()
+      tell({ campos: "lista", lista: FIELDS })
+      const button = buttonOf(calls)
+      const icons = new Set([button.icons, ...button.items!.flatMap(({ icons, items }) => [icons, ...items!.map((item) => item.icons)])])
+      expect(icons.size).toBe(3)
+      for (const icon of icons) for (const tone of ["light", "dark"]) expect(readFileSync(join(process.cwd(), "public/onlyoffice-campos", icon.replace("%theme-type%(light|dark)", tone).replace("%extension%(svg)", "svg")), "utf8")).toContain("<svg")
+    })
+
+    it("al elegir una la pone sin buscar «{{», y una que ya no existe no hace nada", () => {
+      const { plugin, scope, tell, pick } = start()
+      tell({ campos: "lista", lista: FIELDS })
+      expect(plugin.attachToolbarMenuClickEvent).toHaveBeenCalledExactlyOnceWith("variable", expect.any(Function))
+      pick("formulario:borrada")
+      expect(plugin.callCommand).not.toHaveBeenCalled()
+
+      pick("sistema:universidad")
+      expect(scope.campo).toMatchObject({ clave: '{"clave":"sistema:universidad"}', escrito: "" })
+    })
+
+    it.each([
+      ["donde está el cursor, sin tocar lo escrito", false, ["la pone en el cursor"]],
+      ["después de la variable si el cursor está dentro de una", true, ["sale de la variable", "la pone en el cursor"]],
+    ])("la pone %s", (_name, inside, expected) => {
+      const { plugin, tell, pick } = start()
+      tell({ campos: "lista", lista: FIELDS })
+      pick("sistema:universidad")
+      const said: string[] = []
+      const blank = (extra: Record<string, unknown>): unknown => new Proxy(extra, { get: (held, name) => held[name as string] ?? (() => undefined) })
+      const run = blank({ GetText: () => "Texto con {{ de antes", GetTextPr: () => ({}), GetParentParagraph: () => blank({ GetAllDrawingObjects: () => [] }), SetText: (text: string) => said.push(`queda «${text}»`) })
+      vi.stubGlobal("Api", {
+        GetDocument: () => blank({ GetCurrentRun: () => run, GetCurrentContentControl: () => (inside ? { MoveCursorOutside: (after: boolean) => said.push(after ? "sale de la variable" : "va antes") } : null), MoveCursorLeft: () => said.push("borra"), InsertContent: (_blocks: unknown[], inline: boolean) => said.push(inline ? "la pone en el cursor" : "parte el renglón") }),
+        CreateInlineLvlSdt: () => blank({}),
+        CreateParagraph: () => blank({}),
+      })
+      ;(plugin.callCommand.mock.calls[0]![0] as () => void)()
+      vi.unstubAllGlobals()
+      expect(said).toEqual(expected)
+    })
+  })
+
   it("con un clic también lo pone", () => {
     const { scope, tell, write } = start()
     tell({ campos: "lista", lista: FIELDS })
@@ -262,7 +321,7 @@ describe("el menú de campos de la hoja de Word", () => {
     expect(plugin.callCommand).toHaveBeenCalledOnce()
   })
 
-  it("ONLYOFFICE le avisa de lo que se escribe y de las teclas", () => {
-    expect(CONFIG.variations[0]!.events).toEqual(["onInputHelperInput", "onInputHelperClear", "onKeyDown"])
+  it("ONLYOFFICE le avisa de lo que se escribe, de las teclas y del botón", () => {
+    expect(CONFIG.variations[0]!.events).toEqual(["onInputHelperInput", "onInputHelperClear", "onKeyDown", "onToolbarMenuClick"])
   })
 })

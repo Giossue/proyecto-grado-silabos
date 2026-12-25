@@ -11,6 +11,9 @@
   var MAX_HEIGHT = 260
   var PADDING = 6
   var SETTLE = 40
+  var MENU = "variables"
+  var CHOICE = "variable"
+  var DATA = "_oo_sep_"
   var GLYPHS = { repite: "\u21bb", suma: "\u03a3" }
   var fields = []
   var typed = ""
@@ -35,9 +38,34 @@
     icon.setAttribute("viewBox", "0 0 24 24")
     icon.setAttribute("class", "icono")
     icon.setAttribute("aria-hidden", "true")
-    path.setAttribute("d", field.clave.indexOf("sistema:") === 0 ? SYSTEM_ICON : FORM_ICON)
+    path.setAttribute("d", isSystem(field) ? SYSTEM_ICON : FORM_ICON)
     icon.appendChild(path)
     return icon
+  }
+
+  var isSystem = function (field) {
+    return field.clave.indexOf("sistema:") === 0
+  }
+
+  var themed = function (icon) {
+    return "iconos/" + icon + "-%theme-type%(light|dark).%extension%(svg)"
+  }
+
+  var offer = function () {
+    var groups = []
+    fields.forEach(function (field) {
+      var name = groupOf(field)
+      var icons = themed(isSystem(field) ? "sistema" : "formulario")
+      var group = groups[groups.length - 1]
+      if (!group || group.text !== name) {
+        group = { id: "seccion-" + groups.length, text: name, icons: icons, items: [] }
+        groups.push(group)
+      }
+      group.items.push({ id: CHOICE + DATA + field.clave, text: field.nombre, icons: icons })
+    })
+    if (!groups.length) return
+    var button = { id: MENU, type: "big-button", text: "Variables", hint: "Insertar una respuesta del formulario o un dato del sistema", icons: themed("variables"), lockInViewMode: true, separator: true, items: groups }
+    plugin.executeMethod("AddToolbarMenuItem", [{ guid: plugin.guid, tabs: [{ id: "home", items: [button] }] }])
   }
 
   var options = function () {
@@ -143,9 +171,11 @@
     send(field, replaced, function () {
       var field = Asc.scope.campo
       var sheet = Api.GetDocument()
+      var around = field.escrito ? null : sheet.GetCurrentContentControl()
+      if (around) around.MoveCursorOutside(true)
       var run = sheet.GetCurrentRun()
       var text = run ? run.GetText() : ""
-      var start = text.lastIndexOf(field.escrito)
+      var start = field.escrito ? text.lastIndexOf(field.escrito) : -1
       var control = Api.CreateInlineLvlSdt()
       control.AddText(field.texto)
       if (run) control.SetTextPr(run.GetTextPr())
@@ -163,8 +193,10 @@
         rest.MoveCursorToPos(0)
         return
       }
-      sheet.MoveCursorLeft(field.escrito.length, true)
-      sheet.GetRangeBySelect().Delete()
+      if (field.escrito) {
+        sheet.MoveCursorLeft(field.escrito.length, true)
+        sheet.GetRangeBySelect().Delete()
+      }
       var line = Api.CreateParagraph()
       line.AddInlineLvlSdt(control)
       sheet.InsertContent([line], true)
@@ -175,14 +207,16 @@
     var design = Asc.scope.campo.tabla
     var typed = Asc.scope.campo.escrito
     var sheet = Api.GetDocument()
+    var around = typed ? null : sheet.GetCurrentContentControl()
+    if (around) around.MoveCursorOutside(true)
     var run = sheet.GetCurrentRun()
     var look = run ? run.GetTextPr() : null
     var text = run ? run.GetText() : ""
-    var start = text.lastIndexOf(typed)
+    var start = typed ? text.lastIndexOf(typed) : -1
     if (start >= 0 && !run.GetParentParagraph().GetAllDrawingObjects().length) {
       run.SetText(text.slice(0, start) + text.slice(start + typed.length))
       run.MoveCursorToPos(start)
-    } else {
+    } else if (typed) {
       sheet.MoveCursorLeft(typed.length, true)
       sheet.GetRangeBySelect().Delete()
     }
@@ -288,6 +322,8 @@
         var EMU_PER_CM = 360000
         var field = Asc.scope.campo
         var sheet = Api.GetDocument()
+        var around = field.escrito ? null : sheet.GetCurrentContentControl()
+        if (around) around.MoveCursorOutside(true)
         var run = sheet.GetCurrentRun()
         var text = run ? run.GetText() : ""
         var paragraph = run ? run.GetParentParagraph() : null
@@ -300,7 +336,7 @@
           image.SetHorAlign("margin", "right")
           image.SetVerPosition("paragraph", 0)
         }
-        var start = text.lastIndexOf(field.escrito)
+        var start = field.escrito ? text.lastIndexOf(field.escrito) : -1
         if (start >= 0 && !/[\t\r\n]/.test(text) && !paragraph.GetAllDrawingObjects().length) {
           var place = run.GetPosInParent()
           var rest = run.Copy()
@@ -313,8 +349,10 @@
           rest.MoveCursorToPos(0)
           return
         }
-        sheet.MoveCursorLeft(field.escrito.length, true)
-        sheet.GetRangeBySelect().Delete()
+        if (field.escrito) {
+          sheet.MoveCursorLeft(field.escrito.length, true)
+          sheet.GetRangeBySelect().Delete()
+        }
         var line = Api.CreateParagraph()
         line.AddDrawing(image)
         sheet.InsertContent([line], true)
@@ -322,13 +360,17 @@
     })
   }
 
-  var accept = function () {
-    var option = options()[chosen]
+  var put = function (key, replaced) {
     var field = fields.filter(function (one) {
-      return option && one.clave === option.dataset.clave
+      return one.clave === key
     })[0]
     hide()
-    if (field) (field.tabla ? insertTable : field.imagen ? insertImage : insert)(field, typed)
+    if (field) (field.tabla ? insertTable : field.imagen ? insertImage : insert)(field, replaced)
+  }
+
+  var accept = function () {
+    var option = options()[chosen]
+    put(option && option.dataset.clave, typed)
   }
 
   plugin.init = function () {
@@ -336,6 +378,10 @@
   }
 
   plugin.button = function () {}
+
+  plugin.attachToolbarMenuClickEvent(CHOICE, function (key) {
+    put(key, "")
+  })
 
   plugin.event_onInputHelperClear = function () {
     if (watching) readSoon()
@@ -367,7 +413,10 @@
 
   window.addEventListener("message", function (event) {
     if (event.origin !== window.location.origin || event.source !== window.top || !event.data) return
-    if (event.data.campos === "lista") fields = event.data.lista
+    if (event.data.campos === "lista") {
+      fields = event.data.lista
+      offer()
+    }
     if (event.data.campos === "guardado") {
       plugin.callCommand(
         function () {
