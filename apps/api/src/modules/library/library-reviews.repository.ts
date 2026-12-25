@@ -37,8 +37,8 @@ export class LibraryReviewsRepository implements LibraryReviewRepository {
     return this.reviews.pastPeriods()
   }
 
-  pastCareers(periodId: string, handledBy: string | null): Promise<PastCareer[]> {
-    return this.reviews.pastCareers(periodId, handledBy)
+  pastCareers(periodId: string): Promise<PastCareer[]> {
+    return this.reviews.pastCareers(periodId)
   }
 
   existing(table: FilterTable, ids: string[]): Promise<number> {

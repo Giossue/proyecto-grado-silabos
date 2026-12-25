@@ -15,7 +15,7 @@ type FilterToolbarProps = {
   onClear: () => void
   search?: ReactNode
   filters?: ReactNode
-  /** Ordenar por, que solo se usa en celular. Sin `filters`, «Filtros» no sale en pantalla ancha: abriría vacío. */
+  /** Ordenar por, que solo se usa en celular. Sin `filters`, «Filtros» no sale en pantalla ancha: abriría vacío. Sin ninguno de los dos no hay botón. */
   sort?: ReactNode
   applied?: AppliedFilter[]
   actions?: ReactNode
@@ -71,16 +71,18 @@ export function FilterToolbar({ delay = 400, active, onClear, search, filters, s
   return (
     <FieldGroup ref={root} data-tour="filters" className="gap-3 lg:flex-row lg:flex-wrap lg:items-end [&_[data-slot=select-trigger]]:bg-card [&_input]:bg-card">
       {search ? <div className={searchWidthClass}>{search}</div> : null}
-      <MobileFilterSheet desktop={Boolean(filters)}>
-        {sort}
-        {filters}
-        {active && applied.length === 0 ? (
-          <Button type="button" variant="outline" onClick={clear}>
-            <FilterX aria-hidden="true" />
-            Quitar filtros
-          </Button>
-        ) : null}
-      </MobileFilterSheet>
+      {filters || sort ? (
+        <MobileFilterSheet desktop={Boolean(filters)}>
+          {sort}
+          {filters}
+          {active && applied.length === 0 ? (
+            <Button type="button" variant="outline" onClick={clear}>
+              <FilterX aria-hidden="true" />
+              Quitar filtros
+            </Button>
+          ) : null}
+        </MobileFilterSheet>
+      ) : null}
       {actions}
       <ColumnsMenu className="lg:ml-auto" />
       <AppliedFilters filters={applied} onClear={clear} />

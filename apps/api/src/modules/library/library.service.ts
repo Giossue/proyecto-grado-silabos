@@ -31,8 +31,8 @@ export class LibraryService {
     return reviewsListing(this.reviews, links, phpInput(filters))
   }
 
-  history(links: PageLinks, session: AppSession, filters: object) {
-    return historyListing(this.reviews, links, session, phpInput(filters))
+  history(links: PageLinks, filters: object) {
+    return historyListing(this.reviews, links, phpInput(filters))
   }
 
   detail(request: Request, session: AppSession, revision: ReviewRevision): Promise<Response> {

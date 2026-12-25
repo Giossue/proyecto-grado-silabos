@@ -20,7 +20,6 @@ export type ReviewFilters = {
   careerId: string | null
   period: ReviewPeriod
   periodId: string | null
-  handledBy: string | null
 }
 
 export type ReviewRow = {
@@ -55,7 +54,7 @@ export interface LibraryReviewRepository {
   userNames(userIds: string[]): Promise<Map<string, string>>
   faculties(): Promise<{ id: string; name: string }[]>
   pastPeriods(): Promise<PastPeriod[]>
-  pastCareers(periodId: string, handledBy: string | null): Promise<PastCareer[]>
+  pastCareers(periodId: string): Promise<PastCareer[]>
   existing(table: FilterTable, ids: string[]): Promise<number>
 }
 
@@ -113,7 +112,7 @@ export function listingLinks(request: Request): ListingLinks {
   return { path: requestUrl(request), query: queryParams(new URL(request.url)) }
 }
 
-async function listing(reviews: LibraryReviewRepository, links: ListingLinks, input: PhpArray, period: ReviewPeriod, periodId: string | null, handledBy: string | null) {
+async function listing(reviews: LibraryReviewRepository, links: ListingLinks, input: PhpArray, period: ReviewPeriod, periodId: string | null) {
   const state = optionalString(input.state)
   const q = optionalString(input.q)
   const search = q === null ? null : q.replace(PHP_TRIM, "")
@@ -122,7 +121,7 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
   const { query } = links
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
   const sort = listSortOf(LIBRARY_SORTS, input.sort, input.dir)
-  const filters = { state, search, facultyId, careerId, period, periodId, handledBy }
+  const filters = { state, search, facultyId, careerId, period, periodId }
   const { total, items } = await reviews.page(filters, currentPage, PER_PAGE, sort)
   const syllabi = await reviews.summaries([...new Set(items.map((item) => item.syllabusId))])
   const names = await reviews.userNames([...new Set(items.flatMap((item) => (item.responsibleId === null ? [] : [item.responsibleId])))])
@@ -151,7 +150,7 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
     }
   })
   return {
-    filters: { q: search === null || search === "" || search === "0" ? null : search, state, faculty: facultyId, career: careerId, period: periodId, mine: handledBy !== null },
+    filters: { q: search === null || search === "" || search === "0" ? null : search, state, faculty: facultyId, career: careerId, period: periodId },
     faculties: await reviews.faculties(),
     reviews: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path: links.path, query }),
     approved: await reviews.approved(filters),
@@ -159,15 +158,13 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
 }
 
 export function reviewsListing(reviews: LibraryReviewRepository, links: ListingLinks, input: PhpArray) {
-  return listing(reviews, links, input, "actual", null, null)
+  return listing(reviews, links, input, "actual", null)
 }
 
-export async function historyListing(reviews: LibraryReviewRepository, links: ListingLinks, session: AppSession, input: PhpArray) {
-  const mine = input.mine === "1" || input.mine === 1 || input.mine === true
+export async function historyListing(reviews: LibraryReviewRepository, links: ListingLinks, input: PhpArray) {
   const periodId = optionalString(input.period)
-  const handledBy = mine ? session.user.id : null
-  const result = await listing(reviews, links, input, "terminado", periodId, handledBy)
-  return { ...result, periods: await reviews.pastPeriods(), careers: periodId === null ? [] : await reviews.pastCareers(periodId, handledBy) }
+  const result = await listing(reviews, links, input, "terminado", periodId)
+  return { ...result, periods: await reviews.pastPeriods(), careers: periodId === null ? [] : await reviews.pastCareers(periodId) }
 }
 
 export async function libraryReviews(request: Request, deps: LibraryReviewDeps): Promise<Response> {
@@ -179,5 +176,5 @@ export async function libraryReviews(request: Request, deps: LibraryReviewDeps):
 export async function libraryHistory(request: Request, deps: LibraryReviewDeps): Promise<Response> {
   const authorized = await authorizeListing(request, deps)
   if (authorized instanceof Response) return authorized
-  return apiJson(await historyListing(deps.reviews, listingLinks(request), authorized.session, authorized.input))
+  return apiJson(await historyListing(deps.reviews, listingLinks(request), authorized.input))
 }

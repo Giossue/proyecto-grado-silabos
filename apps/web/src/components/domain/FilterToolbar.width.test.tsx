@@ -32,6 +32,11 @@ describe("botón «Filtros» de las listas", () => {
     expect(hiddenOnDesktop(filtersButton({ sort: <span>Ordenar por</span> }))).toBe(true)
   })
 
+  it("sin filtros ni orden no existe, tampoco en celular", () => {
+    const { queryByRole } = renderWithProviders(<form><FilterToolbar active onClear={vi.fn()} search={<input type="search" />} /></form>)
+    expect(queryByRole("button", { name: "Filtros" })).toBeNull()
+  })
+
   it("con filtros sale en todas", () => {
     expect(hiddenOnDesktop(filtersButton({ filters: <span>Estado</span>, sort: <span>Ordenar por</span> }))).toBe(false)
   })

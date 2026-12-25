@@ -89,7 +89,7 @@ export function libraryOrder(sort: ListSort<LibrarySort>, past = false): Prisma.
   return Prisma.sql`${SORT_KEYS[sort.column]} ${Prisma.raw(sort.direction)} nulls last, revision.enviado_en desc, envios_biblioteca.envio_biblioteca_id asc`
 }
 
-const PAST: ReviewFilters = { state: null, search: null, facultyId: null, careerId: null, period: "terminado", periodId: null, handledBy: null }
+const PAST: ReviewFilters = { state: null, search: null, facultyId: null, careerId: null, period: "terminado", periodId: null }
 
 /** Los sílabos que cuenta el historial, con su período, su carrera y su facultad. */
 const PAST_FROM = Prisma.sql`${LIBRARY_FROM}
@@ -154,10 +154,6 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
     inner join convocatorias_universidad as proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
     inner join periodos_academicos as periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
     where convocatoria.convocatoria_carrera_id = silabo.convocatoria_carrera_id${process}${period})`)
-  if (filters.handledBy !== null) {
-    where.push(Prisma.sql`(envios_biblioteca.verificado_por = ${filters.handledBy}::uuid
-      or (revision.correccion_etapa = 'biblioteca' and revision.correccion_solicitada_por = ${filters.handledBy}::uuid))`)
-  }
   return Prisma.join(
     where.map((condition) => Prisma.sql`(${condition})`),
     " and ",
@@ -269,10 +265,10 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
         group by periodo_lista.periodo_academico_id
         order by periodo_lista.fecha_fin_periodo desc`
     },
-    async pastCareers(periodId, handledBy) {
+    async pastCareers(periodId) {
       return db.$queryRaw<PastCareer[]>`select carrera_lista.carrera_id::text as id, ${careerLabelSql("carrera_lista")} as name, facultad_lista.nombre_facultad as faculty, count(*)::int as syllabi_count
         ${PAST_FROM}
-        where ${conditions({ ...PAST, periodId, handledBy }, await currentProcessId(db))}
+        where ${conditions({ ...PAST, periodId }, await currentProcessId(db))}
         group by carrera_lista.carrera_id, facultad_lista.facultad_id
         order by facultad_lista.nombre_facultad nulls last, carrera_lista.nombre_carrera, carrera_lista.carrera_id`
     },

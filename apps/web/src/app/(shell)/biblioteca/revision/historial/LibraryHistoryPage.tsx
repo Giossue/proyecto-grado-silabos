@@ -3,7 +3,6 @@
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
-import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
 import type { LibraryReviewItem } from "@/api/library"
 import { EmptyState } from "@/components/domain/EmptyState"
@@ -20,7 +19,6 @@ import { TablePagination } from "@/components/domain/TablePagination"
 import { SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { normalizeSearch } from "@/composables/useClientFilter"
 import { useSelection } from "@/composables/useSelection"
 import { NO_SORT, useServerSort, type ServerSortColumns } from "@/composables/useServerSort"
@@ -29,11 +27,9 @@ import { paths } from "@/lib/routes"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
 import { libraryHistoryQuery } from "@/queries/library"
 
-type Filters = { q: string; career: string; period: string; who: string; sort: string; dir: string }
+type Filters = { q: string; career: string; period: string; sort: string; dir: string }
 
-const WHO_OPTIONS = [{ value: "mine", label: "Solo mis revisiones" }]
-
-const NO_FILTERS: Filters = { q: "", career: "", period: "", who: "all", sort: "", dir: "" }
+const NO_FILTERS: Filters = { q: "", career: "", period: "", sort: "", dir: "" }
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
@@ -87,7 +83,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const searchParams = useSearchParams()
   const [initial] = useState(() => {
     const query = queryOf(searchParams)
-    return { filters: { q: queryText(query.q), career, period, who: query.mine === "1" ? "mine" : "all", ...NO_SORT }, page: queryPage(query.page) }
+    return { filters: { q: queryText(query.q), career, period, ...NO_SORT }, page: queryPage(query.page) }
   })
   const [filters, setFilters] = useState<Filters>(initial.filters)
   const [applied, setApplied] = useState(initial)
@@ -97,7 +93,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const approved = data?.approved ?? NO_APPROVED
   const rejected = query.error instanceof ApiError && query.error.status === 422
   const error = rejected ? null : queryErrorMessage(query, LOAD_ERROR)
-  const filtersActive = filters.q !== "" || filters.who !== "all"
+  const filtersActive = filters.q !== ""
   const info = data?.periods.find(({ id }) => id === period)
   const chosen = data?.careers.find(({ id }) => id === career)
   const searched = applied.filters.q.trim()
@@ -111,7 +107,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   useEffect(() => {
     if (query.isPlaceholderData || !query.data) return
     const current = applied.filters
-    syncFilters(router, { q: current.q, period: current.period, career: current.career, mine: current.who === "mine" ? "1" : "" }, applied.page)
+    syncFilters(router, { q: current.q, period: current.period, career: current.career }, applied.page)
   }, [applied, query.data, query.isPlaceholderData, router])
 
   const load = (page = 1, current: Filters = filters): Promise<void> => {
@@ -153,15 +149,14 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : !data ? (
-        career === "" ? <HistoryCareersSkeleton /> : <LoadingSkeleton columns={4} filters selection centered={[2]} badges={[4]} cardLines={3} />
+        career === "" ? <HistoryCareersSkeleton /> : <LoadingSkeleton columns={4} filters="mobile" selection centered={[2]} badges={[4]} cardLines={3} />
       ) : (
         <div className="flex flex-col gap-4">
           <form onSubmit={submit}>
             <FilterToolbar
               active={filtersActive}
-              onClear={() => change({ q: "", who: "all" })}
+              onClear={() => change({ q: "" })}
               actions={!browsing && (approved.total > 0 || selection.active) ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
-              applied={appliedFilter(filters.who, WHO_OPTIONS, () => change({ who: "all" }), "Revisados por")}
               search={
                 <Field>
                   <FieldLabel htmlFor="library-history-search" className="sr-only">
@@ -177,36 +172,12 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
                   />
                 </Field>
               }
-              filters={
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="library-history-who" className="sr-only">
-                      Revisados por
-                    </FieldLabel>
-                    <Select value={filters.who} name="who" onValueChange={(who) => setFilters((current) => ({ ...current, who }))}>
-                      <SelectTrigger id="library-history-who">
-                        <SelectValue placeholder="Toda la biblioteca" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">Toda la biblioteca</SelectItem>
-                          {WHO_OPTIONS.map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  {browsing ? null : <SortSelect sort={sort} inputId="library-history-sort" />}
-                </>
-              }
+              sort={browsing ? undefined : <SortSelect sort={sort} inputId="library-history-sort" />}
             />
           </form>
           {browsing ? (
             <RefreshingList busy={query.isPlaceholderData}>
-              {data.careers.length === 0 ? <EmptyState title="No hay sílabos revisados por usted en este período" /> : <HistoryCareers careers={data.careers} address={({ id }) => address(period, id)} />}
+              {data.careers.length === 0 ? <EmptyState title="No hay sílabos en este período" /> : <HistoryCareers careers={data.careers} address={({ id }) => address(period, id)} />}
             </RefreshingList>
           ) : (
             <>
@@ -221,7 +192,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
                       entries={data.reviews.data.map(entryOf)}
                       sort={sort}
                       selection={selection}
-                      empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
+                      empty={filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
                       onOpen={(entry) => router.push(entry.href)}
                     />
                   </RefreshingList>

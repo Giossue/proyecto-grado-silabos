@@ -93,12 +93,11 @@ export type LibraryHistoryPage = LibraryReviewsPage & {
   careers: Array<{ id: string; name: string; faculty: string | null; syllabi_count: number }>;
 };
 
-export const getLibraryHistory = (filters: { q?: string; career?: string; period?: string; mine?: boolean; sort?: string; dir?: string; page?: number } = {}) => {
+export const getLibraryHistory = (filters: { q?: string; career?: string; period?: string; sort?: string; dir?: string; page?: number } = {}) => {
   const query = new URLSearchParams();
   if (filters.q) query.set('q', filters.q);
   if (filters.career) query.set('career', filters.career);
   if (filters.period && filters.period !== 'all') query.set('period', filters.period);
-  if (filters.mine) query.set('mine', '1');
   if (filters.sort) query.set('sort', filters.sort);
   if (filters.sort && filters.dir) query.set('dir', filters.dir);
   if (filters.page && filters.page > 1) query.set('page', String(filters.page));

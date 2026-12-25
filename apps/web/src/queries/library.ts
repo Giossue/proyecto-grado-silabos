@@ -2,7 +2,7 @@ import { getLibraryHistory, getLibraryReview, getLibraryReviews } from "@/api/li
 import { sortParams, withSortParams } from "@/composables/useServerSort"
 
 export type LibraryReviewFilters = { q: string; state: string; faculty: string; sort: string; dir: string }
-export type LibraryHistoryFilters = { q: string; career: string; period: string; who: string; sort: string; dir: string }
+export type LibraryHistoryFilters = { q: string; career: string; period: string; sort: string; dir: string }
 
 export const libraryKeys = {
   all: ["library"] as const,
@@ -18,7 +18,7 @@ export const libraryReviewsQuery = (page: number, filters: LibraryReviewFilters)
 
 export const libraryHistoryQuery = (page: number, filters: LibraryHistoryFilters) => ({
   queryKey: libraryKeys.history(page, filters),
-  queryFn: () => getLibraryHistory({ q: filters.q, career: filters.career, period: filters.period, mine: filters.who === "mine", ...sortParams(filters), page }),
+  queryFn: () => getLibraryHistory({ q: filters.q, career: filters.career, period: filters.period, ...sortParams(filters), page }),
 })
 
 export const libraryReviewQuery = (revisionId: string) => ({

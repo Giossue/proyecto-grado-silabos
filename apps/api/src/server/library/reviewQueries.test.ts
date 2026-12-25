@@ -38,7 +38,7 @@ const REACHED = /exists \(select 1 from aprobaciones_silabo as aprobacion_envio 
 describe("library list in the review order", () => {
   it("lists a delivery only once coordination approved it or the library already acted on it", async () => {
     const { db, queries } = fakeDb((query) => (query.text.includes("count(*)::int as total") ? [{ total: 0 }] : []))
-    await createLibraryReviewRepository(db).page({ state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null, handledBy: null }, 1, 20)
+    await createLibraryReviewRepository(db).page({ state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null }, 1, 20)
     const where = compact(queries[1].text)
     expect(where).toMatch(REACHED)
     expect(where).toMatch(/exists \(select 1 from aprobaciones_silabo as aprobacion_posterior where aprobacion_posterior\.revision_silabo_id = posterior\.revision_silabo_id\) or envio_posterior\.verificado_en is not null or posterior\.correccion_etapa = 'biblioteca'/)
@@ -47,12 +47,12 @@ describe("library list in the review order", () => {
   it("counts the past syllabi per period and per career with the same rules as the list", async () => {
     const { db, queries } = fakeDb(() => [])
     await createLibraryReviewRepository(db).pastPeriods()
-    await createLibraryReviewRepository(db).pastCareers("p-1", "u-1")
+    await createLibraryReviewRepository(db).pastCareers("p-1")
     const [periods, careers] = [compact(queries[1].text), compact(queries[3].text)]
     for (const query of [periods, careers]) expect(query).toMatch(REACHED)
     expect(periods).toMatch(/count\(distinct carrera_lista\.carrera_id\)::int as careers_count .* group by periodo_lista\.periodo_academico_id order by periodo_lista\.fecha_fin_periodo desc$/)
     expect(careers).toMatch(/group by carrera_lista\.carrera_id, facultad_lista\.facultad_id order by facultad_lista\.nombre_facultad nulls last, carrera_lista\.nombre_carrera/)
-    expect(queries[3].values).toEqual(expect.arrayContaining(["p-1", "u-1"]))
+    expect(queries[3].values).toEqual(expect.arrayContaining(["p-1"]))
   })
 
   it("tells for each row where its syllabus is while it stays under review", async () => {
@@ -68,13 +68,13 @@ describe("library list in the review order", () => {
       }
       return []
     })
-    const { items } = await createLibraryReviewRepository(db).page({ state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null, handledBy: null }, 1, 20)
+    const { items } = await createLibraryReviewRepository(db).page({ state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null }, 1, 20)
     expect(items.map((item) => item.reviewStage)).toEqual(["biblioteca", "coordinacion", null])
   })
 
 })
 
-const NO_FILTERS: ReviewFilters = { state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null, handledBy: null }
+const NO_FILTERS: ReviewFilters = { state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null }
 const pageQueries = async (filters: Partial<ReviewFilters> = {}) => {
   const { db, queries } = fakeDb((query) => (query.text.includes("count(*)::int as total") ? [{ total: 1 }] : []))
   await createLibraryReviewRepository(db).page({ ...NO_FILTERS, ...filters }, 1, 20)

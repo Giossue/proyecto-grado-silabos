@@ -430,7 +430,7 @@ beforeEach(() => {
 
 describe("library reviews served by Nest answer exactly like the route handlers they replace", () => {
   it("lists the current reviews and the history with the same JSON, links, assignment and queries", async () => {
-    const answers = await expectSame(get("/api/v1/library/reviews"), get("/api/v1/library/history"), get("/api/v1/library/history?mine=1&period=" + PERIOD))
+    const answers = await expectSame(get("/api/v1/library/reviews"), get("/api/v1/library/history"), get("/api/v1/library/history?period=" + PERIOD))
     expect(answers.map((answer) => answer.status)).toEqual([200, 200, 200])
     expect(JSON.parse(answers[0].body).reviews.data[0]).toMatchObject({ responsible: "Bibliotecaria Ana", state: "pendiente", outcome: null })
   })
@@ -447,9 +447,7 @@ describe("library reviews served by Nest answer exactly like the route handlers 
     ["an unknown state and a long search", `/api/v1/library/reviews?state=otro&q=${"a".repeat(121)}`],
     ["a state sent as a list", "/api/v1/library/reviews?state[]=pendiente"],
     ["an unclosed bracket", "/api/v1/library/reviews?state[x=1"],
-    ["only mine", "/api/v1/library/history?mine=1"],
-    ["mine switched off", "/api/v1/library/history?mine=0"],
-    ["an invalid mine and period", "/api/v1/library/history?mine=quizas&period=abc"],
+    ["an invalid period", "/api/v1/library/history?period=abc"],
     ["an unknown period", `/api/v1/library/history?period=${MISSING_FACULTY}`],
   ])("answers %s the same way", async (_, target) => {
     await expectSame(get(target))

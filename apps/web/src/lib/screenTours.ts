@@ -179,7 +179,7 @@ export const screenTours: Record<string, TourStep[]> = {
   '/biblioteca/revision/historial': [
     step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período anterior. Pulse una para consultar sus sílabos', 'bottom'),
     step('[data-tour="history-careers"]', 'Facultades y carreras', 'Una tarjeta por facultad con sus carreras. Pulse una carrera para consultar sus sílabos', 'top'),
-    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por carrera, asignatura o docente. «Filtros» limita la lista a sus revisiones', 'bottom'),
+    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por carrera, asignatura o docente', 'bottom'),
     step(TABLE, 'Sílabos', 'Pulse un sílabo para consultarlo. «Seleccionar» permite descargar varios aprobados, o todos, en un ZIP', 'top'),
   ],
   '/docente/mis-silabos': [

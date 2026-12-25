@@ -42,7 +42,7 @@ const several = (): HistoryPayload => ({
   ],
 })
 const HISTORY = "/biblioteca/revision/historial"
-const asked = (overrides: object) => ({ q: "", career: "", period: "p1", mine: false, page: 1, ...overrides })
+const asked = (overrides: object) => ({ q: "", career: "", period: "p1", page: 1, ...overrides })
 const careers = () => screen.queryAllByRole("link").filter((link) => link.getAttribute("href")?.includes("career=")).map((link) => link.textContent)
 const search = async (container: HTMLElement, text: string) => {
   fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: text } })
@@ -78,11 +78,11 @@ describe("LibraryHistoryPage", () => {
   })
 
   it("al abrir una carrera sale su tabla, sin la columna de carrera, y deja volver a las facultades", async () => {
-    navigation.reset(`${HISTORY}?period=p1&career=c1&mine=1`)
+    navigation.reset(`${HISTORY}?period=p1&career=c1`)
     const { container } = await mountPage()
 
-    expect(getLibraryHistory).toHaveBeenCalledWith(asked({ career: "c1", mine: true }))
-    expect(navigation.fullPath).toBe(`${HISTORY}?period=p1&career=c1&mine=1`)
+    expect(getLibraryHistory).toHaveBeenCalledWith(asked({ career: "c1" }))
+    expect(navigation.fullPath).toBe(`${HISTORY}?period=p1&career=c1`)
     expect(container.querySelector("h1")!.textContent).toBe("Software")
     expect(container.querySelector("header")!.textContent).toContain("Software2025-2026Ciencias Administrativas")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
@@ -129,16 +129,22 @@ describe("LibraryHistoryPage", () => {
     expect(screen.getByRole("button", { name: "Volver a los períodos" })).toBeTruthy()
   })
 
-  it("con «Solo mis revisiones» y nada revisado lo explica, y al quitar el filtro vuelve a todas", async () => {
-    navigation.reset(`${HISTORY}?period=p1&mine=1`)
+  it("solo tiene el buscador, sin «Filtros», en las tarjetas y en la tabla", async () => {
+    const cards = await mountPage()
+    expect(screen.queryByRole("button", { name: /Filtros/ })).toBeNull()
+    expect(screen.queryByText("Toda la biblioteca")).toBeNull()
+    cards.unmount()
+
+    navigation.reset(`${HISTORY}?period=p1&career=c1`)
+    await mountPage()
+    expect(screen.queryByText("Toda la biblioteca")).toBeNull()
+  })
+
+  it("un período sin sílabos lo explica", async () => {
     vi.mocked(getLibraryHistory).mockResolvedValue({ ...several(), careers: [] })
     const { container } = await mountPage()
-    expect(container.textContent).toContain("No hay sílabos revisados por usted en este período")
 
-    fireEvent.click(screen.getByRole("button", { name: "Quitar filtros" }))
-    await flush()
-    expect(getLibraryHistory).toHaveBeenLastCalledWith(asked({}))
-    expect(navigation.fullPath).toBe(`${HISTORY}?period=p1`)
+    expect(container.textContent).toContain("No hay sílabos en este período")
   })
 
   it("un período o una carrera que ya no existe vuelve a las tarjetas", async () => {
