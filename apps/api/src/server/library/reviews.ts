@@ -100,10 +100,10 @@ function optionalString(value: PhpValue | undefined): string | null {
   return typeof value === "string" ? value : null
 }
 
-/** Un período anterior con sílabos, para las tarjetas del historial. */
+/** Un periodo anterior con sílabos, para las tarjetas del historial. */
 export type PastPeriod = { id: string; code: string; starts_on: string; ends_on: string; syllabi_count: number; careers_count: number }
 
-/** Una carrera con sílabos en un período anterior. */
+/** Una carrera con sílabos en un periodo anterior. */
 export type PastCareer = { id: string; name: string; faculty: string | null; syllabi_count: number }
 
 export type ListingLinks = { path: string; query: QueryParams }

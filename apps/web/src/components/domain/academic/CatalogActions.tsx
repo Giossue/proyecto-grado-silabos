@@ -167,7 +167,7 @@ export function CatalogActions({
         <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Eliminar período</DialogTitle>
+              <DialogTitle>Eliminar periodo</DialogTitle>
               <DialogDescription>Se eliminará «{recordName}». Se rechazará si ya tiene un proceso de sílabos</DialogDescription>
             </DialogHeader>
             {error ? <FeedbackAlert message={error} /> : null}

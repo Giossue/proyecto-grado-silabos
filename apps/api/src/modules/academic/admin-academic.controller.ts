@@ -74,7 +74,7 @@ export class AdminAcademicController {
   }
 
   @Get("academic")
-  @ApiOperation({ summary: "Facultades, carreras y períodos académicos con sus bloqueos." })
+  @ApiOperation({ summary: "Facultades, carreras y periodos académicos con sus bloqueos." })
   governance(@Req() request: ApiRequest): Promise<WebReply> {
     return handled(request, (web) => academicGovernance(web, null, this.deps.governance()))
   }
@@ -87,7 +87,7 @@ export class AdminAcademicController {
   }
 
   @Post("academic/:entity")
-  @ApiOperation({ summary: "Crea una facultad (con logo PNG opcional), una carrera o un período." })
+  @ApiOperation({ summary: "Crea una facultad (con logo PNG opcional), una carrera o un periodo." })
   @ApiParam(ENTITY)
   @ApiConsumes("application/json", "multipart/form-data")
   @ApiBody(GOVERNANCE_BODY)
@@ -116,7 +116,7 @@ export class AdminAcademicController {
   }
 
   @Patch("academic/:entity/:record")
-  @ApiOperation({ summary: "Edita una facultad, una carrera o un período." })
+  @ApiOperation({ summary: "Edita una facultad, una carrera o un periodo." })
   @ApiParam(ENTITY)
   @ApiParam({ name: "record", format: "uuid" })
   @ApiBody(GOVERNANCE_BODY)
@@ -126,7 +126,7 @@ export class AdminAcademicController {
   }
 
   @Delete("academic/:entity/:record")
-  @ApiOperation({ summary: "Elimina un período sin proceso de sílabos; las facultades y carreras se desactivan." })
+  @ApiOperation({ summary: "Elimina un periodo sin proceso de sílabos; las facultades y carreras se desactivan." })
   @ApiParam(ENTITY)
   @ApiParam({ name: "record", format: "uuid" })
   remove(@Req() request: ApiRequest, @Param("entity") entity: string, @Param("record") record: string): Promise<WebReply> {

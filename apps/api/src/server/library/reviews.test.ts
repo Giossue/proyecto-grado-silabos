@@ -212,7 +212,7 @@ describe("GET /api/v1/library/history", () => {
 
   it("validates the period", async () => {
     expect((await get(libraryHistory, "/api/v1/library/history?period=e0000000-0000-4000-8000-000000000009")).json.errors).toEqual({
-      period: ["El valor seleccionado en período no es válido."],
+      period: ["El valor seleccionado en periodo no es válido."],
     })
   })
 

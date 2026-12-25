@@ -57,7 +57,7 @@ describe("LibraryHistoryPage", () => {
     vi.mocked(getLibraryHistory).mockReset().mockResolvedValue(several())
   })
 
-  it("entra por una tarjeta por período con sus fechas, sus sílabos y sus carreras", async () => {
+  it("entra por una tarjeta por periodo con sus fechas, sus sílabos y sus carreras", async () => {
     navigation.reset(HISTORY)
     const { container } = await mountPage()
 
@@ -66,7 +66,7 @@ describe("LibraryHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith(`${HISTORY}?period=p1`)
   })
 
-  it("dentro de un período muestra una tarjeta por facultad con sus carreras dentro, sin tabla", async () => {
+  it("dentro de un periodo muestra una tarjeta por facultad con sus carreras dentro, sin tabla", async () => {
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith(asked({}))
@@ -100,7 +100,7 @@ describe("LibraryHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/biblioteca/revision/cola/revision-1")
   })
 
-  it("al buscar en el período salen la carrera que coincide y los sílabos de todas, con su carrera", async () => {
+  it("al buscar en el periodo salen la carrera que coincide y los sílabos de todas, con su carrera", async () => {
     const { container } = await mountPage()
     await search(container, "enfermeria")
 
@@ -120,13 +120,13 @@ describe("LibraryHistoryPage", () => {
     expect(container.querySelector("table")).toBeNull()
   })
 
-  it("con una sola carrera en el período también sale primero la tarjeta de su facultad", async () => {
+  it("con una sola carrera en el periodo también sale primero la tarjeta de su facultad", async () => {
     vi.mocked(getLibraryHistory).mockResolvedValue(history())
     const { container } = await mountPage()
 
     expect(careers()).toEqual(["Software1 sílabo"])
     expect(container.querySelector("table")).toBeNull()
-    expect(screen.getByRole("button", { name: "Volver a los períodos académicos" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Volver a los periodos académicos" })).toBeTruthy()
   })
 
   it("solo tiene el buscador, sin «Filtros», en las tarjetas y en la tabla", async () => {
@@ -140,14 +140,14 @@ describe("LibraryHistoryPage", () => {
     expect(screen.queryByText("Toda la biblioteca")).toBeNull()
   })
 
-  it("un período sin sílabos lo explica", async () => {
+  it("un periodo sin sílabos lo explica", async () => {
     vi.mocked(getLibraryHistory).mockResolvedValue({ ...several(), careers: [] })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("No hay sílabos en este período")
+    expect(container.textContent).toContain("No hay sílabos en este periodo")
   })
 
-  it("un período o una carrera que ya no existe vuelve a las tarjetas", async () => {
+  it("un periodo o una carrera que ya no existe vuelve a las tarjetas", async () => {
     vi.mocked(getLibraryHistory).mockRejectedValue(new ApiError("No válido", 422, {}))
     await mountPage()
 

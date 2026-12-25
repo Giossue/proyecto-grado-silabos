@@ -59,7 +59,7 @@ export class LibraryController {
   @UseInterceptors(LibraryFiltersInterceptor)
   @FilterQueries()
   @ApiQuery({ name: "period", required: false, format: "uuid", type: String })
-  @ApiOkResponse({ description: "Revisiones de biblioteca de procesos anteriores, con los períodos disponibles." })
+  @ApiOkResponse({ description: "Revisiones de biblioteca de procesos anteriores, con los periodos disponibles." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   history(@LibraryQuery() filters: LibraryReviewFiltersDto, @PageContext() links: PageLinks) {
     return this.library.history(links, filters)

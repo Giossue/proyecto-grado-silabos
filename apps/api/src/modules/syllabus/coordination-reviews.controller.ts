@@ -53,7 +53,7 @@ export class CoordinationReviewsController {
   @ApiQuery({ name: "sort", required: false, enum: COORDINATION_HISTORY_SORTS })
   @ApiQuery({ name: "dir", required: false, enum: SORT_DIRECTIONS })
   @ApiQuery({ name: "page", required: false, type: Number })
-  @ApiOkResponse({ description: "Sílabos aprobados de la carrera y sus períodos, de 20 en 20." })
+  @ApiOkResponse({ description: "Sílabos aprobados de la carrera y sus periodos, de 20 en 20." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   history(@Req() request: ApiRequest, @CurrentSession() session: AppSession) {
     return respond(request, (web) => coordinationHistoryFor(web, session, this.reviews))

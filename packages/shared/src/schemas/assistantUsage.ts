@@ -14,7 +14,7 @@ export type SpendingRange = (typeof SPENDING_RANGES)[number]
 
 export const DEFAULT_SPENDING_RANGE: SpendingRange = "30"
 
-export const assistantUsageFiltersSchema = z.object({ period: nullableField("período", [is.uuid()]) })
+export const assistantUsageFiltersSchema = z.object({ period: nullableField("periodo", [is.uuid()]) })
 
 const spendingFilters = { range: nullableField("días", [is.string(), is.oneOf(SPENDING_RANGES)]) }
 

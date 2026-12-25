@@ -89,7 +89,7 @@ export function libraryReviewFiltersSchema(exists: (table: "facultades" | "carre
     q: nullableField("búsqueda", [is.string(), is.max(120)]),
     faculty: nullableField("facultad", [is.uuid(), is.existing(exists("facultades"))]),
     career: nullableField("carrera", [is.uuid(), is.existing(exists("carreras"))]),
-    period: nullableField("período", [is.uuid(), is.existing(exists("periodos_academicos"))]),
+    period: nullableField("periodo", [is.uuid(), is.existing(exists("periodos_academicos"))]),
     ...sortFields(LIBRARY_SORTS),
   })
 }

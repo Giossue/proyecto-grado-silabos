@@ -80,7 +80,7 @@ describe("ConvocationRowActions", () => {
     stubs.saved = null
   })
 
-  it("avisa que eliminó el período cuando el modal terminó de cerrarse", async () => {
+  it("avisa que eliminó el periodo cuando el modal terminó de cerrarse", async () => {
     vi.useFakeTimers()
     vi.mocked(deleteAcademicRecord).mockResolvedValue({ message: "Periodo eliminado." } as never)
     const view = mountActions()
@@ -117,7 +117,7 @@ describe("ConvocationRowActions", () => {
     view.unmount()
   })
 
-  it("explica que al eliminar el período no se borran materias, paralelos ni docentes", async () => {
+  it("explica que al eliminar el periodo no se borran materias, paralelos ni docentes", async () => {
     const view = mountActions()
     const remove = menuItem(view, "Eliminar periodo")
     expect(remove).toBeDefined()

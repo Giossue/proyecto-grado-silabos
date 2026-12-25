@@ -130,7 +130,7 @@ describe("el uso de una carrera", () => {
     expect(container.querySelector("tbody a")).toBeNull()
   })
 
-  it("solo deja filtrar por período cuando hay más de uno, y entonces lo dice en cada materia", async () => {
+  it("solo deja filtrar por periodo cuando hay más de uno, y entonces lo dice en cada materia", async () => {
     const first = await mountPage("subjects")
     expect(first.container.textContent).not.toContain("2026-2027")
     first.unmount()
@@ -138,7 +138,7 @@ describe("el uso de una carrera", () => {
     vi.mocked(getAssistantCareer).mockResolvedValue(usage({ threads: [thread({}), thread({ period_id: "p0", period: "2025-2026" })] }))
     const { container } = await mountPage("subjects")
     expect(container.textContent).toContain("Paralelo A · 2025-2026")
-    expect(screen.getByRole("combobox", { name: "Período" })).toBeTruthy()
+    expect(screen.getByRole("combobox", { name: "Periodo" })).toBeTruthy()
   })
 })
 

@@ -113,7 +113,7 @@ function PeriodSyllabi({ period }: { period: string }) {
   })
 
   return (
-    <HistoryPeriodFrame title={code ? `Período académico ${code}` : null} back={{ href: paths.coordination.periodHistory, label: "Volver a los períodos académicos" }} loading={!data && !error}>
+    <HistoryPeriodFrame title={code ? `Periodo académico ${code}` : null} back={{ href: paths.coordination.periodHistory, label: "Volver a los periodos académicos" }} loading={!data && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
@@ -152,7 +152,7 @@ function PeriodSyllabi({ period }: { period: string }) {
               entries={data.syllabi.data.map(entryOf)}
               sort={sort}
               selection={selection}
-              empty={filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
+              empty={filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este periodo"}
               onOpen={(entry) => router.push(entry.href)}
             />
           </RefreshingList>

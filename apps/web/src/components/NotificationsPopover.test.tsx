@@ -179,12 +179,12 @@ describe("NotificationsPopover", () => {
     expect(screen.getByRole("button", { name: "No leídas" })).toHaveAttribute("aria-pressed", "true")
   })
 
-  it("sin avisos aclara que solo cuenta el período en curso", async () => {
+  it("sin avisos aclara que solo cuenta el periodo en curso", async () => {
     vi.mocked(getNotifications).mockResolvedValue(response([], 0))
     const user = userEvent.setup()
     await mountOpen(user)
 
-    expect(document.body.textContent).toContain("No tiene notificaciones sin leer en este período")
+    expect(document.body.textContent).toContain("No tiene notificaciones sin leer en este periodo")
     expect(document.querySelector('[data-slot="empty"]')!.closest('[data-slot="card"]')).toBeNull()
   })
 

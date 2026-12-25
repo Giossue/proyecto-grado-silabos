@@ -6,8 +6,8 @@ describe("convocationName", () => {
     expect(convocationName("Software", "2026-2027 CI")).toBe("Software · 2026-2027 CI")
   })
 
-  it("falls back to Período and trims PHP whitespace", () => {
-    expect(convocationName("\t Software", null)).toBe("Software · Período")
+  it("falls back to Periodo and trims PHP whitespace", () => {
+    expect(convocationName("\t Software", null)).toBe("Software · Periodo")
     expect(convocationName("", "2026\n")).toBe("· 2026")
   })
 })

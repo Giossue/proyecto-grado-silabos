@@ -33,7 +33,7 @@ describe("TeacherHistoryPage", () => {
     navigation.reset("/docente/historial")
   })
 
-  it("entra por una tarjeta por período, del más reciente al más antiguo, con cuántos sílabos tiene", async () => {
+  it("entra por una tarjeta por periodo, del más reciente al más antiguo, con cuántos sílabos tiene", async () => {
     const { container } = await mountPage()
 
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["ENERO-MAYO 2026", "AGOSTO-DICIEMBRE 2025"])
@@ -43,11 +43,11 @@ describe("TeacherHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith(PERIOD)
   })
 
-  it("el período muestra una tarjeta por facultad con sus carreras dentro", async () => {
+  it("el periodo muestra una tarjeta por facultad con sus carreras dentro", async () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
-    expect(container.querySelector("h1")!.textContent).toBe("Período académico ENERO-MAYO 2026")
+    expect(container.querySelector("h1")!.textContent).toBe("Periodo académico ENERO-MAYO 2026")
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas", "Ciencias de la Salud"])
     expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Software2 sílabos", `${PERIOD}&career=Software`],
@@ -69,7 +69,7 @@ describe("TeacherHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos/s1")
   })
 
-  it("desde una carrera se vuelve a las facultades del período", async () => {
+  it("desde una carrera se vuelve a las facultades del periodo", async () => {
     navigation.reset(`${PERIOD}&career=Software`)
     await mountPage()
     fireEvent.click(screen.getByRole("button", { name: "Volver a las facultades" }))
@@ -84,11 +84,11 @@ describe("TeacherHistoryPage", () => {
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas"])
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Software1 sílabo"])
     expect(container.querySelector("table")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos académicos" }))
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los periodos académicos" }))
     expect(navigation.push).toHaveBeenCalledWith("/docente/historial")
   })
 
-  it("al buscar en el período salen los sílabos de todas sus carreras, con la columna Carrera", async () => {
+  it("al buscar en el periodo salen los sílabos de todas sus carreras, con la columna Carrera", async () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
@@ -111,17 +111,17 @@ describe("TeacherHistoryPage", () => {
     expect(screen.getByRole("button", { name: "Descargar todos (1)" })).toBeTruthy()
   })
 
-  it("un período que no tiene sílabos suyos vuelve a las tarjetas", async () => {
+  it("un periodo que no tiene sílabos suyos vuelve a las tarjetas", async () => {
     navigation.reset("/docente/historial?period=OTRO")
     await mountPage()
 
     expect(navigation.replace).toHaveBeenCalledWith("/docente/historial")
   })
 
-  it("avisa cuando todavía no hay períodos anteriores", async () => {
+  it("avisa cuando todavía no hay periodos anteriores", async () => {
     vi.mocked(getTeacherHistory).mockResolvedValue({ syllabi: [] })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("No hay sílabos de períodos anteriores")
+    expect(container.textContent).toContain("No hay sílabos de periodos anteriores")
   })
 })

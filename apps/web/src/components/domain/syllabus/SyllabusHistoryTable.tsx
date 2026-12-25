@@ -44,7 +44,7 @@ const HEADS: { column: HistoryColumn; label: string; className?: string }[] = [
   { column: "state", label: "Estado" },
 ]
 
-/** La tabla de un período del historial, la misma para Docente, Coordinación y Biblioteca. */
+/** La tabla de un periodo del historial, la misma para Docente, Coordinación y Biblioteca. */
 export function SyllabusHistoryTable<K extends HistoryColumn>({ without = [], entries, sort, selection, empty, onOpen, onLink }: SyllabusHistoryTableProps<K>) {
   const heads = HEADS.filter(({ column }) => !without.includes(column))
   const sortable = (column: HistoryColumn): column is K => sort.options.some((option) => option.value.startsWith(`${column}:`))

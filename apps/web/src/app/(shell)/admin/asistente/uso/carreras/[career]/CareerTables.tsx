@@ -31,15 +31,15 @@ function Toolbar<T>({ id, label, filter, periods, sort }: ToolbarProps<T>) {
     periods.length > 1 ? (
       <Field>
         <FieldLabel htmlFor={`${id}-period`} className="sr-only">
-          Período
+          Periodo
         </FieldLabel>
         <Select value={filter.values.periodo} onValueChange={(value) => filter.setValue("periodo", value)}>
           <SelectTrigger id={`${id}-period`}>
-            <SelectValue placeholder="Todos los períodos" />
+            <SelectValue placeholder="Todos los periodos" />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
-              <SelectItem value={ALL}>Todos los períodos</SelectItem>
+              <SelectItem value={ALL}>Todos los periodos</SelectItem>
               {options.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -50,7 +50,7 @@ function Toolbar<T>({ id, label, filter, periods, sort }: ToolbarProps<T>) {
         </Select>
       </Field>
     ) : undefined
-  return <ClientFilterBar filter={filter} inputId={id} label={label} placeholder={label} sort={sort} filters={filters} applied={appliedFilter(filter.values.periodo, options, () => filter.setValue("periodo", ALL), "Período")} />
+  return <ClientFilterBar filter={filter} inputId={id} label={label} placeholder={label} sort={sort} filters={filters} applied={appliedFilter(filter.values.periodo, options, () => filter.setValue("periodo", ALL), "Periodo")} />
 }
 
 const byPeriod = <T extends { period: string | null }>(): Record<string, ClientFilterDefinition<T>> => ({ periodo: { matches: (row, value) => row.period === value } })
@@ -121,7 +121,7 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
 const SUBJECT_COLUMNS = {
   subject: { label: "Materia", value: (row: AssistantThread) => `${row.subject} ${row.parallel}` },
   parallel: { label: "Paralelo", value: (row: AssistantThread) => row.parallel },
-  period: { label: "Período", value: (row: AssistantThread) => row.period },
+  period: { label: "Periodo", value: (row: AssistantThread) => row.period },
   teacher: { label: "Docente", value: (row: AssistantThread) => row.teacher },
   questions: { label: "Preguntas", type: "number", value: (row: AssistantThread) => row.questions },
   cost: { label: "Costo", type: "number", value: (row: AssistantThread) => row.cost_usd },
@@ -148,7 +148,7 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
           <TableRow>
             <SortableHead sort={sort} column="subject">Materia</SortableHead>
             <SortableHead sort={sort} column="parallel" className="text-center">Paralelo</SortableHead>
-            {severalPeriods ? <SortableHead sort={sort} column="period">Período</SortableHead> : null}
+            {severalPeriods ? <SortableHead sort={sort} column="period">Periodo</SortableHead> : null}
             <SortableHead sort={sort} column="teacher">Docente</SortableHead>
             <SortableHead sort={sort} column="questions" className="text-center">Preguntas</SortableHead>
             <SortableHead sort={sort} column="cost" className="text-right">Costo</SortableHead>

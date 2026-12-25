@@ -157,7 +157,7 @@ async function notifyProcessResumed(tx: ProcessWriteTx, process: LockedSyllabusP
       deduplicationKey: `proceso.reanudado:${process.id}:${person}:${at}`,
       recipientIds: [person],
       title: "Administración reanudó el proceso de sílabos",
-      message: `Se retoman la edición y las revisiones de los sílabos del período ${process.period}.`,
+      message: `Se retoman la edición y las revisiones de los sílabos del periodo ${process.period}.`,
       resourceType: "proceso_silabos",
       resourceId: process.id,
     })

@@ -25,7 +25,7 @@ export const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_car
 type ParallelRow = { id: string; subject_id: string; code: string; shift: string | null; subject: string; modality: string | null; teachers: number; inherited_modality?: boolean }
 
 export const CONFIRMATION_FIELD = "confirm_purge"
-export const DEFAULT_REASON = "cambió la base institucional (malla, período académico o plantilla)"
+export const DEFAULT_REASON = "cambió la base institucional (malla, periodo académico o plantilla)"
 export const BACK_TO_DRAFT_EVENT = "silabo.devuelto_borrador"
 const SILENT_PATHS = ["subject.position", "curriculum.id", "curriculum.name", "curriculum.cycle_count", "career.code"]
 

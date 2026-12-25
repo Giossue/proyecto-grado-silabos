@@ -59,7 +59,7 @@ describe("process write transaction statements", () => {
       id: PROCESS,
       state: "en_curso",
       periodId: "p",
-      period: "Período",
+      period: "Periodo",
       dueAt: 1_800_000_000,
       extensions: 1,
       periodEndsOn: "2026-12-31",

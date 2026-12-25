@@ -46,8 +46,8 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/periodos': [
     step(METRICS, 'Resumen', 'Proceso de sílabos en curso o pausado, con sus fechas y los días que quedan; el menú de tres puntos lo pausa, prorroga o finaliza. Sin proceso vigente, muestra el último', 'bottom'),
     step(ACTIONS, 'Nuevo periodo académico', 'Defina las fechas de clases y, dentro de ellas, las de elaboración. El proceso se abre en todas las carreras. Si faltan requisitos, se muestra «Antes de empezar»', 'left'),
-    step(FILTERS, 'Buscar', 'Busque un período o filtre por estado', 'bottom'),
-    step(TABLE, 'Períodos', 'Pulse un período para abrirlo, reabrirlo o, si nunca se abrió, eliminarlo', 'top'),
+    step(FILTERS, 'Buscar', 'Busque un periodo o filtre por estado', 'bottom'),
+    step(TABLE, 'Periodos', 'Pulse un periodo para abrirlo, reabrirlo o, si nunca se abrió, eliminarlo', 'top'),
     checklist,
     ...basics,
   ],
@@ -70,7 +70,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="spending-range"]', 'Rango de fechas', 'Seleccione los días que abarca el informe, incluido hoy', 'bottom'),
     step('[data-tour="spending-tiles"]', 'Resumen', 'Gasto comparado con el rango anterior, saldo de la cuenta con su duración estimada y costo promedio por pregunta y por documento', 'bottom'),
     step('[data-tour="spending-chart"]', 'Gasto por día', 'Cada barra corresponde a un día y se divide por tipo de uso. Pase el cursor para ver los montos', 'top'),
-    step('[data-tour="assistant-group"]', 'Mayor gasto', 'Agrupe por carrera, facultad, período, persona o modelo; el detalle inferior usa la misma agrupación. Pulse un nombre para consultar su uso', 'top'),
+    step('[data-tour="assistant-group"]', 'Mayor gasto', 'Agrupe por carrera, facultad, periodo, persona o modelo; el detalle inferior usa la misma agrupación. Pulse un nombre para consultar su uso', 'top'),
   ],
   '/admin/asistente/uso': [
     step(TABLE, 'Uso por carrera', 'Docentes activos, preguntas, documentos procesados y costo de cada carrera. Pulse una para consultar el desglose', 'top'),
@@ -151,8 +151,8 @@ export const screenTours: Record<string, TourStep[]> = {
     step(TABLE, 'Seguimiento', 'Estado de cada sílabo de la carrera. Solo se abren los enviados por el docente. «Seleccionar» permite descargar varios aprobados', 'top'),
   ],
   '/coordinacion/revision/historial': [
-    step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período anterior. Pulse una para consultar sus sílabos', 'bottom'),
-    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por asignatura', 'bottom'),
+    step('[data-tour="history-periods"]', 'Periodos', 'Cada tarjeta corresponde a un periodo anterior. Pulse una para consultar sus sílabos', 'bottom'),
+    step(FILTERS, 'Buscar', 'En las tarjetas, busca por periodo; dentro de un periodo, por asignatura', 'bottom'),
     step(TABLE, 'Sílabos aprobados', 'Pulse un sílabo para consultarlo y descargar su PDF. «Seleccionar» permite descargar varios, o todos, en un ZIP', 'top'),
   ],
   '/coordinacion/malla': [
@@ -177,9 +177,9 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[aria-label="Bibliografía"]', 'Libros del sílabo', 'Verifique que cada libro conste en la biblioteca y que sus datos sean correctos', 'top'),
   ],
   '/biblioteca/revision/historial': [
-    step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período anterior. Pulse una para consultar sus sílabos', 'bottom'),
+    step('[data-tour="history-periods"]', 'Periodos', 'Cada tarjeta corresponde a un periodo anterior. Pulse una para consultar sus sílabos', 'bottom'),
     step('[data-tour="history-careers"]', 'Facultades y carreras', 'Una tarjeta por facultad con sus carreras. Pulse una carrera para consultar sus sílabos', 'top'),
-    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por carrera, asignatura o docente', 'bottom'),
+    step(FILTERS, 'Buscar', 'En las tarjetas, busca por periodo; dentro de un periodo, por carrera, asignatura o docente', 'bottom'),
     step(TABLE, 'Sílabos', 'Pulse un sílabo para consultarlo. «Seleccionar» permite descargar varios aprobados, o todos, en un ZIP', 'top'),
   ],
   '/docente/mis-silabos': [
@@ -200,9 +200,9 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="syllabus-submit"]', 'Enviar', 'Si hay campos pendientes, la parte superior muestra la lista; pulse cada aviso para ir a la pregunta. Con la aprobación de Coordinación y Biblioteca, fírmelo y seleccione la fecha de entrega', 'top'),
   ],
   '/docente/historial': [
-    step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período anterior. Pulse una para consultar sus sílabos', 'bottom'),
+    step('[data-tour="history-periods"]', 'Periodos', 'Cada tarjeta corresponde a un periodo anterior. Pulse una para consultar sus sílabos', 'bottom'),
     step('[data-tour="history-careers"]', 'Facultades y carreras', 'Una tarjeta por facultad con sus carreras. Pulse una carrera para consultar sus sílabos', 'top'),
-    step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por asignatura', 'bottom'),
+    step(FILTERS, 'Buscar', 'En las tarjetas, busca por periodo; dentro de un periodo, por asignatura', 'bottom'),
     step(TABLE, 'Sílabos anteriores', 'Pulse un sílabo para consultarlo. «Seleccionar» permite descargar los aprobados', 'top'),
   ],
 };

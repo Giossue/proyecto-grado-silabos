@@ -38,7 +38,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
       return row
         ? {
             ...row,
-            period: row.period ?? "Período",
+            period: row.period ?? "Periodo",
             dueAt: Number(row.dueAt),
             extensions: Number(row.extensions),
             periodEndsOn: row.periodEndsOn as string,

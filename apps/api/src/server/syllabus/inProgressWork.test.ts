@@ -149,7 +149,7 @@ describe("the chats of the assistant when their syllabus goes away", () => {
     expect(await endings((work) => work.restartSyllabus(syllabus, "Coordinación lo reinició"))).toEqual(["reiniciado", "Coordinación lo reinició"])
     expect(await endings((work) => work.restartForParallel(PARALLEL))).toEqual(["reiniciado", "cambió el docente del paralelo"])
     expect(await endings((work) => work.restartSentForParallel(PARALLEL))).toEqual(["reiniciado", "Coordinación cambió el código o la jornada del paralelo"])
-    expect(await endings((work) => work.regenerate({}, "cambió el período académico", true))).toEqual(["reiniciado", "cambió el período académico"])
+    expect(await endings((work) => work.regenerate({}, "cambió el periodo académico", true))).toEqual(["reiniciado", "cambió el periodo académico"])
   })
 
   it("say it was deleted when the process goes away", async () => {
@@ -379,8 +379,8 @@ describe("syllabus generation while the career process is open", () => {
     vi.spyOn(internals, "count").mockResolvedValue(1)
     const regenerate = vi.spyOn(internals, "regenerate")
     vi.spyOn(work as unknown as { syllabi: () => Promise<unknown[]> }, "syllabi").mockResolvedValue([])
-    await expect(work.replace(true, async () => "hecho", { periodId: PERIOD }, "cambió el período académico")).resolves.toBe("hecho")
-    expect(regenerate).toHaveBeenCalledWith({ periodId: PERIOD }, "cambió el período académico", true)
+    await expect(work.replace(true, async () => "hecho", { periodId: PERIOD }, "cambió el periodo académico")).resolves.toBe("hecho")
+    expect(regenerate).toHaveBeenCalledWith({ periodId: PERIOD }, "cambió el periodo académico", true)
     expect(generate).not.toHaveBeenCalled()
   })
 })

@@ -41,7 +41,7 @@ describe("what the assistant costs, as Administration sees it", () => {
       const { usage } = repository({ spending: async () => ({ total: names.length, items: names.map((name) => ({ id: name, code: null, name, chats: 1, questions: 1, usd: 0, average: 0 })) }) })
       return (await spendingListing(usage, links, { group }, TODAY)).spending.data.map(({ name }) => name)
     }
-    expect(await Promise.all(["periodo", "facultad", "carrera", "docente", "modelo"].map((group) => named(group, [null])))).toEqual([["Sin período"], ["Institucional"], ["Institucional"], ["Cuenta eliminada"], ["Sin modelo (internet)"]])
+    expect(await Promise.all(["periodo", "facultad", "carrera", "docente", "modelo"].map((group) => named(group, [null])))).toEqual([["Sin periodo"], ["Institucional"], ["Institucional"], ["Cuenta eliminada"], ["Sin modelo (internet)"]])
     expect(await named("modelo", ["gemini:gemini-helium", "teacher-simulator-v1", "deepseek:retirado"])).toEqual(["Gemini Helium", "Simulador", "retirado"])
   })
 })

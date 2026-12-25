@@ -162,7 +162,7 @@ describe("GET /api/v1/admin/processes", () => {
             delete_block_reason: "Un proceso finalizado no se elimina: queda como historial",
             extensions_used: 1,
             extension_limit_on: "2026-08-30",
-            extension_block_reason: "Las clases del período terminaron el 30/08/2026.",
+            extension_block_reason: "Las clases del periodo terminaron el 30/08/2026.",
           },
         ],
         template: "Plantilla institucional de sílabo",
@@ -296,13 +296,13 @@ describe("POST /api/v1/admin/processes", () => {
     expect((await store(payload({ starts_at: "2026-12-01", due_at: "2026-11-30" }))).json?.errors).toEqual({
       due_at: ["La fecha de entrega debe ser posterior al inicio y a hoy."],
     })
-    expect((await store(payload({ due_at: "2027-03-13" }))).json?.errors).toEqual({ due_at: ["La fecha no puede pasar del fin del período (12/03/2027)."] })
+    expect((await store(payload({ due_at: "2027-03-13" }))).json?.errors).toEqual({ due_at: ["La fecha no puede pasar del fin del periodo (12/03/2027)."] })
     expect((await store(payload({ due_at: "2027-03-12" }))).status).toBe(201)
   })
 
   it("does not start before the classes of its period, even when the period has not begun", async () => {
     periods.set(PERIOD, { startsOn: "2026-12-07", endsOn: "2027-03-12" })
-    const early = "La fecha no puede ser anterior al inicio del período (07/12/2026)."
+    const early = "La fecha no puede ser anterior al inicio del periodo (07/12/2026)."
     expect((await store(payload())).json?.errors).toEqual({ starts_at: [early] })
     expect((await store(payload({ due_at: "2026-12-04" }))).json?.errors).toEqual({ starts_at: [early], due_at: [early] })
     expect(created).toEqual([])
@@ -311,7 +311,7 @@ describe("POST /api/v1/admin/processes", () => {
 
   it("rejects a period that already ended", async () => {
     periods.set(PERIOD, { startsOn: "2026-07-01", endsOn: "2026-11-20" })
-    expect((await store(payload())).json?.errors).toEqual({ period_id: ["El período académico ya terminó (20/11/2026). Elija uno vigente."] })
+    expect((await store(payload())).json?.errors).toEqual({ period_id: ["El periodo académico ya terminó (20/11/2026). Elija uno vigente."] })
   })
 
   it("opens with the template and the faculty logos ready, whatever the careers and coordinators", async () => {

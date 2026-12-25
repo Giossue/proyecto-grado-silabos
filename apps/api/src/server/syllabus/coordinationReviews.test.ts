@@ -274,9 +274,9 @@ describe("GET /api/v1/coordination/history", () => {
   it("validates the period and the search with their Spanish names", async () => {
     const { status, json } = await call((request) => coordinationHistory(request, deps()), `/api/v1/coordination/history?period=e0000000-0000-4000-8000-00000000ffff`)
     expect(status).toBe(422)
-    expect(json?.errors).toEqual({ period: ["El valor seleccionado en período no es válido."] })
+    expect(json?.errors).toEqual({ period: ["El valor seleccionado en periodo no es válido."] })
     expect((await call((request) => coordinationHistory(request, deps()), "/api/v1/coordination/history?period=abc")).json?.errors).toEqual({
-      period: ["El campo período debe ser un UUID válido."],
+      period: ["El campo periodo debe ser un UUID válido."],
     })
   })
 

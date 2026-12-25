@@ -47,7 +47,7 @@ const careersOf = (syllabi: HistorySyllabus[]): HistoryCareer[] =>
 
 const address = (period: string, career = ""): string => `${paths.teacher.history}?${new URLSearchParams({ period, ...(career ? { career } : {}) })}`
 
-/** El código del período es único: sirve de identificador en la dirección. La API ya los envía del más reciente al más antiguo. */
+/** El código del periodo es único: sirve de identificador en la dirección. La API ya los envía del más reciente al más antiguo. */
 const periodsOf = (syllabi: HistorySyllabus[]): HistoryPeriod[] =>
   [...new Set(syllabi.map((syllabus) => syllabus.period))].map((code) => {
     const own = syllabi.filter((syllabus) => syllabus.period === code)
@@ -87,7 +87,7 @@ export default function TeacherHistoryPage() {
 
 type PeriodSyllabiProps = { period: string; career: string; syllabi: HistorySyllabus[] | null; error: string | null; onRetry: () => void }
 
-/** Un período del docente: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. */
+/** Un periodo del docente: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. */
 function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllabiProps) {
   const router = useRouter()
   const inPeriod = useMemo(() => (syllabi ?? NO_SYLLABI).filter((syllabus) => syllabus.period === period), [syllabi, period])
@@ -104,7 +104,7 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
   const found = career === "" && search !== "" ? careers.filter(({ name, faculty }) => normalizeSearch(`${name} ${faculty ?? ""}`).includes(search)) : []
   const placeholder = career === "" ? "Buscar carrera o asignatura" : "Buscar por asignatura"
   const unknown = syllabi !== null && all.length === 0
-  const title = `Período académico ${period}`
+  const title = `Periodo académico ${period}`
 
   useEffect(() => {
     if (unknown) router.replace(paths.teacher.history)
@@ -113,7 +113,7 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
   return (
     <HistoryPeriodFrame
       title={syllabi === null ? null : chosen ? `Sílabos de ${chosen.name}` : title}
-      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos académicos" }}
+      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los periodos académicos" }}
       loading={syllabi === null && error === null}
     >
       {error ? (

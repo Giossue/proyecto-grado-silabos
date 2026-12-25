@@ -34,7 +34,7 @@ export type DashboardDeadline = {
   days_until_start: number;
   days_until_due: number;
   convocation_id: string | null;
-  /** Ya pasó el último día de clases del período. */
+  /** Ya pasó el último día de clases del periodo. */
   classes_ended: boolean;
 };
 

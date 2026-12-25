@@ -45,7 +45,7 @@ describe("library listings", () => {
       state: ["El valor seleccionado en estado no es válido."],
       faculty: ["El campo facultad debe ser un UUID válido."],
       career: ["El campo carrera debe ser un UUID válido."],
-      period: ["El valor seleccionado en período no es válido."],
+      period: ["El valor seleccionado en periodo no es válido."],
     })
     expect(asked).toEqual(["periodos_academicos"])
   })

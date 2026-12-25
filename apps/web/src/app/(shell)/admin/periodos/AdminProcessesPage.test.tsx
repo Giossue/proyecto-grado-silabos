@@ -176,7 +176,7 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
-  it("ordena por período al pulsar el encabezado y marca aria-sort en esa columna", async () => {
+  it("ordena por periodo al pulsar el encabezado y marca aria-sort en esa columna", async () => {
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [
       { ...period("p1", "Septiembre-Marzo 2026-2027", null), starts_on: "2026-09-29" }, { ...period("p2", "Abril-Agosto 2026", null), starts_on: "2026-04-01" },
@@ -315,7 +315,7 @@ describe("AdminProcessesPage", () => {
     unmount()
   })
 
-  it("la columna del período muestra solo las fechas con la flecha, y el nombre queda como etiqueta del botón", async () => {
+  it("la columna del periodo muestra solo las fechas con la flecha, y el nombre queda como etiqueta del botón", async () => {
     api.getSession.mockResolvedValue({ active_role: { code: "administrador" } })
     api.getAcademicGovernance.mockResolvedValue({ lock_reason: null, catalogs: { faculties: [], careers: [], periods: [{ ...period("p1", "Enero-Mayo 2027", null), starts_on: "2027-01-04", ends_on: "2027-05-28" }] }, options: {} })
     api.getProcesses.mockResolvedValue({ processes: [], template: null, periods: [], active_process: null })

@@ -47,14 +47,14 @@ const PeriodCode = ({ code }: { code: string }) =>
   ))
 
 type HistoryPeriodsProps = {
-  /** La dirección del historial de ese rol; cada tarjeta le agrega su período. */
+  /** La dirección del historial de ese rol; cada tarjeta le agrega su periodo. */
   path: string
   periods: HistoryPeriod[] | null
   error: string | null
   onRetry: () => void
 }
 
-/** Entrada de «Historial», igual para Docente, Coordinación y Biblioteca: una tarjeta por período. */
+/** Entrada de «Historial», igual para Docente, Coordinación y Biblioteca: una tarjeta por periodo. */
 export function HistoryPeriods({ path, periods, error, onRetry }: HistoryPeriodsProps) {
   const router = useRouter()
   const filter = useClientFilter(periods ?? NO_PERIODS, searchable, undefined, true)
@@ -86,11 +86,11 @@ export function HistoryPeriods({ path, periods, error, onRetry }: HistoryPeriods
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <ClientFilterBar filter={filter} inputId="history-periods-search" label="Buscar período" placeholder="Buscar período" />
+          <ClientFilterBar filter={filter} inputId="history-periods-search" label="Buscar periodo" placeholder="Buscar periodo" />
           {filter.items.length === 0 ? (
-            <EmptyState title={filter.active ? "Ningún período coincide con la búsqueda" : "No hay sílabos de períodos anteriores"} />
+            <EmptyState title={filter.active ? "Ningún periodo coincide con la búsqueda" : "No hay sílabos de periodos anteriores"} />
           ) : (
-            <ul data-tour="history-periods" aria-label="Períodos anteriores" className={GRID}>
+            <ul data-tour="history-periods" aria-label="Periodos anteriores" className={GRID}>
               {filter.items.map((period) => (
                 <li key={period.id}>
                   <Card className={`${clickableCardClass} ${highlightCardClass} h-full justify-between`} onClick={(event) => activateRow(event.nativeEvent, () => router.push(address(period)))}>
@@ -134,7 +134,7 @@ type HistoryPeriodFrameProps = {
   children: ReactNode
 }
 
-/** Lo que se abre desde una tarjeta: los sílabos de un período o sus carreras. */
+/** Lo que se abre desde una tarjeta: los sílabos de un periodo o sus carreras. */
 export function HistoryPeriodFrame({ title, back, loading, children }: HistoryPeriodFrameProps) {
   const router = useRouter()
 

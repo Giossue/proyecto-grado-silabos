@@ -45,7 +45,7 @@ export class AssistantUsageController {
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ROLE_ADMINISTRATOR)
   @ApiParam(CAREER)
-  @ApiOkResponse({ description: "El desglose de una carrera: en `threads`, lo que preguntó cada docente en cada materia y período; en `documents`, cada documento leído al subirlo, con su costo." })
+  @ApiOkResponse({ description: "El desglose de una carrera: en `threads`, lo que preguntó cada docente en cada materia y periodo; en `documents`, cada documento leído al subirlo, con su costo." })
   @ApiNotFoundResponse(NO_CAREER)
   async career(@Param("career") code: string) {
     return (await careerUsage(this.usage, code)) ?? jsonError(404, NO_CAREER.description)
@@ -79,7 +79,7 @@ export class AssistantUsageController {
   @ApiParam({ name: "teacher", format: "uuid" })
   @ApiParam({ name: "parallel", format: "uuid" })
   @ApiParam({ name: "period", format: "uuid" })
-  @ApiOkResponse({ description: "Todos los chats de un docente en una materia y un período, en orden, con sus mensajes; cada respuesta trae en `usage` el modelo, los segundos, los tokens, las consultas a internet y su costo, y cada chat, si sigue abierto o qué pasó con su sílabo." })
+  @ApiOkResponse({ description: "Todos los chats de un docente en una materia y un periodo, en orden, con sus mensajes; cada respuesta trae en `usage` el modelo, los segundos, los tokens, las consultas a internet y su costo, y cada chat, si sigue abierto o qué pasó con su sílabo." })
   @ApiNotFoundResponse(NO_CONVERSATION)
   async conversation(@Param("teacher") teacher: string, @Param("parallel") parallel: string, @Param("period") period: string) {
     return (await teacherConversation(this.usage, teacher, parallel, period, systemNow())) ?? jsonError(404, NO_CONVERSATION.description)
@@ -93,7 +93,7 @@ export class AssistantUsageController {
   @ApiQuery({ name: "dir", required: false, enum: SORT_DIRECTIONS })
   @ApiQuery({ name: "page", required: false, type: Number })
   @ApiQuery({ name: "group", required: false, enum: SPENDING_GROUPS })
-  @ApiOkResponse({ description: "Gasto del asistente agrupado por período, facultad, carrera, persona o modelo; `average_usd` es lo que costó cada pregunta, sin los documentos." })
+  @ApiOkResponse({ description: "Gasto del asistente agrupado por periodo, facultad, carrera, persona o modelo; `average_usd` es lo que costó cada pregunta, sin los documentos." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   spending(@QueryInput() filters: AssistantSpendingFiltersDto, @PageContext() links: PageLinks) {
     return spendingListing(this.usage, links, filters, institutionToday())

@@ -75,7 +75,7 @@ function Periods() {
 }
 
 /**
- * Un período: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. Al buscar salen juntos los sílabos
+ * Un periodo: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. Al buscar salen juntos los sílabos
  * de todas.
  */
 function PeriodSyllabi({ period, career }: { period: string; career: string }) {
@@ -137,12 +137,12 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   })
 
   const placeholder = career !== "" ? "Buscar por asignatura o docente" : "Buscar carrera, asignatura o docente"
-  const codeTitle = info ? `Período académico ${info.code}` : null
+  const codeTitle = info ? `Periodo académico ${info.code}` : null
 
   return (
     <HistoryPeriodFrame
       title={chosen ? `Sílabos de ${chosen.name}` : codeTitle}
-      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos académicos" }}
+      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los periodos académicos" }}
       loading={!data && !error}
     >
       {error ? (
@@ -176,7 +176,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
           </form>
           {browsing ? (
             <RefreshingList busy={query.isPlaceholderData}>
-              {data.careers.length === 0 ? <EmptyState title="No hay sílabos en este período" /> : <HistoryCareers careers={data.careers} address={({ id }) => address(period, id)} />}
+              {data.careers.length === 0 ? <EmptyState title="No hay sílabos en este periodo" /> : <HistoryCareers careers={data.careers} address={({ id }) => address(period, id)} />}
             </RefreshingList>
           ) : (
             <>
@@ -191,7 +191,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
                       entries={data.reviews.data.map(entryOf)}
                       sort={sort}
                       selection={selection}
-                      empty={filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
+                      empty={filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este periodo"}
                       onOpen={(entry) => router.push(entry.href)}
                     />
                   </RefreshingList>

@@ -79,7 +79,7 @@ export default function LibraryReviewsPage() {
   const error = facultyRejected ? null : queryErrorMessage(query, "No se pudieron cargar las revisiones de biblioteca")
   const filtersActive = filters.q !== "" || filters.state !== "all" || filters.faculty !== "all"
   const periods = [...new Set((data?.reviews.data ?? []).map((item) => item.period))]
-  const title = periods.length === 1 ? `Revisiones de biblioteca - Período ${periods[0]}` : "Revisiones de biblioteca"
+  const title = periods.length === 1 ? `Revisiones de biblioteca - Periodo ${periods[0]}` : "Revisiones de biblioteca"
 
   if (facultyRejected) {
     const reset = { ...applied.filters, faculty: "all" }

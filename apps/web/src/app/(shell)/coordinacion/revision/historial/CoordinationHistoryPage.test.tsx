@@ -49,7 +49,7 @@ describe("CoordinationHistoryPage", () => {
     vi.mocked(getCoordinationHistory).mockReset().mockResolvedValue(history())
   })
 
-  it("entra por una tarjeta por período, del más reciente al más antiguo, con cuántos sílabos tiene", async () => {
+  it("entra por una tarjeta por periodo, del más reciente al más antiguo, con cuántos sílabos tiene", async () => {
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "all", page: 1 })
@@ -60,23 +60,23 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial?period=p1")
   })
 
-  it("el buscador de las tarjetas filtra solo por período, sin pedir nada más", async () => {
+  it("el buscador de las tarjetas filtra solo por periodo, sin pedir nada más", async () => {
     const { container } = await mountPage()
     const search = container.querySelector('input[type="search"]')!
 
     fireEvent.change(search, { target: { value: "2024" } })
     expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["2024-2025"])
     fireEvent.change(search, { target: { value: "redes" } })
-    expect(container.textContent).toContain("Ningún período coincide con la búsqueda")
+    expect(container.textContent).toContain("Ningún periodo coincide con la búsqueda")
     expect(getCoordinationHistory).toHaveBeenCalledTimes(1)
   })
 
-  it("al abrir un período muestra su tabla, sin la columna de carrera", async () => {
+  it("al abrir un periodo muestra su tabla, sin la columna de carrera", async () => {
     navigation.reset("/coordinacion/revision/historial?period=p2")
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "p2", page: 1 })
-    expect(container.querySelector("h1")!.textContent).toBe("Período académico 2025-2026")
+    expect(container.querySelector("h1")!.textContent).toBe("Periodo académico 2025-2026")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
     const first = container.querySelector("tbody tr")!
     expect(first.textContent).toContain("Docente Anterior")
@@ -84,17 +84,17 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/cola/revision-1")
   })
 
-  it("«Volver a los períodos académicos» regresa a las tarjetas", async () => {
+  it("«Volver a los periodos académicos» regresa a las tarjetas", async () => {
     navigation.reset("/coordinacion/revision/historial?period=p2")
     await mountPage()
-    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos académicos" }))
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los periodos académicos" }))
     await flush()
 
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial")
     expect(screen.getByRole("link", { name: "2025-2026" })).toBeTruthy()
   })
 
-  it("un período de la dirección que ya no existe vuelve a las tarjetas", async () => {
+  it("un periodo de la dirección que ya no existe vuelve a las tarjetas", async () => {
     navigation.reset("/coordinacion/revision/historial?period=viejo")
     vi.mocked(getCoordinationHistory).mockRejectedValue(new ApiError("No válido", 422, {}))
     await mountPage()
@@ -102,7 +102,7 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/historial")
   })
 
-  it("busca dentro del período que dice la dirección", async () => {
+  it("busca dentro del periodo que dice la dirección", async () => {
     navigation.reset("/coordinacion/revision/historial?q=bases&period=p1")
     const { container } = await mountPage()
 
@@ -120,7 +120,7 @@ describe("CoordinationHistoryPage", () => {
     const empty = { ...history(), syllabi: { ...history().syllabi, data: [], total: 0, from: null, to: null } }
     vi.mocked(getCoordinationHistory).mockResolvedValue({ ...empty, periods: [] })
     const first = await mountPage()
-    expect(first.container.textContent).toContain("No hay sílabos de períodos anteriores")
+    expect(first.container.textContent).toContain("No hay sílabos de periodos anteriores")
     first.unmount()
 
     navigation.reset("/coordinacion/revision/historial?period=p1&q=nada")

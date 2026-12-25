@@ -8,10 +8,10 @@ describe("field", () => {
   it("skips database presence checks once the value already failed", async () => {
     const queried: unknown[] = []
     const schema = z.object({
-      period: nullableField("período", [is.uuid(), is.existing(async (value) => (queried.push(value), false))]),
+      period: nullableField("periodo", [is.uuid(), is.existing(async (value) => (queried.push(value), false))]),
       code: field("code", [is.min(3), is.unique(async (value) => (queried.push(value), false))]),
     })
-    expect(await schemaErrors(schema, { period: "abc", code: "x" })).toEqual({ period: ["El campo período debe ser un UUID válido."], code: ["El campo code debe tener al menos 3 caracteres."] })
+    expect(await schemaErrors(schema, { period: "abc", code: "x" })).toEqual({ period: ["El campo periodo debe ser un UUID válido."], code: ["El campo code debe tener al menos 3 caracteres."] })
     expect(queried).toEqual([])
   })
 

@@ -13,14 +13,14 @@ export class PublicSyllabiController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   @Get("careers")
-  @ApiOperation({ summary: "Sin sesión: período que se consulta y carreras con sílabos aprobados." })
-  @ApiOkResponse({ description: "Período y carreras." })
+  @ApiOperation({ summary: "Sin sesión: periodo que se consulta y carreras con sílabos aprobados." })
+  @ApiOkResponse({ description: "Periodo y carreras." })
   careers(@Req() request: ApiRequest) {
     return respond(request, (web) => publicCareers(web, defaultPublicSyllabiDeps(this.prisma)))
   }
 
   @Get("careers/:career")
-  @ApiOperation({ summary: "Sin sesión: sílabos aprobados de una carrera en el período." })
+  @ApiOperation({ summary: "Sin sesión: sílabos aprobados de una carrera en el periodo." })
   @ApiParam({ name: "career", format: "uuid" })
   @ApiOkResponse({ description: "Carrera y sus sílabos aprobados." })
   @ApiNotFoundResponse({ description: "La carrera no tiene sílabos aprobados.", type: MessageDto })
@@ -29,7 +29,7 @@ export class PublicSyllabiController {
   }
 
   @Get(":syllabus/pdf")
-  @ApiOperation({ summary: "Sin sesión: PDF firmado de un sílabo aprobado del período." })
+  @ApiOperation({ summary: "Sin sesión: PDF firmado de un sílabo aprobado del periodo." })
   @ApiParam({ name: "syllabus", format: "uuid" })
   @ApiProduces("application/pdf")
   @ApiOkResponse({ description: "PDF del sílabo aprobado." })

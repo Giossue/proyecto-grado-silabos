@@ -28,7 +28,7 @@ export type SpendingInput = Partial<Record<"group" | "range" | "sort" | "dir", u
 
 const PER_PAGE = 20
 
-const NAMELESS: Record<SpendingView, string> = { uso: "Otro", periodo: "Sin período", facultad: "Institucional", carrera: "Institucional", docente: "Cuenta eliminada", modelo: "Sin modelo (internet)" }
+const NAMELESS: Record<SpendingView, string> = { uso: "Otro", periodo: "Sin periodo", facultad: "Institucional", carrera: "Institucional", docente: "Cuenta eliminada", modelo: "Sin modelo (internet)" }
 
 function nameOf(group: SpendingView, name: string | null): string {
   if (name === null) return NAMELESS[group]

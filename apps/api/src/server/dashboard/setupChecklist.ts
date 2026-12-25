@@ -156,7 +156,7 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
       ),
       step(
         "scheduled_subjects",
-        "Programar las materias del período",
+        "Programar las materias del periodo",
         period === null ? "Disponible cuando Administración abra el proceso de sílabos." : `Registre las materias que se impartirán en ${period}.`,
         scheduledTotal > 0,
       ),
@@ -170,7 +170,7 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
         "parallels",
         "Crear los paralelos con su docente",
         scheduledTotal === 0
-          ? "Primero programe las materias del período."
+          ? "Primero programe las materias del periodo."
           : scheduledWithParallels < scheduledTotal
             ? `${scheduledWithParallels} de ${scheduledTotal} materias programadas tienen paralelos.${warning}`
             : `${parallelsWithTeacher} de ${parallelTotal} paralelos tienen un docente vigente.${warning}`,

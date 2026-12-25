@@ -91,7 +91,7 @@ export function libraryOrder(sort: ListSort<LibrarySort>, past = false): Prisma.
 
 const PAST: ReviewFilters = { state: null, search: null, facultyId: null, careerId: null, period: "terminado", periodId: null }
 
-/** Los sílabos que cuenta el historial, con su período, su carrera y su facultad. */
+/** Los sílabos que cuenta el historial, con su periodo, su carrera y su facultad. */
 const PAST_FROM = Prisma.sql`${LIBRARY_FROM}
   inner join convocatorias_carreras as convocatoria_lista on convocatoria_lista.convocatoria_carrera_id = silabo.convocatoria_carrera_id
   inner join carreras as carrera_lista on carrera_lista.carrera_id = convocatoria_lista.carrera_id

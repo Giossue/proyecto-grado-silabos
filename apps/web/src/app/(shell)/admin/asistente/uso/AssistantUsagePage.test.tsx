@@ -62,22 +62,22 @@ describe("uso de la IA por carrera", () => {
     expect(names(container)).toEqual(["Enfermería"])
   })
 
-  it("solo deja elegir el período si hay varios o si ya venía uno en la dirección", async () => {
+  it("solo deja elegir el periodo si hay varios o si ya venía uno en la dirección", async () => {
     const first = await mountPage()
     expect(getAssistantUsage).toHaveBeenLastCalledWith("")
-    expect(screen.queryByRole("combobox", { name: "Período" })).toBeNull()
+    expect(screen.queryByRole("combobox", { name: "Periodo" })).toBeNull()
     first.unmount()
 
     navigation.reset("/admin/asistente/uso?period=p1")
     const second = await mountPage()
     expect(getAssistantUsage).toHaveBeenLastCalledWith("p1")
-    expect(screen.getByRole("combobox", { name: "Período" }).textContent).toBe("2026-2027")
+    expect(screen.getByRole("combobox", { name: "Periodo" }).textContent).toBe("2026-2027")
     second.unmount()
 
     navigation.reset("/admin/asistente/uso")
     vi.mocked(getAssistantUsage).mockResolvedValue(usage(2))
     await mountPage()
-    expect(screen.getByRole("combobox", { name: "Período" }).textContent).toBe("Todos los períodos")
+    expect(screen.getByRole("combobox", { name: "Periodo" }).textContent).toBe("Todos los periodos")
   })
 
   it("dice cuando nadie lo ha usado, y si no carga deja intentarlo otra vez", async () => {

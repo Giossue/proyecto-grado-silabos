@@ -89,7 +89,7 @@ export const getLibraryReviews = (filters: { state?: string; q?: string; faculty
 
 export type LibraryHistoryPage = LibraryReviewsPage & {
   periods: Array<{ id: string; code: string; starts_on: string; ends_on: string; syllabi_count: number; careers_count: number }>;
-  /** Las carreras del período pedido; sin período, ninguna. */
+  /** Las carreras del periodo pedido; sin periodo, ninguna. */
   careers: Array<{ id: string; name: string; faculty: string | null; syllabi_count: number }>;
 };
 

@@ -13,6 +13,7 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - S8 — Textual (2026-12-25): «Esto quita», sobre la línea «período › facultad» bajo el nombre de la carrera. Sale en Biblioteca y en Docente.
 - S9 — Textual (2026-12-25): «toca poner Sílabos de», sobre el título de la tabla de una carrera: «Sílabos de Software».
 - S10 — Textual (2026-12-25): «toca poner aca académico», sobre «Volver a los períodos» y «Período SEPTIEMBRE-MAYO 2026-2027».
+- S11 — Textual (2026-12-25): «ok, entonces cambiemos todo sin tilde»: «periodo» en todo el sistema, no solo en el historial. El documento del sílabo conserva la grafía de su plantilla oficial.
 - S4 (supuesto) — «Docente» es quien envió el sílabo: el de Biblioteca mostraba a quien dicta hoy el paralelo, que puede ser otra persona.
 
 ## Tasks
@@ -35,3 +36,4 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - L8 (2026-12-25) — S8 hecho: `HistoryTrail` se borró.
 - L9 (2026-12-25) — S9 hecho en Biblioteca y en Docente.
 - L10 (2026-12-25) — S10 hecho en los tres roles.
+- L11 (2026-12-25) — S11 hecho en pantallas, mensajes de la API, ayuda y guías. No se tocaron `officialTemplate.json`, los documentos generados ni las migraciones ya aplicadas.

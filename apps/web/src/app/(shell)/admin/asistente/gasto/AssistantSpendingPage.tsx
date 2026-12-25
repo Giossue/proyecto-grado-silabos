@@ -33,7 +33,7 @@ import { barsOf, decimalsFor, formatIn } from "./spendingDisplay"
 import { SpendingSkeleton } from "./SpendingSkeleton"
 import { SpendingTiles } from "./SpendingTiles"
 
-const GROUP_LABELS: Record<SpendingGroup, string> = { carrera: "Carrera", facultad: "Facultad", periodo: "Período", docente: "Persona", modelo: "Modelo" }
+const GROUP_LABELS: Record<SpendingGroup, string> = { carrera: "Carrera", facultad: "Facultad", periodo: "Periodo", docente: "Persona", modelo: "Modelo" }
 const TOP = 5
 
 const SORT_COLUMNS = {

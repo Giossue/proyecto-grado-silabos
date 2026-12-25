@@ -111,7 +111,7 @@ describe("academic catalog code fields", () => {
 
     expect(document.body.querySelector("#catalog-code")).toBeNull()
     expect(document.body.querySelector("input#catalog-teaching-weeks")).toBeNull()
-    expect(document.body.textContent).not.toContain("Código del período")
+    expect(document.body.textContent).not.toContain("Código del periodo")
     expect(document.body.textContent).not.toContain("Semanas lectivas calculadas")
   })
 

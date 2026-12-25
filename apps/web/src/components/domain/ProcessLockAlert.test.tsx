@@ -18,7 +18,7 @@ const signIn = (code: "administrador" | "coordinador") =>
   })
 
 describe("ProcessLockAlert", () => {
-  it("avisa a Coordinación en una línea corta, sin período, fecha ni enlace, porque solo Administración reanuda", () => {
+  it("avisa a Coordinación en una línea corta, sin periodo, fecha ni enlace, porque solo Administración reanuda", () => {
     signIn("coordinador")
     const { container } = renderWithProviders(<ProcessLockAlert lock={{ scope: "convocation", period: "2026-I", delivery_on: "2026-10-30" }} />)
 

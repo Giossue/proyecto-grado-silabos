@@ -1,11 +1,11 @@
 import { z } from "zod"
 
-const confirmRedo = z.boolean().optional().describe("Confirma que los sílabos del período se adapten a la plantilla nueva.")
+const confirmRedo = z.boolean().optional().describe("Confirma que los sílabos del periodo se adapten a la plantilla nueva.")
 
 export const processCreationBody = z.object({
-  period_id: z.string().describe("Período académico (UUID) sin proceso de sílabos."),
-  starts_at: z.string().describe("Fecha de inicio (AAAA-MM-DD); no puede ser anterior a hoy ni al inicio del período."),
-  due_at: z.string().describe("Fecha límite (AAAA-MM-DD); posterior al inicio y dentro del período."),
+  period_id: z.string().describe("Periodo académico (UUID) sin proceso de sílabos."),
+  starts_at: z.string().describe("Fecha de inicio (AAAA-MM-DD); no puede ser anterior a hoy ni al inicio del periodo."),
+  due_at: z.string().describe("Fecha límite (AAAA-MM-DD); posterior al inicio y dentro del periodo."),
 })
 
 export const redoConfirmationBody = z.object({ confirmar_rehacer: confirmRedo })

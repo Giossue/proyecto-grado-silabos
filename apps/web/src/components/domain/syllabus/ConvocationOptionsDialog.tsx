@@ -11,8 +11,8 @@ import { useModelOpen } from "@/composables/useModelOpen"
 import { cn, withoutFinalPeriod } from "@/lib/utils"
 
 const EFFECTS: Record<string, string> = {
-  abrir: "Fije las fechas de elaboración y entrega del período",
-  "eliminar-periodo": "Elimina el período y sus fechas",
+  abrir: "Fije las fechas de elaboración y entrega del periodo",
+  "eliminar-periodo": "Elimina el periodo y sus fechas",
   pausar: "Suspende la edición, el envío y la revisión hasta que lo reanude",
   reanudar: "Restablece la edición, el envío y la revisión",
   prorrogar: "Amplía la fecha límite de entrega",

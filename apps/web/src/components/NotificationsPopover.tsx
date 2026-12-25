@@ -210,7 +210,7 @@ export function NotificationsPopover() {
           ) : error ? (
             <FeedbackAlert message={error} className="mx-4 mb-3" />
           ) : items.length === 0 ? (
-            <EmptyState bare className="mx-4 mb-3" title={status === "unread" ? "No tiene notificaciones sin leer en este período" : "No tiene notificaciones en este período"} />
+            <EmptyState bare className="mx-4 mb-3" title={status === "unread" ? "No tiene notificaciones sin leer en este periodo" : "No tiene notificaciones en este periodo"} />
           ) : (
             <ul className="flex flex-col divide-y border-t">
               {items.map((notification) => {

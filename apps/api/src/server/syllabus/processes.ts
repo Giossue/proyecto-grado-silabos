@@ -98,7 +98,7 @@ export function institutionalDocumentsProblem(documents: number): string | null 
 function blockReason(process: ProcessRow, all: ProcessRow[], ready: boolean, today: string): string | null {
   const limitOn = process.periodEndsOn
   if (process.dueOn >= limitOn) return `El plazo ya llega al último día de clases (${display(limitOn)}).`
-  if (limitOn < today) return `Las clases del período terminaron el ${display(limitOn)}.`
+  if (limitOn < today) return `Las clases del periodo terminaron el ${display(limitOn)}.`
   if (process.state === "cerrado" && all.some((other) => other.id !== process.id && IN_PROGRESS.includes(other.state))) return ANOTHER_IN_PROGRESS
   return process.state === "cerrado" && !ready ? TEMPLATE_NOT_READY : null
 }
@@ -284,12 +284,12 @@ async function createValidation(input: PhpArray, deps: ProcessCoreDeps): Promise
   if (period === null) return errors
   const { startsOn: beginOn, endsOn: endOn } = period
   if (endOn < today) {
-    mergeErrors(errors, "period_id", [`El período académico ya terminó (${display(endOn)}). Elija uno vigente.`])
+    mergeErrors(errors, "period_id", [`El periodo académico ya terminó (${display(endOn)}). Elija uno vigente.`])
     return errors
   }
   for (const [key, on] of [["starts_at", startsOn], ["due_at", dueOn]] as const) {
-    if (on !== null && on < beginOn && errors[key] === undefined) mergeErrors(errors, key, [`La fecha no puede ser anterior al inicio del período (${display(beginOn)}).`])
-    if (on !== null && on > endOn) mergeErrors(errors, key, [`La fecha no puede pasar del fin del período (${display(endOn)}).`])
+    if (on !== null && on < beginOn && errors[key] === undefined) mergeErrors(errors, key, [`La fecha no puede ser anterior al inicio del periodo (${display(beginOn)}).`])
+    if (on !== null && on > endOn) mergeErrors(errors, key, [`La fecha no puede pasar del fin del periodo (${display(endOn)}).`])
   }
   return errors
 }

@@ -80,7 +80,7 @@ export function SyllabusProcessDialog({
       disabled={disabled}
       triggerLabel={triggerLabel}
       title="Abrir proceso de sílabos"
-      description={period ? `Elija las fechas de elaboración del período ${period.codigo}` : "Fechas de inicio y entrega de los sílabos para todas las carreras"}
+      description={period ? `Elija las fechas de elaboración del periodo ${period.codigo}` : "Fechas de inicio y entrega de los sílabos para todas las carreras"}
       showTrigger={display !== "menu"}
     >
       {({ close }) => (
@@ -95,7 +95,7 @@ export function SyllabusProcessDialog({
               <Field data-invalid={Boolean(periodErrors)}>
                 <FieldLabel>Periodo académico</FieldLabel>
                 <div className="rounded-md bg-muted/30 px-3 py-2 text-sm ring-1 ring-surface-ring">{period.codigo}</div>
-                <p className="text-sm text-muted-foreground">Definido por el período seleccionado</p>
+                <p className="text-sm text-muted-foreground">Definido por el periodo seleccionado</p>
                 <FieldError errors={periodErrors} />
               </Field>
             ) : (

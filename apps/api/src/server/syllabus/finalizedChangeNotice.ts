@@ -45,7 +45,7 @@ export function reopenFactsOn(executor: Executor): ReopenFacts {
 export async function deadlineBlockReason(facts: ReopenFacts, process: ExtensibleProcess, now: number): Promise<string | null> {
   const limitOn = process.periodEndsOn
   if (institutionDay(process.dueAt) >= limitOn) return `El plazo ya llega al último día de clases (${displayDay(limitOn)}).`
-  if (limitOn < institutionDay(now)) return `Las clases del período terminaron el ${displayDay(limitOn)}.`
+  if (limitOn < institutionDay(now)) return `Las clases del periodo terminaron el ${displayDay(limitOn)}.`
   if (process.state === "cerrado" && (await facts.anotherInProgress(process.id))) return ANOTHER_IN_PROGRESS
   if (process.state === "cerrado" && (await facts.templateProblem()) !== null) return TEMPLATE_NOT_READY
   return null

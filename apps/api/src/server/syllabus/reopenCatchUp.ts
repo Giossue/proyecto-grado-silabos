@@ -350,7 +350,7 @@ export class ReopenCatchUp {
   }
 
   async apply(plan: ReopenPlan, convocationIds: string[], periodId: string): Promise<void> {
-    if (plan.period) await this.work.regenerate({ periodId }, "cambió el período académico", true)
+    if (plan.period) await this.work.regenerate({ periodId }, "cambió el periodo académico", true)
     if (plan.subjects.length > 0) await this.work.regenerate({ subjectIds: plan.subjects }, "la materia dejó de generar sílabo", true)
     for (const parallelId of plan.teachers) await this.work.restartForParallel(parallelId)
     for (const parallelId of plan.parallels) await this.work.restartSentForParallel(parallelId)

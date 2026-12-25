@@ -103,7 +103,7 @@ describe("CatalogActions", () => {
     expect(changed.mock.calls).toEqual([["Proceso de sílabos abierto."]])
   })
 
-  it("un período sigue teniendo Eliminar", async () => {
+  it("un periodo sigue teniendo Eliminar", async () => {
     await open({ entity: "periodo", recordName: "2026-2027" })
 
     expect(document.body.querySelector('button[aria-label="Eliminar"]')).not.toBeNull()

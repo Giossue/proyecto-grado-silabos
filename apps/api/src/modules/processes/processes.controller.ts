@@ -27,7 +27,7 @@ export class ProcessesController {
   @Get()
   @Authenticated({ verified: true, activeRole: "required" })
   @Roles(ADMINISTRATOR)
-  @ApiOkResponse({ description: "Procesos de sílabos con sus prórrogas, la plantilla, los períodos y el proceso de sílabos vigente." })
+  @ApiOkResponse({ description: "Procesos de sílabos con sus prórrogas, la plantilla, los periodos y el proceso de sílabos vigente." })
   @ApiConflictResponse(ROLE_REQUIRED)
   list() {
     return this.processes.list()

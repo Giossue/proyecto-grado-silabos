@@ -105,7 +105,7 @@ export function ConvocationRowActions({ row, menu = true, onChanged, ref }: Conv
           <DialogHeader>
             <DialogTitle>Eliminar periodo</DialogTitle>
             <DialogDescription>
-              Se eliminará el período «{row.code}» con sus fechas. Las materias, los paralelos y los docentes de las carreras se conservan. Si el periodo ya se abrió, el sistema no permitirá eliminarlo. Esta acción no se puede deshacer
+              Se eliminará el periodo «{row.code}» con sus fechas. Las materias, los paralelos y los docentes de las carreras se conservan. Si el periodo ya se abrió, el sistema no permitirá eliminarlo. Esta acción no se puede deshacer
             </DialogDescription>
           </DialogHeader>
           {error ? <FeedbackAlert message={error} /> : null}

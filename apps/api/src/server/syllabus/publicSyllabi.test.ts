@@ -41,7 +41,7 @@ function deps(changes: Partial<PublicSyllabiDeps["store"]> = {}, approvedPdf: Pu
 }
 
 describe("consulta pública de sílabos", () => {
-  it("lista todas las facultades con sus carreras, tengan o no sílabos publicados, sin el identificador del período", async () => {
+  it("lista todas las facultades con sus carreras, tengan o no sílabos publicados, sin el identificador del periodo", async () => {
     const response = await publicCareers(request(), deps())
 
     expect(response.status).toBe(200)
@@ -68,7 +68,7 @@ describe("consulta pública de sílabos", () => {
     expect(body.subjects.map((row) => [row.key, row.curriculum])).toEqual([["par-a", "m1"], ["par-b", "m1"], ["sub-2", "m2"]])
   })
 
-  it("sin un período vigente con sílabos aprobados igual muestra las materias, pero ningún archivo", async () => {
+  it("sin un periodo vigente con sílabos aprobados igual muestra las materias, pero ningún archivo", async () => {
     const none = deps({ period: vi.fn(async () => null) })
 
     const body = (await (await publicCareerSyllabi(request(), CAREER, none)).json()) as { period: unknown; subjects: { syllabus: string | null }[] }
@@ -88,7 +88,7 @@ describe("consulta pública de sílabos", () => {
     expect(await response.text()).toBe("%PDF-firmado")
   })
 
-  it("un sílabo que no está aprobado o es de otro período no se puede pedir por su dirección, ni se arma su PDF", async () => {
+  it("un sílabo que no está aprobado o es de otro periodo no se puede pedir por su dirección, ni se arma su PDF", async () => {
     const approvedPdf = vi.fn()
     const response = await publicSyllabusFile(request(), SYLLABUS, deps({ revision: vi.fn(async () => null) }, approvedPdf))
 

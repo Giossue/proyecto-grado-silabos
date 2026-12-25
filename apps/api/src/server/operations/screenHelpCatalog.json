@@ -29,7 +29,7 @@
     },
     "/admin/periodos": {
         "title": "Periodos académicos",
-        "content": "Administra los períodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• «Nuevo periodo académico» aparece cuando no hay un proceso en curso o pausado.\n• Pulse otro período para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el período, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
+        "content": "Administra los periodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• «Nuevo periodo académico» aparece cuando no hay un proceso en curso o pausado.\n• Pulse otro periodo para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el periodo, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
     },
     "/admin/facultades-y-carreras/facultades": {
         "title": "Facultades",
@@ -65,7 +65,7 @@
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",
-        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
+        "content": "Notificaciones del periodo actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/admin/asistente/uso": {
         "title": "Uso por carrera",
@@ -97,7 +97,7 @@
     },
     "/admin/asistente/gasto": {
         "title": "Gasto del asistente",
-        "content": "Muestra el costo de la IA en el rango de fechas seleccionado.\n\n• El resumen lo compara con el rango anterior y estima la duración del saldo.\n• La gráfica divide cada día por tipo de uso: chat, consulta de documentos, búsquedas en internet y procesamiento de documentos.\n• «Mayor gasto» y el detalle se agrupan por carrera, facultad, período, persona o modelo."
+        "content": "Muestra el costo de la IA en el rango de fechas seleccionado.\n\n• El resumen lo compara con el rango anterior y estima la duración del saldo.\n• La gráfica divide cada día por tipo de uso: chat, consulta de documentos, búsquedas en internet y procesamiento de documentos.\n• «Mayor gasto» y el detalle se agrupan por carrera, facultad, periodo, persona o modelo."
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",
@@ -113,15 +113,15 @@
     },
     "/biblioteca/revision/historial": {
         "title": "Historial de biblioteca",
-        "content": "Sílabos de períodos anteriores, solo para consulta.\n\n• Pulse un período para ver sus facultades, cada una con sus carreras, y una carrera para consultar sus sílabos.\n• El buscador encuentra carreras, asignaturas y docentes de todo el período.\n• «Docente» indica quien envió el sílabo."
+        "content": "Sílabos de periodos anteriores, solo para consulta.\n\n• Pulse un periodo para ver sus facultades, cada una con sus carreras, y una carrera para consultar sus sílabos.\n• El buscador encuentra carreras, asignaturas y docentes de todo el periodo.\n• «Docente» indica quien envió el sílabo."
     },
     "/biblioteca/notificaciones": {
         "title": "Notificaciones",
-        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
+        "content": "Notificaciones del periodo actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/biblioteca/revision/cola": {
         "title": "Revisiones de biblioteca",
-        "content": "Sílabos de todas las carreras aprobados por Coordinación, para la revisión de su bibliografía.\n\n• Pulse uno para firmar la bibliografía o solicitar una corrección; el docente firma al final.\n• «Pendiente»: disponible para su firma. «Aprobado»: firmado. Los devueltos no figuran hasta su reenvío.\n• El sistema conserva el filtro de facultad. Los períodos anteriores están en «Historial»."
+        "content": "Sílabos de todas las carreras aprobados por Coordinación, para la revisión de su bibliografía.\n\n• Pulse uno para firmar la bibliografía o solicitar una corrección; el docente firma al final.\n• «Pendiente»: disponible para su firma. «Aprobado»: firmado. Los devueltos no figuran hasta su reenvío.\n• El sistema conserva el filtro de facultad. Los periodos anteriores están en «Historial»."
     },
     "/biblioteca/revision/cola/:revision": {
         "title": "Revisión de bibliografía",
@@ -137,7 +137,7 @@
     },
     "/coordinacion/revision/historial": {
         "title": "Historial",
-        "content": "Sílabos aprobados de períodos anteriores, solo para consulta.\n\n• Pulse un período para consultar sus sílabos, y un sílabo para ver y descargar el documento firmado.\n• «Docente» indica quien envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera."
+        "content": "Sílabos aprobados de periodos anteriores, solo para consulta.\n\n• Pulse un periodo para consultar sus sílabos, y un sílabo para ver y descargar el documento firmado.\n• «Docente» indica quien envió el sílabo, aunque ya no dicte ese paralelo ni esté en la carrera."
     },
     "/coordinacion/malla": {
         "title": "Malla curricular",
@@ -149,7 +149,7 @@
     },
     "/coordinacion/notificaciones": {
         "title": "Notificaciones",
-        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
+        "content": "Notificaciones del periodo actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/coordinacion/proyecto-carrera/banco-de-opciones": {
         "title": "Banco de opciones",
@@ -181,11 +181,11 @@
     },
     "/docente/historial": {
         "title": "Historial",
-        "content": "Sus sílabos de períodos anteriores, de todas sus carreras.\n\n• Pulse un período y luego una carrera para consultar sus sílabos.\n• «Seleccionar» permite descargar los aprobados."
+        "content": "Sus sílabos de periodos anteriores, de todas sus carreras.\n\n• Pulse un periodo y luego una carrera para consultar sus sílabos.\n• «Seleccionar» permite descargar los aprobados."
     },
     "/docente/mis-silabos": {
         "title": "Mis sílabos",
-        "content": "Sílabos de las materias que dicta en el período vigente. Pulse uno para iniciarlo o continuarlo.\n\n• El aviso superior indica el plazo de entrega.\n• Durante la revisión no admite cambios; si se solicitan correcciones, vuelve a habilitarse.\n• Los períodos anteriores están en «Historial». Los «Documentos de apoyo» están en el menú de tres puntos de cada sílabo."
+        "content": "Sílabos de las materias que dicta en el periodo vigente. Pulse uno para iniciarlo o continuarlo.\n\n• El aviso superior indica el plazo de entrega.\n• Durante la revisión no admite cambios; si se solicitan correcciones, vuelve a habilitarse.\n• Los periodos anteriores están en «Historial». Los «Documentos de apoyo» están en el menú de tres puntos de cada sílabo."
     },
     "/docente/mis-silabos/:syllabus": {
         "title": "Su sílabo",
@@ -193,7 +193,7 @@
     },
     "/docente/notificaciones": {
         "title": "Notificaciones",
-        "content": "Notificaciones del período actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
+        "content": "Notificaciones del periodo actual.\n\n«Abrir» dirige a la pantalla correspondiente y «Marcar leída» la retira de las nuevas."
     },
     "/docente/revisiones/:revision/documentos": {
         "title": "Documentos aprobados",

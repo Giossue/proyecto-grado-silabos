@@ -54,7 +54,7 @@ export class TeacherController {
   @ApiQuery({ name: "q", required: false })
   @ApiQuery({ name: "state", required: false, enum: SYLLABUS_STATES })
   @ApiQuery({ name: "page", required: false, type: Number })
-  @ApiOkResponse({ description: "Sílabos del período vigente del docente, de 20 en 20." })
+  @ApiOkResponse({ description: "Sílabos del periodo vigente del docente, de 20 en 20." })
   @ApiUnprocessableEntityResponse(VALIDATION)
   list(@Req() request: ApiRequest, @CurrentSession() session: AppSession) {
     return respond(request, (web) => teacherSyllabiFor(web, session, this.syllabi))
@@ -83,7 +83,7 @@ export class TeacherController {
   @Post("syllabi/:syllabus/start")
   @Authenticated({ ...ACTIVE_ROLE, preload: DraftStartPreloader })
   @ApiParam({ name: "syllabus", format: "uuid" })
-  @ApiOkResponse({ description: "Inicia el borrador y hereda las respuestas del período anterior cuando corresponde." })
+  @ApiOkResponse({ description: "Inicia el borrador y hereda las respuestas del periodo anterior cuando corresponde." })
   @ApiNotFoundResponse(MISSING_SYLLABUS)
   @ApiUnprocessableEntityResponse(VALIDATION)
   start(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() bound: { syllabus: DetailSyllabus; source: null }) {
@@ -160,7 +160,7 @@ export class TeacherController {
 
   @Get("history")
   @Authenticated(ACTIVE_ROLE)
-  @ApiOkResponse({ description: "Sílabos del docente en períodos anteriores, de todas sus carreras." })
+  @ApiOkResponse({ description: "Sílabos del docente en periodos anteriores, de todas sus carreras." })
   history(@Req() request: ApiRequest, @CurrentSession() session: AppSession) {
     return respond(request, (web) => teacherHistoryFor(web, session, this.syllabi))
   }

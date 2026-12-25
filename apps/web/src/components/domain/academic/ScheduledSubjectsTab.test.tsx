@@ -162,7 +162,7 @@ describe("ScheduledSubjectsTab", () => {
     expect(document.body.querySelector(".parallel-sheet")).not.toBeNull()
   })
 
-  it("no abre la hoja si el período es de solo lectura", async () => {
+  it("no abre la hoja si el periodo es de solo lectura", async () => {
     mountTab({ ...data, scheduledSubjects: data.scheduledSubjects.map((item) => ({ ...item, editable: false })) })
     fireEvent.click(rowOf("Bases de Datos").querySelectorAll("td")[0]!)
     await flush()
@@ -189,7 +189,7 @@ describe("ScheduledSubjectsTab", () => {
     expect(checkedBoxes()).toBe(0)
   })
 
-  it("con el período de solo lectura no se ofrece seleccionar", () => {
+  it("con el periodo de solo lectura no se ofrece seleccionar", () => {
     mountTab({ ...data, scheduledSubjects: data.scheduledSubjects.map((item) => ({ ...item, editable: false })) })
     expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
   })

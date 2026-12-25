@@ -74,7 +74,7 @@ export default function AssistantUsagePage() {
         data && (data.periods.length > 1 || period !== "") ? (
           <Field className="w-auto">
             <FieldLabel htmlFor="assistant-usage-period" className="sr-only">
-              Período
+              Periodo
             </FieldLabel>
             <Select value={period || ALL} onValueChange={choosePeriod}>
               <SelectTrigger id="assistant-usage-period" className="bg-card">
@@ -82,7 +82,7 @@ export default function AssistantUsagePage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value={ALL}>Todos los períodos</SelectItem>
+                  <SelectItem value={ALL}>Todos los periodos</SelectItem>
                   {data.periods.map(({ id, code }) => (
                     <SelectItem key={id} value={id}>
                       {code}

@@ -120,7 +120,7 @@ describe("gasto del asistente", () => {
     ["docente", { id: "t2", name: "Quien solo subió documentos", chats: 0 }, null],
     ["periodo", { id: "p1", name: "2026-2027", chats: 2 }, "/admin/asistente/uso?period=p1"],
     ["facultad", { id: "f1", name: "Ciencias Administrativas", chats: 2 }, "/admin/asistente/uso?facultad=Ciencias+Administrativas"],
-    ["periodo", { id: null, name: "Sin período", chats: 0 }, null],
+    ["periodo", { id: null, name: "Sin periodo", chats: 0 }, null],
   ] as const)("agrupado por %s, «$1.name» abre lo suyo o nada", async (group, item, href) => {
     navigation.reset(`/admin/asistente/gasto?group=${group}`)
     vi.mocked(getAssistantSpending).mockResolvedValue(listing({ group, spending: { ...listing().spending, data: [{ code: null, questions: 1, average_usd: 0.01, cost_usd: 0.01, ...item }], total: 1 } }))

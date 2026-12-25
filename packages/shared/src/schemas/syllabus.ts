@@ -20,7 +20,7 @@ export const reviewSearchSchema = z.object({ search: nullableField("búsqueda", 
 export function reviewHistorySchema(periodExists?: Exists) {
   return z.object({
     q: nullableField("búsqueda", [is.string(), is.max(SEARCH_MAX)]),
-    period: nullableField("período", [is.uuid(), ...(periodExists ? [is.existing(periodExists)] : [])]),
+    period: nullableField("periodo", [is.uuid(), ...(periodExists ? [is.existing(periodExists)] : [])]),
     ...sortFields(COORDINATION_HISTORY_SORTS),
   })
 }
