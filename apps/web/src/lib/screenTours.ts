@@ -100,7 +100,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/admin/plantilla-silabo': [
     step('[data-tour="template-form"]', 'Formulario', 'Vista del docente. «Editar formulario» modifica las preguntas; con un proceso abierto, primero debe pausarlo', 'bottom'),
-    step('[data-tour="template-format"]', 'Formato', 'Versión impresa. «Editar documento» abre la hoja en un editor similar a Word: el botón «Variables», o escribir «{{», inserta una respuesta o un dato del sistema', 'bottom'),
+    step('[data-tour="template-format"]', 'Formato', 'Versión impresa. «Editar documento» abre la hoja en un editor similar a Word: el botón «Variables», o escribir «{{», inserta una respuesta o un dato del sistema; «Insertar › Texto de archivo» importa un Word', 'bottom'),
     step('[data-tour="template-teacher-view"]', 'Ver como docente', 'Muestra el formulario tal como lo ve el docente', 'bottom'),
     step('[data-tour="template-back"]', 'Volver', 'Cierra el editor. Si hay cambios sin guardar, solicita confirmación', 'bottom'),
     step('[data-tour="template-cards"]', 'Tarjetas', 'Cada sección y cada pregunta es una tarjeta. Pulse una pregunta para desplegarla', 'top'),

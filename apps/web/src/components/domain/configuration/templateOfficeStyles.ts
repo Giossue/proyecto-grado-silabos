@@ -8,7 +8,7 @@ const BUTTONS = [
   "#slot-btn-instextart",
   "#slot-btn-dropcap",
   ".slot-insertdatetime",
-  "#slot-btn-text-from-file",
+  "#slot-btn-text-from-file .dropdown-menu > li:not(:first-child)",
   ".slot-insertfield",
   "#slot-btn-insequation",
   "#slot-btn-controls",
@@ -28,7 +28,7 @@ const BUTTONS = [
   "#slot-btn-macro-pause",
 ]
 const VIEW_GROUPS = ["#slot-btn-navigation", ".slot-field-zoom", ".slot-btn-ftp", "#slot-btn-zoom-100", "#slot-chk-toolbar", "#slot-chk-leftmenu", "#slot-btn-macros", "#slot-btn-macro-start"]
-const EMPTY_GROUPS = ["#slot-btn-instext", "#slot-btn-controls", "#slot-btn-watermark", "#slot-btn-colorschemas"]
+const EMPTY_GROUPS = ["#slot-btn-controls", "#slot-btn-watermark", "#slot-btn-colorschemas"]
 const DOWNLOADS = { docx: 65, pdf: 513 }
 
 const keptDownloads = Object.values(DOWNLOADS).map((format) => `[format="${format}"]`).join(", ")

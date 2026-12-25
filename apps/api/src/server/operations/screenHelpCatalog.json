@@ -101,7 +101,7 @@
     },
     "/admin/plantilla-silabo": {
         "title": "Plantilla del sílabo",
-        "content": "La plantilla tiene dos partes:\n• «Formulario»: preguntas que responde el docente.\n• «Documento»: hoja de Word. El botón «Variables» de la pestaña «Inicio», o escribir «{{», inserta las respuestas y los datos del sistema.\n\nEn el formulario, «Mostrar solo si…» condiciona una pregunta a otras respuestas o a datos del sistema. En «Más opciones de la sección», «La IA puede leerla» autoriza al asistente a consultarla; los datos de estudiantes con discapacidad nunca se consultan.\n\nPara modificar la plantilla, o para cambiar lo que lee la IA, pause el proceso de sílabos. Al reanudarlo se muestran los sílabos afectados y se solicita confirmación."
+        "content": "La plantilla tiene dos partes:\n• «Formulario»: preguntas que responde el docente.\n• «Documento»: hoja de Word. El botón «Variables» de la pestaña «Inicio», o escribir «{{», inserta las respuestas y los datos del sistema; «Insertar › Texto de archivo» importa un Word.\n\nEn el formulario, «Mostrar solo si…» condiciona una pregunta a otras respuestas o a datos del sistema. En «Más opciones de la sección», «La IA puede leerla» autoriza al asistente a consultarla; los datos de estudiantes con discapacidad nunca se consultan.\n\nPara modificar la plantilla, o para cambiar lo que lee la IA, pause el proceso de sílabos. Al reanudarlo se muestran los sílabos afectados y se solicita confirmación."
     },
     "/admin/usuarios": {
         "title": "Usuarios y roles",

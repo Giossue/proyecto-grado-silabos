@@ -166,12 +166,19 @@ describe("TemplateWordEditor", () => {
   it("«Insertar» pierde los botones que no se usan, sin dejar grupos vacíos", () => {
     const group = (...slots: string[]) => `<div class="group">${slots.map((slot) => `<span class="btn-slot" ${slot.startsWith("#") ? `id="${slot.slice(1)}"` : `data-slot="${slot}"`}></span>`).join("")}</div>`
     const separator = '<div class="separator long"></div>'
-    document.body.innerHTML = [group("tabla"), separator, group("#slot-btn-instext", "#slot-btn-dropcap"), separator, group("#slot-btn-insequation", "simbolo"), separator, group("#slot-btn-controls")].join("")
+    document.body.innerHTML = [group("tabla"), separator, group("#slot-btn-instext", "#slot-btn-dropcap", "#slot-btn-text-from-file"), separator, group("#slot-btn-insequation", "simbolo"), separator, group("#slot-btn-controls")].join("")
     const hidden = OFFICE_STYLES.split("\n").map((rule) => rule.replace(/ \{.*$/, ""))
     const shown = [...document.body.children].filter((part) => !hidden.some((rule) => part.matches(rule)))
 
-    expect(shown.map((part) => part.className)).toEqual(["group", "separator long", "group"])
-    expect(shown.flatMap((part) => [...part.children]).filter((slot) => !hidden.some((rule) => slot.matches(rule)))).toHaveLength(2)
+    expect(shown.map((part) => part.className)).toEqual(["group", "separator long", "group", "separator long", "group"])
+    expect(shown.flatMap((part) => [...part.children]).filter((slot) => !hidden.some((rule) => slot.matches(rule))).map((slot) => slot.id || slot.getAttribute("data-slot"))).toEqual(["tabla", "slot-btn-text-from-file", "simbolo"])
+  })
+
+  it("«Texto de archivo» importa un Word de la computadora, no de una dirección ni de otro almacenamiento", () => {
+    document.body.innerHTML = '<span id="slot-btn-text-from-file"><ul class="dropdown-menu"><li>local</li><li>url</li><li>almacenamiento</li></ul></span>'
+    const hidden = OFFICE_STYLES.split("\n").map((rule) => rule.replace(/ \{.*$/, ""))
+
+    expect([...document.querySelectorAll("li")].filter((entry) => !hidden.some((rule) => entry.matches(rule))).map((entry) => entry.textContent)).toEqual(["local"])
   })
 
   it("deja un solo buscar, el de la barra izquierda", () => {
