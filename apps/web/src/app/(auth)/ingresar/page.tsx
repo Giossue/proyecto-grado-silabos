@@ -15,12 +15,14 @@ import { Spinner } from "@/components/ui/spinner"
 import { AuthSplitLayout } from "@/layouts/auth/AuthSplitLayout"
 import { consumeIntendedRoute } from "@/lib/intended-route"
 import { paths, roleEntry } from "@/lib/routes"
+import { IDLE_NOTICE } from "@/lib/sessionActivity"
 import { applyApiErrors, errorMessages, serverMessage, useSchemaForm } from "@/lib/forms"
 import { toast } from "@/lib/toast"
 import { loginSchema, type LoginValues } from "@silabos/shared/schemas/auth"
 import { sessionState } from "@/state/session"
 
-const KEYCLOAK_ERRORS = new Map([
+const LOGIN_NOTICES = new Map([
+  [IDLE_NOTICE, "Su sesión se cerró por inactividad. Ingrese de nuevo."],
   ["keycloak_sin_cuenta", "Su cuenta institucional no tiene acceso al sistema. Solicítelo a Administración."],
   ["keycloak_sin_correo", "Keycloak no proporcionó un correo institucional. Comuníquese con Administración."],
   ["keycloak_error", "No se pudo ingresar con la cuenta institucional. Intente de nuevo."],
@@ -31,7 +33,7 @@ export default function LoginPage() {
   const searchParams = useSearchParams()
   const statusValues = searchParams.getAll("status")
   const status = statusValues.length === 1 ? statusValues[0] : null
-  const keycloakError = KEYCLOAK_ERRORS.get(searchParams.get("error") ?? "")
+  const notice = LOGIN_NOTICES.get(searchParams.get("error") ?? "")
   const [keycloak, setKeycloak] = useState(false)
   const form = useSchemaForm(loginSchema, { defaultValues: { email: "", password: "" } })
   const { errors, isSubmitting: processing } = form.formState
@@ -58,7 +60,7 @@ export default function LoginPage() {
     }
   }
 
-  const error = serverMessage(errors) ?? keycloakError
+  const error = serverMessage(errors) ?? notice
 
   return (
     <AuthSplitLayout title="Iniciar sesión">

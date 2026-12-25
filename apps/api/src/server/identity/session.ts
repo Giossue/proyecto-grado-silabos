@@ -1,3 +1,4 @@
+import { sessionLifetimeMinutes } from "../auth/betterAuth"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession, RoleAssignmentRecord } from "../auth/types"
 import { apiJson, unauthenticated } from "../http/responses"
@@ -35,6 +36,7 @@ export function sessionPayload(session: AppSession, profile: UserProfile, deps: 
     active_role: session.activeRole === null ? null : rolePayload(session.activeRole),
     available_roles: session.eligibleRoles.map(rolePayload),
     institution: { today: deps.today(), timezone: deps.timezone() },
+    session_minutes: sessionLifetimeMinutes(),
   }
 }
 

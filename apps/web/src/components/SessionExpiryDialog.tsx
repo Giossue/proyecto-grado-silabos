@@ -1,0 +1,121 @@
+"use client"
+
+import { ClockPlus, LogOut } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
+import { logout } from "@/api/session"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Spinner } from "@/components/ui/spinner"
+import { clearIntendedRoute, rememberIntendedRoute } from "@/lib/intended-route"
+import { navigateTo } from "@/lib/pageReload"
+import { settlePendingWork } from "@/lib/pendingWork"
+import { paths } from "@/lib/routes"
+import { countdown, IDLE_NOTICE, recordActivity, remainingMs, warningMs } from "@/lib/sessionActivity"
+import { useSignal } from "@/lib/signal"
+import { sessionState } from "@/state/session"
+
+const ACTIVITY = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const
+
+export function SessionExpiryDialog() {
+  const router = useRouter()
+  const session = useSignal(sessionState.current)
+  const minutes = session?.session_minutes ?? null
+  const userId = session?.user.id ?? null
+  const [remaining, setRemaining] = useState<number | null>(null)
+  const [working, setWorking] = useState<"extend" | "leave" | null>(null)
+  const [failed, setFailed] = useState(false)
+  const leaving = useRef(false)
+
+  const leave = async (idle: boolean): Promise<void> => {
+    if (leaving.current) return
+    leaving.current = true
+    setWorking("leave")
+    const route = `${window.location.pathname}${window.location.search}${window.location.hash}`
+    try {
+      await settlePendingWork()
+      const result = await logout().catch(() => undefined)
+      sessionState.clear()
+      if (idle) rememberIntendedRoute(route)
+      else clearIntendedRoute()
+      if (result?.logout_url) navigateTo(result.logout_url)
+      else router.replace(idle ? `${paths.login}?error=${IDLE_NOTICE}` : paths.login)
+    } finally {
+      leaving.current = false
+      setWorking(null)
+      setRemaining(null)
+    }
+  }
+
+  const extend = async (): Promise<void> => {
+    if (working !== null) return
+    setWorking("extend")
+    setFailed(false)
+    try {
+      const current = await sessionState.load(true)
+      recordActivity(Date.now(), true)
+      setRemaining(null)
+      if (current === null) router.replace(`${paths.login}?error=${IDLE_NOTICE}`)
+    } catch {
+      setFailed(true)
+    } finally {
+      setWorking(null)
+    }
+  }
+
+  const leaveRef = useRef(leave)
+  useEffect(() => {
+    leaveRef.current = leave
+  })
+
+  useEffect(() => {
+    if (minutes === null || userId === null) return
+    recordActivity(Date.now(), true)
+    let warned = false
+
+    const check = (): void => {
+      const left = remainingMs(minutes)
+      warned = left <= warningMs(minutes)
+      setRemaining(warned ? left : null)
+      if (left === 0) void leaveRef.current(true)
+    }
+    const onActivity = (): void => {
+      if (!warned) check()
+      if (!warned) recordActivity()
+    }
+
+    const timer = window.setInterval(check, 1000)
+    document.addEventListener("visibilitychange", check)
+    for (const event of ACTIVITY) window.addEventListener(event, onActivity, { passive: true, capture: true })
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", check)
+      for (const event of ACTIVITY) window.removeEventListener(event, onActivity, { capture: true })
+    }
+  }, [minutes, userId])
+
+  return (
+    <Dialog open={remaining !== null} onOpenChange={(open) => (open ? undefined : void extend())}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Su sesión está por cerrarse</DialogTitle>
+          <DialogDescription>
+            Por inactividad, se cerrará en <span className="font-semibold text-foreground tabular-nums">{countdown(remaining ?? 0)}</span>
+          </DialogDescription>
+        </DialogHeader>
+        {failed ? <FeedbackAlert message="No se pudo extender la sesión. Inténtelo de nuevo" /> : null}
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={working !== null} onClick={() => void leave(false)}>
+            {working === "leave" ? <Spinner data-icon="inline-start" /> : <LogOut data-icon="inline-start" aria-hidden="true" />}
+            Cerrar sesión
+          </Button>
+          <Button type="button" disabled={working !== null} onClick={() => void extend()}>
+            {working === "extend" ? <Spinner data-icon="inline-start" /> : <ClockPlus data-icon="inline-start" aria-hidden="true" />}
+            Extender sesión
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

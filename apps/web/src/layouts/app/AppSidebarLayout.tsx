@@ -7,6 +7,7 @@ import { AppSidebar } from "@/components/AppSidebar"
 import { AccessibilityToolbar } from "@/components/AccessibilityToolbar"
 import { AppSidebarHeader, CONTENT_LINE } from "@/components/AppSidebarHeader"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
+import { SessionExpiryDialog } from "@/components/SessionExpiryDialog"
 import { PurgeConfirmDialog } from "@/components/PurgeConfirmDialog"
 import { AssistantDock } from "@/components/domain/ai/AssistantWindow"
 import { RoleDeadlineBanner } from "@/components/domain/RoleDeadlineBanner"
@@ -66,6 +67,7 @@ export function AppSidebarLayout({ breadcrumbs = [], children }: { breadcrumbs?:
           {!documentOpen && wide ? <AccessibilityToolbar floating /> : null}
         </AssistantDock.Provider>
         <LogoutConfirmDialog />
+        <SessionExpiryDialog />
         <PurgeConfirmDialog />
       </PageTitleContext.Provider>
     </BreadcrumbsContext.Provider>
