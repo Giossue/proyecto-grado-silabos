@@ -9,8 +9,8 @@ import type { LibraryReviewItem } from "@/api/library"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { PageFrame } from "@/components/domain/PageFrame"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { HistoryPeriodFrame, HistoryPeriods } from "@/components/domain/syllabus/HistoryPeriods"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
 import { RefreshingList } from "@/components/domain/RefreshingList"
@@ -34,7 +34,6 @@ const WHO_OPTIONS = [{ value: "mine", label: "Solo mis revisiones" }]
 const NO_FILTERS: Filters = { q: "", faculty: "all", period: "all", who: "all", sort: "", dir: "" }
 
 const SORT_COLUMNS = {
-  period: { label: "Período", type: "date" },
   subject: { label: "Asignatura" },
   parallel: { label: "Paralelo" },
   career: { label: "Carrera" },
@@ -45,7 +44,6 @@ const SORT_COLUMNS = {
 const entryOf = (item: LibraryReviewItem): HistoryEntry => ({
   key: item.revision_id,
   href: paths.library.review(item.revision_id),
-  period: item.period,
   subject: item.subject,
   parallels: item.parallels,
   career: item.career,
@@ -55,6 +53,18 @@ const entryOf = (item: LibraryReviewItem): HistoryEntry => ({
 })
 
 export default function LibraryHistoryPage() {
+  const period = useSearchParams().get("period")
+
+  return period ? <PeriodSyllabi key={period} period={period} /> : <Periods />
+}
+
+function Periods() {
+  const query = useQuery(libraryHistoryQuery(1, NO_FILTERS))
+
+  return <HistoryPeriods path={paths.library.history} periods={query.data?.periods ?? null} error={queryErrorMessage(query, "No se pudo cargar el historial de biblioteca")} onRetry={() => void query.refetch()} />
+}
+
+function PeriodSyllabi({ period }: { period: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [initial] = useState(() => {
@@ -63,7 +73,7 @@ export default function LibraryHistoryPage() {
       filters: {
         q: queryText(query.q),
         faculty: queryText(query.faculty) || savedLibraryFaculty() || "all",
-        period: queryText(query.period) || "all",
+        period,
         who: query.mine === "1" ? "mine" : "all",
         ...NO_SORT,
       },
@@ -77,15 +87,21 @@ export default function LibraryHistoryPage() {
   const selection = useSelection()
   const approved = data?.approved ?? NO_APPROVED
   const loading = query.isFetching
-  const filterRejected = query.error instanceof ApiError && query.error.status === 422 && (applied.filters.faculty !== "all" || applied.filters.period !== "all")
-  const error = filterRejected ? null : queryErrorMessage(query, "No se pudo cargar el historial de biblioteca")
-  const filtersActive = filters.q !== "" || filters.faculty !== "all" || filters.period !== "all" || filters.who !== "all"
+  const rejected = query.error instanceof ApiError && query.error.status === 422 ? query.error : null
+  const facultyRejected = rejected !== null && applied.filters.faculty !== "all"
+  const periodRejected = rejected !== null && !facultyRejected
+  const error = rejected !== null ? null : queryErrorMessage(query, "No se pudo cargar el historial de biblioteca")
+  const filtersActive = filters.q !== "" || filters.faculty !== "all" || filters.who !== "all"
 
-  if (filterRejected) {
-    const reset = { ...applied.filters, faculty: "all", period: "all" }
+  if (facultyRejected) {
+    const reset = { ...applied.filters, faculty: "all" }
     setFilters(reset)
     setApplied({ page: applied.page, filters: reset })
   }
+
+  useEffect(() => {
+    if (periodRejected) router.replace(paths.library.history)
+  }, [periodRejected, router])
 
   useEffect(() => {
     if (query.isPlaceholderData || !query.data) return
@@ -107,7 +123,7 @@ export default function LibraryHistoryPage() {
   }
 
   const clearFilters = (): void => {
-    const cleared = { ...NO_FILTERS, sort: filters.sort, dir: filters.dir }
+    const cleared = { ...NO_FILTERS, period, sort: filters.sort, dir: filters.dir }
     setFilters(cleared)
     void load(1, cleared)
   }
@@ -133,15 +149,11 @@ export default function LibraryHistoryPage() {
   })
 
   return (
-    <PageFrame
-      title="Historial"
-      size="wide"
-      loading={!data && !error}
-    >
+    <HistoryPeriodFrame path={paths.library.history} code={data?.periods.find(({ id }) => id === period)?.code ?? null} loading={!data && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton columns={6} filters selection badges={[6]} cardLines={2} cardFields={1} />
+        <LoadingSkeleton columns={5} filters selection centered={[2]} badges={[5]} cardLines={3} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
@@ -152,7 +164,6 @@ export default function LibraryHistoryPage() {
               actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
               applied={[
                 ...appliedFilter(filters.who, WHO_OPTIONS, () => removeFilter("who"), "Revisados por"),
-                ...appliedFilter(filters.period, data.periods.map((period) => ({ value: period.id, label: period.code })), () => removeFilter("period"), "Período"),
                 ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty"), "Facultad"),
               ]}
               search={
@@ -193,26 +204,6 @@ export default function LibraryHistoryPage() {
                     </Select>
                   </Field>
                   <Field>
-                    <FieldLabel htmlFor="library-history-period" className="sr-only">
-                      Período
-                    </FieldLabel>
-                    <Select value={filters.period} name="period" onValueChange={(period) => setFilters((current) => ({ ...current, period }))}>
-                      <SelectTrigger id="library-history-period">
-                        <SelectValue placeholder="Todos los períodos" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">Todos los períodos</SelectItem>
-                          {data.periods.map((period) => (
-                            <SelectItem key={period.id} value={period.id}>
-                              {period.code}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field>
                     <FieldLabel htmlFor="library-history-faculty" className="sr-only">
                       Facultad
                     </FieldLabel>
@@ -244,13 +235,13 @@ export default function LibraryHistoryPage() {
               entries={data.reviews.data.map(entryOf)}
               sort={sort}
               selection={selection}
-              empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con los filtros" : "No hay sílabos de períodos anteriores"}
+              empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con los filtros" : "No hay sílabos en este período"}
               onOpen={(entry) => router.push(entry.href)}
             />
           </RefreshingList>
           <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}
-    </PageFrame>
+    </HistoryPeriodFrame>
   )
 }

@@ -28,7 +28,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { applyApiErrors, errorMessages, SERVER_ERROR, serverMessage, useSchemaForm } from "@/lib/forms"
-import { goBack } from "@/lib/goBack"
+import { cameFrom, goBack } from "@/lib/goBack"
 import { libraryListed } from "@silabos/shared/lib/libraryStates"
 import { approvedRevisionPdf } from "@/lib/openPdf"
 import { isSignatureField } from "@/lib/syllabusForm"
@@ -47,13 +47,6 @@ type LibraryAction = "return" | "sign" | "send"
 type LibraryReview = LibraryReviewDetail & { newer_submission?: boolean }
 
 const EMPTY_COMMENT: LibraryCommentValues = { reasons: [], other: "", books: [] }
-
-const cameFrom = (listPath: string): boolean => {
-  let back = false
-  goBack({ back: () => { back = true }, push: () => undefined }, listPath)
-
-  return back
-}
 
 export default function LibraryReviewDetailPage() {
   const router = useRouter()

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { goBack, trackNavigation } from "@/lib/goBack"
+import { cameFrom, goBack, trackNavigation } from "@/lib/goBack"
 
 const router = () => ({ back: vi.fn(), push: vi.fn() })
 
@@ -43,5 +43,12 @@ describe("goBack", () => {
     goBack(target, "/coordinacion/revision/cola")
 
     expect(target.push).toHaveBeenCalledWith("/coordinacion/revision/cola")
+  })
+
+  it("sabe si se llegó desde una lista, aunque su dirección lleve parámetros", () => {
+    trackNavigation("/docente/mis-silabos/s1", "/docente/historial?period=2026")
+
+    expect(cameFrom("/docente/historial")).toBe(true)
+    expect(cameFrom("/docente/mis-silabos")).toBe(false)
   })
 })

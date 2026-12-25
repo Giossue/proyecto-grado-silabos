@@ -84,7 +84,6 @@ const PERIOD_ENDS_ON = Prisma.sql`(select pa.fecha_fin_periodo from convocatoria
                 where cc.convocatoria_carrera_id = silabos.convocatoria_carrera_id)`
 
 const HISTORY_SORT_KEYS: Record<CoordinationHistorySort, Prisma.Sql> = {
-  period: PERIOD_ENDS_ON,
   subject: SUBJECT_OF(SUBJECT_NAME),
   parallel: Prisma.sql`(select ${PARALLEL_CODE} from paralelos paralelo where paralelo.paralelo_id = silabos.paralelo_id)`,
   teacher: LATEST_APPROVED(Prisma.sql`(select usuarios.nombre_usuario from usuarios where usuarios.usuario_id = revisiones_silabo.enviado_por)`),

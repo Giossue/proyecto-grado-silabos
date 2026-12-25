@@ -3,7 +3,7 @@ import type { LibrarySort, ListSort } from "@silabos/shared/schemas/listSort"
 import { PrismaService } from "../../prisma/prisma.service"
 import { createLibraryReviewRepository } from "../../server/library/reviewQueries"
 import type { ApprovedSyllabi } from "../../server/syllabus/approvedSyllabi"
-import type { FilterTable, LibraryReviewRepository, ReviewFilters, ReviewRow, SyllabusSummary } from "../../server/library/reviews"
+import type { FilterTable, LibraryReviewRepository, PastPeriod, ReviewFilters, ReviewRow, SyllabusSummary } from "../../server/library/reviews"
 
 @Injectable()
 export class LibraryReviewsRepository implements LibraryReviewRepository {
@@ -33,7 +33,7 @@ export class LibraryReviewsRepository implements LibraryReviewRepository {
     return this.reviews.faculties()
   }
 
-  pastPeriods(): Promise<{ id: string; code: string }[]> {
+  pastPeriods(): Promise<PastPeriod[]> {
     return this.reviews.pastPeriods()
   }
 

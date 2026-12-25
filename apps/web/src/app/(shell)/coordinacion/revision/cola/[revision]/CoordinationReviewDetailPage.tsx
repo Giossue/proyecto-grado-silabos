@@ -26,7 +26,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
-import { goBack } from "@/lib/goBack"
+import { cameFrom, goBack } from "@/lib/goBack"
 import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
@@ -45,13 +45,6 @@ type DraftComment = Omit<ReviewField, "texts"> & { text: string }
 type CommentDraft = { field: ReviewField; editing: boolean }
 
 const commentInputs = (comments: DraftComment[]): CorrectionCommentInput[] => comments.map(({ section_key, field_key, text }) => ({ section_key, field_key, part: null, quote: null, text }))
-
-const cameFrom = (listPath: string): boolean => {
-  let back = false
-  goBack({ back: () => { back = true }, push: () => undefined }, listPath)
-
-  return back
-}
 
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
 

@@ -48,7 +48,7 @@ import { useDiscardConfirmation } from "@/composables/useDiscardConfirmation"
 import { useMissingPage } from "@/composables/useMissingPage"
 import { attemptKey } from "@/lib/attemptKey"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
-import { goBack } from "@/lib/goBack"
+import { cameFrom, goBack } from "@/lib/goBack"
 import { answerOf } from "@/lib/questionAnswers"
 import { paths } from "@/lib/routes"
 import { syllabusConditions } from "@/lib/responseConditions"
@@ -168,6 +168,7 @@ export default function TeacherSyllabusDetailPage() {
   const [localBlockReason, setLocalBlockReason, localBlockRef] = useTracked<string | null>(null)
   const [conflict, setConflict, conflictRef] = useTracked(false)
   const [previewing, setPreviewing] = useState(false)
+  const fromHistory = cameFrom(paths.teacher.history)
   const [savingPreview, setSavingPreview] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const saveError = useRef<string | null>(null)
@@ -731,9 +732,9 @@ export default function TeacherSyllabusDetailPage() {
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-(--control-height) lg:w-34"] : []}
         size="document"
         eyebrow={
-          <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, paths.teacher.syllabi))}>
+          <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, fromHistory ? paths.teacher.history : paths.teacher.syllabi))}>
             <ArrowLeft aria-hidden="true" />
-            Volver a mis sílabos
+            {fromHistory ? "Volver al historial" : "Volver a mis sílabos"}
           </Button>
         }
         tools={

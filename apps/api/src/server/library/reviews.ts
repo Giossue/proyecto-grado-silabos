@@ -53,7 +53,7 @@ export interface LibraryReviewRepository {
   summaries(syllabusIds: string[]): Promise<Map<string, SyllabusSummary>>
   userNames(userIds: string[]): Promise<Map<string, string>>
   faculties(): Promise<{ id: string; name: string }[]>
-  pastPeriods(): Promise<{ id: string; code: string }[]>
+  pastPeriods(): Promise<PastPeriod[]>
   existing(table: "facultades" | "periodos_academicos", ids: string[]): Promise<number>
 }
 
@@ -98,6 +98,9 @@ export async function authorizeListing(request: Request, deps: LibraryReviewDeps
 function optionalString(value: PhpValue | undefined): string | null {
   return typeof value === "string" ? value : null
 }
+
+/** Un período anterior con sílabos, para las tarjetas del historial. */
+export type PastPeriod = { id: string; code: string; syllabi_count: number }
 
 export type ListingLinks = { path: string; query: QueryParams }
 

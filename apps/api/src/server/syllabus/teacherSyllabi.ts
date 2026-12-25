@@ -127,6 +127,6 @@ export async function teacherHistoryFor(request: Request, authenticated: AppSess
     (left, right) => right.periodEndsOn.localeCompare(left.periodEndsOn) || names.compare(left.subject, right.subject) || names.compare(left.parallel, right.parallel),
   )
   return apiJson({
-    syllabi: syllabi.map((item) => ({ id: item.id, period: item.period, period_ends_on: item.periodEndsOn, subject: item.subject, parallels: [item.parallel], career: item.career, state: item.state, estado_visible: item.visibleStatus })),
+    syllabi: syllabi.map((item) => ({ id: item.id, period: item.period, subject: item.subject, parallels: [item.parallel], career: item.career, state: item.state, estado_visible: item.visibleStatus })),
   })
 }

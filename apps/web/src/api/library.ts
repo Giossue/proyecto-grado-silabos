@@ -87,7 +87,7 @@ export const getLibraryReviews = (filters: { state?: string; q?: string; faculty
   return api<LibraryReviewsPage>(`/library/reviews${query.size ? `?${query}` : ''}`);
 };
 
-export type LibraryHistoryPage = LibraryReviewsPage & { periods: Array<{ id: string; code: string }> };
+export type LibraryHistoryPage = LibraryReviewsPage & { periods: Array<{ id: string; code: string; syllabi_count: number }> };
 
 export const getLibraryHistory = (filters: { state?: string; q?: string; faculty?: string; period?: string; mine?: boolean; sort?: string; dir?: string; page?: number } = {}) => {
   const query = new URLSearchParams();

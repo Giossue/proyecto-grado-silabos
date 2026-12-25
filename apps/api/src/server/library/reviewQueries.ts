@@ -4,7 +4,7 @@ import type { LibrarySort, ListSort } from "@silabos/shared/schemas/listSort"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { accentMatches, isoText, uuidList } from "../../prisma/sql"
-import type { LibraryReviewRepository, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
+import type { LibraryReviewRepository, PastPeriod, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
 import { approvedSyllabi } from "../syllabus/approvedSyllabi"
 import { visibleStatusScalar } from "../syllabus/visibleStatus"
 
@@ -76,7 +76,6 @@ const SORT_KEYS: Record<LibrarySort, Prisma.Sql> = {
     Object.entries(LIBRARY_STATE_LABELS).map(([state, label]) => Prisma.sql`when ${state} then ${label}::text`),
     " ",
   )} end`,
-  period: CONVOCATION_OF("periodo_orden.fecha_fin_periodo"),
   parallel: Prisma.sql`(select case when jsonb_typeof(silabo.datos_academicos_silabo #> '{parallel,code}') = 'string'
       then silabo.datos_academicos_silabo #>> '{parallel,code}' else paralelo_orden.codigo_paralelo end
     from paralelos as paralelo_orden where paralelo_orden.paralelo_id = silabo.paralelo_id)`,
@@ -84,7 +83,7 @@ const SORT_KEYS: Record<LibrarySort, Prisma.Sql> = {
 }
 
 export function libraryOrder(sort: ListSort<LibrarySort>, past = false): Prisma.Sql {
-  if (sort === null && past) return Prisma.sql`${SORT_KEYS.period} desc, ${SORT_KEYS.subject}, ${SORT_KEYS.parallel}, envios_biblioteca.envio_biblioteca_id asc`
+  if (sort === null && past) return Prisma.sql`${CONVOCATION_OF("periodo_orden.fecha_fin_periodo")} desc, ${SORT_KEYS.subject}, ${SORT_KEYS.parallel}, envios_biblioteca.envio_biblioteca_id asc`
   if (sort === null) return Prisma.sql`revision.enviado_en desc`
   return Prisma.sql`${SORT_KEYS[sort.column]} ${Prisma.raw(sort.direction)} nulls last, revision.enviado_en desc, envios_biblioteca.envio_biblioteca_id asc`
 }
@@ -247,11 +246,15 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
       db.$queryRaw<{ id: string; name: string }[]>`select facultad_id::text as id, nombre_facultad as name from facultades
         where facultad_activa = true order by nombre_facultad asc`,
     async pastPeriods() {
-      const current = await currentProcessId(db)
-      const process = current === null ? Prisma.sql`convocatoria_universidad_id is not null` : Prisma.sql`convocatoria_universidad_id <> ${current}::uuid`
-      return db.$queryRaw<{ id: string; code: string }[]>`select periodo_academico_id::text as id, codigo_periodo_academico as code from periodos_academicos
-        where periodo_academico_id in (select periodo_academico_id from convocatorias_universidad where ${process})
-        order by fecha_fin_periodo desc`
+      const where = conditions({ state: null, search: null, facultyId: null, period: "terminado", periodId: null, handledBy: null }, await currentProcessId(db))
+      return db.$queryRaw<PastPeriod[]>`select periodo_lista.periodo_academico_id::text as id, periodo_lista.codigo_periodo_academico as code, count(*)::int as syllabi_count
+        ${LIBRARY_FROM}
+        inner join convocatorias_carreras as convocatoria_lista on convocatoria_lista.convocatoria_carrera_id = silabo.convocatoria_carrera_id
+        inner join convocatorias_universidad as proceso_lista on proceso_lista.convocatoria_universidad_id = convocatoria_lista.convocatoria_universidad_id
+        inner join periodos_academicos as periodo_lista on periodo_lista.periodo_academico_id = proceso_lista.periodo_academico_id
+        where ${where}
+        group by periodo_lista.periodo_academico_id
+        order by periodo_lista.fecha_fin_periodo desc`
     },
     async existing(table, ids) {
       const [row] =

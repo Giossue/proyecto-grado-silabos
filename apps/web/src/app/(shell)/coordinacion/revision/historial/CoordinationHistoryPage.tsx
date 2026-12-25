@@ -5,20 +5,18 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
 import type { CoordinationHistoryItem } from "@/api/reviews"
-import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
-import { PageFrame } from "@/components/domain/PageFrame"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { HistoryPeriodFrame, HistoryPeriods } from "@/components/domain/syllabus/HistoryPeriods"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useSelection } from "@/composables/useSelection"
 import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
@@ -31,7 +29,6 @@ type Filters = { q: string; period: string; sort: string; dir: string }
 const NO_FILTERS: Filters = { q: "", period: "all", sort: "", dir: "" }
 
 const SORT_COLUMNS = {
-  period: { label: "Período", type: "date" },
   subject: { label: "Asignatura" },
   parallel: { label: "Paralelo" },
   teacher: { label: "Docente" },
@@ -40,7 +37,6 @@ const SORT_COLUMNS = {
 const entryOf = (item: CoordinationHistoryItem): HistoryEntry => ({
   key: item.id,
   href: paths.coordination.review(item.revision_id),
-  period: item.period,
   subject: item.subject,
   parallels: item.parallels,
   teacher: item.author,
@@ -49,12 +45,24 @@ const entryOf = (item: CoordinationHistoryItem): HistoryEntry => ({
 })
 
 export default function CoordinationHistoryPage() {
+  const period = useSearchParams().get("period")
+
+  return period ? <PeriodSyllabi key={period} period={period} /> : <Periods />
+}
+
+function Periods() {
+  const query = useQuery(coordinationHistoryQuery(1, NO_FILTERS))
+
+  return <HistoryPeriods path={paths.coordination.periodHistory} periods={query.data?.periods ?? null} error={queryErrorMessage(query, "No se pudo cargar el historial")} onRetry={() => void query.refetch()} />
+}
+
+function PeriodSyllabi({ period }: { period: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [initial] = useState(() => {
     const query = queryOf(searchParams)
     return {
-      filters: { q: queryText(query.q), period: queryText(query.period) || "all", ...NO_SORT },
+      filters: { q: queryText(query.q), period, ...NO_SORT },
       page: queryPage(query.page),
     }
   })
@@ -65,15 +73,13 @@ export default function CoordinationHistoryPage() {
   const selection = useSelection()
   const approved = data?.approved ?? NO_APPROVED
   const loading = query.isFetching
-  const periodRejected = query.error instanceof ApiError && query.error.status === 422 && applied.filters.period !== "all"
+  const periodRejected = query.error instanceof ApiError && query.error.status === 422
   const error = periodRejected ? null : queryErrorMessage(query, "No se pudo cargar el historial")
-  const filtersActive = filters.q !== "" || filters.period !== "all"
+  const filtersActive = filters.q !== ""
 
-  if (periodRejected) {
-    const reset = { ...applied.filters, period: "all" }
-    setFilters(reset)
-    setApplied({ page: 1, filters: reset })
-  }
+  useEffect(() => {
+    if (periodRejected) router.replace(paths.coordination.periodHistory)
+  }, [periodRejected, router])
 
   useEffect(() => {
     if (query.isPlaceholderData || !query.data) return
@@ -106,20 +112,19 @@ export default function CoordinationHistoryPage() {
   })
 
   return (
-    <PageFrame title="Historial" size="wide" loading={!data && !error}>
+    <HistoryPeriodFrame path={paths.coordination.periodHistory} code={data?.periods.find(({ id }) => id === period)?.code ?? null} loading={!data && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
-        <LoadingSkeleton columns={5} filters selection centered={[3]} badges={[5]} cardLines={3} />
+        <LoadingSkeleton columns={4} filters="mobile" selection centered={[2]} badges={[4]} cardLines={3} />
       ) : null}
       {data ? (
         <div className="flex flex-col gap-4">
           <form onSubmit={submit}>
             <FilterToolbar
               active={filtersActive}
-              onClear={() => change({ ...NO_FILTERS, sort: filters.sort, dir: filters.dir })}
+              onClear={() => change({ ...filters, q: "" })}
               actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
-              applied={appliedFilter(filters.period, data.periods.map((period) => ({ value: period.id, label: period.code })), () => change({ ...filters, period: "all" }), "Período")}
               search={
                 <Field>
                   <FieldLabel htmlFor="coordination-history-search" className="sr-only">
@@ -135,31 +140,7 @@ export default function CoordinationHistoryPage() {
                   />
                 </Field>
               }
-              filters={
-                <>
-                  <Field>
-                    <FieldLabel htmlFor="coordination-history-period" className="sr-only">
-                      Período
-                    </FieldLabel>
-                    <Select value={filters.period} name="period" onValueChange={(period) => setFilters((current) => ({ ...current, period }))}>
-                      <SelectTrigger id="coordination-history-period">
-                        <SelectValue placeholder="Todos los períodos" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">Todos los períodos</SelectItem>
-                          {data.periods.map((period) => (
-                            <SelectItem key={period.id} value={period.id}>
-                              {period.code}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <SortSelect sort={sort} inputId="coordination-history-sort" />
-                </>
-              }
+              sort={<SortSelect sort={sort} inputId="coordination-history-sort" />}
             />
           </form>
           <SyllabusArchiveBar selection={selection} approved={approved} />
@@ -170,13 +151,13 @@ export default function CoordinationHistoryPage() {
               entries={data.syllabi.data.map(entryOf)}
               sort={sort}
               selection={selection}
-              empty={filtersActive ? "Ningún sílabo coincide con los filtros" : "No hay sílabos de períodos anteriores"}
+              empty={filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
               onOpen={(entry) => router.push(entry.href)}
             />
           </RefreshingList>
           <TablePagination meta={data.syllabi} label="Paginación del historial" onPageChange={(page) => void load(page)} />
         </div>
       ) : null}
-    </PageFrame>
+    </HistoryPeriodFrame>
   )
 }

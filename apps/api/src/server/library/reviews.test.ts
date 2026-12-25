@@ -58,7 +58,7 @@ const repository = (): LibraryReviewRepository => ({
     ]
   },
   async pastPeriods() {
-    return [{ id: PERIOD, code: "2026-1" }]
+    return [{ id: PERIOD, code: "2026-1", syllabi_count: 2 }]
   },
   async existing(table, ids) {
     const known = table === "facultades" ? [FACULTY, OTHER_FACULTY] : [PERIOD]
@@ -187,7 +187,7 @@ describe("GET /api/v1/library/history", () => {
   it("lists past convocations with their periods, and only mine on request", async () => {
     const all = await get(libraryHistory, "/api/v1/library/history")
     expect(Object.keys(all.json)).toEqual(["filters", "faculties", "reviews", "approved", "periods"])
-    expect(all.json.periods).toEqual([{ id: PERIOD, code: "2026-1" }])
+    expect(all.json.periods).toEqual([{ id: PERIOD, code: "2026-1", syllabi_count: 2 }])
     expect(pages[0].filters).toEqual({ state: null, search: null, facultyId: null, period: "terminado", periodId: null, handledBy: null })
     const mine = await get(libraryHistory, `/api/v1/library/history?mine=1&period=${PERIOD}`)
     expect(mine.json.filters).toEqual({ q: null, state: null, faculty: null, period: PERIOD, mine: true })
@@ -247,8 +247,8 @@ describe("ordering the library lists", () => {
   })
 
   it("sorts the history by the chosen column", async () => {
-    const { json } = await sorted(libraryHistory, "/api/v1/library/history?sort=period&dir=asc")
-    expect(sorts).toEqual([{ column: "period", direction: "asc" }])
+    const { json } = await sorted(libraryHistory, "/api/v1/library/history?sort=career&dir=asc")
+    expect(sorts).toEqual([{ column: "career", direction: "asc" }])
     expect(sentBy(json)).toEqual(subjects.slice(0, 20))
   })
 

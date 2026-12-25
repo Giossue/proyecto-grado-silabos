@@ -31,7 +31,6 @@ describe("coordination list order", () => {
   })
 
   it("sorts the whole history by the chosen column and leaves the latest period as the first tie-breaker", () => {
-    expect(render(historyOrder({ column: "period", direction: "asc" })).startsWith(render([Prisma.sql`${PERIOD_END} asc nulls last, ${PERIOD_END} desc`]))).toBe(true)
     const history = render(historyOrder({ column: "teacher", direction: "asc" }))
     expect(history).toMatch(/revisiones_silabo\.enviado_por[\s\S]* asc nulls last, \(select pa\.fecha_fin_periodo [\s\S]* desc, "silabos"\."datos_academicos_silabo"->'subject'->>'name', [\s\S]*"silabos"\."silabo_id" asc$/)
   })

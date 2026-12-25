@@ -1,5 +1,4 @@
 import Link from "next/link"
-import { Fragment } from "react"
 import { SelectionCell, SelectionHead } from "@/components/domain/SelectionColumn"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { TableCardLine } from "@/components/domain/TableCardLine"
@@ -15,7 +14,6 @@ import type { SyllabusVisibleStatus } from "@silabos/shared/lib/syllabusVisibleS
 export type HistoryEntry = {
   key: string
   href: string
-  period: string
   subject: string
   parallels: string[]
   career?: string
@@ -25,7 +23,7 @@ export type HistoryEntry = {
   approvedId: string | null
 }
 
-type HistoryColumn = "period" | "subject" | "parallel" | "career" | "teacher" | "state"
+type HistoryColumn = "subject" | "parallel" | "career" | "teacher" | "state"
 
 type SyllabusHistoryTableProps<K extends HistoryColumn> = {
   /** La columna que en ese rol se repetiría en todas las filas. */
@@ -39,7 +37,6 @@ type SyllabusHistoryTableProps<K extends HistoryColumn> = {
 }
 
 const HEADS: { column: HistoryColumn; label: string; className?: string }[] = [
-  { column: "period", label: "Período" },
   { column: "subject", label: "Asignatura" },
   { column: "parallel", label: "Paralelo", className: "text-center" },
   { column: "career", label: "Carrera" },
@@ -47,16 +44,7 @@ const HEADS: { column: HistoryColumn; label: string; className?: string }[] = [
   { column: "state", label: "Estado" },
 ]
 
-/** El código del período se parte solo por sus espacios: «SEPTIEMBRE-MAYO» y «2026-2027» quedan enteros. */
-const PeriodCode = ({ code }: { code: string }) =>
-  code.split(" ").map((word, index) => (
-    <Fragment key={index}>
-      {index > 0 ? " " : null}
-      <span className="whitespace-nowrap">{word}</span>
-    </Fragment>
-  ))
-
-/** La misma tabla de historial para Docente, Coordinación y Biblioteca. */
+/** La tabla de un período del historial, la misma para Docente, Coordinación y Biblioteca. */
 export function SyllabusHistoryTable<K extends HistoryColumn>({ without, entries, sort, selection, empty, onOpen, onLink }: SyllabusHistoryTableProps<K>) {
   const heads = HEADS.filter(({ column }) => column !== without)
   const sortable = (column: HistoryColumn): column is K => sort.options.some((option) => option.value.startsWith(`${column}:`))
@@ -85,10 +73,7 @@ export function SyllabusHistoryTable<K extends HistoryColumn>({ without, entries
           const people = [without === "career" ? null : entry.career, without === "teacher" ? null : entry.teacher].filter(Boolean).join(" · ")
           return (
             <TableRow key={entry.key} {...selectableRow(selection, entry.approvedId, () => onOpen(entry))}>
-              <SelectionCell selection={selection} id={entry.approvedId} label={`Seleccionar ${entry.subject}, paralelo ${parallels}, ${entry.period}`} />
-              <TableCell data-card-hide="true" className="sm:min-w-40!">
-                <PeriodCode code={entry.period} />
-              </TableCell>
+              <SelectionCell selection={selection} id={entry.approvedId} label={`Seleccionar ${entry.subject}, paralelo ${parallels}`} />
               <TableCell className="sm:min-w-40!">
                 {selection.active ? (
                   entry.subject
@@ -98,7 +83,7 @@ export function SyllabusHistoryTable<K extends HistoryColumn>({ without, entries
                   </Link>
                 )}
                 <TableCardLine>
-                  {entry.period} · Paralelo {parallels}
+                  Paralelo {parallels}
                 </TableCardLine>
                 {people === "" ? null : <TableCardLine>{people}</TableCardLine>}
                 <TableCardLine>

@@ -207,7 +207,7 @@ const repository: LibraryReviewRepository = {
     return [{ id: FACULTY, name: "Facultad de Ingeniería" }]
   },
   async pastPeriods() {
-    return [{ id: PERIOD, code: "2026-1" }]
+    return [{ id: PERIOD, code: "2026-1", syllabi_count: 2 }]
   },
   async existing(table, ids) {
     state.writes.push(`exists:${table}:${ids.join(",")}`)

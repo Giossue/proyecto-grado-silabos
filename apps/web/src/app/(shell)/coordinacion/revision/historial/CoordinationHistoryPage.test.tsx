@@ -46,28 +46,57 @@ describe("CoordinationHistoryPage", () => {
     vi.mocked(getCoordinationHistory).mockReset().mockResolvedValue(history())
   })
 
-  it("lista los aprobados de todos los períodos en una sola tabla, sin la columna de carrera, y abre el de la fila", async () => {
+  it("entra por una tarjeta por período, del más reciente al más antiguo, con cuántos sílabos tiene", async () => {
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "all", page: 1 })
-    expect(container.querySelectorAll("table")).toHaveLength(1)
-    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Período", "Asignatura", "Paralelo", "Docente", "Estado"])
-    const rows = [...container.querySelectorAll("tbody tr")]
-    expect(rows.map((row) => row.querySelector("td")!.textContent)).toEqual(["2025-2026", "2025-2026", "2024-2025"])
-    expect(rows[0]!.textContent).toContain("Docente Anterior")
+    expect([...container.querySelectorAll("li")].map((card) => card.textContent)).toEqual(["2025-20262 sílabos", "2024-20251 sílabo"])
+    expect(container.querySelector("table")).toBeNull()
+    expect(screen.getByRole("link", { name: "2024-2025" }).getAttribute("href")).toBe("/coordinacion/revision/historial?period=p1")
+    fireEvent.click(screen.getByText("1 sílabo"))
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial?period=p1")
+  })
 
-    fireEvent.click(rows[0]!)
+  it("el buscador de las tarjetas filtra solo por período, sin pedir nada más", async () => {
+    const { container } = await mountPage()
+    const search = container.querySelector('input[type="search"]')!
+
+    fireEvent.change(search, { target: { value: "2024" } })
+    expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual(["2024-2025"])
+    fireEvent.change(search, { target: { value: "redes" } })
+    expect(container.textContent).toContain("Ningún período coincide con la búsqueda")
+    expect(getCoordinationHistory).toHaveBeenCalledTimes(1)
+  })
+
+  it("al abrir un período muestra su tabla, sin la columna de carrera", async () => {
+    navigation.reset("/coordinacion/revision/historial?period=p2")
+    const { container } = await mountPage()
+
+    expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "p2", page: 1 })
+    expect(container.querySelector("h1")!.textContent).toBe("Período 2025-2026")
+    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
+    const first = container.querySelector("tbody tr")!
+    expect(first.textContent).toContain("Docente Anterior")
+    fireEvent.click(first)
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/cola/revision-1")
   })
 
-  it("un período de la dirección que ya no existe se quita y muestra todos", async () => {
-    navigation.reset("/coordinacion/revision/historial?period=viejo")
-    vi.mocked(getCoordinationHistory).mockRejectedValueOnce(new ApiError("No válido", 422, {})).mockResolvedValue(history())
+  it("«Volver a los períodos» regresa a las tarjetas", async () => {
+    navigation.reset("/coordinacion/revision/historial?period=p2")
     await mountPage()
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
     await flush()
 
-    expect(getCoordinationHistory).toHaveBeenLastCalledWith({ q: "", period: "all", page: 1 })
-    expect(navigation.fullPath).toBe("/coordinacion/revision/historial")
+    expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial")
+    expect(screen.getByRole("link", { name: "2025-2026" })).toBeTruthy()
+  })
+
+  it("un período de la dirección que ya no existe vuelve a las tarjetas", async () => {
+    navigation.reset("/coordinacion/revision/historial?period=viejo")
+    vi.mocked(getCoordinationHistory).mockRejectedValue(new ApiError("No válido", 422, {}))
+    await mountPage()
+
+    expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/historial")
   })
 
   it("busca dentro del período que dice la dirección", async () => {
@@ -94,7 +123,7 @@ describe("CoordinationHistoryPage", () => {
     navigation.reset("/coordinacion/revision/historial?period=p1&q=nada")
     vi.mocked(getCoordinationHistory).mockResolvedValue(empty)
     const table = await mountPage()
-    expect(table.container.textContent).toContain("Ningún sílabo coincide con los filtros")
+    expect(table.container.textContent).toContain("Ningún sílabo coincide con la búsqueda")
   })
 
   it("ordena la tabla en el servidor sin ponerlo en la dirección", async () => {
