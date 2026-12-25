@@ -25,7 +25,7 @@
     },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Define los PDF de referencia para los docentes y el asistente.\n\n• Responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas, que se sube en la misma ventana.\n• El asterisco indica los obligatorios. Los de Administración son requisito para abrir el proceso de sílabos.\n• En el menú de tres puntos, «Editar» modifica sus datos o lo quita de la lista."
+        "content": "Define los PDF de referencia para los docentes y el asistente.\n\n• Responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas, que se sube en la misma ventana.\n• El asterisco indica los obligatorios. Los de Administración son requisito para abrir el proceso de sílabos.\n• En el menú de tres puntos, «Editar» modifica sus datos, actualiza el archivo de Administración o quita el documento de la lista."
     },
     "/admin/periodos": {
         "title": "Periodos académicos",

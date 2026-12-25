@@ -1,19 +1,23 @@
 "use client"
 
-import { ListX, Save } from "lucide-react"
+import { FileText, ListX, RefreshCw, Save, Undo2 } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { createSupportDocumentType, institutionalFilePath, updateSupportDocumentType, uploadSupportDocument, type SupportDocumentType, type SupportDocumentTypeInput } from "@/api/support-documents"
 import { SUPPORT_FILE_HINT, SUPPORT_FILE_MAX_BYTES, supportFileFailure } from "@/components/domain/academic/SupportDocumentFile"
+import { supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
 import { DialogActions } from "@/components/domain/DialogActions"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
+import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from "@/components/ui/attachment"
+import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
+import { formatDateDisplay } from "@/lib/dateDisplay"
 import { applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { toast } from "@/lib/toast"
 import { withoutFinalPeriod } from "@/lib/utils"
@@ -32,6 +36,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
+  const [replacing, setReplacing] = useState(false)
   const [savedId, setSavedId] = useState(type?.id ?? null)
   const form = useSchemaForm(supportDocumentTypeSchema(), {
     defaultValues: { name: type?.name ?? "", hint: type?.hint ?? "", institutional: type?.institutional ?? false },
@@ -42,7 +47,8 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const hintError = fieldMessage(errors, "hint")
   const ownerError = fieldMessage(errors, "institutional")
   const failure = serverMessage(errors)
-  const asksFile = institutional === true && !type?.document && !type?.files
+  const stored = type?.institutional ? type.document : null
+  const asksFile = institutional === true && (stored !== null || !type?.files)
   const processing = form.formState.isSubmitting
 
   const refresh = async (): Promise<void> => {
@@ -69,8 +75,14 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
     }
   }
 
+  const toggleReplacing = (value: boolean): void => {
+    setReplacing(value)
+    setFile(null)
+    setFileError(null)
+  }
+
   const missesFile = (): boolean => {
-    if (!asksFile || file !== null) return false
+    if (!asksFile || file !== null || stored !== null) return false
     setFileError((current) => current ?? "El archivo PDF es obligatorio")
     return true
   }
@@ -152,21 +164,52 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
         </Field>
         {asksFile ? (
           <Field data-invalid={Boolean(fileError)}>
-            <FieldLabel htmlFor="support-type-file" required>
-              Archivo PDF
-            </FieldLabel>
-            <FileDropzone
-              value={file}
-              onValueChange={setFile}
-              onValidationError={setFileError}
-              inputId="support-type-file"
-              required
-              maxBytes={SUPPORT_FILE_MAX_BYTES}
-              disabled={processing}
-              invalid={Boolean(fileError)}
-              state={processing ? "uploading" : "idle"}
-              hint={SUPPORT_FILE_HINT}
-            />
+            {stored !== null && !replacing ? (
+              <>
+                <FieldTitle>Archivo PDF</FieldTitle>
+                <div className="flex min-w-0 items-center gap-3">
+                  <Attachment className="grid w-auto min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)]">
+                    <AttachmentMedia>
+                      <FileText aria-hidden="true" />
+                    </AttachmentMedia>
+                    <AttachmentContent>
+                      <AttachmentTitle>{stored.file_name}</AttachmentTitle>
+                      <AttachmentDescription>{`${supportDocumentSize(stored.size)} · Subido el ${formatDateDisplay(stored.uploaded_at, { dateStyle: "medium" })}`}</AttachmentDescription>
+                    </AttachmentContent>
+                  </Attachment>
+                  <Button type="button" variant="outline" disabled={processing} onClick={() => toggleReplacing(true)}>
+                    <RefreshCw data-icon="inline-start" aria-hidden="true" />
+                    Actualizar
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <FieldLabel htmlFor="support-type-file" required={stored === null}>
+                  Archivo PDF
+                </FieldLabel>
+                <FileDropzone
+                  value={file}
+                  onValueChange={setFile}
+                  onValidationError={setFileError}
+                  inputId="support-type-file"
+                  required={stored === null}
+                  maxBytes={SUPPORT_FILE_MAX_BYTES}
+                  disabled={processing}
+                  invalid={Boolean(fileError)}
+                  state={processing ? "uploading" : "idle"}
+                  hint={SUPPORT_FILE_HINT}
+                />
+                {stored !== null ? (
+                  <div>
+                    <Button type="button" variant="outline" size="sm" disabled={processing} onClick={() => toggleReplacing(false)}>
+                      <Undo2 data-icon="inline-start" aria-hidden="true" />
+                      Conservar el archivo actual
+                    </Button>
+                  </div>
+                ) : null}
+              </>
+            )}
             {fileError ? <FieldError role="alert" errors={[fileError]} /> : null}
           </Field>
         ) : null}

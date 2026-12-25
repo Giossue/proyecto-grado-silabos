@@ -112,7 +112,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/admin/documentos-apoyo': [
     step(ACTIONS, 'Agregar documento', 'Defina el nombre, la indicación y el responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas, que se sube ahí mismo', 'left'),
-    step('[data-tour="support-document-types"]', 'Documentos requeridos', 'Todos son obligatorios. Los de cada carrera muestran cuántas los subieron; los institucionales se suben desde esta pantalla y son requisito para abrir el proceso de sílabos. En el menú de tres puntos, «Editar» modifica sus datos o lo quita de la lista', 'top'),
+    step('[data-tour="support-document-types"]', 'Documentos requeridos', 'Todos son obligatorios. Los de cada carrera muestran cuántas los subieron; los institucionales se suben desde esta pantalla y son requisito para abrir el proceso de sílabos. En el menú de tres puntos, «Editar» modifica sus datos, actualiza el archivo institucional o quita el documento de la lista', 'top'),
   ],
   '/admin/avisos-por-correo': [
     step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen de pendientes de todos los usuarios y define su hora de envío. Los cambios se guardan automáticamente', 'bottom'),

@@ -194,11 +194,35 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 
-  it("al editar uno institucional que ya tiene archivo no vuelve a pedirlo", async () => {
-    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [{ ...RULES, document: STORED }], careers: 12 })
+  it("al editar uno institucional muestra su archivo y lo conserva si no se actualiza", async () => {
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [{ ...RULES, hint: "El vigente", document: STORED, files: 1 }], careers: 12 })
+    vi.mocked(updateSupportDocumentType).mockResolvedValue({ message: "Documento actualizado." })
     await mount()
     edit("Reglamento")
+    expect(screen.getByRole("dialog").textContent).toContain("reglamento.pdf")
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar" }))
+    fireEvent.change(field("file"), { target: { files: [PDF] } })
+    fireEvent.click(screen.getByRole("button", { name: "Conservar el archivo actual" }))
     expect(field("file")).toBeNull()
+    await save()
+
+    expect(updateSupportDocumentType).toHaveBeenCalledTimes(1)
+    expect(uploadSupportDocument).not.toHaveBeenCalled()
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("al editar uno institucional se puede actualizar su archivo", async () => {
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [{ ...RULES, hint: "El vigente", document: STORED, files: 1 }], careers: 12 })
+    vi.mocked(updateSupportDocumentType).mockResolvedValue({ message: "Documento actualizado." })
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: STORED })
+    await mount()
+    edit("Reglamento")
+    fireEvent.click(screen.getByRole("button", { name: "Actualizar" }))
+    fireEvent.change(field("file"), { target: { files: [PDF] } })
+    await save()
+
+    expect(uploadSupportDocument).toHaveBeenCalledWith("/admin/support-document-types/t2/document", PDF)
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 
   it("al editar trae lo guardado, y si ya hay archivos explica por qué no cambia quién lo sube", async () => {
