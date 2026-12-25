@@ -12,7 +12,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
-import { HistoryCareers, HistoryCareersSkeleton, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
+import { careersText, facultyName, HistoryCareers, HistoryCareersSkeleton, HistoryTrail, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
 import { HistoryPeriodFrame, HistoryPeriods } from "@/components/domain/syllabus/HistoryPeriods"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
@@ -47,8 +47,6 @@ const LOAD_ERROR = "No se pudo cargar el historial de biblioteca"
 
 const address = (period: string, career = ""): string => `${paths.library.history}?${new URLSearchParams({ period, ...(career ? { career } : {}) })}`
 
-const careersText = (count: number): string => (count === 1 ? "1 carrera" : `${count} carreras`)
-
 const entryOf = (item: LibraryReviewItem): HistoryEntry => ({
   key: item.revision_id,
   href: paths.library.review(item.revision_id),
@@ -81,8 +79,8 @@ function Periods() {
 }
 
 /**
- * Un período: sus carreras por facultad y, al elegir una, la tabla. Con una sola carrera sale la tabla de una vez, y al
- * buscar salen juntos los sílabos de todas.
+ * Un período: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. Con una sola carrera sale la tabla
+ * de una vez, y al buscar salen juntos los sílabos de todas.
  */
 function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const router = useRouter()
@@ -102,7 +100,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const filtersActive = filters.q !== "" || filters.who !== "all"
   const info = data?.periods.find(({ id }) => id === period)
   const several = (info?.careers_count ?? 0) > 1
-  const chosen = data?.careers.find(({ id }) => id === career)?.name
+  const chosen = data?.careers.find(({ id }) => id === career) ?? (several ? undefined : data?.careers[0])
   const searched = applied.filters.q.trim()
   const browsing = career === "" && several && searched === ""
   const found = career === "" && several && searched !== "" ? named(data?.careers ?? [], searched) : []
@@ -148,9 +146,9 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
 
   return (
     <HistoryPeriodFrame
-      title={career === "" ? codeTitle : (chosen ?? codeTitle)}
-      description={career !== "" ? (chosen && codeTitle ? codeTitle : undefined) : several ? undefined : data?.careers[0]?.name}
-      back={career !== "" && several ? { href: address(period), label: "Volver a las carreras" } : { href: paths.library.history, label: "Volver a los períodos" }}
+      title={career === "" ? codeTitle : (chosen?.name ?? codeTitle)}
+      description={chosen && info ? <HistoryTrail parts={career === "" ? [facultyName(chosen.faculty), chosen.name] : [info.code, facultyName(chosen.faculty)]} /> : undefined}
+      back={career !== "" && several ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos" }}
       loading={!data && !error}
     >
       {error ? (
@@ -214,19 +212,23 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
           ) : (
             <>
               {found.length === 0 ? null : <HistoryCareers careers={found} address={({ id }) => address(period, id)} />}
-              <SyllabusArchiveBar selection={selection} approved={approved} />
-              <SortStatus sort={sort} />
-              <RefreshingList busy={query.isPlaceholderData}>
-                <SyllabusHistoryTable
-                  without={career !== "" || !several ? ["career"] : []}
-                  entries={data.reviews.data.map(entryOf)}
-                  sort={sort}
-                  selection={selection}
-                  empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
-                  onOpen={(entry) => router.push(entry.href)}
-                />
-              </RefreshingList>
-              <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
+              {found.length > 0 && data.reviews.total === 0 ? null : (
+                <>
+                  <SyllabusArchiveBar selection={selection} approved={approved} />
+                  <SortStatus sort={sort} />
+                  <RefreshingList busy={query.isPlaceholderData}>
+                    <SyllabusHistoryTable
+                      without={career !== "" || !several ? ["career"] : []}
+                      entries={data.reviews.data.map(entryOf)}
+                      sort={sort}
+                      selection={selection}
+                      empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
+                      onOpen={(entry) => router.push(entry.href)}
+                    />
+                  </RefreshingList>
+                  <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
+                </>
+              )}
             </>
           )}
         </div>

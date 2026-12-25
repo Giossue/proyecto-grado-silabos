@@ -9,13 +9,13 @@ vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/syllabi", () => ({ getTeacherHistory: vi.fn() }))
 
 const syllabus = (overrides: Partial<HistorySyllabus> = {}): HistorySyllabus => ({
-  id: "s1", period: "ENERO-MAYO 2026", period_starts_on: "2026-01-12", period_ends_on: "2026-05-29", subject: "Redes", parallels: ["B"], career: "Software", state: "aprobado", estado_visible: "aprobado", ...overrides,
+  id: "s1", period: "ENERO-MAYO 2026", period_starts_on: "2026-01-12", period_ends_on: "2026-05-29", subject: "Redes", parallels: ["B"], career: "Software", faculty: "Ciencias Administrativas", state: "aprobado", estado_visible: "aprobado", ...overrides,
 })
 
 const SYLLABI = [
   syllabus(),
   syllabus({ id: "s2", subject: "Álgebra", parallels: ["A"], state: "borrador", estado_visible: "borrador" }),
-  syllabus({ id: "s3", subject: "Bioquímica", career: "Enfermería" }),
+  syllabus({ id: "s3", subject: "Bioquímica", career: "Enfermería", faculty: "Ciencias de la Salud" }),
   syllabus({ id: "s4", period: "AGOSTO-DICIEMBRE 2025", period_starts_on: "2025-08-04", period_ends_on: "2025-12-19", subject: "Cálculo I" }),
 ]
 const PERIOD = "/docente/historial?period=ENERO-MAYO+2026"
@@ -43,51 +43,72 @@ describe("TeacherHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith(PERIOD)
   })
 
-  it("dentro de un período separa sus sílabos por carrera, sin las columnas de carrera y docente, y abre el de la fila", async () => {
+  it("si dicta en varias carreras, el período muestra una tarjeta por facultad con sus carreras dentro", async () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
     expect(container.querySelector("h1")!.textContent).toBe("Período ENERO-MAYO 2026")
-    expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Enfermería", "Software"])
-    for (const table of container.querySelectorAll("table")) expect([...table.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Estado"])
-    expect(subjects(container)).toEqual(["Bioquímica", "Redes", "Álgebra"])
-    fireEvent.click(container.querySelector("tbody tr")!)
-    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos/s3")
+    expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas", "Ciencias de la Salud"])
+    expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["Software2 sílabos", `${PERIOD}&career=Software`],
+      ["Enfermería1 sílabo", `${PERIOD}&career=Enfermer%C3%ADa`],
+    ])
+    expect(container.querySelector("table")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
   })
 
-  it("con una sola carrera no repite su nombre en un título: va bajo el del período", async () => {
+  it("al abrir una carrera sale su tabla, sin las columnas de carrera y docente, con el camino bajo el título", async () => {
+    navigation.reset(`${PERIOD}&career=Software`)
+    const { container } = await mountPage()
+
+    expect(container.querySelector("h1")!.textContent).toBe("Software")
+    expect(container.querySelector("header")!.textContent).toContain("SoftwareENERO-MAYO 2026Ciencias Administrativas")
+    expect([...container.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Estado"])
+    expect(subjects(container)).toEqual(["Redes", "Álgebra"])
+    fireEvent.click(container.querySelector("tbody tr")!)
+    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos/s1")
+  })
+
+  it("desde una carrera se vuelve a las facultades del período", async () => {
+    navigation.reset(`${PERIOD}&career=Software`)
+    await mountPage()
+    fireEvent.click(screen.getByRole("button", { name: "Volver a las facultades" }))
+
+    expect(navigation.push).toHaveBeenCalledWith(PERIOD)
+  })
+
+  it("con una sola carrera sale la tabla de una vez", async () => {
     navigation.reset("/docente/historial?period=AGOSTO-DICIEMBRE+2025")
     const { container } = await mountPage()
 
-    expect(container.querySelectorAll("table")).toHaveLength(1)
-    expect(container.querySelectorAll("h2")).toHaveLength(0)
-    expect(container.querySelector("header")!.textContent).toContain("Software")
+    expect(container.querySelector("h1")!.textContent).toBe("Período AGOSTO-DICIEMBRE 2025")
+    expect(container.querySelector("header")!.textContent).toContain("Ciencias AdministrativasSoftware")
+    expect(subjects(container)).toEqual(["Cálculo I"])
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
+    expect(navigation.push).toHaveBeenCalledWith("/docente/historial")
   })
 
-  it("busca por asignatura y vuelve a los períodos", async () => {
+  it("al buscar en el período salen los sílabos de todas sus carreras, con la columna Carrera", async () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
     fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "algebra" } })
     expect(subjects(container)).toEqual(["Álgebra"])
+    expect([...container.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Carrera", "Estado"])
+    fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "salud" } })
+    expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias de la Salud"])
+    expect(subjects(container)).toEqual(["Bioquímica"])
     fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "nada" } })
     expect(container.textContent).toContain("Ningún sílabo coincide con la búsqueda")
-    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
-    expect(navigation.push).toHaveBeenCalledWith("/docente/historial")
   })
 
   it("«Seleccionar» solo deja marcar los aprobados", async () => {
-    navigation.reset(PERIOD)
+    navigation.reset(`${PERIOD}&career=Software`)
     await mountPage()
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar" }))
 
-    expect(screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual([
-      "Seleccionar los sílabos aprobados de esta página",
-      "Seleccionar Bioquímica, paralelo B",
-      "Seleccionar los sílabos aprobados de esta página",
-      "Seleccionar Redes, paralelo B",
-    ])
-    expect(screen.getByRole("button", { name: "Descargar todos (2)" })).toBeTruthy()
+    expect(screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual(["Seleccionar los sílabos aprobados de esta página", "Seleccionar Redes, paralelo B"])
+    expect(screen.getByRole("button", { name: "Descargar todos (1)" })).toBeTruthy()
   })
 
   it("un período que no tiene sílabos suyos vuelve a las tarjetas", async () => {

@@ -307,6 +307,7 @@ function deps() {
         return Array.from({ length: state.pastCareerSyllabi }, (_, index) => ({
           id: `past-${index}`,
           career: "Software",
+          faculty: "Ciencias Administrativas",
           subject: `Asignatura ${index}`,
           period: `202${index}`,
           periodStartsOn: `202${index}-03-01`,

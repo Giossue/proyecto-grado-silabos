@@ -26,7 +26,6 @@ export type HistoryEntry = {
 type HistoryColumn = "subject" | "parallel" | "career" | "teacher" | "state"
 
 type SyllabusHistoryTableProps<K extends HistoryColumn> = {
-  label?: string
   /** Las columnas que se repetirían en todas las filas. */
   without?: HistoryColumn[]
   entries: HistoryEntry[]
@@ -46,12 +45,12 @@ const HEADS: { column: HistoryColumn; label: string; className?: string }[] = [
 ]
 
 /** La tabla de un período del historial, la misma para Docente, Coordinación y Biblioteca. */
-export function SyllabusHistoryTable<K extends HistoryColumn>({ label = "Historial de sílabos", without = [], entries, sort, selection, empty, onOpen, onLink }: SyllabusHistoryTableProps<K>) {
+export function SyllabusHistoryTable<K extends HistoryColumn>({ without = [], entries, sort, selection, empty, onOpen, onLink }: SyllabusHistoryTableProps<K>) {
   const heads = HEADS.filter(({ column }) => !without.includes(column))
   const sortable = (column: HistoryColumn): column is K => sort.options.some((option) => option.value.startsWith(`${column}:`))
 
   return (
-    <Table label={label} className="sm:[&_td]:px-4! sm:[&_th_button]:px-4!">
+    <Table label="Historial de sílabos" className="sm:[&_td]:px-4! sm:[&_th_button]:px-4!">
       <TableHeader>
         <TableRow>
           <SelectionHead selection={selection} ids={entries.flatMap(({ approvedId }) => approvedId ?? [])} label="Seleccionar los sílabos aprobados de esta página" />

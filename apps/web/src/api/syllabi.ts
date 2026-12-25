@@ -224,6 +224,7 @@ export type HistorySyllabus = {
   subject: string;
   parallels: string[];
   career: string;
+  faculty: string | null;
   state: SyllabusRow["state"];
   estado_visible: SyllabusVisibleStatus;
 };

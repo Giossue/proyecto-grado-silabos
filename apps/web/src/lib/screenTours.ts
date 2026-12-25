@@ -178,7 +178,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/biblioteca/revision/historial': [
     step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período anterior. Pulse una para consultar sus sílabos', 'bottom'),
-    step('[data-tour="history-careers"]', 'Carreras', 'Carreras del período, agrupadas por facultad. Pulse una para consultar sus sílabos', 'top'),
+    step('[data-tour="history-careers"]', 'Facultades y carreras', 'Una tarjeta por facultad con sus carreras. Pulse una carrera para consultar sus sílabos', 'top'),
     step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por carrera, asignatura o docente. «Filtros» limita la lista a sus revisiones', 'bottom'),
     step(TABLE, 'Sílabos', 'Pulse un sílabo para consultarlo. «Seleccionar» permite descargar varios aprobados, o todos, en un ZIP', 'top'),
   ],
@@ -201,6 +201,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/docente/historial': [
     step('[data-tour="history-periods"]', 'Períodos', 'Cada tarjeta corresponde a un período anterior. Pulse una para consultar sus sílabos', 'bottom'),
+    step('[data-tour="history-careers"]', 'Facultades y carreras', 'Si dicta en varias carreras, una tarjeta por facultad con las suyas. Pulse una para consultar sus sílabos', 'top'),
     step(FILTERS, 'Buscar', 'En las tarjetas, busca por período; dentro de un período, por asignatura', 'bottom'),
     step(TABLE, 'Sílabos anteriores', 'Pulse un sílabo para consultarlo. «Seleccionar» permite descargar los aprobados', 'top'),
   ],

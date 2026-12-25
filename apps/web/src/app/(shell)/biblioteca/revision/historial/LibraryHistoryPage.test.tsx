@@ -66,28 +66,29 @@ describe("LibraryHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith(`${HISTORY}?period=p1`)
   })
 
-  it("dentro de un período muestra a la vista las carreras de cada facultad, sin tabla", async () => {
+  it("dentro de un período muestra una tarjeta por facultad con sus carreras dentro, sin tabla", async () => {
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith(asked({}))
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas", "Ciencias de la Salud"])
     expect(careers()).toEqual(["Software1 sílabo", "Turismo11 sílabos", "Enfermería14 sílabos"])
+    expect(container.textContent).toContain("2 carreras · 12 sílabos")
     expect(container.querySelector("table")).toBeNull()
     expect(screen.getByRole("link", { name: /Enfermería/ }).getAttribute("href")).toBe(`${HISTORY}?period=p1&career=c3`)
   })
 
-  it("al abrir una carrera sale su tabla, sin la columna de carrera, y deja volver a las carreras", async () => {
+  it("al abrir una carrera sale su tabla, sin la columna de carrera, y deja volver a las facultades", async () => {
     navigation.reset(`${HISTORY}?period=p1&career=c1&mine=1`)
     const { container } = await mountPage()
 
     expect(getLibraryHistory).toHaveBeenCalledWith(asked({ career: "c1", mine: true }))
     expect(navigation.fullPath).toBe(`${HISTORY}?period=p1&career=c1&mine=1`)
     expect(container.querySelector("h1")!.textContent).toBe("Software")
-    expect(container.querySelector("header")!.textContent).toContain("Período 2025-2026")
+    expect(container.querySelector("header")!.textContent).toContain("Software2025-2026Ciencias Administrativas")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
     const row = container.querySelector("tbody tr")!
     expect([...row.querySelectorAll("td")].map((cell) => cell.querySelector("a")?.textContent ?? cell.textContent)).toEqual(["Álgebra Lineal", "A", "Domenica Arias", "Aprobado"])
-    fireEvent.click(screen.getByRole("button", { name: "Volver a las carreras" }))
+    fireEvent.click(screen.getByRole("button", { name: "Volver a las facultades" }))
     expect(navigation.push).toHaveBeenCalledWith(`${HISTORY}?period=p1`)
   })
 
@@ -110,12 +111,21 @@ describe("LibraryHistoryPage", () => {
     expect(careers()).toHaveLength(3)
   })
 
+  it("si la búsqueda solo coincide con una facultad, no pone debajo una tabla vacía", async () => {
+    const { container } = await mountPage()
+    vi.mocked(getLibraryHistory).mockResolvedValue({ ...several(), reviews: { ...several().reviews, data: [], total: 0, from: null, to: null } })
+    await search(container, "salud")
+
+    expect(careers()).toEqual(["Enfermería14 sílabos"])
+    expect(container.querySelector("table")).toBeNull()
+  })
+
   it("con una sola carrera en el período sale la tabla de una vez", async () => {
     vi.mocked(getLibraryHistory).mockResolvedValue(history())
     const { container } = await mountPage()
 
     expect(careers()).toEqual([])
-    expect(container.querySelector("header")!.textContent).toContain("Software")
+    expect(container.querySelector("header")!.textContent).toContain("Ciencias AdministrativasSoftware")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
     expect(screen.getByRole("button", { name: "Volver a los períodos" })).toBeTruthy()
   })

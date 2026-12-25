@@ -12,13 +12,13 @@ const NONE: ReadonlySet<number> = new Set()
 
 type Column = { label: string; position: number }
 
-const tablesNear = (start: HTMLElement | null): HTMLTableElement[] => {
+const tableNear = (start: HTMLElement | null): HTMLTableElement | null => {
   let node = start?.parentElement ?? null
   for (let level = 0; level < LEVELS && node !== null; level++, node = node.parentElement) {
-    const found = Array.from(node.querySelectorAll("table"))
-    if (found.length > 0) return found
+    const found = node.querySelector("table")
+    if (found !== null) return found
   }
-  return []
+  return null
 }
 
 const headsOf = (table: HTMLTableElement | null): Element[] => Array.from(table?.querySelectorAll("thead tr:last-child > th") ?? [])
@@ -32,12 +32,6 @@ const columnsOf = (labels: string[]): Column[] => labels.map((label, index) => (
 
 /** Siempre queda una columna a la vista: si la tabla cambia y solo quedan columnas ocultas, se muestran todas. */
 const hiddenIn = (labels: string[], hidden: ReadonlySet<number>): ReadonlySet<number> => (columnsOf(labels).every(({ position }) => hidden.has(position)) ? NONE : hidden)
-
-/** La primera tabla y las que repiten sus encabezados: una lista partida en grupos es una sola para «Columnas». */
-const alike = (tables: HTMLTableElement[]): HTMLTableElement[] => {
-  const heads = labelsOf(tables[0] ?? null).join("|")
-  return tables.filter((table) => labelsOf(table).join("|") === heads)
-}
 
 const showColumns = (table: HTMLTableElement, hidden: ReadonlySet<number>): void => {
   const offset = selectionOffset(table)
@@ -56,10 +50,11 @@ export function ColumnsMenu({ className }: { className?: string }) {
   const chosenRef = useRef(chosen)
 
   const apply = useCallback((): void => {
-    const tables = alike(tablesNear(anchor.current))
-    const next = labelsOf(tables[0] ?? null)
+    const table = tableNear(anchor.current)
+    const next = labelsOf(table)
     setLabels((current) => (current.length === next.length && current.every((label, index) => label === next[index]) ? current : next))
-    for (const table of tables) showColumns(table, hiddenIn(next, chosenRef.current))
+    if (table === null) return
+    showColumns(table, hiddenIn(next, chosenRef.current))
   }, [])
 
   useEffect(() => {
@@ -74,7 +69,8 @@ export function ColumnsMenu({ className }: { className?: string }) {
     watcher.observe(root, { childList: true, subtree: true })
     return () => {
       watcher.disconnect()
-      for (const table of alike(tablesNear(holder))) showColumns(table, NONE)
+      const table = tableNear(holder)
+      if (table !== null) showColumns(table, NONE)
     }
   }, [apply])
 

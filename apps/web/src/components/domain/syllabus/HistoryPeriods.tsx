@@ -129,8 +129,8 @@ export function HistoryPeriods({ path, periods, error, onRetry }: HistoryPeriods
 
 type HistoryPeriodFrameProps = {
   title: string | null
-  /** Debajo del título: el período cuando el título es una carrera, o la carrera cuando es una sola. */
-  description?: string
+  /** Debajo del título, el camino: el período y la facultad de esa carrera. */
+  description?: ReactNode
   back: { href: string; label: string }
   loading: boolean
   children: ReactNode
