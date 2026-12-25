@@ -3,12 +3,12 @@ import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { governanceWriteTx } from "./governanceWriteStore"
 
-function recordingDatabase() {
+function recordingDatabase(answer: (text: string) => unknown[] = () => []) {
   const statements: { text: string; values: unknown[] }[] = []
   const run = async (query: TemplateStringsArray | Prisma.Sql, ...values: unknown[]) => {
     const sql = query instanceof Prisma.Sql ? query : Prisma.sql(query, ...values)
     statements.push({ text: sql.text, values: sql.values })
-    return []
+    return answer(sql.text)
   }
   return { db: { $queryRaw: run, $executeRaw: run } as unknown as Db, statements }
 }
@@ -33,5 +33,15 @@ describe("governanceWriteTx faculty creation", () => {
     expect(statements).toHaveLength(1)
     expect(statements[0].text).toContain("insert into facultades")
     expect(statements[0].values).toContain("Facultad de Salud")
+  })
+})
+
+describe("governanceWriteTx career deactivation", () => {
+  it("retires the roles of the career without closing the session of anybody", async () => {
+    const assignment = { id: "01a1c5ba-0000-7000-8000-0000000000a1", user_id: "01a1c5ba-0000-7000-8000-0000000000b1" }
+    const { db, statements } = recordingDatabase((text) => (text.includes("for update") && text.includes("asignaciones_rol.carrera_id") ? [assignment] : []))
+    expect(await governanceWriteTx(db, () => undefined, 0).retireCareerUsers(FACULTY)).toBe(1)
+    expect(statements.some(({ text }) => text.includes("update asignaciones_rol set asignacion_rol_activa = false"))).toBe(true)
+    expect(statements.some(({ text }) => text.includes("sesiones_usuario"))).toBe(false)
   })
 })

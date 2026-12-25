@@ -48,7 +48,7 @@ export interface GovernanceWriteTx {
   updateColumns(entity: "facultad" | "carrera" | "periodo", id: string, columns: Record<string, unknown>): Promise<void>
   facultyHasActiveCareers(id: string): Promise<boolean>
   careerInProgress(id: string): Promise<boolean>
-  retireCareerUsers(id: string, exceptUserId: string): Promise<number>
+  retireCareerUsers(id: string): Promise<number>
   setActive(entity: "facultad" | "carrera", id: string, active: boolean): Promise<void>
   guard<T>(confirmed: boolean, careerIds: string[], change: () => Promise<T>): Promise<T>
   sync(confirmed: boolean, careerIds: string[]): Promise<void>
@@ -392,7 +392,7 @@ export async function setGovernanceStatus(request: Request, entity: string, reco
               ? "La carrera participa en un proceso de sílabos en curso. Espere a que se cierre."
               : null
         if (blocked !== null) throw new Rejected(validationError({ record: [blocked] }))
-        if (entity === "carrera") await tx.retireCareerUsers(record.id, session.user.id)
+        if (entity === "carrera") await tx.retireCareerUsers(record.id)
       }
       await tx.setActive(entity as "facultad" | "carrera", record.id, active)
       if (entity === "carrera" && active) await tx.openCareerInProcess(record.id)
