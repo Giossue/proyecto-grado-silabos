@@ -241,7 +241,7 @@ afterAll(async () => {
 
 function call(method: "get" | "put" | "post", path: string, body?: unknown, withCookie = true) {
   const pending = request(app.getHttpServer())[method](path).set("accept", "application/json").set("referer", "http://localhost:3000/admin/plantilla").set("host", "localhost:3000").set("x-csrf-token", golden.csrfToken)
-  if (withCookie) pending.set("cookie", COOKIE)
+  if (withCookie) pending.set("cookie", `${COOKIE}; silabos-ueb.session_token=1`)
   return body === undefined ? pending : pending.set("content-type", "application/json").send(JSON.stringify(body))
 }
 

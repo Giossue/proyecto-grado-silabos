@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { createHash } from "node:crypto"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { NOW, sessionCookie, testConfig } from "../auth/testing"
 import { createRateLimiter } from "../http/throttle"
@@ -183,6 +183,14 @@ describe("POST authentication/account-activation (ManagedUserTest)", () => {
       expect(await response.text()).toBe('{"message":"El enlace de activación no es válido o ya venció.","errors":{"token":["El enlace de activación no es válido o ya venció."]}}')
     }
     expect(accounts[0].verifiedAt).toBeNull()
+  })
+
+  it("does not spend time on the password when the link is not valid", async () => {
+    invitations = []
+    const hashPassword = vi.fn(async () => "hash")
+    const response = await activateAccount(post("account-activation", activation()), { ...deps(), hashPassword })
+    expect(response.status).toBe(422)
+    expect(hashPassword).not.toHaveBeenCalled()
   })
 
   it("refuses an account already activated or deactivated", async () => {

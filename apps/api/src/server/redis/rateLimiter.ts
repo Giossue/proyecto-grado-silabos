@@ -1,5 +1,6 @@
 import type { Redis } from "ioredis"
 import type { RateLimitAttempt, RateLimiter } from "../http/throttle"
+import { limiterKey } from "./limiterKey"
 
 const ATTEMPT_SCRIPT = `local attempts = tonumber(redis.call("get", KEYS[1]) or "0")
 if attempts >= tonumber(ARGV[1]) then
@@ -16,11 +17,11 @@ return {0, redis.call("incr", KEYS[1])}`
 export function createRedisRateLimiter(redis: Redis, prefix: string): RateLimiter {
   return {
     async attempt(key, maxAttempts, decaySeconds, now): Promise<RateLimitAttempt> {
-      const [limited, value] = (await redis.eval(ATTEMPT_SCRIPT, 2, `${prefix}${key}`, `${prefix}${key}:timer`, maxAttempts, decaySeconds, now + decaySeconds)) as [number, number]
+      const [limited, value] = (await redis.eval(ATTEMPT_SCRIPT, 2, `${prefix}${limiterKey(key)}`, `${prefix}${limiterKey(key)}:timer`, maxAttempts, decaySeconds, now + decaySeconds)) as [number, number]
       return limited === 1 ? { limited: true, availableAt: value } : { limited: false, hits: value }
     },
     async attempts(key) {
-      return Number((await redis.get(`${prefix}${key}`)) ?? 0)
+      return Number((await redis.get(`${prefix}${limiterKey(key)}`)) ?? 0)
     },
   }
 }

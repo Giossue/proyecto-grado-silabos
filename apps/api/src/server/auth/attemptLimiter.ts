@@ -1,5 +1,6 @@
 import type { Redis } from "ioredis"
 import { redisPrefix, sharedRedis } from "../redis/connection"
+import { limiterKey } from "../redis/limiterKey"
 
 export interface AttemptLimiter {
   tooManyAttempts(key: string, maxAttempts: number): Promise<boolean>
@@ -17,8 +18,8 @@ end
 return hits`
 
 export function createRedisAttemptLimiter(redis: Redis, prefix: string, now: () => number): AttemptLimiter {
-  const key = (name: string) => `${prefix}${name}`
-  const timer = (name: string) => `${prefix}${name}:timer`
+  const key = (name: string) => `${prefix}${limiterKey(name)}`
+  const timer = (name: string) => `${prefix}${limiterKey(name)}:timer`
   return {
     async tooManyAttempts(name, maxAttempts) {
       if (Number((await redis.get(key(name))) ?? 0) < maxAttempts) return false

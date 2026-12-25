@@ -1,20 +1,45 @@
 const ATOM = String.raw`[\x21\x23-\x27\x2A\x2B\x2D\x2F-\x39\x3D\x3F\x5E-\x7E]+`
 const QUOTED = String.raw`\x22(?:[\x01-\x08\x0B\x0C\x0E-\x1F\x21\x23-\x5B\x5D-\x7F]|(?:\x5C[\x00-\x7F]))*\x22`
-const COUNTED = String.raw`(?:(?:\x22?\x5C[\x00-\x7E]\x22?)|(?:\x22?[^\x5C\x22]\x22?))`
 const OCTET = String.raw`(?:(?:25[0-5])|(?:2[0-4][0-9])|(?:1[0-9]{2})|(?:[1-9]?[0-9]))`
-const HOSTNAME = String.raw`(?:(?!.*[^.]{64,})(?:(?:(?:xn--)?[a-z0-9]+(?:-+[a-z0-9]+)*\.){1,126}){1,}(?:(?:[a-z][a-z0-9]*)|(?:(?:xn--)[a-z0-9]+))(?:-+[a-z0-9]+)*)`
+const HOSTNAME = String.raw`(?:(?!.*[^.]{64,})(?:[a-z0-9]+(?:-+[a-z0-9]+)*\.)+[a-z][a-z0-9]*(?:-+[a-z0-9]+)*)`
 const IPV6_LITERAL = String.raw`(?:IPv6:(?:(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){7})|(?:(?!(?:.*[a-f0-9][:\]]){7,})(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,5})?::(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,5})?)))`
 const IPV4_TAIL = String.raw`(?:(?:IPv6:(?:(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){5}:)|(?:(?!(?:.*[a-f0-9]:){5,})(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,3})?::(?:[a-f0-9]{1,4}(?::[a-f0-9]{1,4}){0,3}:)?)))?${OCTET}(?:\.${OCTET}){3})`
 const FILTER_EMAIL = new RegExp(
-  `^(?!${COUNTED}{255,})(?!${COUNTED}{65,}@)(?:(?:${ATOM})|(?:${QUOTED}))(?:\\.(?:(?:${ATOM})|(?:${QUOTED})))*@(?:${HOSTNAME}|(?:\\[(?:${IPV6_LITERAL}|${IPV4_TAIL})\\]))$`,
+  `^(?:(?:${ATOM})|(?:${QUOTED}))(?:\\.(?:(?:${ATOM})|(?:${QUOTED})))*@(?:${HOSTNAME}|(?:\\[(?:${IPV6_LITERAL}|${IPV4_TAIL})\\]))$`,
   "i",
 )
 
 export type EmailShape = "valid" | "invalid"
 
+/**
+ * Más de 254 caracteres, o más de 64 antes de una arroba, sin contar las comillas que los rodean. Se cuenta de una pasada:
+ * como expresión regular había tantas maneras de repartir las comillas que un correo de 90 letras trababa el servidor.
+ */
+function tooLong(value: string): boolean {
+  let counted = 0
+  let quotes = 0
+  for (let index = 0; index < value.length; index += 1) {
+    const character = value[index]!
+    if (character === '"') {
+      quotes += 1
+      if (quotes > (counted === 0 ? 1 : 2)) return false
+      continue
+    }
+    if (character === "@" && counted >= 65 && quotes <= 1) return true
+    if (character === "\\") {
+      index += 1
+      if (index >= value.length || value.charCodeAt(index) > 0x7e) return false
+    }
+    counted += 1
+    quotes = 0
+    if (counted >= 255) return true
+  }
+  return false
+}
+
 export function filterEmailShape(value: unknown): EmailShape {
   if (typeof value !== "string" || new TextEncoder().encode(value).length > 320) return "invalid"
-  return FILTER_EMAIL.test(value) ? "valid" : "invalid"
+  return !tooLong(value) && FILTER_EMAIL.test(value) ? "valid" : "invalid"
 }
 
 const LOCAL_ATOM = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~\-\u0080-\u{10FFFF}]+$/u

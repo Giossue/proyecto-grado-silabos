@@ -125,14 +125,21 @@ async function activationOutcome(request: Request, deps: RecoveryDeps): Promise<
   const { errors } = await validateSchema(accountActivationSchema(strengthOf()), input)
   if (errors !== null) return gate.decorate(fromController(validationError(errors)))
   const now = deps.runtime.now()
-  const hash = await storedPassword(stringOf(input.password), deps.hashPassword)
-  if (hash === null) return gate.decorate(fromController(serverError()))
+  const tokenHash = createHash("sha256").update(stringOf(input.token)).digest("hex")
+  const usable = async (store: RecoveryStore): Promise<Invitation> => {
+    const invitation = await store.lockInvitation(tokenHash)
+    if (invitation === null || invitation.usedAt !== null || invitation.invalidatedAt !== null || invitation.expiresAt < now) {
+      throw new Refused({ token: [EXPIRED_INVITATION] })
+    }
+    return invitation
+  }
   try {
+    // Calcular la contraseña ocupa al servidor: antes se mira que el enlace sirva.
+    await deps.store.transaction(usable)
+    const hash = await storedPassword(stringOf(input.password), deps.hashPassword)
+    if (hash === null) return gate.decorate(fromController(serverError()))
     await deps.store.transaction(async (store) => {
-      const invitation = await store.lockInvitation(createHash("sha256").update(stringOf(input.token)).digest("hex"))
-      if (invitation === null || invitation.usedAt !== null || invitation.invalidatedAt !== null || invitation.expiresAt < now) {
-        throw new Refused({ token: [EXPIRED_INVITATION] })
-      }
+      const invitation = await usable(store)
       const user = await store.lockUser(invitation.userId)
       if (user === null || !user.active || user.verified) throw new Refused({ token: [USED_INVITATION] })
       await store.activate(user.id, hash, now)
