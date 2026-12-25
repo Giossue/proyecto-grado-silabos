@@ -72,7 +72,9 @@ export function deletionTx(tx: Runner): Omit<DeletionTx, "notifyTeacherLeaving">
     async deleteParallelAssignments(id) {
       await tx.$executeRaw`delete from asignaciones_paralelo where paralelo_id = ${id}::uuid`
     },
-    parallelHasTouchedSyllabus: (id) => exists(tx, Prisma.sql`select * from silabos where paralelo_id = ${id}::uuid and ${TOUCHED_SYLLABUS} and ${SYLLABUS_SCOPE}`),
+    parallelHasTouchedSyllabus: async (id) =>
+      (await exists(tx, Prisma.sql`select * from silabos where paralelo_id = ${id}::uuid and ${TOUCHED_SYLLABUS} and ${SYLLABUS_SCOPE}`)) ||
+      (await exists(tx, Prisma.sql`select * from versiones_silabo where paralelo_id = ${id}::uuid`)),
     async deleteParallelSyllabi(id, reason) {
       await tx.$executeRaw`SET LOCAL app.reinicio_institucional = 'on'`
       await tx.$executeRaw`delete from notificaciones where recurso_id in (select silabo_id from silabos where paralelo_id = ${id}::uuid and ${SYLLABUS_SCOPE})`

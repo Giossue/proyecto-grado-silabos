@@ -37,7 +37,8 @@ export interface ProcessWriteTx {
   lockProcess(id: string): Promise<LockedSyllabusProcess | null>
   lockConvocations(processId: string): Promise<string[]>
   lockSyllabi(convocationIds: string[]): Promise<string[]>
-  startedSyllabi(syllabusIds: string[]): Promise<number>
+  /** Los que ya tienen trabajo, también el que quedó guardado al cambiar de docente. */
+  startedSyllabi(convocationIds: string[]): Promise<number>
   teachersForProcess(processId: string): Promise<string[]>
   coordinatorsForProcess(processId: string): Promise<string[]>
   librarians(): Promise<string[]>
@@ -57,6 +58,8 @@ export interface ProcessWriteTx {
   generateReopened(convocationIds: string[]): Promise<void>
   generateMissing(processId: string): Promise<void>
   updateState(processId: string, state: string): Promise<void>
+  /** Desde ahora se responde con el formulario vigente de la plantilla. */
+  adoptForm(processId: string): Promise<void>
   extendDeadline(processId: string, dueAt: string, extension: number): Promise<void>
   teachersWithPendingWork(processId: string): Promise<string[]>
 }
@@ -119,7 +122,7 @@ export async function deleteBoundProcess(original: Request, session: AppSession,
       if (locked.state === "cerrado") reject({ process: ["Un proceso de sílabos cerrado no se elimina: queda como historial."] })
       const convocations = await tx.lockConvocations(locked.id)
       const syllabi = await tx.lockSyllabi(convocations)
-      if ((await tx.startedSyllabi(syllabi)) > 0) reject({ process: [`${STARTED_SYLLABI}.`] })
+      if ((await tx.startedSyllabi(convocations)) > 0) reject({ process: [`${STARTED_SYLLABI}.`] })
       const people = [...new Set([...(await tx.teachersForProcess(locked.id)), ...(await tx.coordinatorsForProcess(locked.id)), ...(await tx.librarians())])]
       const recipients = people.filter((person) => person !== session.user.id)
       await tx.purge(syllabi)
@@ -187,8 +190,9 @@ export async function resumeBoundProcess(original: Request, session: AppSession,
       if (change !== null) {
         const plan = await tx.templateImpact(locked.id, null)
         if (plan.summary.affected && !requestBoolean(input.confirmar_rehacer)) return plan.summary
-        if (plan.summary.affected) await tx.adaptToTemplate(locked.id, plan, change)
+        await tx.adaptToTemplate(locked.id, plan, change)
       }
+      await tx.adoptForm(locked.id)
       await tx.updateState(locked.id, "en_curso")
       await tx.generateMissing(locked.id)
       await notifyProcessResumed(tx, locked, deps)
@@ -259,7 +263,8 @@ export async function extendBoundProcessDeadline(original: Request, session: App
       }
       const extension = locked.extensions + 1
       await tx.extendDeadline(locked.id, iso8601(requested), extension)
-      if (change !== null && templatePlan?.summary.affected) await tx.adaptToTemplate(locked.id, templatePlan, change)
+      if (change !== null && templatePlan !== null) await tx.adaptToTemplate(locked.id, templatePlan, change)
+      if (reopening) await tx.adoptForm(locked.id)
       if (plan !== null) await tx.applyPlan(plan, convocationIds)
       if (reopened.length > 0) await tx.generateReopened(reopened)
       await storeInternalNotifications(tx.notifications, {

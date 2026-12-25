@@ -65,6 +65,9 @@ const lockVersion = () => requiredField("versión de edición", [is.integer(), i
 
 export const lockVersionSchema = z.object({ version_bloqueo: lockVersion() })
 
+/** Sin pregunta se recupera la versión entera. */
+export const restoreVersionSchema = lockVersionSchema.extend({ pregunta: nullableField("pregunta", [is.string(), is.max(120)]) })
+
 export const TEACHER_ASSISTANT_MESSAGE_MAX = 4000
 
 export function teacherAssistantRequestSchema(messageCharacters: number = TEACHER_ASSISTANT_MESSAGE_MAX) {

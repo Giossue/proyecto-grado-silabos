@@ -211,7 +211,7 @@ describe("SyllabusProcessActions", () => {
     expect(menuItem(view, "Prorrogar plazo")?.disabled).toBe(false)
   })
 
-  const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 2, back_to_draft: 1 }] }
+  const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 2, back_to_draft: 1, questions: ["Tema", "Objetivo", "Métodos", "Técnicas", "Recursos", "Ambientes", "Horario", "Aula"].map((name, index) => ({ name, syllabi: index === 0 ? 2 : 1 })), careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 2, back_to_draft: 1 }] }
   const templateChanged = () =>
     new ApiError("La plantilla cambió durante la pausa. Confirme para aplicarla a los sílabos afectados.", 422, {}, { code: "plantilla_cambiada", impact: IMPACT })
   const dialogButton = (name: string): HTMLButtonElement =>
@@ -226,7 +226,10 @@ describe("SyllabusProcessActions", () => {
 
     const dialog = document.body.querySelector('[role="dialog"], [role="alertdialog"]')!
     expect(dialog.textContent).toContain("La plantilla cambió durante la pausa. Confirme para aplicarla a los sílabos afectados")
-    expect(dialog.textContent).toContain("2 sílabos pierden respuestas que el formulario nuevo ya no acepta")
+    expect(dialog.textContent).toContain("2 sílabos pierden respuestas que el formulario nuevo ya no acepta; quedan en «Versiones anteriores»")
+    expect([...dialog.querySelectorAll("[data-impact-questions] li")].map((item) => item.textContent)).toEqual([
+      "«Tema», en 2 sílabos", "«Objetivo», en 1 sílabo", "«Métodos», en 1 sílabo", "«Técnicas», en 1 sílabo", "«Recursos», en 1 sílabo", "«Ambientes», en 1 sílabo", "Y 2 preguntas más",
+    ])
     expect(dialog.textContent).toContain("1 sílabo enviado o aprobado vuelve a borrador y conserva su historial")
     expect(dialog.textContent).toContain("4 sílabos siguen igual")
     expect(transitionProcess).toHaveBeenCalledTimes(1)

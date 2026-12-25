@@ -116,7 +116,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
   it("resume cuántos sílabos siguen igual, pierden respuestas o vuelven a borrador", async () => {
     const { plan } = await applied()
 
-    expect(plan.summary).toEqual({ affected: true, counted: true, in_progress: 4, keep: 1, lose: 3, back_to_draft: 2, careers: [{ name: "Software", in_progress: 4, keep: 1, lose: 3, back_to_draft: 2 }] })
+    expect(plan.summary).toEqual({ affected: true, counted: true, in_progress: 4, keep: 1, lose: 3, back_to_draft: 2, questions: [], careers: [{ name: "Software", in_progress: 4, keep: 1, lose: 3, back_to_draft: 2 }] })
   })
 
   it("cambia solo los afectados, conserva el historial y no recrea ninguno", async () => {
@@ -152,7 +152,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
         userId: TEACHER_ONE,
         type: "proceso.plantilla_rehecho",
         title: "Sílabo por corregir",
-        message: "Redes. Cambió la plantilla y perdió respuestas que el formulario nuevo ya no acepta.",
+        message: "Redes. Cambió la plantilla y perdió respuestas que el formulario nuevo ya no acepta. Las encuentra en «Versiones anteriores» del sílabo.",
         resourceType: "proceso_silabos",
         resourceId: PROCESS,
       },
@@ -160,7 +160,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
         userId: TEACHER_THREE,
         type: "proceso.plantilla_rehecho",
         title: "Sílabos por corregir",
-        message: "Cambió la plantilla. Volvieron a borrador: Cálculo y Física. Perdieron respuestas que el formulario nuevo ya no acepta: Cálculo y Física.",
+        message: "Cambió la plantilla. Volvieron a borrador: Cálculo y Física. Perdieron respuestas que el formulario nuevo ya no acepta: Cálculo y Física. Las encuentra en «Versiones anteriores» de cada sílabo.",
         resourceType: "proceso_silabos",
         resourceId: PROCESS,
       },

@@ -8,6 +8,7 @@ import { systemNow } from "../shared/clock"
 import { requiredDocumentsOn } from "../academic/requiredDocuments"
 import { careerOpeningOn, facultiesWithoutLogo, templateHasDocument } from "./convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "./processes"
+import { adoptCurrentForm, forgetFinishedVersions } from "./syllabusVersionStore"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_COLUMNS = Prisma.sql`convocatorias_universidad.convocatoria_universidad_id::text as id, convocatorias_universidad.estado_convocatoria_universidad as state,
@@ -19,7 +20,9 @@ const PROCESS_COLUMNS = Prisma.sql`convocatorias_universidad.convocatoria_univer
     and exists (select 1 from convocatorias_universidad vigente where vigente.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)))::int as "convocationsCount",
   convocatorias_universidad.cantidad_prorrogas as extensions,
   (select count(*) from silabos inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
-    where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int as "startedCount"`
+    where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int
+    + (select count(*) from versiones_silabo inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = versiones_silabo.convocatoria_carrera_id
+      where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id)::int as "startedCount"`
 
 function processes(executor: Db, tail: Prisma.Sql): Promise<ProcessRow[]> {
   return rowsOf<ProcessRow>(
@@ -70,6 +73,8 @@ function processTx(executor: Db, afterCommit: AfterCommit, now: number): Process
       const id = uuid7()
       await executor.$executeRaw`insert into convocatorias_universidad (convocatoria_universidad_id, fecha_inicio, fecha_entrega, estado_convocatoria_universidad, periodo_academico_id)
         values (${id}::uuid, ${startsAt}::timestamptz, ${dueAt}::timestamptz, ${"en_curso"}, ${periodId}::uuid)`
+      await adoptCurrentForm(executor, id)
+      await forgetFinishedVersions(executor)
       return id
     },
     async openCareers(processId) {

@@ -1,4 +1,5 @@
 import { COPYABLE_STATES } from "@silabos/shared/lib/syllabusStates"
+import { carriedAnswers } from "@silabos/shared/lib/formChanges"
 import { acceptedAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { formQuestions, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { HttpFailure, Missing, reportedServerError } from "../http/failures"
@@ -26,6 +27,8 @@ import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { FORMATION_FIELD } from "./teacherFields"
 import type { AnswersTx } from "./teacherAnswersStore"
+import { changesSince } from "./templateImpact"
+import type { EarlierAnswers, StoredVersion, VersionReason } from "./syllabusVersionStore"
 
 export type LockedDraft = { id: string; state: string; version: number; subjectId: string; started?: boolean }
 
@@ -34,7 +37,10 @@ export interface DraftStartTx extends Pick<AnswersTx, "templateForm" | "storedAn
   templateStore: TemplateStore
   logos: LogoStore
   lockSyllabus(id: string): Promise<LockedDraft | null>
-  previousPeriodSource(syllabusId: string, subjectId: string, userId: string): Promise<string | null>
+  previousAnswers(syllabusId: string, userId: string): Promise<EarlierAnswers | null>
+  version(id: string, syllabusId: string, userId: string): Promise<StoredVersion | null>
+  /** Guarda cómo estaba el sílabo antes de reemplazar lo escrito. */
+  keepVersion(syllabusId: string, reason: Extract<VersionReason, "copia_paralelo" | "recuperacion">, now: number): Promise<void>
   start(syllabusId: string, now: number): Promise<void>
   copied(syllabusId: string, version: number, now: number, state: string): Promise<void>
 }
@@ -60,7 +66,7 @@ export function defaultDraftStartDeps(prisma: PrismaService): DraftStartDeps {
 
 const CONFLICT = "El borrador cambió en otra sesión. Recargue antes de continuar."
 
-class Rejected extends Error {
+export class Rejected extends Error {
   constructor(readonly response: Response) {
     super("rejected")
   }
@@ -83,13 +89,13 @@ async function bound(request: Request, syllabusId: string, sourceId: string | nu
   return { session: auth.session, ...auth.bound }
 }
 
-async function payloadWithin(tx: DraftStartTx, request: Request, session: AppSession, syllabusId: string, deps: DraftStartDeps): Promise<PhpRecord> {
+export async function payloadWithin(tx: DraftStartTx, request: Request, session: AppSession, syllabusId: string, deps: DraftStartDeps): Promise<PhpRecord> {
   const current = await tx.detail.syllabus(syllabusId, session.user.id)
   if (current === null) throw new Missing(MODELS.syllabus, syllabusId)
   return syllabusPayload(request, session, current, { bridge: deps.bridge, store: tx.detail, templates: tx.templateStore, logos: tx.logos, today: deps.today })
 }
 
-async function run(original: Request, work: () => Promise<Response>): Promise<Response> {
+export async function run(original: Request, work: () => Promise<Response>): Promise<Response> {
   try {
     return await work()
   } catch (error) {
@@ -100,17 +106,18 @@ async function run(original: Request, work: () => Promise<Response>): Promise<Re
   }
 }
 
-async function formOf(tx: DraftStartTx): Promise<TemplateForm> {
+export async function formOf(tx: Pick<DraftStartTx, "templateForm">): Promise<TemplateForm> {
   const form = await tx.templateForm()
   if (form === null) throw new Missing(MODELS.template)
   return writableForm(form)
 }
 
-async function previousPeriodAnswers(tx: DraftStartTx, form: TemplateForm, syllabus: LockedDraft, userId: string): Promise<TemplateAnswers> {
-  const source = await tx.previousPeriodSource(syllabus.id, syllabus.subjectId, userId)
-  if (source === null) return {}
+/** Las respuestas de antes en el formulario de hoy. De otro periodo no se traen las fechas ni la formación del docente. */
+export function broughtAnswers(form: TemplateForm, { answers, form: before, sameProcess }: EarlierAnswers): TemplateAnswers {
+  const brought = acceptedAnswers(form, carriedAnswers(answers, changesSince(before, form)))
+  if (sameProcess) return brought
   const own = new Set([FORMATION_FIELD, ...formQuestions(form).filter(({ question }) => question.tipo === "fecha").map(({ question }) => question.clave)])
-  return Object.fromEntries(Object.entries(acceptedAnswers(form, await tx.storedAnswers(source))).filter(([clave]) => !own.has(clave)))
+  return Object.fromEntries(Object.entries(brought).filter(([clave]) => !own.has(clave)))
 }
 
 export async function startDraft(request: Request, syllabusId: string, deps: DraftStartDeps): Promise<Response> {
@@ -129,7 +136,8 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
         if (locked.state !== "sin_iniciar") throw new Rejected(validationError({ syllabus: ["El borrador ya se inició o no se puede editar."] }))
         if (locked.started === true) return payloadWithin(tx, request, session, locked.id, deps)
         const form = await formOf(tx)
-        await tx.saveAnswers(locked.id, { ...(await tx.storedAnswers(locked.id)), ...(await previousPeriodAnswers(tx, form, locked, session.user.id)) })
+        const earlier = await tx.previousAnswers(locked.id, session.user.id)
+        await tx.saveAnswers(locked.id, { ...(await tx.storedAnswers(locked.id)), ...(earlier === null ? {} : broughtAnswers(form, earlier)) })
         const now = deps.now()
         await tx.start(locked.id, now)
         return payloadWithin(tx, request, session, locked.id, deps)
@@ -138,7 +146,7 @@ export async function startDraftFor(request: Request, { session, syllabus }: Dra
     })
 }
 
-function conflict(request: Request, version: number): Response {
+export function conflict(request: Request, version: number): Response {
   return expectsJson(request)
     ? apiJson({ message: CONFLICT, code: "conflicto_version_borrador", version_bloqueo_actual: version }, 409)
     : apiJson({ message: CONFLICT }, 409)
@@ -172,9 +180,10 @@ export async function copySyllabusContentFor(request: Request, auth: DraftStartB
           throw new Rejected(validationError({ syllabus: ["Solo puede copiar el contenido de otro paralelo suyo de la misma asignatura a un sílabo editable."] }))
         }
         if (locked.version !== lockVersion) throw new Rejected(conflict(original, locked.version))
+        const now = deps.now()
+        await tx.keepVersion(locked.id, "copia_paralelo", now)
         await tx.saveAnswers(locked.id, acceptedAnswers(await formOf(tx), await tx.storedAnswers(source.id)))
         const version = locked.version + 1
-        const now = deps.now()
         await tx.copied(locked.id, version, now, locked.state === "correccion_solicitada" ? locked.state : "borrador")
         return payloadWithin(tx, request, session, locked.id, deps)
       })

@@ -8,6 +8,7 @@ import type { IdentificationSource } from "./identificationCard"
 import { authoredBySql, currentTeacherSql, SYLLABUS_EXISTS } from "./syllabusSql"
 import { CAMPUS_FIELD, COREQUISITES_FIELD, documentText, FORMATION_FIELD } from "./teacherFields"
 import { answeredDocuments, answersTxOn } from "./teacherAnswersStore"
+import { keepProgress, keepVersions } from "./syllabusVersionStore"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 const factsOf = (userId: string): Prisma.Sql => Prisma.sql`select silabos.silabo_id as id, silabos.estado_silabo as state, convocatorias_carreras.carrera_id as "careerId",
@@ -70,6 +71,7 @@ function draftTx(executor: Executor): DraftFieldTx {
       )
       return row ? { id: row.id, state: row.state, version: Number(row.version), subjectId: row.subjectId, started: row.started === true } : null
     },
+    keepProgress: (syllabusId, now, erasing) => (erasing ? keepVersions(executor, [syllabusId], "respuesta_borrada", now) : keepProgress(executor, syllabusId, now)),
     async saveDraft(syllabusId, version, savedAt, state) {
       await executor.$executeRaw`update silabos set estado_silabo = ${state}, version_borrador = ${version}, guardado_en = ${fromEpoch(savedAt)} where silabos.silabo_id = ${syllabusId}::uuid`
     },

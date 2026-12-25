@@ -76,6 +76,7 @@ const fields = live<DraftFieldDeps>(() => ({
       work({
         lockSyllabus: async (id) => ({ id, state: "borrador", version: 3, subjectId: facts.subjectId }),
         saveDraft: async () => undefined,
+        keepProgress: async () => undefined,
         templateForm: async () => FORM,
         storedAnswers: async () => ({ ...answers }),
         saveAnswers: async () => undefined,

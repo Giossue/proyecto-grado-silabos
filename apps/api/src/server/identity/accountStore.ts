@@ -175,6 +175,7 @@ export function accountTx(db: Db): AccountTx {
         () => Prisma.sql`select "asignacion_paralelo_id" from "asignaciones_paralelo" where "asignaciones_paralelo"."asignacion_rol_id" in ${grantsOf(userId)} and "asignaciones_paralelo"."asignacion_paralelo_activa" = ${true}`,
         () => Prisma.sql`select "revision_silabo_id" from "revisiones_silabo" where "revisiones_silabo"."enviado_por" = ${userId}`,
         () => Prisma.sql`select "silabo_id" from "silabos" where "silabos"."docente_cierre_id" = ${userId}`,
+        () => Prisma.sql`select "version_silabo_id" from "versiones_silabo" where "versiones_silabo"."usuario_id" = ${userId}`,
         () => Prisma.sql`select "exportacion_silabo_id" from "exportaciones_silabo" where "exportaciones_silabo"."solicitado_por" = ${userId}`,
         () => Prisma.sql`select "archivo_id" from "archivos" where "archivos"."subido_por" = ${userId}`,
         () => Prisma.sql`select "firma_silabo_id" from "firmas_silabo" where "firmas_silabo"."usuario_id" = ${userId}`,

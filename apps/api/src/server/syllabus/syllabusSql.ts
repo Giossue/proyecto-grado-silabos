@@ -82,6 +82,12 @@ export function careerIs(column: Prisma.Sql, careerId: string | null): Prisma.Sq
   return careerId === null ? Prisma.sql`${column} is null` : Prisma.sql`${column} = ${careerId}::uuid`
 }
 
+const plainName = (subject: string): string => `regexp_replace(translate(lower(btrim(${subject}.nombre_asignatura)), 'áéíóúüñ', 'aeiouun'), '\\s+', ' ', 'g')`
+
+/** La misma materia, o la que lleva su nombre en otra malla de la carrera. El código no basta: otra malla puede darlo a otra materia. */
+export const sameSubject = (left: string, right: string): Prisma.Sql =>
+  Prisma.raw(`(${left}.asignatura_id = ${right}.asignatura_id or (${left}.carrera_id = ${right}.carrera_id and ${left}.malla_id <> ${right}.malla_id and ${plainName(left)} = ${plainName(right)}))`)
+
 /** Quien escribió lo que el sílabo tiene hoy: quien llevaba el paralelo la última vez que se guardó. */
 export const WRITER = Prisma.sql`(select rol_escritor.usuario_id from asignaciones_paralelo asignacion_escritor
   inner join asignaciones_rol rol_escritor on rol_escritor.asignacion_rol_id = asignacion_escritor.asignacion_rol_id

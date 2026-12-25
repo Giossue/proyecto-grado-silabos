@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { describe, expect, it } from "vitest"
-import { impactsOf, impactSummary, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
+import { changesSince, impactsOf, impactSummary, NO_IMPACT, syllabusImpact, type SyllabusImpact } from "./templateImpact"
 
 const question = (clave: string, rest: Record<string, unknown>) => ({ clave, nombre: clave, obligatoria: true, ...rest })
 const TEMA = question("tema", { tipo: "corta" })
@@ -12,20 +12,22 @@ const formOf = (...preguntas: unknown[]): TemplateForm => templateFormSchema.par
 const FORM = formOf(TEMA, RECURSOS, MODALIDAD, NOTA)
 const COMPLETE = { tema: "Redes", recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" }
 
+const SAME = { affected: false, lost: false, lostQuestions: [], backToDraft: false, moved: false }
+
 describe("qué sílabos afecta un cambio del formulario", () => {
   it("nadie, si el cambio no toca respuestas: nombre, ayuda u orden", () => {
     const renamed = formOf(MODALIDAD, { ...TEMA, nombre: "Tema central", ayuda: "Escriba el tema" }, NOTA, RECURSOS)
 
     for (const state of ["sin_iniciar", "borrador", "en_revision", "correccion_solicitada", "aprobado"]) {
-      expect(syllabusImpact(renamed, { state, answers: COMPLETE })).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+      expect(syllabusImpact(renamed, { state, answers: COMPLETE })).toEqual({ ...SAME, answers: COMPLETE })
     }
   })
 
   it("un borrador pierde la respuesta de una pregunta que ya no está y sigue en borrador", () => {
     expect(syllabusImpact(formOf(RECURSOS, MODALIDAD, NOTA), { state: "borrador", answers: COMPLETE })).toEqual({
+      ...SAME,
       affected: true,
       lost: true,
-      backToDraft: false,
       answers: { recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" },
     })
   })
@@ -42,7 +44,7 @@ describe("qué sílabos afecta un cambio del formulario", () => {
     const answers = { tabla: { fila: [{ autor: "Ana", nivel: "Alto" }, { autor: "Luis", nivel: "Bajo" }] } }
     const renamed = formOf(question("tabla", { tipo: "tabla", ajustes: { cuadricula: grid(["Alto", "Medio"]) } }))
 
-    expect(syllabusImpact(renamed, { state: "borrador", answers })).toEqual({ affected: true, lost: true, backToDraft: false, answers: { tabla: { fila: [{ autor: "Ana", nivel: "Alto" }, { autor: "Luis" }] } } })
+    expect(syllabusImpact(renamed, { state: "borrador", answers })).toEqual({ ...SAME, affected: true, lost: true, lostQuestions: ["tabla"], answers: { tabla: { fila: [{ autor: "Ana", nivel: "Alto" }, { autor: "Luis" }] } } })
   })
 
   it("quitar una pregunta sin responder no afecta a nadie", () => {
@@ -60,7 +62,7 @@ describe("qué sílabos afecta un cambio del formulario", () => {
   it("una pregunta obligatoria nueva que se le muestra devuelve a borrador a un enviado, sin perder nada", () => {
     const asked = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, question("bibliografia", { tipo: "corta" }))
 
-    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE })).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+    expect(syllabusImpact(asked, { state: "en_revision", answers: COMPLETE })).toEqual({ ...SAME, affected: true, backToDraft: true, answers: COMPLETE })
     expect(syllabusImpact(asked, { state: "borrador", answers: COMPLETE })).toMatchObject({ affected: false })
     expect(syllabusImpact(asked, { state: "correccion_solicitada", answers: COMPLETE })).toMatchObject({ affected: false })
   })
@@ -74,6 +76,46 @@ describe("qué sílabos afecta un cambio del formulario", () => {
 
   it("un enviado completo sigue igual con el mismo formulario", () => {
     expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE })).toMatchObject({ affected: false })
+  })
+})
+
+describe("lo que se conserva cuando el formulario cambia", () => {
+  const document = (...lines: string[]) => ({ type: "doc", content: lines.map((line) => ({ type: "paragraph", content: [{ type: "text", text: line }] })) })
+  const changed = (before: TemplateForm, now: TemplateForm, answers: Record<string, unknown>, state = "borrador") => syllabusImpact(now, { state, answers }, null, changesSince(before, now))
+
+  it("corregir el texto de una opción cambia la respuesta por el texto nuevo", () => {
+    const now = formOf(TEMA, RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["Presencial (aula)", "En línea"] } }, NOTA)
+
+    expect(changed(FORM, now, COMPLETE)).toEqual({ ...SAME, moved: true, answers: { ...COMPLETE, modalidad: "Presencial (aula)" } })
+  })
+
+  it("una pregunta eliminada y creada otra vez con el mismo nombre conserva la respuesta", () => {
+    const now = formOf({ ...TEMA, clave: "tema_2" }, RECURSOS, MODALIDAD, NOTA)
+
+    expect(changed(FORM, now, COMPLETE)).toEqual({ ...SAME, moved: true, answers: { tema_2: "Redes", recursos: COMPLETE.recursos, modalidad: "Presencial" } })
+  })
+
+  it("pasar de párrafo a lista, y al revés, conserva lo escrito", () => {
+    const [paragraph, list] = [formOf(question("temas", { tipo: "parrafo" })), formOf(question("temas", { tipo: "lista" }))]
+
+    expect(changed(paragraph, list, { temas: document("Redes", "Datos") })).toEqual({ ...SAME, moved: true, answers: { temas: ["Redes", "Datos"] } })
+    expect(changed(list, paragraph, { temas: ["Redes", "Datos"] })).toEqual({ ...SAME, moved: true, answers: { temas: document("Redes", "Datos") } })
+  })
+
+  it("lo que ya no cabe se pierde y se dice de qué pregunta era, con el nombre que tenía", () => {
+    const now = formOf(RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["A distancia"] } }, NOTA)
+
+    expect(changed(formOf({ ...TEMA, nombre: "Tema de la clase" }, RECURSOS, MODALIDAD, NOTA), now, COMPLETE)).toMatchObject({ affected: true, lost: true, lostQuestions: ["Tema de la clase", "modalidad"], answers: { recursos: COMPLETE.recursos } })
+  })
+
+  it("una respuesta que ni el formulario anterior tenía se cuenta como perdida, sin mostrar su clave", () => {
+    expect(changed(FORM, FORM, { ...COMPLETE, clave_antigua: "Algo" })).toMatchObject({ lost: true, lostQuestions: [] })
+  })
+
+  it("un enviado cuyo formulario cambió vuelve a borrador con la respuesta ya corregida, sin contarla como perdida", () => {
+    const now = formOf(TEMA, RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["Presencial (aula)", "En línea"] } }, NOTA)
+
+    expect(syllabusImpact(now, { state: "aprobado", answers: COMPLETE, sent: { form: FORM, word: null } }, null, changesSince(FORM, now))).toEqual({ ...SAME, affected: true, backToDraft: true, answers: { ...COMPLETE, modalidad: "Presencial (aula)" } })
   })
 })
 
@@ -105,49 +147,49 @@ describe("los enviados y aprobados comparan su envío con la plantilla actual", 
   it("uno en revisión cuyo formulario cambió solo en el nombre de una pregunta vuelve a borrador, sin perder nada", () => {
     const renamed = formOf({ ...TEMA, nombre: "Tema central" }, RECURSOS, MODALIDAD, NOTA)
 
-    expect(syllabusImpact(renamed, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+    expect(syllabusImpact(renamed, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ ...SAME, affected: true, backToDraft: true, answers: COMPLETE })
   })
 
   it("uno aprobado vuelve a borrador cuando el formulario suma una pregunta opcional", () => {
     const longer = formOf(TEMA, RECURSOS, MODALIDAD, NOTA, question("observaciones", { tipo: "corta", obligatoria: false }))
 
-    expect(syllabusImpact(longer, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+    expect(syllabusImpact(longer, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ ...SAME, affected: true, backToDraft: true, answers: COMPLETE })
   })
 
   it("uno aprobado que se envió con el tipo anterior de «Elegir una» sigue igual", () => {
     const earlier = { secciones: FORM.secciones.map((section) => ({ ...section, preguntas: section.preguntas.map((item) => (item.tipo === "desplegable" ? { ...item, tipo: "opciones" } : item)) })) }
 
-    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(earlier) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(earlier) }, WORD)).toEqual({ ...SAME, answers: COMPLETE })
   })
 
   it("uno en revisión sigue igual cuando solo cambió la ayuda de una pregunta", () => {
     const helped = formOf({ ...TEMA, ayuda: "Escriba el tema" }, RECURSOS, MODALIDAD, NOTA)
 
-    expect(syllabusImpact(helped, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+    expect(syllabusImpact(helped, { state: "en_revision", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ ...SAME, answers: COMPLETE })
   })
 
   it("uno aprobado sigue igual cuando solo cambió si la IA puede leer una sección", () => {
     const unread = { ...FORM, secciones: FORM.secciones.map((section) => ({ ...section, ia_puede_leer: false })) }
 
-    expect(syllabusImpact(unread, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+    expect(syllabusImpact(unread, { state: "aprobado", answers: COMPLETE, sent: sent(FORM) }, WORD)).toEqual({ ...SAME, answers: COMPLETE })
   })
 
   it("uno aprobado vuelve a borrador cuando su Word de envío no es el actual; el mismo archivo con otro registro no cuenta", () => {
-    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ affected: true, lost: false, backToDraft: true, answers: COMPLETE })
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ ...SAME, affected: true, backToDraft: true, answers: COMPLETE })
     expect(syllabusImpact(FORM, { state: "aprobado", answers: COMPLETE, sent: sent(FORM, { ...OLD_WORD, sha256: WORD.sha256 }) }, WORD)).toMatchObject({ affected: false })
   })
 
   it("un borrador con otro Word y otro formulario sigue en borrador sin perder nada", () => {
     const renamed = formOf({ ...TEMA, nombre: "Tema central" }, RECURSOS, MODALIDAD, NOTA)
 
-    expect(syllabusImpact(renamed, { state: "borrador", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ affected: false, lost: false, backToDraft: false, answers: COMPLETE })
+    expect(syllabusImpact(renamed, { state: "borrador", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({ ...SAME, answers: COMPLETE })
   })
 
   it("un borrador sigue perdiendo solo las respuestas que el formulario nuevo ya no acepta, aunque su envío fuera distinto", () => {
     expect(syllabusImpact(formOf(RECURSOS, MODALIDAD, NOTA), { state: "borrador", answers: COMPLETE, sent: sent(FORM, OLD_WORD) }, WORD)).toEqual({
+      ...SAME,
       affected: true,
       lost: true,
-      backToDraft: false,
       answers: { recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" },
     })
   })
@@ -161,7 +203,7 @@ describe("los enviados y aprobados comparan su envío con la plantilla actual", 
 })
 
 describe("el resumen de los sílabos afectados", () => {
-  const impact = (overrides: Partial<SyllabusImpact>): SyllabusImpact => ({ affected: false, lost: false, backToDraft: false, answers: {}, ...overrides })
+  const impact = (overrides: Partial<SyllabusImpact>): SyllabusImpact => ({ ...SAME, answers: {}, ...overrides })
 
   it("no cuenta nada cuando nadie está afectado", () => {
     expect(impactSummary([{ career: "Software", impact: impact({}) }])).toEqual(NO_IMPACT)
@@ -172,18 +214,22 @@ describe("el resumen de los sílabos afectados", () => {
     expect(
       impactSummary([
         { career: "Software", impact: impact({}) },
-        { career: "Software", impact: impact({ affected: true, lost: true }) },
-        { career: "Redes", impact: impact({ affected: true, backToDraft: true }) },
+        { career: "Software", impact: impact({ affected: true, lost: true, lostQuestions: ["Tema", "Recursos"] }) },
+        { career: "Redes", impact: impact({ affected: true, lost: true, lostQuestions: ["Tema"], backToDraft: true }) },
       ]),
     ).toEqual({
       affected: true,
       counted: true,
       in_progress: 3,
       keep: 1,
-      lose: 1,
+      lose: 2,
       back_to_draft: 1,
+      questions: [
+        { name: "Tema", syllabi: 2 },
+        { name: "Recursos", syllabi: 1 },
+      ],
       careers: [
-        { name: "Redes", in_progress: 1, keep: 0, lose: 0, back_to_draft: 1 },
+        { name: "Redes", in_progress: 1, keep: 0, lose: 1, back_to_draft: 1 },
         { name: "Software", in_progress: 2, keep: 1, lose: 1, back_to_draft: 0 },
       ],
     })

@@ -152,6 +152,7 @@ model convocatorias_carreras {
   carreras                                  carreras                  @relation(fields: [carrera_id], references: [carrera_id], onUpdate: NoAction, map: "convocatorias_carreras_carrera_id_fk")
   convocatorias_universidad                 convocatorias_universidad @relation(fields: [convocatoria_universidad_id], references: [convocatoria_universidad_id], onUpdate: NoAction, map: "convocatorias_carreras_convocatoria_universidad_id_fk")
   silabos                                   silabos[]
+  versiones_silabo                          versiones_silabo[]
 
   @@unique([carrera_id, convocatoria_universidad_id], map: "convocatorias_carreras_carrera_id_convocatoria_unica")
   @@index([carrera_id, estado_convocatoria_carrera], map: "convocatorias_carreras_carrera_id_estado_idx")
@@ -170,6 +171,7 @@ model convocatorias_universidad {
   cantidad_prorrogas              Int                      @default(0)
   finalizada_en                   DateTime?                @db.Timestamptz(6)
   creado_en                       DateTime                 @default(now()) @db.Timestamptz(6)
+  formulario_proceso              Json?
   actualizado_en                  DateTime                 @default(now()) @db.Timestamptz(6)
   convocatorias_carreras          convocatorias_carreras[]
   periodos_academicos             periodos_academicos      @relation(fields: [periodo_academico_id], references: [periodo_academico_id], onUpdate: NoAction, map: "convocatorias_universidad_periodo_academico_id_fk")
@@ -458,6 +460,7 @@ model paralelos {
   asignaciones_paralelo asignaciones_paralelo?
   asignaturas           asignaturas            @relation(fields: [asignatura_id], references: [asignatura_id], onUpdate: NoAction, map: "paralelos_asignatura_id_fk")
   silabos               silabos[]
+  versiones_silabo      versiones_silabo[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -583,6 +586,7 @@ model silabos {
   paralelos               paralelos              @relation(fields: [paralelo_id], references: [paralelo_id], onUpdate: NoAction, map: "silabos_paralelo_id_fk")
   sesiones_ia             sesiones_ia[]
   docente_cierre          usuarios?              @relation(fields: [docente_cierre_id], references: [usuario_id], onDelete: Restrict, onUpdate: NoAction, map: "silabos_docente_cierre_id_fk")
+  versiones_silabo        versiones_silabo[]
 
   @@unique([convocatoria_carrera_id, paralelo_id], map: "silabos_convocatoria_carrera_id_paralelo_id_unica")
   @@index([convocatoria_carrera_id, estado_silabo])
@@ -619,6 +623,7 @@ model usuarios {
   sesiones_usuario                                                                 sesiones_usuario[]
   sesiones_ia                                                                      sesiones_ia[]
   silabos_docente_cierre silabos[]
+  versiones_silabo                                                                 versiones_silabo[]
 }
 
 model verificaciones_usuario {
@@ -640,4 +645,27 @@ view docentes_vigentes_silabo {
   paralelo_id            String @db.Uuid
 
   @@unique([silabo_id, asignacion_paralelo_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model versiones_silabo {
+  version_silabo_id       String                 @id @db.Uuid
+  silabo_id               String?                @db.Uuid
+  paralelo_id             String                 @db.Uuid
+  convocatoria_carrera_id String                 @db.Uuid
+  usuario_id              String                 @db.Uuid
+  respuestas              Json
+  formulario              Json?
+  motivo                  String                 @db.VarChar(20)
+  creado_en               DateTime               @default(now()) @db.Timestamptz(0)
+  convocatorias_carreras  convocatorias_carreras @relation(fields: [convocatoria_carrera_id], references: [convocatoria_carrera_id], onUpdate: NoAction, map: "versiones_silabo_convocatoria_carrera_id_fk")
+  paralelos               paralelos              @relation(fields: [paralelo_id], references: [paralelo_id], onUpdate: NoAction, map: "versiones_silabo_paralelo_id_fk")
+  silabos                 silabos?               @relation(fields: [silabo_id], references: [silabo_id], onUpdate: NoAction, map: "versiones_silabo_silabo_id_fk")
+  usuarios                usuarios               @relation(fields: [usuario_id], references: [usuario_id], onUpdate: NoAction, map: "versiones_silabo_usuario_id_fk")
+
+  @@index([convocatoria_carrera_id])
+  @@index([paralelo_id])
+  @@index([silabo_id, creado_en])
+  @@index([usuario_id])
 }

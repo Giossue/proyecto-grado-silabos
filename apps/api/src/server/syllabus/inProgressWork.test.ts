@@ -57,6 +57,7 @@ describe("InProgressWork locking", () => {
       "SET LOCAL app.reinicio_institucional = 'on'",
       "delete from firmas_silabo",
       "delete from notificaciones",
+      "delete from versiones_silabo",
       "update mensajes_ia mensaje",
       "update sesiones_ia sesion",
       "delete from silabos",
@@ -165,6 +166,37 @@ describe("the chats of the assistant when their syllabus goes away", () => {
 
   it("say it was started again when the teacher changes", async () => {
     expect(await endings((work) => work.restartForParallel(PARALLEL))).toEqual(["reiniciado", "cambió el docente del paralelo"])
+  })
+
+  it("keep what the teacher wrote before starting again, and forget only the rest of the copies", async () => {
+    const { db, statements } = recordingDb((text) => (text.startsWith("select silabos.silabo_id::text as id") ? [{ ...syllabusRow, state: "borrador" }] : []))
+    const work = new InProgressWork(db, () => {}, { now: 0 } as never)
+    const internals = work as unknown as Record<"generateForParallel" | "notifyChanged", () => unknown>
+    for (const name of ["generateForParallel", "notifyChanged"] as const) vi.spyOn(internals, name).mockResolvedValue(0)
+    await work.restartForParallel(PARALLEL, "anterior")
+    const texts = statements.map(({ text }) => text)
+    const kept = texts.findIndex((text) => text.startsWith("insert into versiones_silabo"))
+    const forgotten = texts.findIndex((text) => text.startsWith("delete from versiones_silabo"))
+    expect(statements[kept]!.values).toEqual(expect.arrayContaining(["anterior", "cambio_docente", SYLLABUS]))
+    expect(kept).toBeLessThan(forgotten)
+    expect(forgotten).toBeLessThan(texts.findIndex((text) => text.startsWith("delete from silabos")))
+    expect(texts[forgotten]).toMatch(/and motivo <> 'cambio_docente'$/)
+  })
+
+  it("keep a copy for a teacher who leaves a parallel nobody has taken yet, except of an approved syllabus", async () => {
+    for (const [state, copies] of [["borrador", 1], ["aprobado", 0]] as const) {
+      const { db, statements } = recordingDb((text) => {
+        if (text.startsWith("select asignacion.paralelo_id::text as parallel_id")) return [{ parallel_id: PARALLEL, user_id: "anterior" }]
+        return text.startsWith("select silabos.silabo_id::text as id") ? [{ ...syllabusRow, state }] : []
+      })
+      const work = new InProgressWork(db, () => {}, { now: 0 } as never)
+      vi.spyOn(work as unknown as Record<"notifyChanged", () => unknown>, "notifyChanged").mockResolvedValue(0)
+      await work.notifyTeacherLeaving(REVISION)
+      const kept = statements.filter(({ text }) => text.startsWith("insert into versiones_silabo"))
+      expect(kept).toHaveLength(copies)
+      if (copies > 0) expect(kept[0]!.values).toEqual(expect.arrayContaining(["anterior", "cambio_docente", SYLLABUS]))
+      expect(statements.some(({ text }) => /delete from (silabos|versiones_silabo)/.test(text))).toBe(false)
+    }
   })
 
   it("say it was deleted when the process goes away or the subject stops generating syllabi", async () => {
@@ -471,7 +503,7 @@ describe("the teacher who leaves a parallel", () => {
 
   it("learns that someone else has it and that the syllabus was deleted", async () => {
     expect(await told((work) => work.restartForParallel(PARALLEL, ANA))).toEqual([
-      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente; se eliminó su sílabo.", resourceType: "carrera", resourceId: CAREER },
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente. Lo que haya escrito en su sílabo queda en «Mis sílabos».", resourceType: "carrera", resourceId: CAREER },
     ])
   })
 
@@ -500,7 +532,7 @@ describe("the teacher who leaves a parallel", () => {
 
   it("learns that it is no longer theirs when it is left without a teacher", async () => {
     expect(await told((work) => work.notifyTeacherLeaving(REVISION))).toEqual([
-      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo ya no está a su cargo.", resourceType: "carrera", resourceId: CAREER },
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo ya no está a su cargo. Lo que haya escrito en su sílabo queda en «Mis sílabos».", resourceType: "carrera", resourceId: CAREER },
     ])
   })
 

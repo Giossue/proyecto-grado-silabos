@@ -63,8 +63,8 @@ const shiftMessage = (count: number): string =>
 
 const teacherMessage = (count: number): string =>
   count === 1
-    ? "El sílabo de 1 paralelo seleccionado ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio"
-    : `Los sílabos de ${count} paralelos seleccionados ya tienen trabajo de sus docentes. Cambiar el docente los elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlos desde el inicio`
+    ? "El sílabo de 1 paralelo seleccionado ya tiene trabajo del docente. Cambiar el docente lo elimina (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio. El anterior conserva una copia de lo que escribió"
+    : `Los sílabos de ${count} paralelos seleccionados ya tienen trabajo de sus docentes. Cambiar el docente los elimina (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlos desde el inicio. Los anteriores conservan una copia de lo que escribieron`
 
 const addSchema = newParallelsSchema()
 

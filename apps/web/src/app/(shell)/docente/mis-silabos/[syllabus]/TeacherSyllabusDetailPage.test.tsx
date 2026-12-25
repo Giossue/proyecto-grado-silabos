@@ -1,7 +1,7 @@
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { copyTeacherSyllabus, getTeacherSigningStatement, getTeacherSyllabus, getTeacherSyllabusPdf, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
+import { copyTeacherSyllabus, getSyllabusVersion, getSyllabusVersions, getTeacherSigningStatement, getTeacherSyllabus, getTeacherSyllabusPdf, restoreSyllabusVersion, saveTeacherAnswer, startTeacherSyllabus, submitTeacherSyllabus, validateTeacherSyllabus, type SyllabusDetail, type SyllabusField } from "@/api/syllabi"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SYLLABUS_PREVIEW_KEY } from "@/components/domain/syllabus/syllabusPreview"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
@@ -46,6 +46,9 @@ vi.mock("@/api/support-documents", async (importOriginal) => ({
 vi.mock("@/api/syllabi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/syllabi")>()),
   copyTeacherSyllabus: vi.fn(),
+  getSyllabusVersion: vi.fn(),
+  getSyllabusVersions: vi.fn(async () => ({ versions: [] })),
+  restoreSyllabusVersion: vi.fn(),
   getTeacherSigningStatement: vi.fn(),
   getTeacherSyllabus: vi.fn(),
   getTeacherSyllabusPdf: vi.fn(async () => new Blob(["%PDF-"])),
@@ -1037,6 +1040,70 @@ describe("TeacherSyllabusDetailPage", () => {
 
     expect(copyTeacherSyllabus).toHaveBeenCalledWith("syllabus-1", "syllabus-2", 2)
     expect(await moreMenuItems(page)).not.toContain("Copiar desde paralelo B")
+    page.unmount()
+  })
+
+  const withVersion = (): void => {
+    const item = { id: "v1", saved_at: "2026-12-20T14:00:00Z", reason: "avance" as const, subject: "Inteligencia Artificial", parallel: "A", period: "2026" }
+    vi.mocked(getSyllabusVersions).mockResolvedValue({ versions: [item] })
+    vi.mocked(getSyllabusVersion).mockResolvedValue({ version: { ...item, sections: [{ title: "Descripción", answers: [{ key: "field-1", label: "Contenido", document: doc("De antes"), question: "field-1", same: false }] }] } })
+  }
+  const openVersion = async (page: Page): Promise<void> => {
+    await chooseMoreMenuItem(page, "Versiones anteriores")
+    await click(document.body.querySelector('[role="dialog"] li button')!)
+  }
+
+  it("recupera una versión anterior: guarda antes lo pendiente y muestra lo que devuelve el servidor", async () => {
+    const recovered = syllabus("borrador")
+    recovered.version_bloqueo = 4
+    recovered.sections[0]!.fields[0]!.value = doc("De antes")
+    withVersion()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null })
+    vi.mocked(restoreSyllabusVersion).mockResolvedValue({ message: "Respuesta recuperada.", syllabus: recovered })
+    const saved = vi.spyOn(toast, "success").mockImplementation(() => "")
+    const page = mountPage()
+    await flush()
+    await typeText(page, "A medio escribir")
+
+    await openVersion(page)
+    expect(document.body.querySelector('[role="dialog"]')!.textContent).toContain("De antes")
+    await click(dialogButton("Recuperar")!)
+
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, doc("A medio escribir"))
+    expect(restoreSyllabusVersion).toHaveBeenCalledWith("syllabus-1", "v1", 3, "field-1")
+    expect(editors.props.get(editorIds(page)[0]!)!.value).toEqual(doc("De antes"))
+    expect(saved).toHaveBeenCalledWith("Respuesta recuperada")
+    page.unmount()
+  })
+
+  it("si el sílabo cambió en otra ventana no recupera nada y ofrece recargar", async () => {
+    withVersion()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
+    vi.mocked(restoreSyllabusVersion).mockRejectedValue(new ApiError("El borrador cambió en otra sesión.", 409))
+    const page = mountPage()
+    await flush()
+
+    await openVersion(page)
+    await click(dialogButton("Recuperar todo")!)
+    await flush()
+
+    expect(restoreSyllabusVersion).toHaveBeenCalledWith("syllabus-1", "v1", 2, null)
+    expect(page.container.textContent).toContain("El borrador cambió en otra sesión")
+    expect(buttonNamed(page, "Recargar borrador")).toBeTruthy()
+    page.unmount()
+  })
+
+  it("con el proceso en pausa las versiones anteriores solo se consultan", async () => {
+    withVersion()
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: { ...syllabus("borrador"), editable: false, edit_block_reason: "El proceso de sílabos está en pausa.", edit_blocked_by_convocation: true } })
+    const page = mountPage()
+    await flush()
+
+    await openVersion(page)
+    expect(document.body.querySelector('[role="dialog"]')!.textContent).toContain("De antes")
+    expect(dialogButton("Recuperar")).toBeUndefined()
+    expect(dialogButton("Recuperar todo")).toBeUndefined()
     page.unmount()
   })
 

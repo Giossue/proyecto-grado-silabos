@@ -37,7 +37,7 @@ const MALLAS: Record<string, { careerId: string; cycleCount: number; state: stri
 }
 const CURRENT_ASSIGNMENT = "01a1c5bc-7d03-7162-95e7-db49fd8d2773"
 const PURGE_STARTED =
-  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
+  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio. El anterior conserva una copia de lo que escribió."
 const FINALIZED = { purge_required: ["finalizada"], purge_count: ["0"], purge_mode: ["convocatoria_finalizada"] }
 
 type Grant = { id: string; userId: string; careerId: string; role: string; active: boolean; eligible: boolean }

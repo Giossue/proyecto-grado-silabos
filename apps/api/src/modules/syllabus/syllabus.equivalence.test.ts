@@ -49,6 +49,7 @@ import {
   SUBMISSION_DEPS,
   SYLLABUS_DETAIL_DEPS,
   SYLLABUS_PDF_DEPS,
+  SYLLABUS_VERSION_DEPS,
   TEACHER_RESOURCES,
   TEACHER_SYLLABUS_DEPS,
 } from "./syllabus.tokens"
@@ -318,6 +319,7 @@ function deps() {
         }))
       },
     },
+    versions: { keptOnLeaving: async () => [] },
   }
   const detail: SyllabusDetailDeps = {
     bridge,
@@ -574,6 +576,8 @@ beforeAll(async () => {
     .useValue(live(() => current.submissions))
     .overrideProvider(SYLLABUS_PDF_DEPS)
     .useValue(live(() => current.pdfs))
+    .overrideProvider(SYLLABUS_VERSION_DEPS)
+    .useValue({})
     .overrideProvider(TEACHER_RESOURCES)
     .useValue(live(() => current.resources))
     .overrideProvider(DOCUMENT_DEPS)

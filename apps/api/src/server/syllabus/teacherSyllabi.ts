@@ -13,6 +13,8 @@ import { hasRole, processAvailability, ROLE_TEACHER } from "./policy"
 import { institutionToday } from "../shared/clock"
 import { convocationName } from "../shared/convocationName"
 import { createTeacherSyllabusRepository } from "./teacherSyllabusQueries"
+import { versionItem } from "./syllabusVersions"
+import { versionQueriesOn, type VersionQueries } from "./syllabusVersionStore"
 import { SYLLABUS_STATES } from "@silabos/shared/lib/syllabusStates"
 import { SYLLABUS_VISIBLE_STATUSES } from "@silabos/shared/lib/syllabusVisibleStatus"
 
@@ -53,7 +55,7 @@ export interface TeacherSyllabusRepository {
   past(userId: string): Promise<PastSyllabusRow[]>
 }
 
-export type TeacherSyllabusDeps = { bridge: BridgeDeps; syllabi: TeacherSyllabusRepository }
+export type TeacherSyllabusDeps = { bridge: BridgeDeps; syllabi: TeacherSyllabusRepository; versions: Pick<VersionQueries, "keptOnLeaving"> }
 
 const PER_PAGE = 20
 const names = new Intl.Collator("es", { numeric: true, sensitivity: "base" })
@@ -61,7 +63,7 @@ const FILTER_STATES = [...SYLLABUS_STATES, ...SYLLABUS_VISIBLE_STATUSES]
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
 export function defaultTeacherSyllabusDeps(prisma: PrismaService): TeacherSyllabusDeps {
-  return { bridge: defaultBridgeDeps(), syllabi: createTeacherSyllabusRepository(prisma) }
+  return { bridge: defaultBridgeDeps(), syllabi: createTeacherSyllabusRepository(prisma), versions: versionQueriesOn(prisma) }
 }
 
 export function phpFalsy(value: string | null): boolean {
@@ -113,6 +115,7 @@ export async function teacherSyllabiFor(request: Request, authenticated: AppSess
     syllabi: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path: requestUrl(request), query }),
     approved: await deps.syllabi.approved(filters),
     convocation_open: await deps.syllabi.convocationOpen(careerId),
+    kept_versions: careerId === null ? [] : (await deps.versions.keptOnLeaving(session.user.id, careerId)).map(versionItem),
   })
 }
 

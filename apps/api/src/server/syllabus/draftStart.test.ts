@@ -10,6 +10,7 @@ import { formTemplate, storedForm } from "../configuration/formTemplate"
 import { fakeTemplateStore, goldenTemplate, type FakeTemplateWorld } from "../configuration/testing"
 import { copySyllabusContent, startDraft, type DraftStartDeps, type DraftStartTx } from "./draftStart"
 import type { CopySource, DetailSyllabus, SyllabusDetailStore } from "./syllabusDetail"
+import type { EarlierAnswers } from "./syllabusVersionStore"
 
 const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." })
 
@@ -19,7 +20,6 @@ const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
 const CAREER = "c0000000-0000-4000-8000-000000000001"
 const TARGET = "50000000-0000-4000-8000-000000000001"
 const SOURCE = "50000000-0000-4000-8000-000000000002"
-const PREVIOUS = "50000000-0000-4000-8000-000000000009"
 const SUBJECT = "a0000000-0000-4000-8000-000000000001"
 const CONVOCATION = "b0000000-0000-4000-8000-000000000001"
 const FACULTY = "f0000000-0000-4000-8000-000000000001"
@@ -43,7 +43,7 @@ let world: FakeWorld
 let templates: FakeTemplateWorld
 let rows: Map<string, Row>
 let log: string[]
-let previousSource: string | null
+let earlier: EarlierAnswers | null
 let transactionOpen: boolean
 let brokenForm: boolean
 
@@ -129,7 +129,11 @@ function tx(): DraftStartTx {
       const found = rows.get(id)
       return found ? { id: found.id, state: found.state, version: found.version, subjectId: found.subjectId, started: found.startedAt !== null } : null
     },
-    previousPeriodSource: async () => previousSource,
+    previousAnswers: async () => earlier,
+    version: async () => null,
+    async keepVersion(syllabusId, reason) {
+      log.push(`keep:${reason}:${JSON.stringify(rows.get(syllabusId)?.answers)}`)
+    },
     templateForm: async () => (templates.template === null ? null : brokenForm ? { secciones: "no" } : FORM),
     storedAnswers: async (syllabusId) => structuredClone(rows.get(syllabusId)?.answers ?? {}),
     async saveAnswers(syllabusId, answers) {
@@ -209,7 +213,7 @@ beforeEach(() => {
   templates = { template: formTemplate(goldenTemplate(), storedForm(FORM)) }
   rows = new Map([[TARGET, row()]])
   log = []
-  previousSource = null
+  earlier = null
   transactionOpen = false
   brokenForm = false
 })
@@ -236,27 +240,38 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
   })
 
   it("inherits the answers of the previous period the form still accepts, over the ones it had", async () => {
-    previousSource = PREVIOUS
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", answers: { tema: "Redes", color: "Verde", perfil: text("De antes"), retirada: "Algo" } }))
+    earlier = { answers: { tema: "Redes", color: "Verde", perfil: text("De antes"), retirada: "Algo" }, form: FORM, sameProcess: false }
     rows.get(TARGET)!.answers = { perfil: text("Arrastrado"), color: "Azul" }
     const response = await start()
 
     expect(response.status).toBe(200)
     expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", color: "Azul", perfil: text("De antes") })
     expect(rows.get(TARGET)!.state).toBe("sin_iniciar")
-    expect(rows.get(PREVIOUS)!.answers).toEqual({ tema: "Redes", color: "Verde", perfil: text("De antes"), retirada: "Algo" })
+  })
+
+  it("takes the earlier answers to today's form: a question created again and an option whose text was corrected", async () => {
+    const before = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ ...question("asunto", { tipo: "corta" }), nombre: "tema" }, question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "Azull"] } })] }] }
+    earlier = { answers: { asunto: "Redes", color: "Azull" }, form: before, sameProcess: false }
+    expect((await start()).status).toBe(200)
+    expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", color: "Azul" })
   })
 
   it("never inherits the teacher's formation nor a date from the previous period: the teacher writes them in each syllabus", async () => {
-    previousSource = PREVIOUS
-    rows.set(PREVIOUS, row({ id: PREVIOUS, state: "aprobado", answers: { tema: "Redes", formacion_docente: text("Magíster en Redes"), entrega: "2026-05-04" } }))
+    earlier = { answers: { tema: "Redes", formacion_docente: text("Magíster en Redes"), entrega: "2026-05-04" }, form: FORM, sameProcess: false }
     expect((await start()).status).toBe(200)
     expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes" })
   })
 
+  it("brings back everything the teacher wrote in this same period when the parallel returns to them", async () => {
+    const written = { tema: "Redes", formacion_docente: text("Magíster en Redes"), entrega: "2026-12-04" }
+    earlier = { answers: written, form: FORM, sameProcess: true }
+    expect((await start()).status).toBe(200)
+    expect(rows.get(TARGET)!.answers).toEqual(written)
+  })
+
   it("opening an already prepared syllabus again returns it as it is, without copying anything or changing its state", async () => {
     rows.set(TARGET, row({ startedAt: iso(NOW - 60), savedAt: iso(NOW - 60), version: 1, answers: { tema: "Propio" } }))
-    previousSource = PREVIOUS
+    earlier = { answers: { tema: "De antes" }, form: FORM, sameProcess: false }
     const response = await start()
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "sin_iniciar", iniciado_en: iso(NOW - 60), version_bloqueo: 1 })
@@ -325,7 +340,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     expect(response.json!.message).toBe("Contenido copiado desde el paralelo B.")
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, iniciado_en: "2026-11-21T10:00:00+00:00", guardado_en: NOW_ISO })
     expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", formacion_docente: text("Magíster"), entrega: "2026-12-11" })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "copied", "commit"])
+    expect(log).toEqual(["begin", `lock:${TARGET}`, `keep:copia_paralelo:${JSON.stringify({ perfil: text("Propio") })}`, "save", "copied", "commit"])
   })
 
   it("reads the faculty logo of the copied syllabus through its own transaction", async () => {
@@ -333,7 +348,7 @@ describe("POST teacher/syllabi/{syllabus}/copy-from/{source}", () => {
     const response = await copy({ version_bloqueo: 2 })
     expect(response.status).toBe(200)
     expect(response.json!.syllabus).toMatchObject({ id: TARGET, state: "borrador", version_bloqueo: 3, presentation: { logos: { faculty: expect.stringContaining("/images/silabo/facultad.jpeg?v=") } } })
-    expect(log).toEqual(["begin", `lock:${TARGET}`, "save", "copied", `logo:${FACULTY}`, "commit"])
+    expect(log).toEqual(["begin", `lock:${TARGET}`, expect.stringMatching(/^keep:copia_paralelo:/), "save", "copied", `logo:${FACULTY}`, "commit"])
   })
 
   it("starts an unstarted target while copying", async () => {

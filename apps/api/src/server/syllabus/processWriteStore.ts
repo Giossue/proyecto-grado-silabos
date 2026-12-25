@@ -12,6 +12,7 @@ import { adaptProcessToTemplate, convocationsToReopen, planTemplateChange, Reope
 import { processRepositoryOn } from "./processQueries"
 import type { ProcessWriteDeps, ProcessWriteTx } from "./processWrites"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
+import { adoptCurrentForm } from "./syllabusVersionStore"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`
@@ -67,11 +68,12 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
       )
       return rows.map((row) => row.id)
     },
-    async startedSyllabi(syllabusIds) {
-      if (syllabusIds.length === 0) return 0
+    async startedSyllabi(convocationIds) {
+      if (convocationIds.length === 0) return 0
       const [row] = await rowsOf<{ total: number }>(
         executor,
-        Prisma.sql`select count(*)::int as total from silabos where silabos.silabo_id in (${uuidList(syllabusIds)}) and silabos.estado_silabo <> 'sin_iniciar'`,
+        Prisma.sql`select (select count(*) from silabos where silabos.convocatoria_carrera_id in (${uuidList(convocationIds)}) and silabos.estado_silabo <> 'sin_iniciar')::int
+          + (select count(*) from versiones_silabo where versiones_silabo.convocatoria_carrera_id in (${uuidList(convocationIds)}))::int as total`,
       )
       return Number(row?.total ?? 0)
     },
@@ -127,6 +129,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     async updateState(processId, state) {
       await executor.$executeRaw`update convocatorias_universidad set estado_convocatoria_universidad = ${state} where convocatorias_universidad.convocatoria_universidad_id = ${processId}::uuid`
     },
+    adoptForm: (processId) => adoptCurrentForm(executor, processId),
     async extendDeadline(processId, dueAt, extension) {
       await executor.$executeRaw`update convocatorias_universidad set fecha_entrega = ${dueAt}::timestamptz, cantidad_prorrogas = ${extension}
         where convocatorias_universidad.convocatoria_universidad_id = ${processId}::uuid`

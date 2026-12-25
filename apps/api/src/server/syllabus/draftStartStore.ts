@@ -1,4 +1,3 @@
-import { Prisma } from "../../generated/prisma/client"
 import { inTransaction } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { fromEpoch } from "../../prisma/sql"
@@ -7,8 +6,8 @@ import { createTemplateStore } from "../shared/templateStore"
 import type { DraftStartTx } from "./draftStart"
 import { draftTx } from "./draftFieldStore"
 import { syllabusDetailStoreOn } from "./syllabusDetailQueries"
-import { authoredBySql, SYLLABUS_EXISTS } from "./syllabusSql"
-import { rowsOf, type Executor } from "./teacherSyllabusQueries"
+import { keepVersions, previousAnswers, versionQueriesOn } from "./syllabusVersionStore"
+import type { Executor } from "./teacherSyllabusQueries"
 
 export function draftStartTx(executor: Executor): DraftStartTx {
   const { lockSyllabus, templateForm, storedAnswers, saveAnswers } = draftTx(executor)
@@ -20,20 +19,9 @@ export function draftStartTx(executor: Executor): DraftStartTx {
     detail: syllabusDetailStoreOn(executor),
     templateStore: createTemplateStore(executor),
     logos: createLogoStore(executor),
-    async previousPeriodSource(syllabusId, subjectId, userId) {
-      const [row] = await rowsOf<{ id: string }>(
-        executor,
-        Prisma.sql`select silabos.silabo_id::text as id
-          from silabos inner join paralelos paralelo on paralelo.paralelo_id = silabos.paralelo_id
-          where silabos.silabo_id != ${syllabusId}::uuid and silabos.iniciado_en is not null and paralelo.asignatura_id = ${subjectId}::uuid
-            and exists (select 1 from convocatorias_carreras cerrada where cerrada.convocatoria_carrera_id = silabos.convocatoria_carrera_id
-              and cerrada.estado_convocatoria_carrera = 'cerrado'
-              and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = cerrada.convocatoria_universidad_id))
-            and ${authoredBySql(userId)} and ${SYLLABUS_EXISTS}
-          order by silabos.paralelo_id = (select propio.paralelo_id from silabos propio where propio.silabo_id = ${syllabusId}::uuid) desc, silabos.iniciado_en desc limit 1`,
-      )
-      return row?.id ?? null
-    },
+    previousAnswers: (syllabusId, userId) => previousAnswers(executor, syllabusId, userId),
+    version: versionQueriesOn(executor).version,
+    keepVersion: (syllabusId, reason, now) => keepVersions(executor, [syllabusId], reason, now),
     async start(syllabusId, now) {
       await executor.$executeRaw`update silabos set iniciado_en = ${fromEpoch(now)}, guardado_en = ${fromEpoch(now)}, version_borrador = 1
         where silabos.silabo_id = ${syllabusId}::uuid`

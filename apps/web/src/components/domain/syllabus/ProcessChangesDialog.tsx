@@ -4,8 +4,9 @@ import type { LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useShownWhileClosing } from "@/lib/dialogExit"
+import type { ImpactLine } from "@/lib/processImpact"
 
-export type ProcessChanges = { message: string; lines: string[] }
+export type ProcessChanges = { message: string; lines: ImpactLine[] }
 
 type ProcessChangesDialogProps = {
   changes: ProcessChanges | null
@@ -28,7 +29,16 @@ export function ProcessChangesDialog({ changes, confirmLabel, icon: Icon, proces
         </DialogHeader>
         {shown?.lines.length ? (
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm" data-impact-lines>
-            {shown.lines.map((text) => <li key={text}>{text}</li>)}
+            {shown.lines.map(({ text, items }) => (
+              <li key={text}>
+                {text}
+                {items ? (
+                  <ul className="flex list-[circle] flex-col gap-1 pt-1 pl-5" data-impact-questions>
+                    {items.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                ) : null}
+              </li>
+            ))}
           </ul>
         ) : null}
         <DialogFooter>

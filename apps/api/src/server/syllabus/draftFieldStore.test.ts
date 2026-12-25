@@ -44,18 +44,33 @@ describe("draft field store", () => {
     expect(facts).not.toContain("not exists (select 1 from revisiones_silabo cualquiera")
   })
 
-  it("picks the previous period's syllabus the teacher wrote, the one of the same parallel first", async () => {
-    const { db, queries } = recordingDb(() => [{ id: "previo" }])
-    expect(await draftStartTx(db).previousPeriodSource(SYLLABUS, "asignatura", "docente")).toBe("previo")
+  it("starts from what that teacher wrote before of the same subject: this period's copy, then the last closed syllabus, then an older copy", async () => {
+    const { db, queries } = recordingDb(() => [{ answers: '{"tema":"Redes"}', form: '{"secciones":[]}', sameProcess: false }])
+    expect(await draftStartTx(db).previousAnswers(SYLLABUS, "docente")).toEqual({ answers: { tema: "Redes" }, form: { secciones: [] }, sameProcess: false })
     const sql = text(queries[0])
-    expect(sql).toMatch(/^select silabos\.silabo_id::text as id from silabos /)
-    expect(sql).toMatch(/order by silabos\.paralelo_id = \(select propio\.paralelo_id from silabos propio where propio\.silabo_id = \$\d+::uuid\) desc, silabos\.iniciado_en desc limit 1$/)
+    expect(sql).toContain("case when version.convocatoria_carrera_id = propio.convocatoria_carrera_id then 0 else 2 end as orden")
+    expect(sql).toMatch(/version\.usuario_id = \$\d+::uuid and version\.motivo = 'cambio_docente'/)
+    expect(sql).toContain("silabos.iniciado_en is not null and silabos.respuestas_silabo <> '{}'::jsonb and convocatoria.estado_convocatoria_carrera = 'cerrado'")
+    expect(sql).toMatch(/order by orden, mismo_paralelo desc, misma_materia desc, momento desc limit 1$/)
     expect(sql).toContain("ultima.enviado_por = $")
     expect(sql).toContain("ultima.numero_revision = (select max(otra.numero_revision) from revisiones_silabo otra where otra.silabo_id = silabos.silabo_id)")
     expect(sql).toContain("(silabos.guardado_en is null or silabos.guardado_en <= ultima.enviado_en)")
     expect(sql).toContain("greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en")
     expect(sql).not.toContain("cualquiera")
-    expect(await draftStartTx(recordingDb().db).previousPeriodSource(SYLLABUS, "asignatura", "docente")).toBeNull()
+    expect(await draftStartTx(recordingDb().db).previousAnswers(SYLLABUS, "docente")).toBeNull()
+  })
+
+  it("keeps the whole syllabus before a long answer is erased, and otherwise only once per hour of work", async () => {
+    const erased = recordingDb()
+    await draftTx(erased.db).keepProgress(SYLLABUS, 1_800_000_000, true)
+    expect(erased.queries).toHaveLength(1)
+    expect(text(erased.queries[0])).toMatch(/^insert into versiones_silabo /)
+    expect(erased.queries[0].values).toContain("respuesta_borrada")
+
+    const writing = recordingDb()
+    await draftTx(writing.db).keepProgress(SYLLABUS, 1_800_000_000, false)
+    expect(writing.queries.map((query) => text(query).split(" ").slice(0, 3).join(" "))).toEqual(["insert into versiones_silabo", "delete from versiones_silabo"])
+    expect(text(writing.queries[0])).toContain("- interval '1 hour'")
   })
 
   it("opening a syllabus fixes when it was prepared but keeps its state", async () => {

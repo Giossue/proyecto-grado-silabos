@@ -34,7 +34,7 @@ let plan: ReopenPlan
 let templatePlan: TemplatePlan
 let templateFailure: Error | null
 const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], parallels: [], counts: { to_draft: 0, restarted: 0, removed: 0 } }
-const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
+const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, questions: [{ name: "Metodología", syllabi: 2 }], careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 let log: string[]
 
@@ -58,7 +58,7 @@ function deps(): ProcessWriteDeps {
               log.push("lock:convocations")
               return [CONVOCATION]
             },
-            startedSyllabi: async () => started,
+            startedSyllabi: async (convocations) => (convocations.includes(CONVOCATION) ? started : 0),
             lockSyllabi: async () => {
               log.push("lock:syllabi")
               return SYLLABI
@@ -115,6 +115,9 @@ function deps(): ProcessWriteDeps {
               log.push(`deadline:${id}:${dueAt}:${extension}`)
             },
             teachersWithPendingWork: async () => [TEACHER],
+            adoptForm: async (id) => {
+              log.push(`form:${id}`)
+            },
             updateState: async (id, state) => {
               log.push(`state:${id}:${state}`)
             },
@@ -237,7 +240,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
   it("reopens the process and tells teachers, coordination and the library, once per role for whoever teaches and coordinates", async () => {
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `form:${PROCESS}`, `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
     expect(told()).toEqual([
       [TEACHER, "convocatoria.reanudada", "Proceso de sílabos", "Administración lo reanudó. Ya puede continuar con sus sílabos."],
       [TEACHER, "proceso.reanudado", "Proceso de sílabos", "Administración lo reanudó. Ya puede continuar con las revisiones."],
@@ -308,6 +311,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
       "template-change:pause",
       "template-impact:open",
       `adapt:${PROCESS}:${CHANGE.key}:6`,
+      `form:${PROCESS}`,
       `state:${PROCESS}:en_curso`,
       `generate-missing:${PROCESS}`,
       "commit",
@@ -319,7 +323,7 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
     templatePlan = { summary: NO_IMPACT, changes: [] }
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", "template-impact:open", `adapt:${PROCESS}:${CHANGE.key}:0`, `form:${PROCESS}`, `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
   })
 
   it("stops with a server error and touches nothing when the saved form is not valid", async () => {
@@ -383,6 +387,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
         `plan:${CONVOCATION}:${PROCESS}:true`,
         `reopen:${PROCESS}`,
         `deadline:${PROCESS}:2026-12-21T04:59:59+00:00:1`,
+        `form:${PROCESS}`,
         `apply:${CONVOCATION}`,
         `generate:${CONVOCATION}`,
         "commit",
@@ -449,7 +454,8 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
       const response = await extend({ due_at: "2026-12-20" })
       expect(response.text).toBe(JSON.stringify({ message: "Plazo prorrogado y proceso reabierto." }))
       expect(log).toContain(`reopen:${PROCESS}`)
-      expect(log.filter((entry) => entry.startsWith("adapt:"))).toEqual([])
+      expect(log.filter((entry) => entry.startsWith("adapt:"))).toEqual([`adapt:${PROCESS}:${CHANGE.key}:0`])
+      expect(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:0`)).toBeLessThan(log.indexOf(`form:${PROCESS}`))
     })
 
     it("stops with a server error and reopens nothing when the saved form is not valid", async () => {

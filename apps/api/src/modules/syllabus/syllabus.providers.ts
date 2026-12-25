@@ -14,6 +14,7 @@ import { defaultReviewDetailDeps } from "../../server/syllabus/reviewDetails"
 import { defaultSubmissionDeps } from "../../server/syllabus/submission"
 import { defaultSyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
 import { defaultSyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
+import { defaultSyllabusVersionDeps } from "../../server/syllabus/syllabusVersions"
 import { defaultTeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
 import { PrismaService } from "../../prisma/prisma.service"
 import { AcademicDeps } from "../academic/academic-deps"
@@ -30,6 +31,7 @@ import {
   SUBMISSION_DEPS,
   SYLLABUS_DETAIL_DEPS,
   SYLLABUS_PDF_DEPS,
+  SYLLABUS_VERSION_DEPS,
   TEACHER_ASSISTANT_DEPS,
   TEACHER_RESOURCES,
   TEACHER_SYLLABUS_DEPS,
@@ -55,6 +57,7 @@ export const SYLLABUS_DEPS_PROVIDERS: Provider[] = [
   { provide: SYLLABUS_PDF_DEPS, useFactory: (prisma: PrismaService) => defaultSyllabusPdfDeps(prisma), inject: [PrismaService] },
   withBridge(DRAFT_START_DEPS, defaultDraftStartDeps),
   withBridge(DRAFT_FIELD_DEPS, defaultDraftFieldDeps),
+  withBridge(SYLLABUS_VERSION_DEPS, defaultSyllabusVersionDeps),
   withBridge(DRAFT_VALIDATION_DEPS, defaultDraftValidationDeps),
   withBridge(SUBMISSION_DEPS, defaultSubmissionDeps),
   {

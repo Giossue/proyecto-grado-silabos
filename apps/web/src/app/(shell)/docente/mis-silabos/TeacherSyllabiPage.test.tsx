@@ -3,7 +3,7 @@ import { cardTitleClass, highlightCardClass } from "@/lib/rowActivation"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { DashboardDeadline } from "@/api/dashboard"
 import { getDashboard } from "@/api/dashboard"
-import { getTeacherSyllabi, type SyllabiResponse } from "@/api/syllabi"
+import { getKeptVersion, getTeacherSyllabi, type SyllabiResponse } from "@/api/syllabi"
 import { getTeacherSupportDocuments } from "@/api/support-documents"
 import type { Signal } from "@/lib/signal"
 import { deadlineState } from "@/state/deadline"
@@ -18,7 +18,7 @@ vi.mock("@/state/deadline", async () => {
   return { deadlineState: { deadline: signal(null) } }
 })
 vi.mock("@/api/dashboard", () => ({ getDashboard: vi.fn() }))
-vi.mock("@/api/syllabi", () => ({ getTeacherSyllabi: vi.fn() }))
+vi.mock("@/api/syllabi", () => ({ getTeacherSyllabi: vi.fn(), getKeptVersion: vi.fn() }))
 vi.mock("@/api/support-documents", () => ({ getTeacherSupportDocuments: vi.fn(), viewSupportDocument: vi.fn() }))
 
 const deadline = deadlineState.deadline as Signal<DashboardDeadline | null>
@@ -126,6 +126,27 @@ describe("TeacherSyllabiPage", () => {
       expect(container.textContent).not.toContain("Cuando Administración lo abra")
       unmount()
     }
+  })
+
+  it("al final lista los paralelos que ya no están a su cargo y deja consultar lo que escribió, también sin sílabos", async () => {
+    const kept = { id: "v1", saved_at: "2026-12-20T14:00:00Z", reason: "cambio_docente" as const, subject: "Redes", parallel: "B", period: "2026-2027" }
+    vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: { ...syllabi.syllabi, data: [], total: 0, from: null, to: null }, kept_versions: [kept] })
+    vi.mocked(getKeptVersion).mockResolvedValue({ version: { ...kept, sections: [{ title: "Datos generales", answers: [{ key: "tema", label: "Tema", document: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Enrutamiento" }] }] }, question: null, same: false }] }] } })
+    const { container } = await mountPage()
+
+    const section = container.querySelector<HTMLElement>("[data-kept-versions]")!
+    expect(section.textContent).toContain("Paralelos que ya no están a su cargo")
+    expect(section.textContent).toMatch(/Redes, paralelo B.*Conserva lo que escribió hasta el 20 dic 2026/)
+    fireEvent.click(within(section).getByRole("button"))
+    await flush()
+    expect(getKeptVersion).toHaveBeenCalledWith("v1")
+    expect(screen.getByRole("dialog").textContent).toContain("Enrutamiento")
+  })
+
+  it("sin paralelos que haya dejado no sale ese apartado", async () => {
+    const { container } = await mountPage()
+
+    expect(container.querySelector("[data-kept-versions]")).toBeNull()
   })
 
   it("vuelve a pedir los sílabos al filtrar", async () => {

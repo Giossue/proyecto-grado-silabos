@@ -13,6 +13,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
+import { KeptVersionDialog, VersionRow } from "@/components/domain/syllabus/SyllabusVersionsDialog"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -23,6 +24,7 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useSelection } from "@/composables/useSelection"
+import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { activateRow, cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
 import { cn } from "@/lib/utils"
@@ -30,12 +32,14 @@ import { paths } from "@/lib/routes"
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { SYLLABUS_VISIBLE_STATUS_OPTIONS, visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
-import type { SyllabusRow } from "@/api/syllabi"
+import type { SyllabusRow, SyllabusVersion } from "@/api/syllabi"
 import { teacherSyllabiQuery } from "@/queries/teacher"
 
 type Filters = { q: string; state: string }
 
 const SENT_STATES = ["en_revision", "aprobado"]
+
+const NO_VERSIONS: SyllabusVersion[] = []
 
 const awaitsTeacher = (syllabus: SyllabusRow): boolean =>
   visibleStatusResponsible(syllabus.estado_visible) === "docente" && (syllabus.proceso_disponibilidad ?? "disponible") === "disponible"
@@ -56,10 +60,12 @@ export default function TeacherSyllabiPage() {
   const selection = useSelection()
   const approved = result?.approved ?? NO_APPROVED
   const [period, setPeriod] = useState<string | null>(null)
+  const [keptVersion, setKeptVersion] = useState<SyllabusVersion | null>(null)
   const unauthorized = query.error instanceof ApiError && query.error.status === 401
   const error = unauthorized ? null : queryErrorMessage(query, "No se pudieron cargar sus sílabos")
   const filtersActive = isFiltered(filters)
   const nothing = result?.syllabi.total === 0 && !query.isPlaceholderData && !isFiltered(applied.filters) && !filtersActive
+  const keptVersions = applied.page === 1 && !isFiltered(applied.filters) ? (result?.kept_versions ?? NO_VERSIONS) : NO_VERSIONS
   const periods = [...new Set((result?.syllabi.data ?? []).map((syllabus) => syllabus.period))]
   const singlePeriod = periods.length === 1 ? periods[0]! : null
 
@@ -220,6 +226,21 @@ export default function TeacherSyllabiPage() {
       {result && result.syllabi.data.length > 0 ? (
         <TablePagination meta={result.syllabi} label="Paginación de mis sílabos" onPageChange={(page) => void load(page)} />
       ) : null}
+      {keptVersions.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-labelledby="kept-versions" data-kept-versions="">
+          <h2 id="kept-versions" className="font-heading text-lg font-medium">
+            Paralelos que ya no están a su cargo
+          </h2>
+          <ul className="flex flex-col divide-y overflow-hidden rounded-md border bg-card">
+            {keptVersions.map((version) => (
+              <li key={version.id}>
+                <VersionRow title={`${version.subject}, paralelo ${version.parallel}`} detail={`Conserva lo que escribió hasta el ${formatDateDisplay(version.saved_at, { dateStyle: "medium" })}`} onOpen={() => setKeptVersion(version)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <KeptVersionDialog version={keptVersion} onClose={() => setKeptVersion(null)} />
     </PageFrame>
   )
 }

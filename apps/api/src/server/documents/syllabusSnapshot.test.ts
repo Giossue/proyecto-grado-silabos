@@ -154,7 +154,7 @@ describe("SyllabusSnapshot::build", () => {
   })
 
   it("freezes only the answers the form accepts, by question key", async () => {
-    answers = { ...answers, retirada: "Algo", nota: 5 }
+    answers = { ...answers, retirada: "Algo", nota: { suelta: true } }
     const snapshot = await buildSyllabusSnapshot(SYLLABUS, source())
     expect(snapshot.answers).toEqual({ nombre_campus: "Laguacoto", formacion_docente: text("Magíster"), temas: ["Redes", "Datos"] })
     expect(canonicalHash(snapshot)).toBe(canonicalHash(JSON.parse(canonicalJson(await buildSyllabusSnapshot(SYLLABUS, source())))))

@@ -22,6 +22,7 @@ export const MODELS = {
   notification: `${MODULES}\\Operations\\Infrastructure\\Persistence\\Models\\InternalNotification`,
   convocation: `${MODULES}\\Syllabus\\Infrastructure\\Persistence\\Models\\Convocation`,
   syllabus: `${MODULES}\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus`,
+  syllabusVersion: `${MODULES}\\Syllabus\\Infrastructure\\Persistence\\Models\\SyllabusVersion`,
   process: `${MODULES}\\Syllabus\\Infrastructure\\Persistence\\Models\\SyllabusProcess`,
   revision: `${MODULES}\\Syllabus\\Infrastructure\\Persistence\\Models\\SyllabusRevision`,
 } as const

@@ -93,7 +93,7 @@ export type CareerContext = { session: AppSession; careerId: string }
 
 const CREATED = "Registro académico creado dentro de su carrera."
 const PURGE_STARTED =
-  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
+  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio. El anterior conserva una copia de lo que escribió."
 const PURGE_SENT =
   "El sílabo de este paralelo está en revisión o aprobado. Cambiar el código o la jornada lo devolverá a borrador. Conserva su contenido y su historial, y el docente deberá enviarlo y firmarlo de nuevo."
 const keepsSyllabus = (count: number): string =>

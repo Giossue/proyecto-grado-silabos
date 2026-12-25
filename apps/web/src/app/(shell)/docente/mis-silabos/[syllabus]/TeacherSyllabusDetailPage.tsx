@@ -13,6 +13,7 @@ import {
   copyTeacherSyllabus,
   getTeacherSigningStatement,
   getTeacherSyllabusPdf,
+  restoreSyllabusVersion,
   saveTeacherAnswer,
   startTeacherSyllabus,
   submitTeacherSyllabus,
@@ -735,27 +736,36 @@ export default function TeacherSyllabusDetailPage() {
     void submit()
   }
 
-  const copyFromSource = async (): Promise<void> => {
-    const source = copySource
-    setCopySource(null)
-    const current = syllabusRef.current
-    if (!current || !source) return
+  /** Guarda lo pendiente y reemplaza lo escrito por lo que devuelve el servidor. */
+  const replaceContent = async (request: (version: number) => Promise<{ syllabus: SyllabusDetail }>, failure: string): Promise<boolean> => {
+    if (!syllabusRef.current) return false
     try {
       setProcessingAction(true)
       setError(null)
-      if (!(await flushAutosave())) return
-      showSyllabus((await copyTeacherSyllabus(current.id, source.id, syllabusRef.current!.version_bloqueo)).syllabus)
+      if (!(await flushAutosave())) return false
+      showSyllabus((await request(syllabusRef.current.version_bloqueo)).syllabus)
       setValidationResults(NO_RESULTS)
+      return true
     } catch (reason) {
       if (reason instanceof ApiError && reason.status === 409) setConflict(true)
-      if (reason instanceof ApiError && reason.status === 403) {
-        await blockEditing()
-        return
-      }
-      setError(reason instanceof ApiError ? reason.message : "No se pudo copiar el sílabo")
+      if (reason instanceof ApiError && reason.status === 403) await blockEditing()
+      else setError(reason instanceof ApiError ? reason.message : failure)
+      return false
     } finally {
       setProcessingAction(false)
     }
+  }
+
+  const copyFromSource = async (): Promise<void> => {
+    const source = copySource
+    setCopySource(null)
+    if (source) await replaceContent((version) => copyTeacherSyllabus(syllabusId, source.id, version), "No se pudo copiar el sílabo")
+  }
+
+  const restoreVersion = async (versionId: string, question: string | null): Promise<boolean> => {
+    const restored = await replaceContent((version) => restoreSyllabusVersion(syllabusId, versionId, version, question), "No se pudo recuperar el contenido")
+    if (restored) toast.success(question === null ? "Contenido recuperado" : "Respuesta recuperada")
+    return restored
   }
 
   const visibleValidationMessages = (fieldId: string): string[] =>
@@ -866,7 +876,7 @@ export default function TeacherSyllabusDetailPage() {
         title={syllabus?.subject ?? ""}
         description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, events: syllabus.timeline }) : previewHint ? ["", ""] : [""]}
         loading={loading}
-        actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-(--control-height) lg:w-34"] : []}
+        actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-(--control-height) lg:w-34", "w-(--control-height)"] : []}
         size="document"
         eyebrow={
           <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, fromHistory ? paths.teacher.history : paths.teacher.syllabi))}>
@@ -901,7 +911,17 @@ export default function TeacherSyllabusDetailPage() {
               </Button>
             ) : null}
             {previewing ? null : (
-              <SyllabusToolsMenu copySources={copySources} copyDisabled={processingAction || conflict} onCopy={setCopySource} supportDocuments={showEditor} />
+              <SyllabusToolsMenu
+                copySources={copySources}
+                copyDisabled={processingAction || conflict}
+                onCopy={setCopySource}
+                supportDocuments={showEditor}
+                versions={
+                  syllabus && showEditor && startedOf(syllabus)
+                    ? { syllabus: { id: syllabusId, parallel: syllabus.parallels[0] ?? "", period: syllabus.period }, onRestore: canEdit && !conflict ? restoreVersion : undefined }
+                    : undefined
+                }
+              />
             )}
           </>
         }
@@ -1062,7 +1082,7 @@ export default function TeacherSyllabusDetailPage() {
             <DialogHeader>
               <DialogTitle>¿Copiar desde el paralelo {shownCopySource?.parallel}?</DialogTitle>
               <DialogDescription>
-                El contenido de este sílabo se reemplazará por el del paralelo {shownCopySource?.parallel}. Cada paralelo se envía, se revisa y se firma por separado
+                El contenido de este sílabo se reemplazará por el del paralelo {shownCopySource?.parallel} y el actual quedará en «Versiones anteriores». Cada paralelo se envía, se revisa y se firma por separado
               </DialogDescription>
             </DialogHeader>
             <DialogFooter>

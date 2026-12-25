@@ -187,6 +187,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step(DEADLINE, 'Plazo', 'Fecha límite de entrega. Después, los sílabos quedan solo para consulta', 'bottom'),
     step(FILTERS, 'Buscar', 'Busque una materia o filtre por estado', 'bottom'),
     step('ul[aria-label="Mis sílabos"]', 'Sus sílabos', 'Un sílabo por materia. Pulse uno para iniciarlo o continuarlo. «Seleccionar» permite descargar los aprobados', 'top'),
+    step('[data-kept-versions]', 'Paralelos que ya no están a su cargo', 'Conserva lo que escribió en ellos. Pulse uno para consultarlo', 'top'),
     ...basics,
   ],
   '/docente/mis-silabos/:syllabus': [
@@ -197,7 +198,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('.teacher-form', 'Formulario', 'Las preguntas con asterisco son obligatorias. Las respuestas se guardan automáticamente; el indicador «Guardado» aparece junto a cada una', 'top'),
     step('[data-tour="teacher-assistant"]', 'Asistente IA', 'Abre una ventana a la derecha. Solicite sugerencias, seleccione el texto que necesite y péguelo en su campo. «Consulto…» indica las fuentes revisadas. También ayuda con las correcciones solicitadas. Revise las respuestas y no escriba datos personales: Administración puede leer estos chats', 'bottom'),
     step('[aria-label="Vista previa"]', 'Vista previa', 'Muestra el sílabo completo', 'bottom'),
-    step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Documentos de apoyo y copia desde otro paralelo', 'bottom'),
+    step('[data-tour="page-tools"] [aria-label="Más acciones"]', 'Más acciones', 'Versiones anteriores de lo que escribió, documentos de apoyo y copia desde otro paralelo', 'bottom'),
     step('[data-tour="syllabus-submit"]', 'Enviar', 'Si hay campos pendientes, la parte superior muestra la lista; pulse cada aviso para ir a la pregunta. Con la aprobación de Coordinación y Biblioteca, fírmelo y seleccione la fecha de entrega', 'top'),
   ],
   '/docente/historial': [

@@ -111,12 +111,45 @@ const inlineText = (node: DocumentNode): string => (node.type === "hardBreak" ? 
 const linesOf = (node: DocumentNode): string[] => (LINES.has(node.type) ? [inlineText(node)] : (node.content ?? []).flatMap(linesOf))
 const isDocument = (value: unknown): value is DocumentNode => typeof value === "object" && value !== null && (value as DocumentNode).type === "doc"
 
+const textsOf = (answer: unknown): string[] => {
+  if (isDocument(answer)) return linesOf(answer).map((line) => line.trim()).filter(Boolean)
+  if (Array.isArray(answer)) return answer.filter((item): item is string => typeof item === "string" && item.trim() !== "")
+  if (typeof answer === "number") return [String(answer).replace(".", ",")]
+  return typeof answer === "string" && answer.trim() !== "" ? [answer] : []
+}
+
+/** Lo escrito, sin formato ni separadores: sirve para saber si una respuesta dice lo mismo con otra forma. */
+export const answerText = (answer: unknown): string =>
+  isDocument(answer) || typeof answer !== "object" || answer === null || Array.isArray(answer) ? textsOf(answer).join("").replace(/[\s,;]+/g, "") : JSON.stringify(answer)
+
+const numberIn = (answer: unknown): unknown => {
+  const text = typeof answer === "string" ? answer.trim().replace(",", ".") : ""
+  return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : answer
+}
+
+/** Una respuesta con la forma de otro tipo de pregunta se pasa a la de esta, si lo escrito cabe. */
 const fitted = (question: FormQuestion, answer: unknown): unknown => {
-  if (question.tipo === "parrafo" && typeof answer === "string") return textDocument(answer)
-  if (question.tipo === "corta" && isDocument(answer)) return linesOf(answer).map((line) => line.trim()).filter(Boolean).join(" ").slice(0, RESPONSE_TEXT_LENGTH)
-  if (question.tipo === "casillas" && Array.isArray(answer)) return answer.filter((option) => question.ajustes.opciones.includes(option as string))
-  if (question.tipo === "tabla" && answer !== null && typeof answer === "object" && !Array.isArray(answer)) return knownCells(question.ajustes.cuadricula, tableAnswers(answer), fittingCell)
-  return answer
+  switch (question.tipo) {
+    case "parrafo":
+      return isDocument(answer) || typeof answer === "object" && answer !== null && !Array.isArray(answer) ? answer : textsOf(answer).length > 0 ? textDocument(textsOf(answer).join("\n")) : answer
+    case "corta":
+      return isDocument(answer) ? textsOf(answer).join(" ").slice(0, RESPONSE_TEXT_LENGTH) : Array.isArray(answer) || typeof answer === "number" ? textsOf(answer).join(", ").slice(0, RESPONSE_TEXT_LENGTH) : answer
+    case "lista":
+      return isDocument(answer) || typeof answer === "string" ? textsOf(answer).flatMap((text) => text.split("\n")).map((line) => line.trim()).filter(Boolean) : answer
+    case "casillas": {
+      const chosen = typeof answer === "string" ? [answer] : answer
+      return Array.isArray(chosen) ? chosen.filter((option) => question.ajustes.opciones.includes(option as string)) : chosen
+    }
+    case "desplegable":
+      return Array.isArray(answer) && answer.length === 1 ? answer[0] : answer
+    case "numero":
+    case "escala":
+      return numberIn(answer)
+    case "tabla":
+      return answer !== null && typeof answer === "object" && !Array.isArray(answer) ? knownCells(question.ajustes.cuadricula, tableAnswers(answer), fittingCell) : answer
+    default:
+      return answer
+  }
 }
 
 type CellKept = (response: DocumentNode, answer: unknown) => boolean

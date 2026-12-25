@@ -34,8 +34,8 @@ describe("avisos de sílabos por elaborar", () => {
   })
 
   it("dicen qué pasó con el paralelo y con su sílabo", () => {
-    expect(parallelNotice("Redes", "A", "sin_docente")).toEqual(["Proceso de sílabos", "Redes, paralelo A. El paralelo ya no está a su cargo."])
-    expect(parallelNotice("Redes", "A", "otro_docente")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente; se eliminó su sílabo.")
+    expect(parallelNotice("Redes", "A", "sin_docente")).toEqual(["Proceso de sílabos", "Redes, paralelo A. El paralelo ya no está a su cargo. Lo que haya escrito en su sílabo queda en «Mis sílabos»."])
+    expect(parallelNotice("Redes", "A", "otro_docente")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente. Lo que haya escrito en su sílabo queda en «Mis sílabos».")
     expect(parallelNotice("Redes", "A", "otro_docente_aprobado")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva.")
     expect(parallelNotice("Redes", "A", "recibe_aprobado")[1]).toBe("Redes, paralelo A. El paralelo está a su cargo; su sílabo ya está aprobado.")
     expect(parallelNotice("Redes", "A", "regresa")[1]).toBe("Redes, paralelo A. El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.")
@@ -55,10 +55,10 @@ describe("avisos de sílabos por corregir", () => {
   it("dicen qué le pasó a su sílabo cuando cambia la plantilla", () => {
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: true }])).toEqual([
       "Sílabo por corregir",
-      "Redes. Volvió a borrador porque cambió la plantilla; perdió respuestas que el formulario nuevo ya no acepta.",
+      "Redes. Volvió a borrador porque cambió la plantilla; perdió respuestas que el formulario nuevo ya no acepta. Las encuentra en «Versiones anteriores» del sílabo.",
     ])
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: false }])[1]).toBe("Redes. Volvió a borrador porque cambió la plantilla; se conservó su contenido.")
-    expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }])[1]).toBe("Redes. Cambió la plantilla y perdió respuestas que el formulario nuevo ya no acepta.")
+    expect(templateChangedNotice([{ subject: "Redes", returned: false, lost: true }])[1]).toBe("Redes. Cambió la plantilla y perdió respuestas que el formulario nuevo ya no acepta. Las encuentra en «Versiones anteriores» del sílabo.")
   })
 
   it("juntan en un aviso los sílabos del mismo docente", () => {
@@ -68,9 +68,9 @@ describe("avisos de sílabos por corregir", () => {
         { subject: "Bases", returned: false, lost: true },
         { subject: "Cálculo", returned: true, lost: false },
       ]),
-    ).toEqual(["Sílabos por corregir", "Cambió la plantilla. Volvieron a borrador: Redes y Cálculo. Perdieron respuestas que el formulario nuevo ya no acepta: Redes y Bases."])
+    ).toEqual(["Sílabos por corregir", "Cambió la plantilla. Volvieron a borrador: Redes y Cálculo. Perdieron respuestas que el formulario nuevo ya no acepta: Redes y Bases. Las encuentra en «Versiones anteriores» de cada sílabo."])
     expect(templateChangedNotice([{ subject: "Redes", returned: true, lost: false }, { subject: "Bases", returned: false, lost: true }])[1]).toBe(
-      "Cambió la plantilla. Volvió a borrador: Redes. Perdió respuestas que el formulario nuevo ya no acepta: Bases.",
+      "Cambió la plantilla. Volvió a borrador: Redes. Perdió respuestas que el formulario nuevo ya no acepta: Bases. Las encuentra en «Versiones anteriores» de cada sílabo.",
     )
   })
 })

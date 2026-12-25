@@ -20,6 +20,8 @@ export type LockedSyllabus = { id: string; state: string; version: number; subje
 export interface DraftFieldTx extends AnswersTx {
   lockSyllabus(id: string): Promise<LockedSyllabus | null>
   saveDraft(syllabusId: string, version: number, savedAt: number, state: string): Promise<void>
+  /** Guarda cómo estaba el sílabo: una vez por hora de trabajo, o siempre si se va a borrar una respuesta larga. */
+  keepProgress(syllabusId: string, now: number, erasing: boolean): Promise<void>
 }
 
 export interface DraftFieldStore {

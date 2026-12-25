@@ -29,8 +29,10 @@ export class ScheduledSubjectsPrismaRepository implements ScheduledSubjectsRepos
     return found.map((row) => ({ id: row.id, subjectId: row.asignatura_id, code: row.codigo, shift: row.jornada }))
   }
 
-  parallelsWithSyllabus(parallels: string[]): Promise<string[]> {
-    return this.parallelIds(parallels, TOUCHED_SYLLABUS)
+  async parallelsWithSyllabus(parallels: string[]): Promise<string[]> {
+    if (parallels.length === 0) return []
+    const kept = await this.prisma.$queryRaw<{ id: string }[]>`select distinct versiones_silabo.paralelo_id::text as id from versiones_silabo where versiones_silabo.paralelo_id in (${uuidList(parallels)})`
+    return [...new Set([...(await this.parallelIds(parallels, TOUCHED_SYLLABUS)), ...kept.map((row) => row.id)])]
   }
 
   parallelsWithSentSyllabus(parallels: string[]): Promise<string[]> {

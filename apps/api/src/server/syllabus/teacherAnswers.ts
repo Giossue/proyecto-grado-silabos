@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util"
 import { answerDocument, questionDocument } from "@silabos/shared/lib/formDocuments"
-import { answerSchemaFor, isEmptyAnswer, ownAnswer } from "@silabos/shared/lib/templateAnswers"
+import { answerSchemaFor, answerText, isEmptyAnswer, ownAnswer } from "@silabos/shared/lib/templateAnswers"
 import { lockVersionSchema } from "@silabos/shared/schemas/syllabus"
 import type { FormQuestion } from "@silabos/shared/schemas/templateForm"
 import { isRecord } from "../configuration/phpValues"
@@ -28,6 +28,14 @@ async function jsonInput(request: Request): Promise<Record<string, unknown>> {
   } catch {
     return {}
   }
+}
+
+const LONG_ANSWER = 200
+
+/** Una respuesta larga queda en menos de la mitad: pudo borrarse sin querer. */
+const erases = (before: unknown, now: unknown): boolean => {
+  const written = answerText(before).length
+  return written >= LONG_ANSWER && answerText(now).length < written / 2
 }
 
 const answerBody = (question: FormQuestion) => lockVersionSchema.extend({ valor: answerSchemaFor(question) })
@@ -78,9 +86,10 @@ export async function saveTeacherAnswerFor(request: Request, auth: DraftBound, c
       const stored = await tx.storedAnswers(locked.id)
       const changed = !isDeepStrictEqual(Object.hasOwn(stored, clave) ? stored[clave] : undefined, valor)
       const state = locked.state === "sin_iniciar" && changed ? "borrador" : locked.state
+      const savedAt = deps.now()
+      if (changed) await tx.keepProgress(locked.id, savedAt, erases(stored[clave], valor))
       await tx.saveAnswer(locked.id, clave, valor)
       const version = locked.version + 1
-      const savedAt = deps.now()
       await tx.saveDraft(locked.id, version, savedAt, state)
       return { valor, state, version, savedAt }
     })

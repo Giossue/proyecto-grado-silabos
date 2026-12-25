@@ -9,9 +9,9 @@ Cerrar los casos en que lo escrito por el docente todavía se perdía: fallos de
 - S3 — **Reintento.** Si falla la conexión o el servidor, se reintenta solo, cada vez más espaciado, y enseguida al volver internet o la pestaña. El mensaje dice que lo escrito está a salvo en el equipo.
 - S4 — **Salir.** «Atrás», cambiar de rol y cerrar sesión guardan antes lo pendiente. Si al cerrar sesión no se pudo guardar, se avisa.
 - S5 — **Bloqueo.** Si el guardado se rechaza porque ya no se puede editar, la pantalla dice el motivo real (pausa, plazo, cierre) y que lo último no se guardó.
-- S6 — **Versiones anteriores.** Tabla `versiones_silabo` (aprobada por el usuario el 2026-12-25): copia de lo escrito antes de que se reemplace o se borre (copia de otro paralelo, recuperación, cambio de la plantilla, cambio de docente) y mientras escribe: una por hora de trabajo; de los días pasados queda la última de cada día. Los envíos no se copian: ya están en `revisiones_silabo`.
-- S7 — El docente las abre en el menú de tres puntos de su sílabo («Versiones anteriores»): lista, contenido y «Recuperar», una respuesta o todo. Recuperar guarda antes lo que había.
-- S8 — El docente que deja un paralelo conserva lo que escribió: lo consulta en «Mis sílabos» y, si vuelve a dictar esa materia, puede recuperarlo.
+- S6 — **Versiones anteriores.** Tabla `versiones_silabo` (aprobada por el usuario el 2026-12-25): copia de lo escrito antes de que se reemplace o se borre (copia de otro paralelo, recuperación, cambio de la plantilla, cambio de docente) y mientras escribe: una por hora de trabajo, al borrar una respuesta larga y al empezar a cambiar lo ya enviado; de los días pasados queda la última de cada día. Los envíos no se copian: ya están en `revisiones_silabo`. Al abrir un proceso nuevo se borran las de los procesos finalizados, menos las de quien dejó un paralelo.
+- S7 — El docente las abre en el menú de tres puntos de su sílabo («Versiones anteriores»): lista, lo distinto a lo actual y «Recuperar», una respuesta o todo. Recuperar guarda antes lo que había y nunca borra lo escrito después en otras respuestas.
+- S8 — El docente que deja un paralelo conserva lo que escribió: lo consulta en «Mis sílabos» («Paralelos que ya no están a su cargo»), haya llegado otro docente o no, y, si vuelve a dictar esa materia, su sílabo empieza con eso.
 - S9 — **Cambios del formulario.** Se conserva la respuesta cuando se corrige el texto de una opción, cuando una pregunta se elimina y se vuelve a crear con el mismo nombre, y al pasar entre lista, párrafo y respuesta corta. Lo que no se pueda conservar queda en «Versiones anteriores».
 - S10 — La confirmación de Administración dice qué preguntas pierden respuestas y en cuántos sílabos.
 - S11 — **Deshacer** al quitar una fila o una respuesta con contenido.
@@ -27,12 +27,15 @@ Cerrar los casos en que lo escrito por el docente todavía se perdía: fallos de
 
 - [x] T1 (S2–S5) — web: copia local (`unsavedAnswers.ts`), reintento, salidas (`pendingWork.ts`) y mensajes.
 - [x] T2 (S11) — web: deshacer (`toast.undo`).
-- [ ] T3 (S6, S8) — base y API de versiones.
-- [ ] T4 (S9, S10) — formulario: correspondencias y confirmación.
-- [ ] T5 (S12) — otra malla.
-- [ ] T6 (S7, S8, S10) — web: ventana, lista de paralelos dejados y confirmación.
+- [x] T3 (S6, S8) — base y API de versiones (`syllabusVersionStore.ts`, `syllabusVersions.ts`).
+- [x] T4 (S9, S10) — formulario: correspondencias (`formChanges.ts`) y confirmación (`lostQuestions` en `templateImpact.ts`).
+- [x] T5 (S12) — otra malla (`sameSubject`, `previousAnswers`).
+- [x] T6 (S7, S8, S10) — web: ventana (`SyllabusVersionsDialog.tsx`), lista de paralelos dejados y confirmación.
 - [ ] T7 — ayuda, guías, reglas, documento técnico, ensayo en copia y revisión independiente.
 
 ## Log
 
 - L1 (2026-12-25) — Comprobado antes de cambiar: salir con «Atrás» antes de 0,7 s no guarda nada; tras un fallo de red no hay reintento ni copia; con un 403 el aviso siempre dice «en pausa» y no que faltó guardar; con el formulario real, eliminar y recrear una pregunta, cambiar el texto de una opción o pasar entre párrafo y lista borra la respuesta.
+- L2 (2026-12-25) — Decisiones al implementar. La copia mientras escribe es por hora y no por día, como se había conversado: un día entero es mucho que perder. Se añadió el motivo `respuesta_borrada`, porque borrar un texto largo sin querer y seguir escribiendo no lo cubría ningún otro. Recuperar mezcla en vez de reemplazar: así nadie pierde la tarde por traer un párrafo de la mañana. La materia de otra malla se reconoce solo por su nombre. Las llaves de `versiones_silabo` a paralelo, proceso y cuenta son `RESTRICT`: lo que tiene una copia no se elimina.
+- L3 (2026-12-25) — Había dos `createProcess`: el que usa la aplicación (`modules/processes/processes.repository.ts`) y el del cierre automático (`processQueries.ts`); los dos fijan el formulario del proceso.
+- L4 (2026-12-25) — Ensayo con las funciones reales sobre una copia de producción (5 sílabos, respuestas de 3 a 12 KB): avance por hora y poda del día anterior, borrado de una respuesta larga, corrección de lo enviado, copia de otro paralelo, recuperación, cambio de docente y regreso, cambio del formulario (opción corregida, pregunta recreada, párrafo a lista, pregunta eliminada), materia en otra malla y proceso nuevo. En todos quedó lo esperado y otra persona recibe 404. El relleno de `formulario_proceso` coincide con el del último envío.

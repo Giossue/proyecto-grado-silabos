@@ -12,8 +12,9 @@ import { submissionStatementFor, submitSyllabusFor, type SubmissionDeps } from "
 import { teacherSyllabusDetailFor, type DetailSyllabus, type SyllabusDetailDeps } from "../../server/syllabus/syllabusDetail"
 import { teacherSyllabusPdfFor, type SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { saveTeacherAnswerFor, teacherAnswersFor } from "../../server/syllabus/teacherAnswers"
+import { keptVersionFor, restoreVersionFor, syllabusVersionFor, syllabusVersionsFor, type SyllabusVersionDeps } from "../../server/syllabus/syllabusVersions"
 import { teacherHistoryFor, teacherSyllabiFor, type TeacherSyllabusDeps } from "../../server/syllabus/teacherSyllabi"
-import { LockVersionDto, SubmissionDto } from "./dto/syllabus.dto"
+import { LockVersionDto, RestoreVersionDto, SubmissionDto } from "./dto/syllabus.dto"
 import { TeacherAnswerDto } from "./dto/teacher-answers.dto"
 import { respond } from "./queued-response"
 import { DraftCopyPreloader, DraftStartPreloader, DraftValidationPreloader, SubmissionPreloader, SyllabusDetailPreloader } from "./syllabus.preloaders"
@@ -25,6 +26,7 @@ import {
   SUBMISSION_DEPS,
   SYLLABUS_DETAIL_DEPS,
   SYLLABUS_PDF_DEPS,
+  SYLLABUS_VERSION_DEPS,
   TEACHER_RESOURCES,
   TEACHER_SYLLABUS_DEPS,
 } from "./syllabus.tokens"
@@ -32,6 +34,7 @@ import {
 const VALIDATION = { description: "Errores por campo.", type: ValidationErrorDto }
 const ACTIVE_ROLE = { verified: true, activeRole: "required" } as const
 const MISSING_SYLLABUS = { description: "El sílabo no existe.", type: MessageDto }
+const MISSING_VERSION = { description: "El sílabo o la versión no existe.", type: MessageDto }
 const DRAFT_CONFLICT = { description: "El borrador cambió en otra sesión (versión de edición distinta).", type: MessageDto }
 const SYLLABUS_STATES = ["all", "sin_iniciar", "borrador", "en_revision", "correccion_solicitada", "aprobado"]
 
@@ -46,6 +49,7 @@ export class TeacherController {
     @Inject(DRAFT_FIELD_DEPS) private readonly fields: DraftFieldDeps,
     @Inject(DRAFT_VALIDATION_DEPS) private readonly validations: DraftValidationDeps,
     @Inject(SUBMISSION_DEPS) private readonly submissions: SubmissionDeps,
+    @Inject(SYLLABUS_VERSION_DEPS) private readonly versions: SyllabusVersionDeps,
     @Inject(TEACHER_RESOURCES) private readonly resources: TeacherResources,
   ) {}
 
@@ -123,6 +127,47 @@ export class TeacherController {
   @ApiUnprocessableEntityResponse(VALIDATION)
   saveAnswer(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DraftSyllabus) {
     return respond(request, (web) => saveTeacherAnswerFor(web, { session, syllabus }, String(request.params.clave), this.fields))
+  }
+
+  @Get("syllabi/:syllabus/versions")
+  @Authenticated({ ...ACTIVE_ROLE, preload: SyllabusDetailPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiOkResponse({ description: "Copias de lo que el docente tenía escrito en ese sílabo, de la más reciente a la más antigua." })
+  @ApiNotFoundResponse(MISSING_SYLLABUS)
+  listVersions(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
+    return respond(request, () => syllabusVersionsFor(session, syllabus, this.versions))
+  }
+
+  @Get("syllabi/:syllabus/versions/:version")
+  @Authenticated({ ...ACTIVE_ROLE, preload: SyllabusDetailPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiParam({ name: "version", format: "uuid" })
+  @ApiOkResponse({ description: "Contenido de una versión anterior y qué respuestas se pueden recuperar." })
+  @ApiNotFoundResponse(MISSING_VERSION)
+  version(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
+    return respond(request, () => syllabusVersionFor(session, syllabus, String(request.params.version), this.versions))
+  }
+
+  @Post("syllabi/:syllabus/versions/:version/restore")
+  @Authenticated({ ...ACTIVE_ROLE, preload: SyllabusDetailPreloader })
+  @ApiParam({ name: "syllabus", format: "uuid" })
+  @ApiParam({ name: "version", format: "uuid" })
+  @ApiBody({ type: RestoreVersionDto })
+  @ApiOkResponse({ description: "Recupera una respuesta o toda la versión; antes guarda lo que había." })
+  @ApiNotFoundResponse(MISSING_VERSION)
+  @ApiConflictResponse(DRAFT_CONFLICT)
+  @ApiUnprocessableEntityResponse(VALIDATION)
+  restoreVersion(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
+    return respond(request, (web) => restoreVersionFor(web, { session, syllabus }, String(request.params.version), this.versions))
+  }
+
+  @Get("versions/:version")
+  @Authenticated(ACTIVE_ROLE)
+  @ApiParam({ name: "version", format: "uuid" })
+  @ApiOkResponse({ description: "Lo que el docente escribió en un paralelo que ya no está a su cargo." })
+  @ApiNotFoundResponse(MISSING_VERSION)
+  keptVersion(@Req() request: ApiRequest, @CurrentSession() session: AppSession) {
+    return respond(request, () => keptVersionFor(session, String(request.params.version), this.versions))
   }
 
   @Post("syllabi/:syllabus/validate")

@@ -31,7 +31,7 @@ const COORDINATOR = "a0000000-0000-4000-8000-0000000000cc"
 const LIBRARIAN = "a0000000-0000-4000-8000-0000000000dd"
 const SYLLABI = ["50000000-0000-4000-8000-000000000001", "50000000-0000-4000-8000-000000000002"]
 const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], parallels: [], counts: { to_draft: 0, restarted: 0, removed: 0 } }
-const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 1, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 1, back_to_draft: 1 }] }
+const IMPACT = { affected: true, counted: true, in_progress: 6, keep: 4, lose: 1, back_to_draft: 1, questions: [{ name: "Metodología", syllabi: 1 }], careers: [{ name: "Software", in_progress: 6, keep: 4, lose: 1, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 const WRITES_NOW = Date.UTC(2026, 10, 18, 12) / 1000
 
@@ -220,6 +220,7 @@ function writeTx(notifications: ProcessWriteTx["notifications"]): ProcessWriteTx
     applyPlan: async (_plan, ids) => record(`apply:${ids.join(",")}`),
     generateReopened: async (ids) => record(`generate:${ids.join(",")}`),
     generateMissing: async (id) => record(`generate-missing:${id}`),
+    adoptForm: async (id) => record(`form:${id}`),
     updateState: async (id, value) => record(`state:${id}:${value}`),
     extendDeadline: async (id, dueAt, extension) => record(`deadline:${id}:${dueAt}:${extension}`),
     teachersWithPendingWork: async () => [TEACHER],

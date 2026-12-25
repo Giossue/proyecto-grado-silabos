@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from "node:util"
 import { answerDocuments, formConditions, initialText, questionDocument, referencedQuestions } from "@silabos/shared/lib/formDocuments"
 import { isFixedTable } from "@silabos/shared/lib/fixedTable"
-import { acceptedAnswers, isEmptyAnswer, validateAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
+import { carriedAnswers, formChanges, NO_FORM_CHANGES, type FormChanges } from "@silabos/shared/lib/formChanges"
+import { acceptedAnswers, answerText, isEmptyAnswer, validateAnswers, type TemplateAnswers } from "@silabos/shared/lib/templateAnswers"
 import { formQuestions, templateFormSchema, usesSystemData, type FormQuestion, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { Prisma } from "../../generated/prisma/client"
 import { uuidList } from "../../prisma/sql"
@@ -10,6 +11,7 @@ import { isRecord } from "../configuration/phpValues"
 import { evaluateConditions } from "../configuration/responseConditions"
 import { resolveVariables } from "../configuration/templatePresentation"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
+import { storedForm } from "../configuration/formTemplate"
 import { loadTemplate } from "../shared/templateStore"
 import { identificationSource } from "./draftFieldStore"
 import { identificationOf } from "./identificationCard"
@@ -19,14 +21,24 @@ import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export type ImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number }
 export type ImpactCareer = { name: string } & ImpactCounts
-export type DraftImpact = { affected: boolean; counted: boolean; message?: string; careers: ImpactCareer[] } & ImpactCounts
+/** Cuántos sílabos pierden la respuesta de cada pregunta, de más a menos. */
+export type LostQuestion = { name: string; syllabi: number }
+export type DraftImpact = { affected: boolean; counted: boolean; message?: string; careers: ImpactCareer[]; questions: LostQuestion[] } & ImpactCounts
 
-export const NO_IMPACT: DraftImpact = { affected: false, counted: true, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [] }
+export const NO_IMPACT: DraftImpact = { affected: false, counted: true, in_progress: 0, keep: 0, lose: 0, back_to_draft: 0, careers: [], questions: [] }
 
 export type WordDocument = { id: string | null; sha256: string | null }
 export type SentVersion = { form: unknown; word: WordDocument | null }
 export type ImpactSubject = { state: string; answers: Record<string, unknown>; data?: Record<string, string>; sent?: SentVersion }
-export type SyllabusImpact = { affected: boolean; lost: boolean; backToDraft: boolean; answers: TemplateAnswers }
+export type SyllabusImpact = {
+  affected: boolean
+  lost: boolean
+  lostQuestions: string[]
+  backToDraft: boolean
+  /** No pierde nada, pero sus respuestas se guardan de otra forma (una opción corregida, una lista que ahora es párrafo). */
+  moved: boolean
+  answers: TemplateAnswers
+}
 export type ImpactRow = WorkSyllabus & { answers: Record<string, unknown>; careerId: string; career: string; sent?: SentVersion }
 
 const ownValue = (answers: Record<string, unknown>, clave: string): unknown => (Object.hasOwn(answers, clave) ? answers[clave] : undefined)
@@ -38,12 +50,19 @@ const blank = (value: unknown): boolean =>
   (Array.isArray(value) && value.length === 0) ||
   (isRecord(value) && Object.keys(value).length === 0)
 
-function lostAnswers(form: TemplateForm, stored: Record<string, unknown>, kept: TemplateAnswers): boolean {
+/** Con qué cambió el formulario desde que se respondió; sin el anterior, se toma tal cual. */
+export const changesSince = (before: unknown, now: TemplateForm): FormChanges => (before === null || before === undefined ? NO_FORM_CHANGES : formChanges(storedForm(before), now))
+
+const saysTheSame = (question: FormQuestion, kept: unknown, value: unknown): boolean =>
+  isDeepStrictEqual(kept, value) || (question.tipo !== "tabla" && answerText(kept) === answerText(value))
+
+/** El nombre de cada pregunta que pierde lo escrito; vacío si ni el formulario anterior la conocía. */
+function lostAnswers(form: TemplateForm, stored: Record<string, unknown>, kept: TemplateAnswers, { names }: FormChanges): string[] {
   const questions = new Map(formQuestions(form).map(({ question }) => [question.clave, question]))
-  return Object.entries(stored).some(([clave, value]) => {
+  return Object.entries(stored).flatMap(([clave, value]) => {
     const question = questions.get(clave)
-    if (question === undefined ? blank(value) : isEmptyAnswer(question, value)) return false
-    return !Object.hasOwn(kept, clave) || !isDeepStrictEqual(kept[clave], value)
+    if (question === undefined ? blank(value) : isEmptyAnswer(question, value) || answerText(value) === "") return []
+    return question !== undefined && Object.hasOwn(kept, clave) && saysTheSame(question, kept[clave], value) ? [] : [question?.nombre ?? names[clave] ?? ""]
   })
 }
 
@@ -86,12 +105,14 @@ function wordChanged(sent: WordDocument | null, current: WordDocument | null): b
 const sentDiffers = (form: TemplateForm, word: WordDocument | null, sent: SentVersion | undefined): boolean =>
   sent !== undefined && (formChanged(form, sent.form) || wordChanged(sent.word, word))
 
-export function syllabusImpact(form: TemplateForm, { state, answers, data = {}, sent }: ImpactSubject, word: WordDocument | null = null): SyllabusImpact {
-  const kept = acceptedAnswers(form, answers)
-  const lost = lostAnswers(form, answers, kept)
+export function syllabusImpact(form: TemplateForm, { state, answers, data = {}, sent }: ImpactSubject, word: WordDocument | null = null, changes: FormChanges = NO_FORM_CHANGES): SyllabusImpact {
+  const carried = carriedAnswers(answers, changes)
+  const kept = acceptedAnswers(form, carried)
+  const gone = lostAnswers(form, carried, kept, changes)
   const returned = RETURNED_STATES.includes(state)
-  const affected = lost || (returned && (sentDiffers(form, word, sent) || missingRequired(form, kept, data)))
-  return { affected, lost, backToDraft: affected && returned, answers: affected ? kept : answers }
+  const affected = gone.length > 0 || (returned && (sentDiffers(form, word, sent) || missingRequired(form, kept, data)))
+  const moved = !affected && Object.entries(kept).some(([clave, answer]) => !isDeepStrictEqual(ownValue(answers, clave), answer))
+  return { affected, lost: gone.length > 0, lostQuestions: gone.filter(Boolean), moved, backToDraft: affected && returned, answers: affected || moved ? kept : answers }
 }
 
 export type ImpactReads = {
@@ -106,11 +127,12 @@ export async function impactsOf<T extends { id: string; state: string; sent?: Se
   syllabi: T[],
   reads: ImpactReads,
   word: WordDocument | null = null,
+  changes: FormChanges = NO_FORM_CHANGES,
 ): Promise<{ syllabus: T; impact: SyllabusImpact }[]> {
   const found: { syllabus: T; impact: SyllabusImpact }[] = []
   for (const syllabus of syllabi) {
     const data = needsSystemData(form, syllabus.state) ? await reads.systemData(syllabus.id) : undefined
-    found.push({ syllabus, impact: syllabusImpact(form, { state: syllabus.state, answers: await reads.storedAnswers(syllabus.id), data, sent: syllabus.sent }, word) })
+    found.push({ syllabus, impact: syllabusImpact(form, { state: syllabus.state, answers: await reads.storedAnswers(syllabus.id), data, sent: syllabus.sent }, word, changes) })
   }
   return found
 }
@@ -134,7 +156,9 @@ export function impactSummary(rows: { career: string; impact: SyllabusImpact }[]
     }
     careers.set(career, entry)
   }
-  return { affected: true, counted: true, ...total, careers: [...careers.keys()].sort(byteOrder).map((name) => careers.get(name) as ImpactCareer) }
+  const lost = Map.groupBy(rows.flatMap(({ impact }) => [...new Set(impact.lostQuestions)]), (name) => name)
+  const questions = [...lost].map(([name, found]) => ({ name, syllabi: found.length })).sort((left, right) => right.syllabi - left.syllabi || byteOrder(left.name, right.name))
+  return { affected: true, counted: true, ...total, questions, careers: [...careers.keys()].sort(byteOrder).map((name) => careers.get(name) as ImpactCareer) }
 }
 
 export const openConvocationsOf = (processId: string): Prisma.Sql =>

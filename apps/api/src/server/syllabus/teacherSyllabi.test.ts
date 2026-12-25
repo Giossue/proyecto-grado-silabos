@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { teacherHistory, teacherSyllabi, type PastSyllabusRow, type TeacherPageFilters, type TeacherSyllabusRepository, type TeacherSyllabusRow } from "./teacherSyllabi"
+import { teacherHistory, teacherSyllabi, type PastSyllabusRow, type TeacherPageFilters, type TeacherSyllabusDeps, type TeacherSyllabusRepository, type TeacherSyllabusRow } from "./teacherSyllabi"
+import type { VersionRow } from "./syllabusVersionStore"
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -15,6 +16,8 @@ let current: TeacherSyllabusRow[]
 let past: PastSyllabusRow[]
 let pastCalls: string[]
 let open: boolean
+let kept: VersionRow[]
+let keptCalls: [string, string][]
 
 const row = (overrides: Partial<TeacherSyllabusRow> = {}): TeacherSyllabusRow => ({
   id: "50000000-0000-4000-8000-000000000001",
@@ -64,7 +67,16 @@ const repository = (): TeacherSyllabusRepository => ({
   },
 })
 
-const deps = () => ({ bridge: fakeDeps(world), syllabi: repository() })
+const deps = (): TeacherSyllabusDeps => ({
+  bridge: fakeDeps(world),
+  syllabi: repository(),
+  versions: {
+    async keptOnLeaving(userId, careerId) {
+      keptCalls.push([userId, careerId])
+      return kept
+    },
+  },
+})
 
 async function call(handler: (request: Request) => Promise<Response>, path: string) {
   const response = await handler(apiRequest(path, { cookie }))
@@ -87,6 +99,8 @@ beforeEach(() => {
   past = []
   pastCalls = []
   open = true
+  kept = []
+  keptCalls = []
 })
 
 describe("GET /api/v1/teacher/syllabi", () => {
@@ -112,7 +126,7 @@ describe("GET /api/v1/teacher/syllabi", () => {
         guardado_en: null,
       },
     ])
-    expect(Object.keys(json ?? {})).toEqual(["filters", "syllabi", "approved", "convocation_open"])
+    expect(Object.keys(json ?? {})).toEqual(["filters", "syllabi", "approved", "convocation_open", "kept_versions"])
     expect(json?.filters).toEqual({ q: "bio", state: null })
     expect(json?.convocation_open).toBe(true)
     expect(syllabi.first_page_url).toBe("http://localhost:3000/api/v1/teacher/syllabi?q=bio&page=1")
@@ -141,6 +155,13 @@ describe("GET /api/v1/teacher/syllabi", () => {
   it("no acepta un estado inventado", async () => {
     const { status } = await list("/api/v1/teacher/syllabi?state=inventado")
     expect(status).toBe(422)
+  })
+
+  it("lists what the teacher wrote in parallels they no longer have, without the answers", async () => {
+    kept = [{ id: "90000000-0000-4000-8000-000000000001", savedAt: Date.UTC(2026, 11, 20, 14) / 1000, reason: "cambio_docente", subject: "Biología", parallel: "B", period: "2026-2" }]
+    const { json } = await list("/api/v1/teacher/syllabi")
+    expect(keptCalls).toEqual([[golden.userId, CAREER]])
+    expect(json?.kept_versions).toEqual([{ id: kept[0].id, saved_at: "2026-12-20T14:00:00+00:00", reason: "cambio_docente", subject: "Biología", parallel: "B", period: "2026-2" }])
   })
 
   it("says whether the career has an open convocation", async () => {

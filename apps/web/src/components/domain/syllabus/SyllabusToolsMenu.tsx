@@ -1,9 +1,10 @@
 "use client"
 
-import { Copy, FolderOpen, MoreVertical } from "lucide-react"
-import { useRef, useState } from "react"
+import { Copy, FolderOpen, History, MoreVertical } from "lucide-react"
+import { useRef, useState, type ComponentProps } from "react"
 import { SupportDocumentsDialog, useSupportDocuments } from "@/components/domain/academic/SupportDocumentsDialog"
 import { MenuTooltip } from "@/components/domain/MenuTooltip"
+import { SyllabusVersionsDialog } from "@/components/domain/syllabus/SyllabusVersionsDialog"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { restoreFocus } from "@/lib/focusReturn"
@@ -15,11 +16,14 @@ type SyllabusToolsMenuProps = {
   copyDisabled: boolean
   onCopy: (source: CopySource) => void
   supportDocuments: boolean
+  /** El sílabo que está escribiendo; sin él no se ofrecen sus versiones anteriores. */
+  versions?: Pick<ComponentProps<typeof SyllabusVersionsDialog>, "syllabus" | "onRestore">
 }
 
-export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDocuments }: SyllabusToolsMenuProps) {
+export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDocuments, versions }: SyllabusToolsMenuProps) {
   const { documents, refresh } = useSupportDocuments()
   const [documentsOpen, setDocumentsOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const showDocuments = supportDocuments && documents.length > 0
 
@@ -29,7 +33,12 @@ export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDo
     else restoreFocus(trigger.current)
   }
 
-  if (copySources.length === 0 && !showDocuments && !documentsOpen) return null
+  const changeVersionsOpen = (value: boolean): void => {
+    setVersionsOpen(value)
+    if (!value) restoreFocus(trigger.current)
+  }
+
+  if (copySources.length === 0 && !showDocuments && !documentsOpen && !versions) return null
 
   return (
     <>
@@ -48,6 +57,12 @@ export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDo
                   Copiar desde paralelo {source.parallel}
                 </DropdownMenuItem>
               ))}
+              {versions ? (
+                <DropdownMenuItem onSelect={() => changeVersionsOpen(true)}>
+                  <History data-icon="inline-start" aria-hidden="true" />
+                  Versiones anteriores
+                </DropdownMenuItem>
+              ) : null}
               {showDocuments ? (
                 <DropdownMenuItem onSelect={() => changeDocumentsOpen(true)}>
                   <FolderOpen data-icon="inline-start" aria-hidden="true" />
@@ -59,6 +74,7 @@ export function SyllabusToolsMenu({ copySources, copyDisabled, onCopy, supportDo
         </DropdownMenu>
       </MenuTooltip>
       <SupportDocumentsDialog documents={documents} open={documentsOpen} onOpenChange={changeDocumentsOpen} />
+      {versions ? <SyllabusVersionsDialog {...versions} open={versionsOpen} onOpenChange={changeVersionsOpen} /> : null}
     </>
   )
 }

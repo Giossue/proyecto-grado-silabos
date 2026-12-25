@@ -47,6 +47,7 @@ function deps(): DraftFieldDeps {
           return await work({
             lockSyllabus: async (id) => (log.push(`lock:${id}`), locked),
             saveDraft: async (id, version, savedAt, state) => void drafts.push({ id, version, savedAt, state }),
+            keepProgress: async (id, now, erasing) => void log.push(`keep:${id}:${now}:${erasing}`),
             templateForm: async () => form,
             storedAnswers: async () => structuredClone(answers),
             saveAnswers: async () => undefined,
@@ -197,7 +198,23 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
 
     expect([status, json.valor]).toEqual([200, null])
     expect(answers).toEqual({})
-    expect(log).toEqual([`lock:${SYLLABUS}`, `answer:${SYLLABUS}:tema`])
+    expect(log).toEqual([`lock:${SYLLABUS}`, `keep:${SYLLABUS}:${Date.parse(SAVED_AT) / 1000}:false`, `answer:${SYLLABUS}:tema`])
+  })
+
+  it("keeps the syllabus as it was before writing, and says when a long answer is being erased", async () => {
+    const paragraph = (value: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }] })
+    const long = "La asignatura estudia los fundamentos de las redes. ".repeat(8)
+    const erasing = async (valor: unknown) => {
+      answers = { tema: "Redes", resumen: paragraph(long) }
+      log = []
+      expect((await put("resumen", { version_bloqueo: 3, valor })).status).toBe(200)
+      return log.filter((entry) => entry.startsWith("keep:")).map((entry) => entry.split(":").at(-1))
+    }
+
+    expect(await erasing(paragraph(`${long} Algo más.`))).toEqual(["false"])
+    expect(await erasing(paragraph("a"))).toEqual(["true"])
+    expect(await erasing(null)).toEqual(["true"])
+    expect(await erasing(paragraph(long))).toEqual([])
   })
 
   it("answers a conflict when the draft changed in another session, without saving", async () => {

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { getTeacherSupportDocuments, viewSupportDocument, type SupportDocument } from "@/api/support-documents"
+import { getSyllabusVersions } from "@/api/syllabi"
 import { SyllabusToolsMenu } from "@/components/domain/syllabus/SyllabusToolsMenu"
 import { flush, renderWithProviders } from "@/test/render"
 
@@ -8,6 +9,7 @@ vi.mock("@/api/support-documents", () => ({
   getTeacherSupportDocuments: vi.fn(),
   viewSupportDocument: vi.fn(),
 }))
+vi.mock("@/api/syllabi", () => ({ getSyllabusVersions: vi.fn(async () => ({ versions: [] })), getSyllabusVersion: vi.fn(), getKeptVersion: vi.fn() }))
 vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
 const doc = (id: string, title: string): SupportDocument => ({
@@ -64,6 +66,19 @@ describe("Menú de tres puntos del sílabo del docente", () => {
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["Copiar desde paralelo B"])
     fireEvent.click(screen.getByRole("menuitem", { name: "Copiar desde paralelo B" }))
     expect(onCopy).toHaveBeenCalledWith({ id: "s2", parallel: "B" })
+  })
+
+  it("ofrece siempre «Versiones anteriores» del sílabo que se está escribiendo, y solo las pide al abrirlas", async () => {
+    vi.mocked(getTeacherSupportDocuments).mockResolvedValue({ data: [] })
+    renderWithProviders(<SyllabusToolsMenu copySources={[]} copyDisabled={false} onCopy={vi.fn()} supportDocuments versions={{ syllabus: { id: "s1", parallel: "A", period: "2026-2" } }} />)
+    await flush()
+    await openMenu()
+    expect(getSyllabusVersions).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole("menuitem", { name: "Versiones anteriores" }))
+    await flush()
+    expect(getSyllabusVersions).toHaveBeenCalledWith("s1")
+    expect(dialog()?.textContent).toContain("Copias de lo que tenía escrito en este sílabo")
   })
 
   it("con documentos, el menú abre un modal con cada archivo y cada uno se abre en una ventana aparte", async () => {

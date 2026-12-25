@@ -20,18 +20,19 @@ export function subjectNames(subjects: string[]): string {
 const namesOf = (items: TemplateChangedItem[]): string => subjectNames([...new Set(items.map((item) => item.subject))])
 
 const LOST = "respuestas que el formulario nuevo ya no acepta"
+const FOUND_IN = "Las encuentra en «Versiones anteriores»"
 
 export function templateChangedNotice(items: TemplateChangedItem[]): [string, string] {
   if (items.length === 1) {
     const { subject, returned, lost } = items[0]!
     const what = returned ? `Volvió a borrador porque cambió la plantilla; ${lost ? `perdió ${LOST}` : "se conservó su contenido"}` : `Cambió la plantilla y perdió ${LOST}`
-    return [toCorrect(1), `${subject}. ${what}.`]
+    return [toCorrect(1), `${subject}. ${what}.${lost ? ` ${FOUND_IN} del sílabo.` : ""}`]
   }
   const lost = items.filter((item) => item.lost)
   const returned = items.filter((item) => item.returned)
   const parts = [
     ...(returned.length > 0 ? [`${returned.length === 1 ? "Volvió" : "Volvieron"} a borrador: ${namesOf(returned)}.`] : []),
-    ...(lost.length > 0 ? [`${lost.length === 1 ? "Perdió" : "Perdieron"} ${LOST}: ${namesOf(lost)}.`] : []),
+    ...(lost.length > 0 ? [`${lost.length === 1 ? "Perdió" : "Perdieron"} ${LOST}: ${namesOf(lost)}. ${FOUND_IN} de cada sílabo.`] : []),
   ]
   return [toCorrect(items.length), ["Cambió la plantilla.", ...parts].join(" ")]
 }
@@ -45,8 +46,8 @@ export function removedNotice(subjects: string[], count: number, reason: string)
 }
 
 const PARALLEL_CHANGES = {
-  sin_docente: "El paralelo ya no está a su cargo.",
-  otro_docente: "El paralelo pasó a otro docente; se eliminó su sílabo.",
+  sin_docente: "El paralelo ya no está a su cargo. Lo que haya escrito en su sílabo queda en «Mis sílabos».",
+  otro_docente: "El paralelo pasó a otro docente. Lo que haya escrito en su sílabo queda en «Mis sílabos».",
   otro_docente_aprobado: "El paralelo pasó a otro docente; su sílabo aprobado se conserva.",
   recibe_aprobado: "El paralelo está a su cargo; su sílabo ya está aprobado.",
   regresa: "El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.",

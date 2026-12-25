@@ -11,7 +11,8 @@ import { HAS_WORK, InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
 import { WRITER } from "./syllabusSql"
 import { RETURNED_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn } from "./teacherAnswersStore"
-import { convocationsIn, currentWordDocument, impactsOf, impactSummary, impactSyllabi, systemDataOn, type DraftImpact, type SyllabusImpact } from "./templateImpact"
+import { changesSince, convocationsIn, currentWordDocument, impactsOf, impactSummary, impactSyllabi, systemDataOn, type DraftImpact, type SyllabusImpact } from "./templateImpact"
+import { processForm } from "./syllabusVersionStore"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const CLOSED_DOCUMENT = "closed_document"
@@ -97,7 +98,7 @@ export async function planTemplateChange(work: InProgressWork, processId: string
   const rows = ids.length === 0 ? [] : await impactSyllabi(executor, convocationsIn(ids), true)
   const answers = new Map(rows.map((row) => [row.id, row.answers]))
   const word = rows.length === 0 ? null : await currentWordDocument(executor)
-  const found = await impactsOf(form, rows, { storedAnswers: async (id) => answers.get(id) ?? {}, systemData: systemDataOn(executor) }, word)
+  const found = await impactsOf(form, rows, { storedAnswers: async (id) => answers.get(id) ?? {}, systemData: systemDataOn(executor) }, word, changesSince(await processForm(executor, processId), form))
   return {
     summary: impactSummary(found.map(({ syllabus, impact }) => ({ career: syllabus.career, impact }))),
     changes: found.map(({ syllabus, impact }) => ({ syllabus, impact })),
@@ -107,7 +108,7 @@ export async function planTemplateChange(work: InProgressWork, processId: string
 const added = <T>(groups: Map<string, T[]>, key: string, items: T[]): void => void groups.set(key, [...(groups.get(key) ?? []), ...items])
 
 export async function adaptProcessToTemplate(work: InProgressWork, processId: string, plan: TemplatePlan, change: TemplateChange): Promise<void> {
-  const affected = plan.changes.filter(({ impact }) => impact.affected)
+  const affected = plan.changes.filter(({ impact }) => impact.affected || impact.moved)
   if (affected.length === 0) return
   const scope = work.notifications
   if (scope === undefined) throw new Error("InProgressWork needs a notification scope.")
@@ -115,6 +116,10 @@ export async function adaptProcessToTemplate(work: InProgressWork, processId: st
   const recipients = recipientsOn(executor)
   const teachers = new Map<string, TemplateChangedItem[]>()
   for (const { syllabus, impact } of affected) {
+    if (!impact.affected) {
+      await work.applyTemplateImpact(syllabus, impact)
+      continue
+    }
     const subject = await work.subjectName(syllabus)
     for (const teacher of await recipients.teachersFor(syllabus.id)) added(teachers, teacher, [{ subject, returned: impact.backToDraft, lost: impact.lost }])
     await work.applyTemplateImpact(syllabus, impact)

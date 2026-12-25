@@ -4,6 +4,7 @@ import type { CorrectionComment } from "@silabos/shared/lib/correctionComments";
 import { setTemplateRuntime } from "@/lib/blocks/runtime";
 import type { DocumentStyle, TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types";
 import type { OptionBankEntry } from "@silabos/shared/lib/optionBank";
+import type { DocumentNode } from "@silabos/shared/lib/templateDocument";
 import { api, apiBlob } from "@/api/client";
 import type { TemplateAppearance } from "@/api/template";
 import type { DocumentField } from "@/types/configuration";
@@ -53,12 +54,28 @@ export type SyllabusPage = {
 /** Los aprobados de una lista con sus filtros, también los de otras páginas. */
 export type ApprovedSyllabi = { total: number; ids: string[] };
 
+/** Por qué se guardó la copia: mientras escribía o antes de que algo reemplazara lo escrito. */
+export type VersionReason = "avance" | "respuesta_borrada" | "copia_paralelo" | "recuperacion" | "cambio_plantilla" | "cambio_docente";
+export type SyllabusVersion = { id: string; saved_at: string; reason: VersionReason; subject: string; parallel: string; period: string };
+export type SyllabusVersionAnswer = {
+  key: string;
+  label: string;
+  document: DocumentNode;
+  /** La pregunta de hoy a la que se puede devolver; nula si ya no cabe en el formulario. */
+  question: string | null;
+  /** Dice lo mismo que el sílabo de hoy. */
+  same: boolean;
+};
+export type SyllabusVersionDetail = SyllabusVersion & { sections: Array<{ title: string; answers: SyllabusVersionAnswer[] }> };
+
 export type SyllabiResponse = {
   approved?: ApprovedSyllabi;
   filters: { q: string | null; state: string | null };
   syllabi: SyllabusPage;
   /** La carrera tiene un periodo académico abierto o en pausa. */
   convocation_open?: boolean;
+  /** Lo que escribió en este periodo en paralelos que ya no están a su cargo. */
+  kept_versions?: SyllabusVersion[];
 };
 
 export type SyllabusDetail = {
@@ -177,6 +194,16 @@ export const copyTeacherSyllabus = (
     `/teacher/syllabi/${syllabusId}/copy-from/${sourceId}`,
     { method: "POST", body: JSON.stringify({ version_bloqueo: version }) },
   );
+export const getSyllabusVersions = (syllabusId: string) => api<{ versions: SyllabusVersion[] }>(`/teacher/syllabi/${syllabusId}/versions`);
+export const getSyllabusVersion = (syllabusId: string, versionId: string) =>
+  api<{ version: SyllabusVersionDetail }>(`/teacher/syllabi/${syllabusId}/versions/${versionId}`);
+export const getKeptVersion = (versionId: string) => api<{ version: SyllabusVersionDetail }>(`/teacher/versions/${versionId}`);
+/** Sin pregunta devuelve todas las respuestas que tenía esa versión. */
+export const restoreSyllabusVersion = (syllabusId: string, versionId: string, version: number, question: string | null) =>
+  api<{ message: string; syllabus: SyllabusDetail }>(`/teacher/syllabi/${syllabusId}/versions/${versionId}/restore`, {
+    method: "POST",
+    body: JSON.stringify({ version_bloqueo: version, ...(question === null ? {} : { pregunta: question }) }),
+  });
 export const validateTeacherSyllabus = (syllabusId: string) =>
   api<{
     message: string;

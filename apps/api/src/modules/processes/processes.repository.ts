@@ -7,6 +7,7 @@ import { systemNow } from "../../server/shared/clock"
 import { requiredDocumentsOn } from "../../server/academic/requiredDocuments"
 import { careerOpeningOn, facultiesWithoutLogo, templateHasDocument } from "../../server/syllabus/convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "../../server/syllabus/processes"
+import { adoptCurrentForm, forgetFinishedVersions } from "../../server/syllabus/syllabusVersionStore"
 
 export const PROCESS_TRANSACTION = { maxWait: 10_000, timeout: 600_000 }
 
@@ -23,7 +24,9 @@ function processRows(where: Prisma.Sql, tail: Prisma.Sql = Prisma.empty): Prisma
         and exists (select 1 from convocatorias_universidad vigente where vigente.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id))::int as "convocationsCount",
       cu.cantidad_prorrogas as "extensions",
       (select count(*) from silabos inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
-        where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int as "startedCount"
+        where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int
+        + (select count(*) from versiones_silabo inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = versiones_silabo.convocatoria_carrera_id
+          where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id)::int as "startedCount"
     from convocatorias_universidad cu inner join periodos_academicos p on p.periodo_academico_id = cu.periodo_academico_id
     ${where} ${tail}`
 }
@@ -54,6 +57,8 @@ export function processTxOn(tx: Prisma.TransactionClient, afterCommit: AfterComm
       await tx.convocatorias_universidad.createMany({
         data: [{ periodo_academico_id: periodId, fecha_inicio: new Date(startsAt), fecha_entrega: new Date(dueAt), estado_convocatoria_universidad: "en_curso", convocatoria_universidad_id: id }],
       })
+      await adoptCurrentForm(tx, id)
+      await forgetFinishedVersions(tx)
       return id
     },
     async openCareers(processId) {

@@ -1602,6 +1602,47 @@
   },
   {
     "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/teacher/syllabi/{syllabus}/versions",
+    "wheres": {},
+    "bindings": {
+      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/teacher/syllabi/{syllabus}/versions/{version}",
+    "wheres": {},
+    "bindings": {
+      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"
+    }
+  },
+  {
+    "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/teacher/syllabi/{syllabus}/versions/{version}/restore",
+    "wheres": {},
+    "bindings": {
+      "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"
+    }
+  },
+  {
+    "methods": [
+      "GET",
+      "HEAD"
+    ],
+    "uri": "api/v1/teacher/versions/{version}",
+    "wheres": {},
+    "bindings": {}
+  },
+  {
+    "methods": [
       "POST"
     ],
     "uri": "api/v1/teacher/syllabi/{syllabus}/validate",
