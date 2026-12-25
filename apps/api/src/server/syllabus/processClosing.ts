@@ -22,6 +22,8 @@ export interface ClosingTx {
   lockOpenSyllabi(processId: string): Promise<{ id: string; context: unknown }[]>
   snapshot(syllabusId: string): Promise<PhpRecord>
   storeClosedDocument(syllabusId: string, snapshot: PhpRecord): Promise<void>
+  /** Guarda en cada sílabo su docente y el nombre de su carrera y su facultad en ese momento. */
+  keepClosingFacts(processId: string): Promise<void>
   closeConvocations(processId: string): Promise<void>
   periodCode(processId: string): Promise<string | null>
 }
@@ -77,6 +79,7 @@ async function finalizeLocked(tx: ClosingTx, processId: string, state: string): 
   for (const syllabus of await tx.lockOpenSyllabi(processId)) {
     await tx.storeClosedDocument(syllabus.id, await tx.snapshot(syllabus.id))
   }
+  await tx.keepClosingFacts(processId)
   await tx.closeConvocations(processId)
   return tx.periodCode(processId)
 }

@@ -113,6 +113,12 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
         processWhere(Prisma.sql`proceso.estado_convocatoria_universidad = ${"en_curso"}`),
         processWhere(Prisma.sql`proceso.periodo_academico_id = ${periodId}::uuid`),
       ),
+    periodFinalized: (periodId) =>
+      found(
+        db,
+        Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id from convocatorias_universidad
+          where convocatorias_universidad.periodo_academico_id = ${periodId}::uuid and convocatorias_universidad.estado_convocatoria_universidad = ${"cerrado"} limit 1`,
+      ),
     async updateColumns(entity, id, columns) {
       const [table, key] = TABLES[entity]
       await db.$executeRaw(updateColumns(table, columns, Prisma.sql`${key} = ${id}::uuid`))

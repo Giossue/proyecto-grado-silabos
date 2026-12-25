@@ -586,16 +586,19 @@ model silabos {
   datos_academicos_silabo Json                   @default("{}")
   respuestas_silabo       Json                   @default("{}")
   paralelo_id             String                 @db.Uuid
+  docente_cierre_id       String?                @db.Uuid
   creado_en               DateTime               @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime               @default(now()) @db.Timestamptz(6)
   revisiones_silabo       revisiones_silabo[]
   convocatorias_carreras  convocatorias_carreras @relation(fields: [convocatoria_carrera_id], references: [convocatoria_carrera_id], onUpdate: NoAction, map: "silabos_convocatoria_carrera_id_fk")
   paralelos               paralelos              @relation(fields: [paralelo_id], references: [paralelo_id], onUpdate: NoAction, map: "silabos_paralelo_id_fk")
   sesiones_ia             sesiones_ia[]
+  docente_cierre          usuarios?              @relation(fields: [docente_cierre_id], references: [usuario_id], onDelete: Restrict, onUpdate: NoAction, map: "silabos_docente_cierre_id_fk")
 
   @@unique([convocatoria_carrera_id, paralelo_id], map: "silabos_convocatoria_carrera_id_paralelo_id_unica")
   @@index([convocatoria_carrera_id, estado_silabo])
   @@index([paralelo_id])
+  @@index([docente_cierre_id])
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -626,6 +629,7 @@ model usuarios {
   revisiones_silabo_revisiones_silabo_enviado_porTousuarios                        revisiones_silabo[]       @relation("revisiones_silabo_enviado_porTousuarios")
   sesiones_usuario                                                                 sesiones_usuario[]
   sesiones_ia                                                                      sesiones_ia[]
+  silabos_docente_cierre silabos[]
 }
 
 model verificaciones_usuario {
@@ -642,8 +646,8 @@ model verificaciones_usuario {
 view docentes_vigentes_silabo {
   silabo_id              String @db.Uuid
   usuario_id             String @db.Uuid
-  asignacion_rol_id      String @db.Uuid
-  asignacion_paralelo_id String @db.Uuid
+  asignacion_rol_id      String? @db.Uuid
+  asignacion_paralelo_id String? @db.Uuid
   paralelo_id            String @db.Uuid
 
   @@unique([silabo_id, asignacion_paralelo_id])

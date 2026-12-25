@@ -362,6 +362,13 @@
    ]
   },
   {
+   "text": "select \"silabo_id\" from \"silabos\" where \"silabos\".\"docente_cierre_id\" = $1 limit $2",
+   "values": [
+    "01a1c5ba-10b4-7129-925f-c28a9489323c",
+    1
+   ]
+  },
+  {
    "text": "select \"exportacion_silabo_id\" from \"exportaciones_silabo\" where \"exportaciones_silabo\".\"solicitado_por\" = $1 limit $2",
    "values": [
     "01a1c5ba-10b4-7129-925f-c28a9489323c",

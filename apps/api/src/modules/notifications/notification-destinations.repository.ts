@@ -48,7 +48,7 @@ export class NotificationDestinationsRepository implements DestinationLookups {
   async teacherAssignmentIds(syllabusId: string, userId: string): Promise<string[]> {
     if (!UUID.test(syllabusId)) return []
     const rows = await this.prisma.docentes_vigentes_silabo.findMany({ where: { silabo_id: syllabusId, usuario_id: userId }, select: { asignacion_rol_id: true } })
-    return rows.map((row) => row.asignacion_rol_id)
+    return rows.flatMap((row) => row.asignacion_rol_id ?? [])
   }
 
   async artifactRevision(artifactId: string): Promise<{ revisionId: string; syllabusId: string } | null> {

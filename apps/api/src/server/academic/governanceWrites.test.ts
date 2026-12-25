@@ -39,6 +39,7 @@ let periods: Map<string, PeriodRow & { running: boolean }>
 let created: (CareerData | PeriodData)[]
 let purge: Record<string, string[]> | null
 let finalized: boolean
+let finalizedPeriods: Set<string>
 let root: string
 let storage: StorageWriter
 let objects: StoredObjectInput[]
@@ -69,6 +70,7 @@ function deps(): GovernanceWriteDeps {
           lockActiveFaculty: async (id) => faculties.get(id)?.active === true,
           careersOfFaculty: async (id) => [...careers.values()].filter((career) => career.facultyId === id).map((career) => career.id),
           periodRunning: async (id) => periods.get(id)?.running === true,
+          periodFinalized: async (id) => finalizedPeriods.has(id),
           updateColumns: async (entity, id, columns) => void log.push(`update:${entity}:${id}:${JSON.stringify(columns)}`),
           facultyHasActiveCareers: async (id) => [...careers.values()].some((career) => career.facultyId === id && career.active),
           careerInProgress: async (id) => careers.get(id)?.inProgress === true,
@@ -117,6 +119,7 @@ const status = (entity: string, id: string, body: unknown) =>
 const careerBody = { faculty_id: FACULTY, code: "SW-8", nombre: "Software" }
 
 beforeEach(() => {
+  finalizedPeriods = new Set()
   world = {
     sessions: new Map([[golden.sessionId, { payload: sessionPayload(loggedInAttributes()), lastActivity: NOW }]]),
     users: [makeUser()],
@@ -342,6 +345,16 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}", () => {
     expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2026-10-12" })).json?.errors).toEqual({
       ends_on: ["El campo fecha de fin debe ser una fecha posterior o igual a fecha de inicio."],
     })
+  })
+})
+
+describe("PATCH /api/v1/admin/academic/periodo/{record}", () => {
+  it("does not change the dates of a period whose process was finalized", async () => {
+    finalizedPeriods.add(PERIOD)
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19", confirm_purge: "1" })).json?.errors).toEqual({
+      record: ["Este periodo ya tiene un proceso de sílabos finalizado: sus fechas quedan como historial y no se pueden cambiar."],
+    })
+    expect(log.filter((entry) => entry.startsWith("update:"))).toEqual([])
   })
 })
 

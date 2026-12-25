@@ -245,6 +245,7 @@ const closingTx: ClosingTx = {
   snapshot: async (id) => ({ silabo: id, version: 1 }),
   storeClosedDocument: async (id, document) => record(`closed:${id}:${JSON.stringify(document)}`),
   periodCode: async () => null,
+  keepClosingFacts: async (id) => record(`facts:${id}`),
   closeConvocations: async (id) => record(`convocations:${id}`),
 }
 

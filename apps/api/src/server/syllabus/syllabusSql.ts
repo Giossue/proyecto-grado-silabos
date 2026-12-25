@@ -39,10 +39,15 @@ export const SUBJECT_CODE = contextText(["subject", "code"], "asignatura.codigo_
 export const PARALLEL_CODE = contextText(["parallel", "code"], "paralelo.codigo_paralelo")
 export const PARALLEL_SHIFT = contextText(["parallel", "shift"], "paralelo.jornada_paralelo::text")
 
+/** El nombre que tenía la carrera o la facultad al finalizar el proceso; con el proceso abierto, el actual. */
+export function closingName(syllabus: string, key: "career" | "faculty", live: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`coalesce(${Prisma.raw(`${syllabus}.datos_academicos_silabo #>> '{closing,${key}}'`)}, ${live})`
+}
+
 export const SYLLABUS_DETAIL_COLUMNS = Prisma.sql`silabos.silabo_id::text as id, silabos.estado_silabo as state,
   ${visibleStatusScalar("silabos")} as visible_status,
-  convocatoria.convocatoria_carrera_id::text as convocation_id, convocatoria.carrera_id::text as career_id, ${careerLabelSql("carrera")} as career, carrera.codigo_carrera as career_code,
-  (select facultad.nombre_facultad from facultades facultad where facultad.facultad_id = carrera.facultad_id) as faculty,
+  convocatoria.convocatoria_carrera_id::text as convocation_id, convocatoria.carrera_id::text as career_id, ${closingName("silabos", "career", careerLabelSql("carrera"))} as career, carrera.codigo_carrera as career_code,
+  ${closingName("silabos", "faculty", Prisma.sql`(select facultad.nombre_facultad from facultades facultad where facultad.facultad_id = carrera.facultad_id)`)} as faculty,
   ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as code, ${PARALLEL_CODE} as parallel, ${PARALLEL_SHIFT} as parallel_shift, asignatura.nombre_asignatura as live_subject, asignatura.malla_id::text as malla_id,
   periodo.codigo_periodo_academico as period, to_char(periodo.fecha_fin_periodo, 'YYYY-MM-DD') as period_ends_on, to_char(periodo.fecha_inicio_periodo, 'YYYY-MM-DD') as period_starts_on,
   ${iso8601(Prisma.raw("silabos.iniciado_en"))} as started_at, ${iso8601(Prisma.raw("silabos.guardado_en"))} as saved_at`
@@ -95,7 +100,8 @@ export function authoredBySql(userId: string): Prisma.Sql {
     or exists (select 1 from docentes_vigentes_silabo autor
       inner join asignaciones_paralelo asignacion on asignacion.asignacion_paralelo_id = autor.asignacion_paralelo_id
       where autor.silabo_id = silabos.silabo_id and autor.usuario_id = ${userId}::uuid and silabos.iniciado_en is not null
-        and greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en))`
+        and greatest(asignacion.asignado_en, date_trunc('second', asignacion.actualizado_en)) <= silabos.iniciado_en)
+    or (silabos.docente_cierre_id = ${userId}::uuid and silabos.iniciado_en is not null))`
 }
 
 export const IN_CURRENT_PERIOD = convocationWhere(Prisma.sql`convocatoria_filtro.convocatoria_universidad_id = ${CURRENT_PROCESS}`)

@@ -43,6 +43,7 @@ export interface GovernanceWriteTx {
   lockActiveFaculty(id: string): Promise<boolean>
   careersOfFaculty(facultyId: string): Promise<string[]>
   periodRunning(periodId: string): Promise<boolean>
+  periodFinalized(periodId: string): Promise<boolean>
   updateColumns(entity: "facultad" | "carrera" | "periodo", id: string, columns: Record<string, unknown>): Promise<void>
   facultyHasActiveCareers(id: string): Promise<boolean>
   careerInProgress(id: string): Promise<boolean>
@@ -143,6 +144,7 @@ function logoOf(body: GovernanceBody): PhpValue | UploadedFile | undefined {
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/
 const END_BEFORE_START = "La fecha de fin debe ser igual o posterior a la fecha de inicio."
+const FINALIZED_PERIOD = "Este periodo ya tiene un proceso de sílabos finalizado: sus fechas quedan como historial y no se pueden cambiar."
 
 export function periodLabel(startsOn: string, endsOn: string): string {
   const [startYear, startMonth] = startsOn.split("-").map(Number)
@@ -314,6 +316,7 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
         const period = await tx.lockPeriod(recordId)
         if (period === null) throw new Missing(MODELS.period, recordId)
         if (await tx.periodRunning(period.id)) throw new Rejected(validationError({ process: [CONVOCATION_LOCK_REASON] }))
+        if (await tx.periodFinalized(period.id)) throw new Rejected(validationError({ record: [FINALIZED_PERIOD] }))
         const startsOn = input.starts_on as string
         const endsOn = input.ends_on as string
         const columns: [string, unknown, unknown][] = [

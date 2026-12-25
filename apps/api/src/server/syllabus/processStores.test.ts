@@ -126,9 +126,17 @@ describe("closing transaction statements", () => {
     expect(cleared[0]).toMatch(/pausado_en = null, finalizada_en = clock_timestamp\(\)/)
   })
 
-  it("locks the open syllabi with for update of silabos", async () => {
+  it("locks the convocations, where new parallels wait, and then the open syllabi", async () => {
     const statements = await closing((tx) => tx.lockOpenSyllabi(PROCESS))
-    expect(statements[0]).toMatch(/for update of silabos$/)
+    expect(statements[0]).toMatch(/from convocatorias_carreras where convocatoria_universidad_id = \$1::uuid order by convocatoria_carrera_id asc for update$/)
+    expect(statements[1]).toMatch(/for update of silabos$/)
+  })
+
+  it("keeps in each syllabus who sent it, or else its teacher, and the names of its career and faculty", async () => {
+    const [kept] = await closing((tx) => tx.keepClosingFacts(PROCESS))
+    expect(kept).toMatch(/docente_cierre_id = coalesce\( ?case when silabos\.estado_silabo in \('en_revision', 'aprobado'\) then \(select revision\.enviado_por .* order by revision\.numero_revision desc limit 1\) end, \(select docente\.usuario_id from docentes_vigentes_silabo docente/)
+    expect(kept).toMatch(/jsonb_build_object\('closing', jsonb_build_object\('career', .*, 'faculty', facultad\.nombre_facultad\)\)/)
+    expect(kept).toMatch(/estado_convocatoria_carrera <> 'cerrado'$/)
   })
 })
 

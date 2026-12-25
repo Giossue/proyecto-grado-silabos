@@ -51,7 +51,8 @@ describe("library list in the review order", () => {
     const [periods, careers] = [compact(queries[1].text), compact(queries[3].text)]
     for (const query of [periods, careers]) expect(query).toMatch(REACHED)
     expect(periods).toMatch(/count\(distinct carrera_lista\.carrera_id\)::int as careers_count .* group by periodo_lista\.periodo_academico_id order by periodo_lista\.fecha_fin_periodo desc$/)
-    expect(careers).toMatch(/group by carrera_lista\.carrera_id, facultad_lista\.facultad_id order by facultad_lista\.nombre_facultad nulls last, carrera_lista\.nombre_carrera/)
+    expect(careers).toMatch(/group by carrera_lista\.carrera_id order by faculty nulls last, name, carrera_lista\.carrera_id$/)
+    for (const key of ["career", "faculty"]) expect(careers).toContain(`min(coalesce(silabo.datos_academicos_silabo #>> '{closing,${key}}', `)
     expect(queries[3].values).toEqual(expect.arrayContaining(["p-1"]))
   })
 

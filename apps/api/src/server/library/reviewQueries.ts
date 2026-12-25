@@ -6,7 +6,7 @@ import type { Db } from "../../prisma/db"
 import { accentMatches, isoText, uuidList } from "../../prisma/sql"
 import type { LibraryReviewRepository, PastCareer, PastPeriod, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
 import { approvedSyllabi } from "../syllabus/approvedSyllabi"
-import { careerLabelSql } from "../syllabus/syllabusSql"
+import { careerLabelSql, closingName } from "../syllabus/syllabusSql"
 import { visibleStatusScalar } from "../syllabus/visibleStatus"
 
 export const OUTCOME_SQL = Prisma.raw(`CASE
@@ -66,8 +66,8 @@ const CONVOCATION_OF = (column: string): Prisma.Sql => Prisma.sql`(select ${Pris
 const USER_NAME = (id: Prisma.Sql): Prisma.Sql => Prisma.sql`(select usuario_orden.nombre_usuario from usuarios as usuario_orden where usuario_orden.usuario_id = ${id})`
 
 const SORT_KEYS: Record<LibrarySort, Prisma.Sql> = {
-  faculty: CONVOCATION_OF("facultad_orden.nombre_facultad"),
-  career: CONVOCATION_OF("carrera_orden.nombre_carrera"),
+  faculty: closingName("silabo", "faculty", CONVOCATION_OF("facultad_orden.nombre_facultad")),
+  career: closingName("silabo", "career", CONVOCATION_OF("carrera_orden.nombre_carrera")),
   subject: Prisma.sql`(select case when jsonb_typeof(silabo.datos_academicos_silabo #> '{subject,name}') = 'string'
       then silabo.datos_academicos_silabo #>> '{subject,name}' else asignatura_orden.nombre_asignatura end
     from paralelos as paralelo_orden inner join asignaturas as asignatura_orden on asignatura_orden.asignatura_id = paralelo_orden.asignatura_id
@@ -124,7 +124,7 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
       or exists (select 1 from convocatorias_carreras as convocatoria_busqueda
         inner join carreras as carrera_busqueda on carrera_busqueda.carrera_id = convocatoria_busqueda.carrera_id
         where convocatoria_busqueda.convocatoria_carrera_id = silabo.convocatoria_carrera_id
-          and ${accentMatches(Prisma.raw("carrera_busqueda.nombre_carrera"), term)})
+          and ${accentMatches(Prisma.raw("coalesce(silabo.datos_academicos_silabo #>> '{closing,career}', carrera_busqueda.nombre_carrera)"), term)})
       or exists (select 1 from docentes_vigentes_silabo as docente_busqueda
         inner join usuarios as usuario_busqueda on usuario_busqueda.usuario_id = docente_busqueda.usuario_id
         where docente_busqueda.silabo_id = silabo.silabo_id
@@ -220,9 +220,8 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
             then s.datos_academicos_silabo #>> '{subject,code}' else a.codigo_asignatura end as code,
           case when jsonb_typeof(s.datos_academicos_silabo #> '{parallel,code}') = 'string'
             then s.datos_academicos_silabo #>> '{parallel,code}' else p.codigo_paralelo end as parallel,
-          f.nombre_facultad as faculty,
-          case when (select count(*) from carreras same where same.nombre_carrera = c.nombre_carrera) > 1
-            then c.nombre_carrera || ' · ' || c.codigo_carrera else c.nombre_carrera end as career,
+          ${closingName("s", "faculty", Prisma.sql`f.nombre_facultad`)} as faculty,
+          ${closingName("s", "career", careerLabelSql("c"))} as career,
           pa.codigo_periodo_academico as period
         from silabos s
         inner join paralelos p on p.paralelo_id = s.paralelo_id
@@ -266,11 +265,12 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
         order by periodo_lista.fecha_fin_periodo desc`
     },
     async pastCareers(periodId) {
-      return db.$queryRaw<PastCareer[]>`select carrera_lista.carrera_id::text as id, ${careerLabelSql("carrera_lista")} as name, facultad_lista.nombre_facultad as faculty, count(*)::int as syllabi_count
+      return db.$queryRaw<PastCareer[]>`select carrera_lista.carrera_id::text as id, min(${closingName("silabo", "career", careerLabelSql("carrera_lista"))}) as name,
+          min(${closingName("silabo", "faculty", Prisma.sql`facultad_lista.nombre_facultad`)}) as faculty, count(*)::int as syllabi_count
         ${PAST_FROM}
         where ${conditions({ ...PAST, periodId }, await currentProcessId(db))}
-        group by carrera_lista.carrera_id, facultad_lista.facultad_id
-        order by facultad_lista.nombre_facultad nulls last, carrera_lista.nombre_carrera, carrera_lista.carrera_id`
+        group by carrera_lista.carrera_id
+        order by faculty nulls last, name, carrera_lista.carrera_id`
     },
     async existing(table, ids) {
       const key = { facultades: "facultad_id", carreras: "carrera_id", periodos_academicos: "periodo_academico_id" }[table]

@@ -6,7 +6,7 @@ import { returnApprovals } from "./coordinationHandover"
 import { anotherProcessInProgress } from "./finalizedChangeNotice"
 import { InProgressWork } from "./inProgressWork"
 import { processWriteTx } from "./processWriteStore"
-import { convocationsToReopen, reopenProcess } from "./reopenCatchUp"
+import { convocationsToReopen, ReopenCatchUp, reopenProcess } from "./reopenCatchUp"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000001"
 const CONVOCATION = "0195e7a0-0000-7000-8000-000000000002"
@@ -121,7 +121,28 @@ describe("InProgressWork locking", () => {
     expect(sequence[1]).toMatch(/order by convocatoria_carrera_id asc for update$/)
     expect(sequence[2]).toMatch(/order by silabos\.silabo_id asc for update of silabos$/)
     const writes = statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text.split(" set ")[0])
-    expect(writes).toEqual(["update silabos", "update convocatorias_carreras", "update convocatorias_universidad"])
+    expect(writes).toEqual(["update silabos", "update silabos", "update convocatorias_carreras", "update convocatorias_universidad"])
+    expect(statements.some(({ text }) => text.startsWith("update silabos set docente_cierre_id = null, datos_academicos_silabo = datos_academicos_silabo - 'closing'"))).toBe(true)
+  })
+})
+
+describe("reopening when the teacher of a parallel changed", () => {
+  const changed = async (closingTeacher: string | null, afterClose = true) => {
+    const { db } = recordingDb((text) => {
+      if (text.startsWith("select silabos.silabo_id::text as id")) return [{ ...syllabusRow, state: "borrador", started: true }]
+      if (text.startsWith("select convocatoria.carrera_id::text as career_id, periodo")) return [{ career_id: CAREER, period_code: null, parallel_code: null, parallel_shift: null, subject_id: PERIOD, generates: true, closing_teacher_id: closingTeacher }]
+      if (text.startsWith("select asignacion.paralelo_id::text as parallel_id")) return [{ parallel_id: PARALLEL, after_close: afterClose, user_id: "actual" }]
+      return []
+    })
+    const work = new InProgressWork(db, () => {})
+    vi.spyOn(work, "returningToDraft").mockResolvedValue([])
+    return (await new ReopenCatchUp(work, () => undefined).plan([CONVOCATION], PROCESS, true)).teachers
+  }
+
+  it("restarts the draft only when it belonged to someone else, whatever their e-mail is now", async () => {
+    expect(await changed("otro")).toEqual([PARALLEL])
+    expect(await changed("actual")).toEqual([])
+    expect(await changed("otro", false)).toEqual([])
   })
 })
 

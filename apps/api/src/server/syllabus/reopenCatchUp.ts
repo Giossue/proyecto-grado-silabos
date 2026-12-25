@@ -8,7 +8,6 @@ import { writableForm } from "../configuration/formTemplate"
 import { Missing } from "../http/failures"
 import { MODELS } from "../http/models"
 import { decidedHandovers, returnApprovals } from "./coordinationHandover"
-import { dataGet } from "./identificationCard"
 import { InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
 import { SENT_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn } from "./teacherAnswersStore"
@@ -43,9 +42,10 @@ type PlannedSyllabus = WorkSyllabus & {
   parallelShift: string | null
   subjectId: string
   generates: boolean
+  closingTeacherId: string | null
 }
 
-type ActiveAssignment = { parallelId: string; assignedAfterClose: boolean; userId: string; email: string | null }
+type ActiveAssignment = { parallelId: string; assignedAfterClose: boolean; userId: string }
 
 function dataGetOr(target: PhpRecord, path: string, fallback: unknown): unknown {
   let value: unknown = target
@@ -210,6 +210,10 @@ export async function reopenProcess(work: InProgressWork, processId: string): Pr
       await executor.$executeRaw(Prisma.sql`update silabos set datos_academicos_silabo = ${JSON.stringify(phpShape(context))}::jsonb where silabo_id = ${syllabus.id}::uuid`)
     }
   }
+  if (ids.length > 0) {
+    await executor.$executeRaw(Prisma.sql`update silabos set docente_cierre_id = null, datos_academicos_silabo = datos_academicos_silabo - 'closing'
+      where convocatoria_carrera_id in (${uuidList(ids)}) and jsonb_typeof(datos_academicos_silabo) = 'object'`)
+  }
   const reopened = convocations.filter((row) => row.previous === "en_curso").map((row) => row.id)
   if (ids.length > 0) {
     await executor.$executeRaw(Prisma.sql`update convocatorias_carreras set estado_convocatoria_carrera = estado_previo_cierre_convocatoria_carrera, estado_previo_cierre_convocatoria_carrera = null
@@ -243,11 +247,13 @@ export class ReopenCatchUp {
         parallel_shift: string | null
         subject_id: string
         generates: boolean
+        closing_teacher_id: string | null
       }>(
         this.executor,
         Prisma.sql`select convocatoria.carrera_id::text as career_id, periodo.codigo_periodo_academico as period_code,
             paralelo.codigo_paralelo as parallel_code, paralelo.jornada_paralelo as parallel_shift, paralelo.asignatura_id::text as subject_id,
-            (asignatura.asignatura_activa and asignatura.genera_silabo_asignatura) as generates
+            (asignatura.asignatura_activa and asignatura.genera_silabo_asignatura) as generates,
+            (select silabos.docente_cierre_id::text from silabos where silabos.silabo_id = ${syllabus.id}::uuid) as closing_teacher_id
           from convocatorias_carreras convocatoria
             inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
             inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
@@ -263,6 +269,7 @@ export class ReopenCatchUp {
         parallelShift: row.parallel_shift,
         subjectId: row.subject_id,
         generates: row.generates,
+        closingTeacherId: row.closing_teacher_id,
       })
     }
     return planned
@@ -271,17 +278,16 @@ export class ReopenCatchUp {
   private async assignments(parallelIds: string[], processId: string): Promise<Map<string, ActiveAssignment>> {
     const found = new Map<string, ActiveAssignment>()
     if (parallelIds.length === 0) return found
-    const rows = await rowsOf<{ parallel_id: string; after_close: boolean | null; user_id: string; email: string | null }>(
+    const rows = await rowsOf<{ parallel_id: string; after_close: boolean | null; user_id: string }>(
       this.executor,
       Prisma.sql`select asignacion.paralelo_id::text as parallel_id,
           asignacion.asignado_en >= date_trunc('second', (select finalizada_en from convocatorias_universidad where convocatoria_universidad_id = ${processId}::uuid)) as after_close,
-          rol.usuario_id::text as user_id, usuario.correo_electronico as email
+          rol.usuario_id::text as user_id
         from asignaciones_paralelo asignacion
           inner join asignaciones_rol rol on rol.asignacion_rol_id = asignacion.asignacion_rol_id
-          left join usuarios usuario on usuario.usuario_id = rol.usuario_id
         where asignacion.paralelo_id in (${uuidList(parallelIds)}) and asignacion.asignacion_paralelo_activa = true`,
     )
-    for (const row of rows) found.set(row.parallel_id, { parallelId: row.parallel_id, assignedAfterClose: row.after_close === true, userId: row.user_id, email: row.email })
+    for (const row of rows) found.set(row.parallel_id, { parallelId: row.parallel_id, assignedAfterClose: row.after_close === true, userId: row.user_id })
     return found
   }
 
@@ -296,7 +302,7 @@ export class ReopenCatchUp {
       const author = revision?.author ?? null
       return author !== null && author !== assignment.userId
     }
-    return (syllabus.state === "borrador" || (syllabus.state === "sin_iniciar" && syllabus.started)) && dataGet(syllabus.context, `${CLOSED_DOCUMENT}.identification.email`) !== assignment.email
+    return (syllabus.state === "borrador" || (syllabus.state === "sin_iniciar" && syllabus.started)) && syllabus.closingTeacherId !== assignment.userId
   }
 
   private async handovers(syllabi: PlannedSyllabus[], processId: string, finalized: boolean): Promise<string[]> {

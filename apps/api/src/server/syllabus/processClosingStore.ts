@@ -13,6 +13,7 @@ import { CLOSED_DOCUMENT, finalizeEndedProcesses, type ClosingDeps, type Closing
 import { lockProcessState, processRepositoryOn, processTx } from "./processQueries"
 import { withAfterCommit } from "../queue/afterCommit"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
+import { careerLabelSql } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`
@@ -26,6 +27,8 @@ function closingTx(executor: Db): ClosingTx {
         where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid`
     },
     async lockOpenSyllabi(processId) {
+      await executor.$queryRaw(Prisma.sql`select convocatoria_carrera_id::text as id from convocatorias_carreras
+        where convocatoria_universidad_id = ${processId}::uuid order by convocatoria_carrera_id asc for update`)
       const rows = await rowsOf<{ id: string; context: string | null }>(
         executor,
         Prisma.sql`select silabos.silabo_id::text as id, silabos.datos_academicos_silabo::text as context from silabos
@@ -45,6 +48,19 @@ function closingTx(executor: Db): ClosingTx {
             from jsonb_array_elements(datos_academicos_silabo) with ordinality as item(value, position))
           else '{}'::jsonb end) || jsonb_build_object(${CLOSED_DOCUMENT}::text, ${canonicalJson(snapshot)}::jsonb)
         where silabo_id = ${syllabusId}::uuid`)
+    },
+    async keepClosingFacts(processId) {
+      await executor.$executeRaw(Prisma.sql`update silabos set
+          docente_cierre_id = coalesce(
+            case when silabos.estado_silabo in ('en_revision', 'aprobado') then (select revision.enviado_por from revisiones_silabo revision
+              where revision.silabo_id = silabos.silabo_id order by revision.numero_revision desc limit 1) end,
+            (select docente.usuario_id from docentes_vigentes_silabo docente where docente.silabo_id = silabos.silabo_id limit 1)),
+          datos_academicos_silabo = (case jsonb_typeof(silabos.datos_academicos_silabo) when 'object' then silabos.datos_academicos_silabo else '{}'::jsonb end)
+            || jsonb_build_object('closing', jsonb_build_object('career', ${careerLabelSql("carrera")}, 'faculty', facultad.nombre_facultad))
+        from convocatorias_carreras convocatoria inner join carreras carrera on carrera.carrera_id = convocatoria.carrera_id
+          left join facultades facultad on facultad.facultad_id = carrera.facultad_id
+        where convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id and convocatoria.convocatoria_universidad_id = ${processId}::uuid
+          and convocatoria.estado_convocatoria_carrera <> 'cerrado'`)
     },
     async periodCode(processId) {
       const [row] = await rowsOf<{ code: string }>(

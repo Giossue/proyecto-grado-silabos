@@ -44,7 +44,8 @@ describe("teacher syllabus queries", () => {
     expect(queries).toHaveLength(1)
     const history = text(queries[0])
     expect(history).toContain(text(authoredBySql(TEACHER)))
-    expect(queries[0].values.filter((value) => value === TEACHER)).toHaveLength(2)
+    expect(queries[0].values.filter((value) => value === TEACHER)).toHaveLength(3)
+    expect(history).toMatch(/or \(silabos\.docente_cierre_id = \S+ and silabos\.iniciado_en is not null\)/)
   })
 
   it("a teacher who got the parallel after another teacher started the draft does not see that unsent draft in the history", async () => {

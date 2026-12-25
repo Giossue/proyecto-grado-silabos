@@ -42,6 +42,7 @@ function deps(): ClosingDeps {
         },
         snapshot: async (id) => snapshot(id),
         storeClosedDocument: async (id, document) => void log.push(`closed:${id}:${JSON.stringify(document)}`),
+        keepClosingFacts: async (id) => void log.push(`facts:${id}`),
         closeConvocations: async (id) => void log.push(`convocations:${id}`),
         periodCode: async () => "ENERO-MAYO 2027",
       })
@@ -87,6 +88,7 @@ describe("POST admin/processes/{p}/cerrar", () => {
       `lock:syllabi:${PROCESS}`,
       `closed:${DRAFT}:${JSON.stringify({ schema_version: 9, syllabus: DRAFT })}`,
       `closed:${UNSTARTED}:${JSON.stringify({ schema_version: 9, syllabus: UNSTARTED })}`,
+      `facts:${PROCESS}`,
       `convocations:${PROCESS}`,
       "commit",
       "previews:ENERO-MAYO 2027",
@@ -138,7 +140,7 @@ describe("finalizeEndedProcesses", () => {
     snapshot = () => ({ version: 1 })
     lockedState = "pausado"
     expect(await finalizeEndedProcesses(async () => [PROCESS], deps())).toBe(1)
-    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, `close:${PROCESS}:true`, `lock:syllabi:${PROCESS}`, `closed:${DRAFT}:{"version":1}`, `convocations:${PROCESS}`, "commit", "previews:ENERO-MAYO 2027"])
+    expect(log).toEqual(["begin", `lock:process:${PROCESS}`, `close:${PROCESS}:true`, `lock:syllabi:${PROCESS}`, `closed:${DRAFT}:{"version":1}`, `facts:${PROCESS}`, `convocations:${PROCESS}`, "commit", "previews:ENERO-MAYO 2027"])
   })
 
   it("skips a process that someone finalized or deleted in the meantime", async () => {
