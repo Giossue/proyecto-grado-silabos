@@ -412,6 +412,12 @@ describe("GET coordination/reviews/{revision}/pdf", () => {
     ])
   })
 
+  it("prints the last revision of a finalized process with the Word it was sent with, not with a later one", async () => {
+    syllabus = { ...syllabus, convocationState: "cerrado" }
+    expect((await pdf()).status).toBe(200)
+    expect(printed.map((item) => item.word)).toEqual(["pinned"])
+  })
+
   it("serves the PDF stored when the revision was approved, without converting it again", async () => {
     syllabus = { ...syllabus, state: "aprobado" }
     history = [entry(APPROVED)]

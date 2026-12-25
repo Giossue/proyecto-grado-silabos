@@ -72,7 +72,7 @@ describe("la vista previa del docente", () => {
     expect(images[1]).toEqual({})
   })
 
-  it("de un sílabo en revisión usa el Word actual de la plantilla; los demás, el que lleva su documento", async () => {
+  it("de un sílabo en revisión con su proceso abierto usa el Word actual de la plantilla; los demás, también los de un proceso finalizado, el que lleva su documento", async () => {
     const words: string[] = []
     const pdf: SyllabusPdfDeps["pdf"] = async (snapshot, word) => (printed.push(snapshot), words.push(word), PDF)
     revisions = [{ id: "70000000-0000-4000-8000-000000000001", number: 1, submittedAt: 1795000000, approval: null } as DetailRevision]
@@ -80,7 +80,8 @@ describe("la vista previa del docente", () => {
     await teacherSyllabusPdfFor(session(), syllabus({ state: "aprobado" }), deps({ pdf }))
     await teacherSyllabusPdfFor(session(), syllabus({ state: "borrador" }), deps({ pdf }))
     await teacherSyllabusPdfFor(session(), syllabus({ state: "correccion_solicitada", convocationState: "cerrado", context: { closed_document: { word_document: WORD } } }), deps({ pdf }))
-    expect(words).toEqual(["current", "pinned", "pinned", "pinned"])
+    await teacherSyllabusPdfFor(session(), syllabus({ state: "en_revision", convocationState: "cerrado" }), deps({ pdf }))
+    expect(words).toEqual(["current", "pinned", "pinned", "pinned", "pinned"])
     expect(printed[0]!.answers).toEqual(sent.answers)
   })
 

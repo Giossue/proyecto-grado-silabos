@@ -12,7 +12,8 @@ export interface TemplateFormTx {
   saveForm(templateId: string, form: unknown): Promise<unknown>
   insertObject(row: StoredObjectInput): Promise<void>
   saveDocument(templateId: string, objectId: string): Promise<void>
-  deleteOtherDocuments(keepId: string): Promise<StoredTemplateDocument[]>
+  /** Borra los Word anteriores que ningún sílabo enviado o de un proceso finalizado usó. */
+  deleteUnusedDocuments(keepId: string): Promise<StoredTemplateDocument[]>
 }
 
 export interface TemplateFormStore {
@@ -57,8 +58,16 @@ export function templateFormTxOn(db: Db): TemplateFormTx {
     async saveDocument(templateId, objectId) {
       await db.$executeRaw`update plantilla_silabo set documento_archivo_id = ${objectId}::uuid where plantilla_id = ${templateId}::uuid`
     },
-    async deleteOtherDocuments(keepId) {
+    async deleteUnusedDocuments(keepId) {
+      // Las fechas evitan abrir el contenido de cada envío: un Word solo pudo usarse después de guardarse.
       return db.$queryRaw<StoredTemplateDocument[]>`delete from archivos where categoria = 'documento_plantilla' and archivo_id <> ${keepId}::uuid
+          and not exists (select 1 from revisiones_silabo revision where revision.enviado_en >= archivos.almacenado_en - interval '1 day'
+            and revision.contenido_enviado -> 'word_document' ->> 'id' = archivos.archivo_id::text)
+          and not exists (select 1 from silabos
+              inner join convocatorias_carreras convocatoria on convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id
+              inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
+            where coalesce(proceso.finalizada_en, now()) >= archivos.almacenado_en - interval '1 day'
+              and silabos.datos_academicos_silabo -> 'closed_document' -> 'word_document' ->> 'id' = archivos.archivo_id::text)
         returning archivo_id::text as id, disco as disk, ruta_archivo as path`
     },
   }

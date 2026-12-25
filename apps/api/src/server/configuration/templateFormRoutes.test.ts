@@ -102,6 +102,7 @@ type State = {
   formulario: unknown
   documento: StoredTemplateDocument | null
   objects: Map<string, StoredObjectInput>
+  used: Set<string>
   files: Map<string, Buffer>
   writes: string[]
   reads: string[]
@@ -134,8 +135,8 @@ const forms: TemplateFormStore = {
         const row = state.objects.get(objectId) as StoredObjectInput
         state.documento = { id: row.id, disk: row.disk, path: row.path }
       },
-      deleteOtherDocuments: async (keep) => {
-        const others = [...state.objects.values()].filter((row) => row.classification === "documento_plantilla" && row.id !== keep)
+      deleteUnusedDocuments: async (keep) => {
+        const others = [...state.objects.values()].filter((row) => row.classification === "documento_plantilla" && row.id !== keep && !state.used.has(row.id))
         for (const row of others) {
           state.writes.push(`delete:${row.id}`)
           state.objects.delete(row.id)
@@ -190,6 +191,7 @@ beforeEach(() => {
     formulario: { secciones: [] },
     documento: null,
     objects: new Map(),
+    used: new Set(),
     files: new Map(),
     writes: [],
     reads: [],
@@ -496,7 +498,18 @@ describe("PUT admin/template/{template}/document", () => {
     expect([...state.files.keys()]).toEqual([`private:${state.documento!.path}`])
   })
 
-  it("also deletes the Word documents kept from before, so only the one just saved remains", async () => {
+  it("keeps the file of a Word document that a syllabus used", async () => {
+    state.formulario = SAVED_FORM
+    storeOld()
+    state.used.add(OLD_ID)
+
+    expect((await upload(await docx([sdt("Descripción", "formulario:descripcion")]))).status).toBe(200)
+
+    expect([...state.files.keys()].sort()).toEqual([`private:${OLD_DOCUMENT.path}`, `private:${state.documento!.path}`].sort())
+    expect([...state.objects.keys()]).toContain(OLD_ID)
+  })
+
+  it("also deletes the Word documents kept from before that nobody used, so only the one just saved remains", async () => {
     state.formulario = SAVED_FORM
     storeOld()
     const kept = { id: "01a2bbbb-0000-7000-8000-00000000d0c1", disk: "private", path: "plantillas/plantilla-vieja.docx" }

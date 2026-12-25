@@ -61,6 +61,9 @@ async function shownSnapshot(syllabus: DetailSyllabus, { store, draft }: Syllabu
   return (await frozenSnapshot(syllabus, latest, await store.signatures(syllabus.id, latest?.id), store)) ?? draft(syllabus.id)
 }
 
+/** Un sílabo en revisión se ve con el Word actual mientras su proceso sigue; con el proceso finalizado, con el que se envió. */
+export const reviewedWithCurrentWord = (syllabus: Pick<DetailSyllabus, "state" | "convocationState">): boolean => syllabus.state === "en_revision" && syllabus.convocationState !== "cerrado"
+
 export async function teacherSyllabusPdfFor(session: AppSession, syllabus: DetailSyllabus, deps: SyllabusPdfDeps): Promise<Response> {
   if (!mayView(session, syllabus)) return aborted(403)
   let snapshot: PhpRecord
@@ -79,7 +82,7 @@ export async function teacherSyllabusPdfFor(session: AppSession, syllabus: Detai
   }
   const latest = latestRevision(await deps.store.revisions(syllabus.id))
   const images = await signatureQrImages(snapshot, await deps.store.signatures(syllabus.id, latest?.id))
-  return snapshotPdfResponse(snapshot, syllabus.state === "en_revision" ? "current" : "pinned", deps.pdf, { syllabus: syllabus.id }, images)
+  return snapshotPdfResponse(snapshot, reviewedWithCurrentWord(syllabus) ? "current" : "pinned", deps.pdf, { syllabus: syllabus.id }, images)
 }
 
 export async function snapshotPdfResponse(snapshot: PhpRecord, word: WordChoice, pdf: SyllabusPdfDeps["pdf"], context: Record<string, string>, images?: Record<string, Buffer>): Promise<Response> {

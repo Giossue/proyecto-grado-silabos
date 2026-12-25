@@ -31,7 +31,7 @@ import { MODELS } from "../http/models"
 import { requireBound, type Binder } from "./boundSession"
 import { pdfResponse } from "../configuration/templateFormRoutes"
 import { signatureQrImages } from "../documents/syllabusExport"
-import { snapshotPdfResponse, type SyllabusPdfDeps } from "./syllabusPdf"
+import { reviewedWithCurrentWord, snapshotPdfResponse, type SyllabusPdfDeps } from "./syllabusPdf"
 
 export type ReviewRevision = { id: string; syllabusId: string; number: number; submittedAt: number; submittedBy: string; fingerprint: string; finalTeacherSignature?: boolean }
 
@@ -290,7 +290,7 @@ export async function revisionPdfFor(
     if (error instanceof TemplateValidationError) return validationError(error.errors)
     throw error
   }
-  const word = syllabus.state === "en_revision" && latest?.id === revision.id ? "current" : "pinned"
+  const word = reviewedWithCurrentWord(syllabus) && latest?.id === revision.id ? "current" : "pinned"
   return snapshotPdfResponse(shown, word, documents.pdf, { syllabus: syllabus.id, revision: revision.id }, images)
 }
 

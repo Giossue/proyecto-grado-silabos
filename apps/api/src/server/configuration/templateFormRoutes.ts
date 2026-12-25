@@ -259,7 +259,7 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
       })
       await tx.saveDocument(template.id, objectId)
       if (changed || sent !== null) await tx.saveForm(template.id, form)
-      const replaced = await tx.deleteOtherDocuments(objectId)
+      const replaced = await tx.deleteUnusedDocuments(objectId)
       return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced, saved: form }
     })
   } catch (error) {

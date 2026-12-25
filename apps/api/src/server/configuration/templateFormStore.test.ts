@@ -59,7 +59,7 @@ describe("template form store", () => {
     ])
   })
 
-  it("records the new file, points the template to it and deletes every other template Word record, returning them", async () => {
+  it("records the new file, points the template to it and deletes the other template Word records that no sent or finalized syllabus used, returning them", async () => {
     const old = { id: OLD_OBJECT_ID, disk: "private", path: "plantillas/vieja.docx" }
     const { db, statements, created } = recordingDb({ delete: [old] })
     const tx = templateFormTxOn(db)
@@ -67,7 +67,7 @@ describe("template form store", () => {
 
     await tx.insertObject(row)
     await tx.saveDocument(TEMPLATE_ID, OBJECT_ID)
-    expect(await tx.deleteOtherDocuments(OBJECT_ID)).toEqual([old])
+    expect(await tx.deleteUnusedDocuments(OBJECT_ID)).toEqual([old])
 
     expect(created).toEqual([
       {
@@ -88,7 +88,9 @@ describe("template form store", () => {
     expect(statements).toEqual([
       { sql: "update plantilla_silabo set documento_archivo_id = ?::uuid where plantilla_id = ?::uuid", values: [OBJECT_ID, TEMPLATE_ID] },
       {
-        sql: "delete from archivos where categoria = 'documento_plantilla' and archivo_id <> ?::uuid returning archivo_id::text as id, disco as disk, ruta_archivo as path",
+        sql: expect.stringMatching(
+          /^delete from archivos where categoria = 'documento_plantilla' and archivo_id <> \?::uuid and not exists \(select 1 from revisiones_silabo .*contenido_enviado -> 'word_document' ->> 'id' = archivos\.archivo_id::text\) and not exists \(select 1 from silabos .*-> 'closed_document' -> 'word_document' ->> 'id' = archivos\.archivo_id::text\) returning archivo_id::text as id, disco as disk, ruta_archivo as path$/,
+        ) as unknown as string,
         values: [OBJECT_ID],
       },
     ])
