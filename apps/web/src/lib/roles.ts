@@ -15,6 +15,7 @@ export const roleNeedsCareer = (code: string): boolean =>
 
 export const scopeTitle = (role: Pick<ActiveRole, 'code' | 'career_name'>): string => {
   if (role.code === 'bibliotecario') return 'Biblioteca';
+  if (role.code === 'administrador') return 'Administración';
   if (role.code === 'docente' && role.career_name) return `Docente · ${role.career_name}`;
   return role.career_name ?? roleLabel(role.code);
 };

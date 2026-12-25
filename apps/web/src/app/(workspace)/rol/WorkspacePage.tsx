@@ -25,8 +25,7 @@ import { sessionQuery, sessionState } from "@/state/session"
 const roleDescription = (role: ActiveRole): string => {
   if (role.code === "docente") return role.career_name ? "Docencia" : "Docencia en la carrera asignada"
   if (role.code === "coordinador") return role.career_name ? "Coordinación" : "Coordinación de la carrera asignada"
-  if (role.code === "bibliotecario") return "Todas las carreras"
-  if (role.code === "administrador") return "Administración general del sistema"
+  if (role.code === "bibliotecario" || role.code === "administrador") return "Todas las carreras"
   return role.career_name ? `${roleLabel(role.code)} · ${role.career_name}` : roleLabel(role.code)
 }
 
@@ -45,7 +44,7 @@ export default function WorkspacePage() {
     if (session?.active_role?.id === role.id) return "Continuar aquí"
     if (role.code === "coordinador" || role.code === "docente") return "Entrar a la carrera"
     if (role.code === "bibliotecario") return "Entrar a Biblioteca"
-    if (role.code === "administrador") return "Entrar como Administrador"
+    if (role.code === "administrador") return "Entrar a Administración"
     return `Entrar como ${roleLabel(role.code)}`
   }
 
