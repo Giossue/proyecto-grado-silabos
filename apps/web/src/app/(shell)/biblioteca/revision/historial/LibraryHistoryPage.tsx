@@ -137,12 +137,12 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   })
 
   const placeholder = career !== "" ? "Buscar por asignatura o docente" : "Buscar carrera, asignatura o docente"
-  const codeTitle = info ? `Período ${info.code}` : null
+  const codeTitle = info ? `Período académico ${info.code}` : null
 
   return (
     <HistoryPeriodFrame
       title={chosen ? `Sílabos de ${chosen.name}` : codeTitle}
-      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos" }}
+      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos académicos" }}
       loading={!data && !error}
     >
       {error ? (

@@ -47,7 +47,7 @@ describe("TeacherHistoryPage", () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
-    expect(container.querySelector("h1")!.textContent).toBe("Período ENERO-MAYO 2026")
+    expect(container.querySelector("h1")!.textContent).toBe("Período académico ENERO-MAYO 2026")
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas", "Ciencias de la Salud"])
     expect(screen.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["Software2 sílabos", `${PERIOD}&career=Software`],
@@ -84,7 +84,7 @@ describe("TeacherHistoryPage", () => {
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas"])
     expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Software1 sílabo"])
     expect(container.querySelector("table")).toBeNull()
-    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos académicos" }))
     expect(navigation.push).toHaveBeenCalledWith("/docente/historial")
   })
 

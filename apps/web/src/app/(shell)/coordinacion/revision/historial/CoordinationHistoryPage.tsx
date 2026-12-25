@@ -113,7 +113,7 @@ function PeriodSyllabi({ period }: { period: string }) {
   })
 
   return (
-    <HistoryPeriodFrame title={code ? `Período ${code}` : null} back={{ href: paths.coordination.periodHistory, label: "Volver a los períodos" }} loading={!data && !error}>
+    <HistoryPeriodFrame title={code ? `Período académico ${code}` : null} back={{ href: paths.coordination.periodHistory, label: "Volver a los períodos académicos" }} loading={!data && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (

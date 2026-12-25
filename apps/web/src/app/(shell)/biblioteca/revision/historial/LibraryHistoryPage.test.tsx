@@ -126,7 +126,7 @@ describe("LibraryHistoryPage", () => {
 
     expect(careers()).toEqual(["Software1 sílabo"])
     expect(container.querySelector("table")).toBeNull()
-    expect(screen.getByRole("button", { name: "Volver a los períodos" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Volver a los períodos académicos" })).toBeTruthy()
   })
 
   it("solo tiene el buscador, sin «Filtros», en las tarjetas y en la tabla", async () => {

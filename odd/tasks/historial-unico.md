@@ -12,6 +12,7 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - S7 — Textual (2026-12-25): «Quita de biblioteca ese filtro», sobre «Filtros» («Toda la biblioteca» / «Solo mis revisiones»). El historial de Biblioteca queda solo con el buscador, como los otros dos roles.
 - S8 — Textual (2026-12-25): «Esto quita», sobre la línea «período › facultad» bajo el nombre de la carrera. Sale en Biblioteca y en Docente.
 - S9 — Textual (2026-12-25): «toca poner Sílabos de», sobre el título de la tabla de una carrera: «Sílabos de Software».
+- S10 — Textual (2026-12-25): «toca poner aca académico», sobre «Volver a los períodos» y «Período SEPTIEMBRE-MAYO 2026-2027».
 - S4 (supuesto) — «Docente» es quien envió el sílabo: el de Biblioteca mostraba a quien dicta hoy el paralelo, que puede ser otra persona.
 
 ## Tasks
@@ -33,3 +34,4 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - L7 (2026-12-25) — S7 hecho: el filtro sale de las tarjetas y de la tabla, y `GET /library/history` ya no acepta `mine`. En celular, la tabla conserva «Ordenar por», como en los otros roles.
 - L8 (2026-12-25) — S8 hecho: `HistoryTrail` se borró.
 - L9 (2026-12-25) — S9 hecho en Biblioteca y en Docente.
+- L10 (2026-12-25) — S10 hecho en los tres roles.

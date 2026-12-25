@@ -104,7 +104,7 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
   const found = career === "" && search !== "" ? careers.filter(({ name, faculty }) => normalizeSearch(`${name} ${faculty ?? ""}`).includes(search)) : []
   const placeholder = career === "" ? "Buscar carrera o asignatura" : "Buscar por asignatura"
   const unknown = syllabi !== null && all.length === 0
-  const title = `Período ${period}`
+  const title = `Período académico ${period}`
 
   useEffect(() => {
     if (unknown) router.replace(paths.teacher.history)
@@ -113,7 +113,7 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
   return (
     <HistoryPeriodFrame
       title={syllabi === null ? null : chosen ? `Sílabos de ${chosen.name}` : title}
-      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos" }}
+      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos académicos" }}
       loading={syllabi === null && error === null}
     >
       {error ? (

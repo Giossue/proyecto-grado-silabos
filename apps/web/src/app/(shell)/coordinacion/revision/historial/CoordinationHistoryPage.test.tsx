@@ -76,7 +76,7 @@ describe("CoordinationHistoryPage", () => {
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "p2", page: 1 })
-    expect(container.querySelector("h1")!.textContent).toBe("Período 2025-2026")
+    expect(container.querySelector("h1")!.textContent).toBe("Período académico 2025-2026")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
     const first = container.querySelector("tbody tr")!
     expect(first.textContent).toContain("Docente Anterior")
@@ -84,10 +84,10 @@ describe("CoordinationHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/cola/revision-1")
   })
 
-  it("«Volver a los períodos» regresa a las tarjetas", async () => {
+  it("«Volver a los períodos académicos» regresa a las tarjetas", async () => {
     navigation.reset("/coordinacion/revision/historial?period=p2")
     await mountPage()
-    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
+    fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos académicos" }))
     await flush()
 
     expect(navigation.push).toHaveBeenCalledWith("/coordinacion/revision/historial")
