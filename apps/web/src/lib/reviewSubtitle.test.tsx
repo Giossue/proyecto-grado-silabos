@@ -57,24 +57,9 @@ describe("stateAndHistoryLines", () => {
     expect(screen.getByRole("button", { name: "En biblioteca" })).toBeInTheDocument()
   })
 
-  it("junto al estado dice si el proceso limita lo que se puede hacer", () => {
-    expect(read(stateAndHistoryLines({ status: "en_coordinacion", availability: "en_pausa" }))).toEqual(["Estado:En coordinación· En pausa"])
-    expect(read(stateAndHistoryLines({ status: "borrador", availability: "cerrado" }))).toEqual(["Estado:Borrador· Proceso cerrado"])
-    expect(read(stateAndHistoryLines({ status: "borrador", availability: "plazo_vencido" }))).toEqual(["Estado:Borrador· Plazo vencido"])
-    expect(read(stateAndHistoryLines({ status: "borrador", availability: "disponible" }))).toEqual(["Estado:Borrador"])
-  })
-
-  it("omite lo que no hay y deja las notas al final de la primera línea", () => {
+  it("omite la línea que no tiene nada que mostrar", () => {
     expect(read(stateAndHistoryLines({ status: "borrador" }))).toEqual(["Estado:Borrador"])
+    expect(read(stateAndHistoryLines({ status: null, events }))).toEqual(["Historial:6 movimientos"])
     expect(stateAndHistoryLines({ status: null })).toEqual([])
-    expect(read(stateAndHistoryLines({ status: "en_coordinacion", notes: ["Corrección solicitada por biblioteca"] }))).toEqual([
-      "Estado:En coordinación· Corrección solicitada por biblioteca",
-    ])
-  })
-
-  it("sin estado que mostrar deja solo la nota de la pantalla", () => {
-    expect(read(stateAndHistoryLines({ status: null, notes: ["Hay un envío más reciente · solo consulta"] }))).toEqual([
-      "Hay un envío más reciente · solo consulta",
-    ])
   })
 })

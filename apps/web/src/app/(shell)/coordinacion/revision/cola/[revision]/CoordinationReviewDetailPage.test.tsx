@@ -277,11 +277,11 @@ describe("CoordinationReviewDetailPage", () => {
     expect(container.textContent).not.toContain("Volver a la cola")
   })
 
-  it("de una devolución de biblioteca solo dice quién devolvió, sin su comentario", async () => {
-    vi.mocked(getReview).mockResolvedValue({ ...detail(), correction_request: { justification: null, requested_at: "2026-10-30T10:00:00Z", stage: "biblioteca", requested_by: null } })
+  it("de una devolución de biblioteca solo el estado dice quién devolvió, sin su comentario ni texto después", async () => {
+    vi.mocked(getReview).mockResolvedValue({ ...detail(), syllabus: { ...detail().syllabus, estado_visible: "correccion_biblioteca" }, correction_request: { justification: null, requested_at: "2026-10-30T10:00:00Z", stage: "biblioteca", requested_by: null } })
     const { container } = await mountPage()
 
-    expect(container.textContent).toContain("Corrección solicitada por biblioteca")
+    expect(container.textContent!.match(/Corrección solicitada por biblioteca/gi)).toHaveLength(1)
     expect(container.querySelector(".review-comment")).toBeNull()
   })
 

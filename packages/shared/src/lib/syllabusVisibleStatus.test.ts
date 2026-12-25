@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  availabilityLabel,
   availabilityNote,
   isSyllabusVisibleStatus,
   libraryOutcomeLabel,
@@ -91,14 +90,12 @@ describe('lo que hizo Biblioteca en una revisión', () => {
 
 describe('disponibilidad del proceso', () => {
   it('distingue la pausa, el cierre y el plazo vencido', () => {
-    expect(['en_pausa', 'cerrado', 'plazo_vencido'].map(availabilityLabel)).toEqual(['En pausa', 'Proceso cerrado', 'Plazo vencido']);
     expect(availabilityNote('en_pausa')).toContain('se reanude');
     expect(availabilityNote('cerrado')).toContain('solo para consulta');
   });
 
   it('no dice nada cuando el proceso está disponible', () => {
-    expect(availabilityLabel('disponible')).toBe('');
     expect(availabilityNote('disponible')).toBe('');
-    expect(availabilityLabel('otra')).toBe('');
+    expect(availabilityNote('otra')).toBe('');
   });
 });

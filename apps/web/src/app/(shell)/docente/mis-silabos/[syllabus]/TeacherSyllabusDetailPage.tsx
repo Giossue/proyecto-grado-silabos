@@ -726,7 +726,7 @@ export default function TeacherSyllabusDetailPage() {
     <>
       <PageFrame
         title={syllabus?.subject ?? ""}
-        description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, availability: syllabus.proceso_disponibilidad, events: syllabus.timeline }) : previewHint ? ["", ""] : [""]}
+        description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, events: syllabus.timeline }) : previewHint ? ["", ""] : [""]}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-(--control-height) lg:w-34"] : []}
         size="document"

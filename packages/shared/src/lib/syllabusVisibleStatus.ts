@@ -130,22 +130,12 @@ export const libraryOutcomeLabel = (value: string): string =>
 /** Disponibilidad del proceso. No es un estado del sílabo: solo limita lo que se puede hacer. */
 export type ProcessAvailability = 'disponible' | 'en_pausa' | 'cerrado' | 'plazo_vencido';
 
-const AVAILABILITY_LABELS: Record<ProcessAvailability, string> = {
-  disponible: '',
-  en_pausa: 'En pausa',
-  cerrado: 'Proceso cerrado',
-  plazo_vencido: 'Plazo vencido',
-};
-
 const AVAILABILITY_NOTES: Record<ProcessAvailability, string> = {
   disponible: '',
   en_pausa: 'El proceso de sílabos está en pausa. Podrá continuar cuando se reanude.',
   cerrado: 'El proceso de sílabos está cerrado: el sílabo queda solo para consulta.',
   plazo_vencido: 'El plazo para entregar el sílabo ya terminó.',
 };
-
-export const availabilityLabel = (value: string): string =>
-  Object.hasOwn(AVAILABILITY_LABELS, value) ? AVAILABILITY_LABELS[value as ProcessAvailability] : '';
 
 export const availabilityNote = (value: string): string =>
   Object.hasOwn(AVAILABILITY_NOTES, value) ? AVAILABILITY_NOTES[value as ProcessAvailability] : '';

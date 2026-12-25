@@ -207,7 +207,7 @@ export default function LibraryReviewDetailPage() {
     return (
       <PageFrame
         title={review.subject}
-        description={stateAndHistoryLines({ status: stateLabel, availability: review.proceso_disponibilidad, events: review.timeline })}
+        description={stateAndHistoryLines({ status: stateLabel, events: review.timeline })}
         size="document"
         eyebrow={backLink}
         actions={

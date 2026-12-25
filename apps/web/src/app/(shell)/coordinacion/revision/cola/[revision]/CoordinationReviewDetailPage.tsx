@@ -117,10 +117,6 @@ export default function CoordinationReviewDetailPage() {
   const loadPdf = () => getReviewPdf(revisionId)
   const pdf = useQuery({ queryKey: pdfKey, queryFn: loadPdf, enabled: false })
   const pdfFailed = pdf.isError && !(pdf.error instanceof ApiError && pdf.error.status === 404)
-  const statusNotes: string[] = []
-  if (data) {
-    if (data.correction_request?.stage === "biblioteca") statusNotes.push("Corrección solicitada por biblioteca")
-  }
   const request = data?.correction_request
   const correctionComments =
     data && request && request.justification !== null
@@ -254,8 +250,6 @@ export default function CoordinationReviewDetailPage() {
           title={data.syllabus.subject}
           description={stateAndHistoryLines({
             status: !data.revision.is_current ? null : data.syllabus.estado_visible,
-            availability: data.syllabus.proceso_disponibilidad,
-            notes: statusNotes,
             events: data.timeline,
           })}
           eyebrow={backLink}
