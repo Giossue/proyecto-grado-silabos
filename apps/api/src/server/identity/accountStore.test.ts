@@ -89,6 +89,12 @@ describe("accountTx", () => {
     expect(statements[0]).toMatch(/limit \$\d+ for update of "asignaciones_rol"$/)
   })
 
+  it("holds one lock for every change to who administers the system", async () => {
+    const { db, statements } = recordingDatabase()
+    await accountTx(db).lockAdministrators()
+    expect(statements).toEqual(["select pg_advisory_xact_lock(hashtextextended($1, 0))"])
+  })
+
   it("matches a missing career with is null", async () => {
     const { db, statements } = recordingDatabase()
     await accountTx(db).findGrant("01a1c5ba-10b4-7129-925f-c28a9489323c", "administrador", null, true)

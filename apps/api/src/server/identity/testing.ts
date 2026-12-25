@@ -145,6 +145,7 @@ function fakeTx(world: FakeIdentity): AccountTx {
       effective(userId)
         .filter((row) => row.role === "coordinador")
         .map((row) => ({ id: row.id, label: label(world, row.careerId) ?? String(row.careerId) })),
+    lockAdministrators: async () => undefined,
     isEffectiveAdministrator: async (userId) => effective(userId).some((row) => row.role === "administrador"),
     otherActiveAdministratorExists: async (userId) =>
       world.grants.some((row) => row.active && row.userId !== userId && row.role === "administrador" && find(row.userId)?.active),

@@ -36,6 +36,8 @@ export interface AccountTx {
   endParallelAssignment(id: string): Promise<void>
   closeParallelAssignments(userId: string): Promise<number>
   lockEffectiveCoordinations(userId: string): Promise<{ id: string; label: string }[]>
+  /** One change at a time to who administers the system, until the transaction ends. */
+  lockAdministrators(): Promise<void>
   isEffectiveAdministrator(userId: string): Promise<boolean>
   otherActiveAdministratorExists(userId: string): Promise<boolean>
   syllabiInProgress(userId: string): Promise<{ careerLabel: string; total: number }[]>
@@ -156,8 +158,9 @@ export async function revokeSessions(ctx: Pick<ActionContext, "tx">, userId: str
 }
 
 async function ensureMayDeactivate(ctx: ActionContext, target: { id: string }): Promise<void> {
-  if ((await ctx.tx.isEffectiveAdministrator(target.id)) && !(await ctx.tx.otherActiveAdministratorExists(target.id))) {
-    throw invalid("active", "Es la única cuenta de administración activa. Nombre otra antes de desactivarla.")
+  if (await ctx.tx.isEffectiveAdministrator(target.id)) {
+    await ctx.tx.lockAdministrators()
+    if (!(await ctx.tx.otherActiveAdministratorExists(target.id))) throw invalid("active", "Es la única cuenta de administración activa. Nombre otra antes de desactivarla.")
   }
   const progress = await ctx.tx.syllabiInProgress(target.id)
   if (progress.length > 0) {
@@ -195,6 +198,7 @@ export async function updateManagedUserProfile(ctx: ActionContext, target: { id:
 }
 
 export async function removeUserRole(ctx: ActionContext, target: { id: string }, assignment: RoleGrant): Promise<void> {
+  if (assignment.role === ROLE_ADMINISTRATOR) await ctx.tx.lockAdministrators()
   const effective = await ctx.tx.lockEffectiveGrants(target.id)
   if (!effective.some((grant) => grant.id === assignment.id)) throw invalid("role", "Ese rol ya no está vigente.")
   if (effective.length === 1) throw invalid("role", "Es el único rol de la cuenta. Deshabilite el acceso en lugar de quitarlo.")
@@ -203,6 +207,7 @@ export async function removeUserRole(ctx: ActionContext, target: { id: string },
     if (own) throw invalid("role", "No puede quitarse su propio rol de Administrador. Debe hacerlo otra cuenta de Administración.")
     // Dos administradores que se quitan el rol a la vez no pueden dejar el sistema sin ninguno.
     if (!(await ctx.tx.lockEffectiveGrants(ctx.actorId)).some((grant) => grant.role === ROLE_ADMINISTRATOR)) throw invalid("role", "Su cuenta ya no tiene el rol de Administrador.")
+    if (!(await ctx.tx.otherActiveAdministratorExists(target.id))) throw invalid("role", "Es la única cuenta de administración activa. Nombre otra antes de quitarle el rol.")
   }
   if (assignment.role === ROLE_TEACHER) {
     for (const id of await ctx.tx.lockActiveParallelAssignments(assignment.id)) await ctx.tx.endParallelAssignment(id)

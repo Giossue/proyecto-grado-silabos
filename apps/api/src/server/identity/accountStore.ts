@@ -126,6 +126,9 @@ export function accountTx(db: Db): AccountTx {
       )
       return found.map((row) => ({ id: row.id, label: String(row.label ?? row.careerId ?? "") }))
     },
+    async lockAdministrators() {
+      await db.$executeRaw`select pg_advisory_xact_lock(hashtextextended(${"asignaciones_rol:administrador"}, 0))`
+    },
     isEffectiveAdministrator: (userId) =>
       hasRows(
         rows(

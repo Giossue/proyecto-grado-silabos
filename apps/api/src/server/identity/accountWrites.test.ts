@@ -37,6 +37,8 @@ const identityOf = (id: string, test: ReturnType<typeof harness>) => {
 
 const activeRoles = (test: ReturnType<typeof harness>, userId: string) => test.identity.grants.filter((row) => row.userId === userId && row.active).map((row) => row.role)
 
+const update = (test: ReturnType<typeof harness>, id: string, body: unknown) => updateManagedUser(jsonRequest(`/api/v1/admin/users/${id}`, "PATCH", body), id, test.deps)
+
 describe("POST /api/v1/admin/users", () => {
   const create = (test: ReturnType<typeof harness>, body: unknown) => storeManagedUser(jsonRequest("/api/v1/admin/users", "POST", body), test.deps)
 
@@ -148,8 +150,6 @@ describe("POST /api/v1/admin/users", () => {
 })
 
 describe("PATCH /api/v1/admin/users/{user}", () => {
-  const update = (test: ReturnType<typeof harness>, id: string, body: unknown) => updateManagedUser(jsonRequest(`/api/v1/admin/users/${id}`, "PATCH", body), id, test.deps)
-
   it("sets and changes the cédula of an account but does not clear it", async () => {
     const test = seeded()
     const row = test.identity.accounts.find((candidate) => candidate.id === TEACHER)!
@@ -396,6 +396,27 @@ describe("DELETE /api/v1/admin/users/{user}/roles/{assignment}", () => {
     }
     expect((await (await remove(test, TEACHER, other)).json()).errors).toEqual({ role: ["Su cuenta ya no tiene el rol de Administrador."] })
     expect(test.identity.grants.find((row) => row.id === other)?.active).toBe(true)
+  })
+
+  it.each([
+    ["disabling the account", (test: ReturnType<typeof seeded>) => update(test, TEACHER, { ...identityOf(TEACHER, test), active: false }), { active: ["Es la única cuenta de administración activa. Nombre otra antes de desactivarla."] }],
+    ["dropping the role", (test: ReturnType<typeof seeded>) => remove(test, TEACHER, "01a1c5bc-1111-7000-8000-0000000000c3"), { role: ["Es la única cuenta de administración activa. Nombre otra antes de quitarle el rol."] }],
+  ])("keeps one administrator when the other one disabled this account while %s waited its turn", async (_case, act, errors) => {
+    const test = seeded()
+    test.identity.grants.push(grant({ id: "01a1c5bc-1111-7000-8000-0000000000c3", userId: TEACHER, role: "administrador", careerId: null }))
+    const run = test.deps.accounts.transaction.bind(test.deps.accounts)
+    test.deps.accounts.transaction = (work) =>
+      run((tx) =>
+        work({
+          ...tx,
+          lockAdministrators: async () => {
+            test.identity.accounts.find((row) => row.id === ACTOR)!.active = false
+          },
+        }),
+      )
+    expect((await (await act(test)).json()).errors).toEqual(errors)
+    expect(test.identity.accounts.find((row) => row.id === TEACHER)?.active).toBe(true)
+    expect(activeRoles(test, TEACHER)).toContain("administrador")
   })
 
   it("refuses the only role, a role of another account and a non administrator", async () => {
