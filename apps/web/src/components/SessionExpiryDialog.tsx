@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { logout } from "@/api/session"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { IconTooltip } from "@/components/domain/IconTooltip"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
@@ -105,15 +106,16 @@ export function SessionExpiryDialog() {
           </DialogDescription>
         </DialogHeader>
         {failed ? <FeedbackAlert message="No se pudo extender la sesión. Inténtelo de nuevo" /> : null}
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={working !== null} onClick={() => void leave(false)}>
-            {working === "leave" ? <Spinner data-icon="inline-start" /> : <LogOut data-icon="inline-start" aria-hidden="true" />}
-            Cerrar sesión
-          </Button>
+        <DialogFooter className="flex-row justify-center sm:justify-center">
           <Button type="button" disabled={working !== null} onClick={() => void extend()}>
             {working === "extend" ? <Spinner data-icon="inline-start" /> : <ClockPlus data-icon="inline-start" aria-hidden="true" />}
             Extender sesión
           </Button>
+          <IconTooltip label="Cerrar sesión">
+            <Button type="button" variant="destructive" size="icon" aria-label="Cerrar sesión" disabled={working !== null} onClick={() => void leave(false)}>
+              {working === "leave" ? <Spinner /> : <LogOut aria-hidden="true" />}
+            </Button>
+          </IconTooltip>
         </DialogFooter>
       </DialogContent>
     </Dialog>

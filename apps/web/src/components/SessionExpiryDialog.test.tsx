@@ -101,7 +101,7 @@ describe("SessionExpiryDialog", () => {
     await pass(116 * MINUTE)
     fireEvent.keyDown(warning()!, { key: "Escape" })
     expect(warning()).not.toBeNull()
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Cerrar sesión", "Extender sesión"])
+    expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Extender sesión", "Cerrar sesión"])
   })
 
   it("sin nadie frente al equipo, lo que se pide solo no alarga la sesión; extenderla sí", async () => {
