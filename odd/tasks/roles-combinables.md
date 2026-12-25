@@ -13,10 +13,11 @@ Que una misma persona pueda tener cualquier combinación de roles. Rama: main. P
 
 - [x] T1 (S2, S3) — API y migración `20261225120000_roles_combinables`.
 - [x] T2 (S2, S3) — web: roles que se ofrecen y edición de la propia cuenta.
-- [ ] T3 — aplicar la migración en producción antes de subir el código.
+- [x] T3 — aplicar la migración en producción antes de subir el código.
 
 ## Log
 
 - L1 (2026-12-25) — Coordinación no puede cambiar nombre, cédula ni correo de un docente, así que agregar a un administrador como docente no le da poder sobre esa cuenta.
 - L2 (2026-12-25) — Revisión independiente: sin escalada de permisos y la migración se puede aplicar antes que el código. Corregido lo que encontró: quien desactiva una carrera en la que también es docente conserva su sesión, y dos administradores que se quitan el rol a la vez no dejan el sistema sin ninguno.
 - L3 (2026-12-25) — La tesis (descripción del Administrador y caso CP-03) y los dos manuales todavía dicen que el rol Administrador es exclusivo; no se tocaron.
+- L4 (2026-12-25) — T3 hecho, con respaldo previo y ensayo sobre una copia. Se aplicó sola, porque `20261222180000_sin_extension_vector` sigue aplazada en producción.
