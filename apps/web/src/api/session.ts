@@ -14,6 +14,8 @@ export type Session = {
   active_role: ActiveRole | null;
   available_roles: ActiveRole[];
   institution?: { today: string; timezone: string };
+  /** Distingue un ingreso de otro; no es la clave de la sesión. */
+  session_id?: string;
   /** Minutos sin actividad tras los que vence la sesión. */
   session_minutes?: number;
 };

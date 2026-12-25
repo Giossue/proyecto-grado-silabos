@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest"
 import { authSettings } from "./betterAuth"
 import { authWorld, ORIGIN } from "./betterAuthTesting"
+import { betterAuthSessions, IDLE_HEADER } from "./sessionGateway"
 
 const base = { BETTER_AUTH_SECRET: "s".repeat(40) }
 
@@ -37,5 +38,24 @@ describe("session cleanup", () => {
     expect(ids).toContain("live-b")
     expect(world.db.session.filter((row) => row.userId === "user-a")).toHaveLength(1)
     expect(world.db.verification.map((row) => row.id)).toEqual(["new"])
+  })
+})
+
+describe("session renewal", () => {
+  it("renews the session when somebody uses the web, not when the page asks by itself", async () => {
+    const world = authWorld()
+    await world.addUser({ id: "user-a", email: "ana@ueb.edu.ec" }, "secreta")
+    const { headers } = await world.auth.api.signInEmail({ body: { email: "ana@ueb.edu.ec", password: "secreta" }, headers: new Headers({ origin: ORIGIN }), returnHeaders: true })
+    const cookie = headers.getSetCookie()[0]!.split(";")[0]!
+    const row = world.db.session[0]!
+    const soon = new Date(Date.now() + 10 * 60_000)
+    row.expiresAt = soon
+    const sessions = betterAuthSessions(() => world.auth)
+    const ask = (extra: Record<string, string> = {}) => sessions.resolve(new Request(`${ORIGIN}/api/v1/session`, { headers: { cookie, origin: ORIGIN, ...extra } }))
+
+    expect(await ask({ [IDLE_HEADER]: "1" })).not.toBeNull()
+    expect(new Date(world.db.session[0]!.expiresAt as Date).getTime()).toBe(soon.getTime())
+    expect(await ask()).not.toBeNull()
+    expect(new Date(world.db.session[0]!.expiresAt as Date).getTime()).toBeGreaterThan(soon.getTime())
   })
 })

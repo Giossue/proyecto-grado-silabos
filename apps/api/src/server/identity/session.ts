@@ -36,6 +36,7 @@ export function sessionPayload(session: AppSession, profile: UserProfile, deps: 
     active_role: session.activeRole === null ? null : rolePayload(session.activeRole),
     available_roles: session.eligibleRoles.map(rolePayload),
     institution: { today: deps.today(), timezone: deps.timezone() },
+    session_id: session.session.id,
     session_minutes: sessionLifetimeMinutes(),
   }
 }

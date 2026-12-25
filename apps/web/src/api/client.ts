@@ -1,3 +1,4 @@
+import { unattended } from '@/lib/sessionActivity';
 import { withoutFinalPeriod } from '@/lib/utils';
 
 export class ApiError extends Error {
@@ -43,6 +44,7 @@ const sendApiRequest = (path: string, init: RequestInit): Promise<Response> => {
     credentials: 'include',
     headers: {
       Accept: 'application/json',
+      ...(unattended() ? { 'X-Session-Idle': '1' } : {}),
       ...(init.body && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...init.headers,
     },

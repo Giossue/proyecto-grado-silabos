@@ -5,6 +5,9 @@ export function requestSource(request: Request): string | null {
   return request.headers.get("origin") || request.headers.get("referer") || null
 }
 
+/** La web lo manda en lo que pide sola, sin que nadie use el sistema: esas peticiones no alargan la sesión. */
+export const IDLE_HEADER = "x-session-idle"
+
 export function betterAuthSessions(auth: () => Auth): SessionGateway {
   return {
     async fromWebApp(request) {
@@ -14,7 +17,7 @@ export function betterAuthSessions(auth: () => Auth): SessionGateway {
       return context.isTrustedOrigin(source, { allowRelativePaths: false })
     },
     async resolve(request) {
-      const { headers, response } = await auth().api.getSession({ headers: request.headers, returnHeaders: true })
+      const { headers, response } = await auth().api.getSession({ headers: request.headers, query: { disableRefresh: request.headers.has(IDLE_HEADER) }, returnHeaders: true })
       if (!response) return null
       const { session } = response
       return {

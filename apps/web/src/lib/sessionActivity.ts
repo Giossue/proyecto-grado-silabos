@@ -1,33 +1,60 @@
 const KEY = "silabos.last-activity"
 const RECORD_EVERY_MS = 5_000
+const UNATTENDED_MS = 60_000
 
 export const IDLE_NOTICE = "sesion_inactiva"
 export const WARNING_MS = 5 * 60_000
 
-let own = 0
+type Activity = { session: string; at: number }
 
-const shared = (): number => {
+let own: Activity | null = null
+let renewing = false
+
+const shared = (): Activity | null => {
   try {
-    return Number(window.localStorage.getItem(KEY)) || 0
+    const stored = JSON.parse(window.localStorage.getItem(KEY) ?? "null") as Partial<Activity> | null
+    return typeof stored?.session === "string" && typeof stored.at === "number" ? { session: stored.session, at: stored.at } : null
   } catch {
-    return 0
+    return null
   }
 }
 
-/** La última actividad en cualquier pestaña del sistema: trabajar en una mantiene abiertas las demás. */
-const lastActivity = (now: number): number => Math.min(now, Math.max(own, shared()))
+/** La última actividad de esta sesión en cualquier pestaña, también antes de actualizar la página; nula si acaba de ingresar. */
+const lastActivity = (session: string, now: number): number | null => {
+  const times = [own, shared()].flatMap((activity) => (activity?.session === session ? [activity.at] : []))
+  return times.length === 0 ? null : Math.min(now, Math.max(...times))
+}
 
-export const recordActivity = (now = Date.now(), force = false): void => {
-  if (!force && now - own < RECORD_EVERY_MS) return
-  own = now
+export const recordActivity = (session: string, now = Date.now(), force = false): void => {
+  if (!force && own?.session === session && now - own.at < RECORD_EVERY_MS) return
+  own = { session, at: now }
   try {
-    window.localStorage.setItem(KEY, String(now))
+    window.localStorage.setItem(KEY, JSON.stringify(own))
   } catch {
     return
   }
 }
 
-export const remainingMs = (sessionMinutes: number, now = Date.now()): number => Math.max(0, lastActivity(now) + sessionMinutes * 60_000 - now)
+export const remainingMs = (session: string, sessionMinutes: number, now = Date.now()): number => {
+  const last = lastActivity(session, now)
+  return last === null ? sessionMinutes * 60_000 : Math.max(0, last + sessionMinutes * 60_000 - now)
+}
+
+/** Nadie usa el sistema desde hace un minuto: lo que la pantalla pide sola no alarga la sesión en el servidor. */
+export const unattended = (now = Date.now()): boolean => {
+  if (renewing || typeof window === "undefined") return false
+  const last = Math.max(own?.at ?? 0, shared()?.at ?? 0)
+  return last > 0 && now - last > UNATTENDED_MS
+}
+
+export const renewSession = async <T,>(renew: () => Promise<T>): Promise<T> => {
+  renewing = true
+  try {
+    return await renew()
+  } finally {
+    renewing = false
+  }
+}
 
 /** Con una sesión muy corta el aviso ocupa como mucho la mitad. */
 export const warningMs = (sessionMinutes: number): number => Math.min(WARNING_MS, sessionMinutes * 30_000)

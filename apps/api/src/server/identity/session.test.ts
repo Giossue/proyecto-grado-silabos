@@ -41,7 +41,7 @@ describe("session", () => {
       `{"user":{"id":"${golden.userId}","name":"ANA PÉREZ","email":"ana@ueb.edu.ec","email_verified":true,"can_edit_identity":false},` +
         `"active_role":{"id":"${golden.roleId}","code":"docente","career_id":"c-1","career_name":"Software · SW-8"},` +
         `"available_roles":[{"id":"${golden.roleId}","code":"docente","career_id":"c-1","career_name":"Software · SW-8"}],` +
-        `"institution":{"today":"2026-10-21","timezone":"America/Guayaquil"},"session_minutes":240}`,
+        `"institution":{"today":"2026-10-21","timezone":"America/Guayaquil"},"session_id":"${SESSION_ID}","session_minutes":240}`,
     )
   })
 

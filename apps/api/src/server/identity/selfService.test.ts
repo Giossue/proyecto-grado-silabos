@@ -11,6 +11,7 @@ function payload(name: string, extra: Record<string, unknown> = {}) {
     active_role: { id: ACTOR_ROLE, code: "administrador", career_id: null, career_name: null },
     available_roles: [{ id: ACTOR_ROLE, code: "administrador", career_id: null, career_name: null }],
     institution: { today: "2027-01-15", timezone: "America/Guayaquil" },
+    session_id: expect.any(String),
     session_minutes: 240,
   }
 }

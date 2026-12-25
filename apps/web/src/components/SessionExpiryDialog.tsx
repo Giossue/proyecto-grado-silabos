@@ -12,7 +12,7 @@ import { clearIntendedRoute, rememberIntendedRoute } from "@/lib/intended-route"
 import { navigateTo } from "@/lib/pageReload"
 import { settlePendingWork } from "@/lib/pendingWork"
 import { paths } from "@/lib/routes"
-import { countdown, IDLE_NOTICE, recordActivity, remainingMs, warningMs } from "@/lib/sessionActivity"
+import { countdown, IDLE_NOTICE, recordActivity, remainingMs, renewSession, warningMs } from "@/lib/sessionActivity"
 import { useSignal } from "@/lib/signal"
 import { sessionState } from "@/state/session"
 
@@ -22,7 +22,7 @@ export function SessionExpiryDialog() {
   const router = useRouter()
   const session = useSignal(sessionState.current)
   const minutes = session?.session_minutes ?? null
-  const userId = session?.user.id ?? null
+  const sessionId = session?.session_id ?? null
   const [remaining, setRemaining] = useState<number | null>(null)
   const [working, setWorking] = useState<"extend" | "leave" | null>(null)
   const [failed, setFailed] = useState(false)
@@ -49,12 +49,12 @@ export function SessionExpiryDialog() {
   }
 
   const extend = async (): Promise<void> => {
-    if (working !== null) return
+    if (working !== null || sessionId === null) return
     setWorking("extend")
     setFailed(false)
     try {
-      const current = await sessionState.load(true)
-      recordActivity(Date.now(), true)
+      const current = await renewSession(() => sessionState.load(true))
+      recordActivity(sessionId, Date.now(), true)
       setRemaining(null)
       if (current === null) router.replace(`${paths.login}?error=${IDLE_NOTICE}`)
     } catch {
@@ -70,21 +70,21 @@ export function SessionExpiryDialog() {
   })
 
   useEffect(() => {
-    if (minutes === null || userId === null) return
-    recordActivity(Date.now(), true)
+    if (minutes === null || sessionId === null) return
     let warned = false
 
     const check = (): void => {
-      const left = remainingMs(minutes)
+      const left = remainingMs(sessionId, minutes)
       warned = left <= warningMs(minutes)
       setRemaining(warned ? left : null)
       if (left === 0) void leaveRef.current(true)
     }
     const onActivity = (): void => {
       if (!warned) check()
-      if (!warned) recordActivity()
+      if (!warned) recordActivity(sessionId)
     }
 
+    onActivity()
     const timer = window.setInterval(check, 1000)
     document.addEventListener("visibilitychange", check)
     for (const event of ACTIVITY) window.addEventListener(event, onActivity, { passive: true, capture: true })
@@ -93,11 +93,11 @@ export function SessionExpiryDialog() {
       document.removeEventListener("visibilitychange", check)
       for (const event of ACTIVITY) window.removeEventListener(event, onActivity, { capture: true })
     }
-  }, [minutes, userId])
+  }, [minutes, sessionId])
 
   return (
-    <Dialog open={remaining !== null} onOpenChange={(open) => (open ? undefined : void extend())}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={remaining !== null}>
+      <DialogContent className="sm:max-w-md" hideClose onEscapeKeyDown={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Su sesión está por cerrarse</DialogTitle>
           <DialogDescription>
