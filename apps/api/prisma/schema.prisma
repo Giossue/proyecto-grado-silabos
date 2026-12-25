@@ -246,7 +246,6 @@ model tipos_documento_apoyo {
   tipo_documento_apoyo_id String             @id @db.Uuid
   nombre_tipo             String             @db.VarChar(120)
   indicacion_tipo         String?            @db.VarChar(300)
-  tipo_obligatorio        Boolean            @default(true)
   tipo_institucional      Boolean            @default(false)
   creado_en               DateTime           @default(now()) @db.Timestamptz(6)
   actualizado_en          DateTime           @default(now()) @db.Timestamptz(6)

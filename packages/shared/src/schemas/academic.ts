@@ -187,7 +187,6 @@ export function supportDocumentTypeSchema({ nameAvailable }: { nameAvailable?: E
   return z.object({
     name: requiredField<string>("nombre", [is.string(), is.max(SUPPORT_TYPE_NAME_MAX), ...(nameAvailable ? [is.unique(nameAvailable, "Ya hay un documento con ese nombre.")] : [])]),
     hint: requiredField<string>("indicación", [is.string(), is.max(SUPPORT_TYPE_HINT_MAX)]),
-    required: requiredField<boolean>("obligatorio", [is.boolean()]),
     institutional: requiredField<boolean>("responsable de la carga", [is.boolean()]),
   })
 }

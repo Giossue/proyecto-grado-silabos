@@ -6,7 +6,7 @@ export type SupportDocument = { id: string; title: string; size: number; uploade
 
 export type StoredSupportDocument = SupportDocument & { file_name: string; stage: SupportDocumentStage };
 
-export type SupportDocumentTypeInput = { name: string; hint: string | null; required: boolean; institutional: boolean };
+export type SupportDocumentTypeInput = { name: string; hint: string | null; institutional: boolean };
 
 export type SupportDocumentEntry = SupportDocumentTypeInput & { id: string; document: StoredSupportDocument | null };
 

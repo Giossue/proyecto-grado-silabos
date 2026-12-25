@@ -157,7 +157,7 @@
     },
     "/coordinacion/proyecto-carrera/documentos-apoyo": {
         "title": "Documentos de apoyo",
-        "content": "Documentos PDF de la carrera requeridos por Administración.\n\n• El asterisco indica los obligatorios; un punto rojo en el menú señala los pendientes.\n• Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo.\n• Los institucionales corresponden a Administración y son solo de consulta.\n• El estado indica si la IA ya procesó el archivo."
+        "content": "Documentos PDF de la carrera requeridos por Administración.\n\n• Todos son obligatorios; un punto rojo en el menú señala los pendientes.\n• Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo.\n• Los institucionales corresponden a Administración y son solo de consulta.\n• El estado indica si la IA ya procesó el archivo."
     },
     "/coordinacion/revision/seguimiento": {
         "title": "Seguimiento",

@@ -269,7 +269,7 @@ describe("dashboard", () => {
       ],
       setup: {
         title: "Antes de empezar",
-        intro: "Para abrir se exigen el logo de cada facultad, la plantilla y los documentos institucionales obligatorios; el proceso se abre en todas las carreras activas.",
+        intro: "Para abrir se exigen el logo de cada facultad, la plantilla y los documentos institucionales; el proceso se abre en todas las carreras activas.",
         done: 6,
         total: 6,
         started: true,
@@ -399,9 +399,9 @@ describe("dashboard", () => {
     const steps = async () => ((await call(dashboardIndex, "/api/v1/dashboard")).json?.setup as { steps: Record<string, unknown>[] }).steps
     asRole("coordinador")
     setup.careerDocuments = { required: 3, missing: ["Guía", "Proyecto"] }
-    expect((await steps()).at(-1)).toMatchObject({ key: "documents", label: "Subir los documentos de la carrera", done: false, hint: "1 de 3 obligatorios subidos. No impide empezar." })
+    expect((await steps()).at(-1)).toMatchObject({ key: "documents", label: "Subir los documentos de la carrera", done: false, hint: "1 de 3 documentos subidos. No impide empezar." })
     setup.careerDocuments = { required: 3, missing: [] }
-    expect((await steps()).at(-1)).toMatchObject({ key: "documents", done: true, hint: "3 de 3 obligatorios subidos." })
+    expect((await steps()).at(-1)).toMatchObject({ key: "documents", done: true, hint: "3 de 3 documentos subidos." })
   })
 
   it("does not let the process open while a required institutional document is missing, and says how many, without their names", async () => {
@@ -423,7 +423,7 @@ describe("dashboard", () => {
     setup.institutionalDocuments = { required: 2, missing: [] }
     const complete = await body()
     expect(complete.ready).toBe(true)
-    expect(await documents()).toMatchObject({ done: true, hint: "2 de 2 obligatorios subidos." })
+    expect(await documents()).toMatchObject({ done: true, hint: "2 de 2 documentos subidos." })
     expect(complete.steps.at(-1)).toMatchObject({ key: "process", action: "open_process" })
   })
 

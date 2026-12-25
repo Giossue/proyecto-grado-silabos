@@ -202,7 +202,7 @@ const fakes = {
     bridge,
     documents: {
       careerActive,
-      entries: async () => [{ type: { id: "t-1", name: "Reglamento", hint: null, required: true, institutional: true }, document: { id: "d-1", originalId: "o-1", fileName: "reglamento.pdf", size: 2048, indexed: true, uploadedAt: "2026-11-20T10:00:00+00:00" } }],
+      entries: async () => [{ type: { id: "t-1", name: "Reglamento", hint: null, institutional: true }, document: { id: "d-1", originalId: "o-1", fileName: "reglamento.pdf", size: 2048, indexed: true, uploadedAt: "2026-11-20T10:00:00+00:00" } }],
       filesByType: async () => ({ careers: 2, uploaded: new Map() }),
     },
     stages: async () => ["leyendo"],
@@ -210,7 +210,7 @@ const fakes = {
   supportDocumentWrites: () => ({
     bridge,
     limiter,
-    store: { careerActive, type: async (id: string) => (id === MISSING ? null : { id, name: "Guía", hint: null, required: true, institutional: false }), careerNames: async () => ({ faculty: "", career: "" }), readable: async () => null, transaction: rejectTransaction },
+    store: { careerActive, type: async (id: string) => (id === MISSING ? null : { id, name: "Guía", hint: null, institutional: false }), careerNames: async () => ({ faculty: "", career: "" }), readable: async () => null, transaction: rejectTransaction },
     storage: { put: rejectTransaction, delete: rejectTransaction },
     now: () => NOW,
     newDocumentId: () => "d-2",

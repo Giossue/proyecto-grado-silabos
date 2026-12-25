@@ -25,7 +25,7 @@ vi.mock("@/api/support-documents", async (importOriginal) => ({
 }))
 vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 
-const type = (id: string, name: string, over: Partial<SupportDocumentType> = {}): SupportDocumentType => ({ id, name, hint: null, required: true, institutional: false, document: null, careers: 0, files: 0, ...over })
+const type = (id: string, name: string, over: Partial<SupportDocumentType> = {}): SupportDocumentType => ({ id, name, hint: null, institutional: false, document: null, careers: 0, files: 0, ...over })
 const PROJECT = type("t1", "Proyecto de carrera", { hint: "El vigente.", careers: 3, files: 4 })
 const RULES = type("t2", "Reglamento", { institutional: true })
 
@@ -103,7 +103,7 @@ describe("Documentos de apoyo de Administración", () => {
     expect(refreshed).toHaveBeenCalledWith({ queryKey: notificationKeys.pending() })
   })
 
-  it("agrega un documento con su nombre, su indicación, quién lo sube y si es obligatorio", async () => {
+  it("agrega un documento con su nombre, su indicación y quién lo sube, sin preguntar si es obligatorio", async () => {
     vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado." })
     await mount()
     fireEvent.click(screen.getByRole("button", { name: "Agregar documento" }))
@@ -117,10 +117,10 @@ describe("Documentos de apoyo de Administración", () => {
     write("hint", "Las herramientas de cada materia")
     expect(screen.getByRole("tab", { name: "Coordinación" }).getAttribute("aria-selected")).toBe("true")
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
-    fireEvent.click(screen.getByRole("switch", { name: "Obligatorio" }))
+    expect(screen.queryByRole("switch")).toBeNull()
     await save()
 
-    expect(createSupportDocumentType).toHaveBeenCalledWith({ name: "TIC y TAC", hint: "Las herramientas de cada materia", required: false, institutional: true })
+    expect(createSupportDocumentType).toHaveBeenCalledWith({ name: "TIC y TAC", hint: "Las herramientas de cada materia", institutional: true })
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(getSupportDocumentTypes).toHaveBeenCalledTimes(2)
     expect(toast.success).toHaveBeenCalledWith("Documento agregado")
@@ -143,7 +143,7 @@ describe("Documentos de apoyo de Administración", () => {
     expect(field("hint").getAttribute("aria-invalid")).toBe("true")
     write("hint", "El aprobado")
     await save()
-    expect(updateSupportDocumentType).toHaveBeenLastCalledWith("t1", { name: "Proyecto de carrera", hint: "El aprobado", required: true, institutional: false })
+    expect(updateSupportDocumentType).toHaveBeenLastCalledWith("t1", { name: "Proyecto de carrera", hint: "El aprobado", institutional: false })
     expect(screen.queryByRole("dialog")).toBeNull()
   })
 

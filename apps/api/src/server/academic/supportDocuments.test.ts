@@ -11,9 +11,9 @@ const CAREER = "01a1c5bc-79ca-7331-8f0f-66d63f61c699"
 const OTHER = "01a1c5bc-79ce-710d-bc0a-31ddfa3fcff9"
 const FORBIDDEN = { status: 403, body: { message: "" } }
 
-const PROJECT = { id: "t-1", name: "Proyecto de carrera", hint: "El vigente.", required: true, institutional: false }
-const SKILLS = { id: "t-2", name: "Habilidades blandas", hint: null, required: false, institutional: false }
-const RULES = { id: "t-3", name: "Reglamento", hint: null, required: true, institutional: true }
+const PROJECT = { id: "t-1", name: "Proyecto de carrera", hint: "El vigente.", institutional: false }
+const SKILLS = { id: "t-2", name: "Habilidades blandas", hint: null, institutional: false }
+const RULES = { id: "t-3", name: "Reglamento", hint: null, institutional: true }
 const record = (id: string, over: Partial<SupportDocumentRecord> = {}): SupportDocumentRecord => ({ id, originalId: `o-${id}`, fileName: `${id}.pdf`, size: 1024, indexed: true, uploadedAt: "2026-11-23T15:04:05+00:00", ...over })
 const shown = (id: string, title: string, stage: string) => ({ id, title, file_name: `${id}.pdf`, size: 1024, stage, uploaded_at: "2026-11-23T15:04:05+00:00" })
 

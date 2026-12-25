@@ -10,7 +10,6 @@ import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
@@ -30,9 +29,9 @@ type TypeFormProps = { type: SupportDocumentType | null; close: () => void; onRe
 function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const queryClient = useQueryClient()
   const form = useSchemaForm(supportDocumentTypeSchema(), {
-    defaultValues: { name: type?.name ?? "", hint: type?.hint ?? "", required: type?.required ?? true, institutional: type?.institutional ?? false },
+    defaultValues: { name: type?.name ?? "", hint: type?.hint ?? "", institutional: type?.institutional ?? false },
   })
-  const { name, hint, required, institutional } = form.watch()
+  const { name, hint, institutional } = form.watch()
   const errors = form.formState.errors
   const nameError = fieldMessage(errors, "name")
   const hintError = fieldMessage(errors, "hint")
@@ -40,7 +39,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const failure = serverMessage(errors)
 
   const save = form.handleSubmit(async (values) => {
-    const input = { name: values.name ?? "", hint: values.hint ?? "", required: values.required === true, institutional: values.institutional === true }
+    const input = { name: values.name ?? "", hint: values.hint ?? "", institutional: values.institutional === true }
     try {
       const { message } = await (type === null ? createSupportDocumentType(input) : updateSupportDocumentType(type.id, input))
       await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
@@ -110,10 +109,6 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
             </TabsList>
           </Tabs>
           {ownerError ? <FieldError errors={[ownerError]} /> : null}
-        </Field>
-        <Field orientation="horizontal" className="items-center">
-          <Switch id="support-type-required" checked={required === true} onCheckedChange={(value) => form.setValue("required", value)} />
-          <FieldLabel htmlFor="support-type-required">Obligatorio</FieldLabel>
         </Field>
         <FormDialogActions
           label="Guardar"

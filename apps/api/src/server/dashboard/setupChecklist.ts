@@ -58,7 +58,7 @@ function build(title: string, intro: string, steps: SetupStep[], start: SetupSte
 }
 
 function documentsStep(label: string, { required, missing }: RequiredDocuments, problem: string | null = null): SetupStep[] {
-  const uploaded = `${required - missing.length} de ${required} obligatorios subidos.`
+  const uploaded = `${required - missing.length} de ${required} documentos subidos.`
   return required === 0 ? [] : [step("documents", label, problem ?? uploaded, missing.length === 0)]
 }
 
@@ -79,7 +79,7 @@ export async function administratorSetup(setup: SetupRepository, templates: Temp
   const hint = problem !== null && template !== null && templateFields(template).length > 0 ? problem : TEMPLATE_HINT
   return build(
     "Antes de empezar",
-    "Para abrir se exigen el logo de cada facultad, la plantilla y los documentos institucionales obligatorios; el proceso se abre en todas las carreras activas.",
+    "Para abrir se exigen el logo de cada facultad, la plantilla y los documentos institucionales; el proceso se abre en todas las carreras activas.",
     [
       step("faculties", "Registrar las facultades", logoProblem ?? "Cargue el logo de cada facultad; va en el encabezado del sílabo.", facultyExists && logoProblem === null),
       step(
@@ -176,7 +176,7 @@ export async function coordinatorSetup(careerId: string | null, readiness: Coord
             : `${parallelsWithTeacher} de ${parallelTotal} paralelos tienen un docente vigente.${warning}`,
         scheduledTotal > 0 && scheduledWithParallels === scheduledTotal && parallelTotal > 0 && parallelsWithTeacher === parallelTotal,
       ),
-      ...documentsStep("Subir los documentos de la carrera", documents, documents.missing.length === 0 ? null : `${documents.required - documents.missing.length} de ${documents.required} obligatorios subidos. No impide empezar.`),
+      ...documentsStep("Subir los documentos de la carrera", documents, documents.missing.length === 0 ? null : `${documents.required - documents.missing.length} de ${documents.required} documentos subidos. No impide empezar.`),
     ],
   )
   return { ...checklist, started }

@@ -11,10 +11,8 @@ export function SupportDocumentTitle({ entry, editable, inputId, className }: Su
   return (
     <div className={cn("flex min-w-0 flex-col gap-1", className)}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <FieldLabel htmlFor={inputId} required={entry.required}>
-          {entry.name}
-        </FieldLabel>
-        {entry.required && editable && entry.document === null ? <StatusBadge label="Requerido" tone="warning" /> : null}
+        <FieldLabel htmlFor={inputId}>{entry.name}</FieldLabel>
+        {editable && entry.document === null ? <StatusBadge label="Requerido" tone="warning" /> : null}
         {entry.document ? <StatusBadge {...stageDisplay(entry.document, editable)} /> : null}
         {entry.institutional ? <StatusBadge label="Institucional" tone="neutral" hint="Documento único para todas las carreras, a cargo de Administración." /> : null}
       </div>

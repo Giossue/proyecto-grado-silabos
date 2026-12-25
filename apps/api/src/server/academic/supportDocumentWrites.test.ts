@@ -90,9 +90,9 @@ beforeEach(() => {
   data = {
     careers: [CAREER, OTHER_CAREER],
     types: new Map([
-      [PROJECT, { id: PROJECT, name: "Proyecto de carrera", hint: null, required: true, institutional: false }],
-      [SKILLS, { id: SKILLS, name: "Habilidades blandas", hint: null, required: true, institutional: false }],
-      [RULES, { id: RULES, name: "Reglamento de evaluación", hint: null, required: true, institutional: true }],
+      [PROJECT, { id: PROJECT, name: "Proyecto de carrera", hint: null, institutional: false }],
+      [SKILLS, { id: SKILLS, name: "Habilidades blandas", hint: null, institutional: false }],
+      [RULES, { id: RULES, name: "Reglamento de evaluación", hint: null, institutional: true }],
     ]),
     documents: new Map(),
     objects: new Map(),

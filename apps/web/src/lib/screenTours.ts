@@ -112,7 +112,7 @@ export const screenTours: Record<string, TourStep[]> = {
   ],
   '/admin/documentos-apoyo': [
     step(ACTIONS, 'Agregar documento', 'Defina el nombre, la indicación y el responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas', 'left'),
-    step('[data-tour="support-document-types"]', 'Documentos requeridos', 'El asterisco indica los obligatorios. Los de cada carrera muestran cuántas los subieron; los institucionales se suben desde esta pantalla y son requisito para abrir el proceso de sílabos. En el menú de tres puntos, «Editar» modifica sus datos o lo quita de la lista', 'top'),
+    step('[data-tour="support-document-types"]', 'Documentos requeridos', 'Todos son obligatorios. Los de cada carrera muestran cuántas los subieron; los institucionales se suben desde esta pantalla y son requisito para abrir el proceso de sílabos. En el menú de tres puntos, «Editar» modifica sus datos o lo quita de la lista', 'top'),
   ],
   '/admin/avisos-por-correo': [
     step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen de pendientes de todos los usuarios y define su hora de envío. Los cambios se guardan automáticamente', 'bottom'),
@@ -145,7 +145,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo. El lápiz modifica su nombre, sus opciones y los campos donde aparecen, o lo elimina. El docente las inserta en su sílabo y puede modificarlas', 'top'),
   ],
   '/coordinacion/proyecto-carrera/documentos-apoyo': [
-    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF requerido en cada entrada; el asterisco indica los obligatorios. Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo. Los institucionales corresponden a Administración. El estado indica si la IA ya procesó el documento', 'top'),
+    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF en cada entrada; todos son obligatorios. Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo. Los institucionales corresponden a Administración. El estado indica si la IA ya procesó el documento', 'top'),
   ],
   '/coordinacion/revision/seguimiento': [
     step(FILTERS, 'Buscar', 'Seleccione una malla en la parte superior; busque una materia o filtre por estado', 'bottom'),

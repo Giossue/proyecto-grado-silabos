@@ -14,16 +14,16 @@ type Runner = Prisma.TransactionClient
 
 type EntryRow = SupportDocumentType & { documentId: string | null; originalId: string; fileName: string; size: number; indexed: boolean; uploadedAt: string }
 
-type TypeRow = { tipo_documento_apoyo_id: string; nombre_tipo: string; indicacion_tipo: string | null; tipo_obligatorio: boolean; tipo_institucional: boolean }
+type TypeRow = { tipo_documento_apoyo_id: string; nombre_tipo: string; indicacion_tipo: string | null; tipo_institucional: boolean }
 
-const typeOf = (row: TypeRow): SupportDocumentType => ({ id: row.tipo_documento_apoyo_id, name: row.nombre_tipo, hint: row.indicacion_tipo, required: row.tipo_obligatorio, institutional: row.tipo_institucional })
+const typeOf = (row: TypeRow): SupportDocumentType => ({ id: row.tipo_documento_apoyo_id, name: row.nombre_tipo, hint: row.indicacion_tipo, institutional: row.tipo_institucional })
 
-const columnsOf = ({ name, hint, required, institutional }: SupportDocumentType) => ({ nombre_tipo: name, indicacion_tipo: hint, tipo_obligatorio: required, tipo_institucional: institutional })
+const columnsOf = ({ name, hint, institutional }: SupportDocumentType) => ({ nombre_tipo: name, indicacion_tipo: hint, tipo_institucional: institutional })
 
 function writeTx(runner: Runner): SupportDocumentTx {
   return {
     async lockType(id) {
-      const [row] = await runner.$queryRaw<TypeRow[]>`select tipo_documento_apoyo_id::text as tipo_documento_apoyo_id, nombre_tipo, indicacion_tipo, tipo_obligatorio, tipo_institucional
+      const [row] = await runner.$queryRaw<TypeRow[]>`select tipo_documento_apoyo_id::text as tipo_documento_apoyo_id, nombre_tipo, indicacion_tipo, tipo_institucional
         from tipos_documento_apoyo where tipo_documento_apoyo_id = ${id}::uuid limit 1 for update`
       return row ? typeOf(row) : null
     },
@@ -85,7 +85,7 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
 
   async entries(careerId: string | null): Promise<SupportDocumentEntry[]> {
     const rows = await this.prisma.$queryRaw<EntryRow[]>`select tipo.tipo_documento_apoyo_id::text as id, tipo.nombre_tipo as name, tipo.indicacion_tipo as hint,
-        tipo.tipo_obligatorio as required, tipo.tipo_institucional as institutional, documento.documento_apoyo_id::text as "documentId", documento.archivo_id::text as "originalId",
+        tipo.tipo_institucional as institutional, documento.documento_apoyo_id::text as "documentId", documento.archivo_id::text as "originalId",
         archivo.nombre_archivo as "fileName", archivo.tamano_bytes::float8 as size, ${INDEXED} as indexed,
         to_char(documento.subido_en at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"') as "uploadedAt"
       from tipos_documento_apoyo tipo

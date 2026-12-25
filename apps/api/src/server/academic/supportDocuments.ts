@@ -6,7 +6,7 @@ import { ROLE_ADMINISTRATOR, ROLE_COORDINATOR, ROLE_TEACHER } from "../identity/
 import { activeCareerId, resolveCareerScope } from "./careerScope"
 import type { StagedDocument, SupportDocumentStage, SupportDocumentStages } from "./supportDocumentStage"
 
-export type SupportDocumentType = { id: string; name: string; hint: string | null; required: boolean; institutional: boolean }
+export type SupportDocumentType = { id: string; name: string; hint: string | null; institutional: boolean }
 export type SupportDocumentRecord = StagedDocument & { fileName: string; size: number; uploadedAt: string }
 export type SupportDocumentEntry = { type: SupportDocumentType; document: SupportDocumentRecord | null }
 
