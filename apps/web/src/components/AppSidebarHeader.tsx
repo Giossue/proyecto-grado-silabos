@@ -34,6 +34,8 @@ function SidebarToggle() {
 const APP_HEADER_CLASSES = "[&_button:is(:hover,[aria-expanded=true])]:bg-navbar-hover [&_button:is(:hover,[aria-expanded=true])]:text-sidebar-foreground sticky top-0 z-30 flex h-(--app-header-height) lg:grid lg:grid-cols-[minmax(max-content,1fr)_minmax(0,max-content)_minmax(max-content,1fr)] shrink-0 items-center gap-2 border-navbar-border bg-sidebar px-4 text-sidebar-foreground pt-[env(safe-area-inset-top)] transition-[width] ease-linear max-sm:border-b-2 max-sm:px-3"
 
 export const CONTENT_LINE = "sm:border-t-2 sm:border-navbar-border"
+/** Sin menú lateral, la línea roja va en la barra, de lado a lado: ahí el contenido se desplaza por debajo. */
+const FULL_LINE = "sm:h-[calc(var(--app-header-height)+2px)] sm:border-b-2"
 
 export const showsTutorial = (pathname: string): boolean => matchRoute(pathname).record.path !== "/docente/mis-silabos/:syllabus"
 
@@ -47,7 +49,7 @@ export function AppHeaderFrame({ sidebar = true, actions, children }: AppHeaderF
   const { toggleSidebar } = useSidebar()
 
   return (
-    <header data-app-header className={APP_HEADER_CLASSES}>
+    <header data-app-header className={cn(APP_HEADER_CLASSES, !sidebar && FULL_LINE)}>
       <div className="flex min-w-0 flex-1 items-center gap-2">
         {sidebar ? (
           <Button type="button" variant="ghost" size="icon-sm" className="size-10 sm:hidden" aria-label="Abrir el menú" data-menu-button onClick={toggleSidebar}>
