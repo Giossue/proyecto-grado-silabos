@@ -6,14 +6,15 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { selectActiveRole, type ActiveRole } from "@/api/session"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { RestrictedAccess } from "@/components/ui/restricted-access"
 import { Spinner } from "@/components/ui/spinner"
 import { consumeIntendedRoute } from "@/lib/intended-route"
 import { roleLabel, scopeTitle } from "@/lib/roles"
@@ -84,16 +85,11 @@ export default function WorkspacePage() {
 
   if (session) {
     return (
-      <PageFrame title={`Hola, ${session.user.name}`} size="wide">
+      <PageFrame title={`Bienvenido, ${session.user.name}`} size="wide">
         {actionError ? <FeedbackAlert message={actionError} /> : null}
 
         {session.available_roles.length === 0 ? (
-          <Alert>
-            <AlertTitle>No tiene asignaciones vigentes</AlertTitle>
-            <AlertDescription>
-              Solicite a Administración que le asigne un rol y, si corresponde, una carrera
-            </AlertDescription>
-          </Alert>
+          <EmptyState media={<RestrictedAccess />} title="No tiene asignaciones vigentes" description="Solicite a Administración que le asigne un rol y, si corresponde, una carrera" />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {session.available_roles.map((role) => (

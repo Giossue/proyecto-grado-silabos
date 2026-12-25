@@ -37,7 +37,7 @@ describe("Seleccionar ámbito de trabajo", () => {
     const user = userEvent.setup()
     renderWithProviders(<WorkspacePage />)
 
-    expect(await screen.findByRole("heading", { name: "Hola, Ana Pérez" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Bienvenido, Ana Pérez" })).toBeInTheDocument()
     expect(screen.queryByText("Seleccione la carrera con la que trabajará en esta sesión")).toBeNull()
     expect(screen.getByText("Docencia")).toBeInTheDocument()
     expect(screen.getByText("Coordinación")).toBeInTheDocument()
@@ -63,6 +63,8 @@ describe("Seleccionar ámbito de trabajo", () => {
 
     expect(await screen.findByText("No tiene asignaciones vigentes")).toBeInTheDocument()
     expect(screen.getByText("Solicite a Administración que le asigne un rol y, si corresponde, una carrera")).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="card"] [data-slot="restricted-access"]')).not.toBeNull()
+    expect(document.querySelector('[data-slot="empty-box"]')).toBeNull()
   })
 
   it("si no carga la sesión ofrece reintentar", async () => {
@@ -73,6 +75,6 @@ describe("Seleccionar ámbito de trabajo", () => {
     expect(await screen.findByText("No se pudo cargar su sesión")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Reintentar" }))
 
-    expect(await screen.findByRole("heading", { name: "Hola, Ana Pérez" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Bienvenido, Ana Pérez" })).toBeInTheDocument()
   })
 })
