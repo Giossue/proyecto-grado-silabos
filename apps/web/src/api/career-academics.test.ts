@@ -8,7 +8,7 @@ vi.mock('@/api/client', async (importOriginal) => ({
 }));
 
 import { ApiError } from '@/api/client';
-import { createParallels, replaceParallelTeacher, deleteCurriculumSubject, updateCurriculumConfiguration } from '@/api/career-academics';
+import { createParallels, replaceParallelTeacher, deleteCurriculumSubject, updateCurriculumConfiguration, updateMalla } from '@/api/career-academics';
 import { updateManagedUser } from '@/api/admin-users';
 import { answerPurge, isPurgeCancelled } from '@/lib/purgeNotice';
 import { toast } from '@/lib/toast';
@@ -96,10 +96,18 @@ describe('career academics API purge, asking first', () => {
     expect(api).toHaveBeenLastCalledWith('/coordination/academic/curriculum/career-1/subjects/subject-1', { method: 'DELETE', body: JSON.stringify({ confirm_purge: true }) });
 
     api.mockRejectedValueOnce(noticeError()).mockResolvedValueOnce({ message: 'ok' });
-    const updating = updateManagedUser('user-1', { nombre: 'A', correo_electronico: 'a@b.ec', role_code: 'coordinador', career_id: 'c', replace_coordinator: true });
+    const updating = updateMalla('malla-1', { code: 'SW-2026' });
     await answer(true);
     await updating;
-    expect(JSON.parse(String(api.mock.lastCall?.[1].body))).toMatchObject({ replace_coordinator: true, confirm_purge: true });
+    expect(api).toHaveBeenLastCalledWith('/coordination/academic/mallas/malla-1', { method: 'PATCH', body: JSON.stringify({ code: 'SW-2026', confirm_purge: true }) });
+  });
+
+  it('replacing the coordinator is sent once, because it touches no syllabus', async () => {
+    api.mockResolvedValueOnce({ message: 'ok' });
+    await updateManagedUser('user-1', { nombre: 'A', correo_electronico: 'a@b.ec', role_code: 'coordinador', career_id: 'c', replace_coordinator: true });
+    expect(api).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(api.mock.lastCall?.[1].body))).toEqual({ nombre: 'A', correo_electronico: 'a@b.ec', role_code: 'coordinador', career_id: 'c', replace_coordinator: true });
+    expect(purgeQuestion.value).toBeNull();
   });
 
   it('a bulk change answered before starting is sent as given, without asking again', async () => {

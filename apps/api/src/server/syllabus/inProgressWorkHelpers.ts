@@ -8,7 +8,8 @@ export class GenerationRejected extends Error {
 
 export type GenerateOptions = { subjectId?: string | null; subjectIds?: string[] | null; parallelId?: string | null; allowEmpty?: boolean; skipIncomplete?: boolean; notifyTeacher?: boolean }
 
-export const SENT_STATES = ["en_revision", "correccion_solicitada", "aprobado"]
+/** Los que un cambio de datos o de plantilla devuelve a borrador; los demás ya están en manos del docente. */
+export const RETURNED_STATES = ["en_revision", "aprobado"]
 export const CAREER_PATHS = ["career.name", "career.faculty", "career.faculty_logo"]
 export const DOCUMENT_PATHS = [
   "subject.name",
@@ -23,7 +24,7 @@ export const DOCUMENT_PATHS = [
   "subject.prerequisites",
   "scheduled_subject.modality",
 ]
-export type WorkScope = { careerIds?: string | string[] | null; periodId?: string | null; subjectId?: string | null; subjectIds?: string[] | null }
+export type WorkScope = { careerIds?: string | string[] | null; subjectIds?: string[] | null }
 
 export type WorkSyllabus = { id: string; convocationId: string; parallelId: string; state: string; context: PhpRecord; started: boolean; version: number }
 
@@ -34,12 +35,12 @@ export function requestBoolean(value: unknown): boolean {
   return ["1", "true", "on", "yes"].includes(value.trim().toLowerCase())
 }
 
-export function purgeRequired(count: number): Record<string, string[]> {
+export function removalRequired(count: number): Record<string, string[]> {
   return {
     purge_required: [
       count === 1
-        ? "Este cambio reemplazará 1 sílabo. Se eliminará todo su contenido, incluso si ya estaba aprobado (borrador, revisiones, aprobación y firmas), y se generará nuevamente desde la base corregida. El docente recibirá un aviso."
-        : `Este cambio reemplazará ${count} sílabos. Se eliminará todo su contenido, incluso los ya aprobados (borradores, revisiones, aprobaciones y firmas), y se generarán nuevamente desde la base corregida. Cada docente recibirá un aviso.`,
+        ? "Este cambio eliminará 1 sílabo sin iniciar de esta materia. El docente recibirá un aviso."
+        : `Este cambio eliminará ${count} sílabos sin iniciar de esta materia. Cada docente recibirá un aviso.`,
     ],
     purge_count: [String(count)],
   }

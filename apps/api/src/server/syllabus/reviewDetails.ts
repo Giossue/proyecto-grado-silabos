@@ -235,13 +235,7 @@ export async function coordinationReviewDetailFor(
       decisions_allowed: block === null,
       convocation_closed: !convocationAllowsDecisions(syllabus.convocationState),
       decision_block: block,
-      reset: {
-        allowed: block === null && myStage === COORDINATION && syllabus.state === "aprobado",
-        erases_history: syllabus.state === "aprobado",
-        revisions: history.length,
-        signatures: signatures.length,
-        has_pdf: syllabus.state === "aprobado",
-      },
+      may_return_to_draft: block === null && myStage === COORDINATION && syllabus.state === "aprobado",
     }
   })
 }

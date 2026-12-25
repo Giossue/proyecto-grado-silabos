@@ -201,7 +201,7 @@ describe("GET coordination/reviews/{revision}", () => {
     expect(status).toBe(200)
     expect(Object.keys(json!)).toEqual([
       "syllabus", "my_stage", "can_decide", "signing_statement", "signatures", "presentation", "revision", "history", "timeline",
-      "correction_request", "previous_comments", "decisions_allowed", "convocation_closed", "decision_block", "reset",
+      "correction_request", "previous_comments", "decisions_allowed", "convocation_closed", "decision_block", "may_return_to_draft",
     ])
     expect(json).toMatchObject({
       syllabus: { id: SYLLABUS, subject: "Biología", code: "C2", period: "2026-2", state: "en_revision", stage: "coordinacion", teachers: ["Ana Pérez", "Ana Pérez"] },
@@ -219,7 +219,7 @@ describe("GET coordination/reviews/{revision}", () => {
       decisions_allowed: true,
       convocation_closed: false,
       decision_block: null,
-      reset: { allowed: false, erases_history: false, revisions: 1, signatures: 0, has_pdf: false },
+      may_return_to_draft: false,
     })
     expect(json!.presentation.logos).toEqual({ institution: "http://localhost:3000/logos/institucion?v=0", faculty: "http://localhost:3000/images/silabo/facultad.jpeg?v=0" })
     expect(json!.revision.snapshot.sections[1]).toMatchObject({ key: "bibliografia", orientation: "landscape", fields: [] })

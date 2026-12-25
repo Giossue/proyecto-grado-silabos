@@ -200,7 +200,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
           <DialogHeader>
             <DialogTitle>Desactivar a {removingShown?.name}</DialogTitle>
             <DialogDescription>
-              Queda como inactivo en esta carrera y sus paralelos quedan sin docente. Los sílabos se conservan; el docente que se asigne después deberá elaborarlos desde el inicio. Su cuenta y sus otros roles no cambian. Puede reactivarlo después
+              Queda como inactivo en esta carrera y sus paralelos quedan sin docente. Sus sílabos se conservan; si después asigna a otro docente, empezará de cero los que no estén aprobados. Su cuenta y sus otros roles no cambian. Puede reactivarlo después
             </DialogDescription>
           </DialogHeader>
           {removeError ? <FeedbackAlert message={removeError} /> : null}

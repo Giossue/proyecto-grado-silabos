@@ -747,7 +747,7 @@
     "methods": [
       "POST"
     ],
-    "uri": "api/v1/coordination/syllabi/{syllabus}/reset",
+    "uri": "api/v1/coordination/syllabi/{syllabus}/return-to-draft",
     "wheres": {},
     "bindings": {
       "syllabus": "App\\Modules\\Syllabus\\Infrastructure\\Persistence\\Models\\Syllabus"

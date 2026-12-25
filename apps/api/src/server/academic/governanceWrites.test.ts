@@ -8,7 +8,7 @@ import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW
 import { decodePng } from "../files/png"
 import { createStorageWriter, type StorageWriter } from "../http/storageWriter"
 import type { StoredObjectInput } from "./supportDocumentWrites"
-import { GenerationRejected, purgeRequired } from "../syllabus/inProgressWorkHelpers"
+import { GenerationRejected } from "../syllabus/inProgressWorkHelpers"
 import {
   createGovernanceRecord,
   periodLabel,
@@ -37,7 +37,6 @@ let faculties: Map<string, FacultyRow & { active: boolean }>
 let careers: Map<string, CareerRow & { active: boolean; roles: boolean; inProgress: boolean }>
 let periods: Map<string, PeriodRow & { running: boolean }>
 let created: (CareerData | PeriodData)[]
-let purge: Record<string, string[]> | null
 let finalized: boolean
 let finalizedPeriods: Set<string>
 let root: string
@@ -70,7 +69,7 @@ function deps(): GovernanceWriteDeps {
           lockPeriod: async (id) => periods.get(id) ?? null,
           lockActiveFaculty: async (id) => faculties.get(id)?.active === true,
           careersOfFaculty: async (id) => [...careers.values()].filter((career) => career.facultyId === id).map((career) => career.id),
-          periodRunning: async (id) => periods.get(id)?.running === true,
+          periodInProcess: async (id) => periods.get(id)?.running === true,
           periodFinalized: async (id) => finalizedPeriods.has(id),
           updateColumns: async (entity, id, columns) => void log.push(`update:${entity}:${id}:${JSON.stringify(columns)}`),
           facultyHasActiveCareers: async (id) => [...careers.values()].some((career) => career.facultyId === id && career.active),
@@ -80,13 +79,8 @@ function deps(): GovernanceWriteDeps {
             return careers.get(id)?.roles === true ? 2 : 0
           },
           setActive: async (entity, id, active) => void log.push(`active:${entity}:${id}:${active}`),
-          replace: async (confirmed, change, periodId) => {
-            log.push(`replace:${confirmed}:${periodId}`)
-            if (periodId !== null && purge !== null && !confirmed) throw new GenerationRejected(purge)
-            return change()
-          },
-          guard: async (confirmed, careerIds, change, periodId) => {
-            log.push(`guard:${confirmed}:${careerIds?.join(",") ?? "null"}:${periodId}`)
+          guard: async (confirmed, careerIds, change) => {
+            log.push(`guard:${confirmed}:${careerIds.join(",")}`)
             const result = await change()
             if (finalized && !confirmed) throw new GenerationRejected({ purge_required: ["finalizada"], purge_count: ["0"], purge_mode: ["convocatoria_finalizada"] })
             return result
@@ -132,7 +126,6 @@ beforeEach(() => {
   createdFaculties = []
   log = []
   created = []
-  purge = null
   finalized = false
   faculties = new Map([
     [FACULTY, { id: FACULTY, name: "Facultad de Ciencias", logo: null, active: true }],
@@ -306,7 +299,7 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}", () => {
     expect(response.text).toBe('{"message":"Datos institucionales actualizados."}')
     expect(log).toEqual([
       "begin",
-      `guard:false:${CAREER}:null`,
+      `guard:false:${CAREER}`,
       `update:carrera:${CAREER}:${JSON.stringify({ facultad_id: OTHER_FACULTY, nombre_carrera: "Software renovada" })}`,
       `sync:false:${CAREER}`,
       "commit",
@@ -346,13 +339,14 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}", () => {
     expect(log).toContain(`sync:false:${CAREER}`)
   })
 
-  it("locks a period while its convocation runs and asks before regenerating its syllabi", async () => {
+  it("locks the dates of a period while its process is open or paused, even confirming, and changes them before it has one", async () => {
     periods.set(PERIOD, { ...(periods.get(PERIOD) as PeriodRow & { running: boolean }), running: true })
     expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-12" })).json?.errors).toEqual({ process: ["Proceso de sílabos activo"] })
-    periods.set(PERIOD, { ...(periods.get(PERIOD) as PeriodRow & { running: boolean }), running: false })
-    purge = purgeRequired(3)
-    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19" })).json?.errors).toEqual(purge)
-    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19", confirm_purge: "1" })).status).toBe(200)
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19", confirm_purge: "1" })).json?.errors).toEqual({ process: ["Proceso de sílabos activo"] })
+    expect(log.filter((entry) => entry.startsWith("update:"))).toEqual([])
+    periods.set(PERIOD, { ...(periods.get(PERIOD) as PeriodRow & { running: boolean }), code: "NOVIEMBRE-MARZO 2026-2027", running: false })
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19" })).status).toBe(200)
+    expect(log.filter((entry) => entry.startsWith("update:"))).toEqual([`update:periodo:${PERIOD}:${JSON.stringify({ fecha_fin_periodo: "2027-03-19" })}`])
     expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2026-10-12" })).json?.errors).toEqual({
       ends_on: ["El campo fecha de fin debe ser una fecha posterior o igual a fecha de inicio."],
     })

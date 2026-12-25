@@ -1,7 +1,3 @@
-import { notificationScope } from "../notifications/queries"
-import { returnApprovals } from "../syllabus/coordinationHandover"
-import { FinalizedChangeNotice } from "../syllabus/finalizedChangeNotice"
-import { InProgressWork } from "../syllabus/inProgressWork"
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -81,14 +77,6 @@ export function accountTx(db: Db): AccountTx {
         db,
         Prisma.sql`select "asignaciones_rol"."asignacion_rol_id" as "grantId", "asignaciones_rol"."usuario_id" as "userId", "usuarios"."nombre_usuario" as "userName" from "asignaciones_rol" inner join "usuarios" on ("usuarios"."usuario_id" = "asignaciones_rol"."usuario_id" and "usuarios"."usuario_activo" = ${true}) where (${ACTIVE_GRANT} and ${careerMatch(careerId)} and "asignaciones_rol"."usuario_id" <> ${exceptUserId} and "asignaciones_rol"."rol" = ${"coordinador"}) limit ${1} for update of "asignaciones_rol"`,
       ),
-    async guardHandover(careerId, confirmed, afterCommit, now) {
-      const work = new InProgressWork(db, afterCommit, notificationScope(db, afterCommit, now))
-      await new FinalizedChangeNotice(work, now).guardHandover(confirmed, careerId)
-    },
-    async returnApprovals(careerId, afterCommit, now) {
-      const work = new InProgressWork(db, afterCommit, notificationScope(db, afterCommit, now))
-      return returnApprovals(db, afterCommit, careerId, (where) => work.syllabi(where, { lock: true }))
-    },
     findGrant: (userId, role, careerId, activeFirst) =>
       first<RoleGrant>(
         db,
@@ -123,8 +111,8 @@ export function accountTx(db: Db): AccountTx {
       )
       return found.map((row) => row.id)
     },
-    async deleteParallelAssignment(id) {
-      await db.$executeRaw`delete from "asignaciones_paralelo" where "asignaciones_paralelo"."asignacion_paralelo_id" = ${id}`
+    async endParallelAssignment(id) {
+      await db.$executeRaw`update "asignaciones_paralelo" set "asignacion_paralelo_activa" = ${false} where "asignaciones_paralelo"."asignacion_paralelo_id" = ${id}`
     },
     closeParallelAssignments: (userId) =>
       db.$executeRaw`update "asignaciones_paralelo" set "asignacion_paralelo_activa" = ${false} where ("asignaciones_paralelo"."asignacion_rol_id" in ${grantsOf(userId)} and "asignaciones_paralelo"."asignacion_paralelo_activa" = ${true})`,
@@ -184,7 +172,7 @@ export function accountTx(db: Db): AccountTx {
       const traces = [
         // Notices cannot be deleted (trigger proteger_notificacion), so an account with any is kept.
         () => Prisma.sql`select "notificacion_id" from "notificaciones" where "notificaciones"."usuario_id" = ${userId}`,
-        () => Prisma.sql`select "asignacion_paralelo_id" from "asignaciones_paralelo" where "asignaciones_paralelo"."asignacion_rol_id" in ${grantsOf(userId)}`,
+        () => Prisma.sql`select "asignacion_paralelo_id" from "asignaciones_paralelo" where "asignaciones_paralelo"."asignacion_rol_id" in ${grantsOf(userId)} and "asignaciones_paralelo"."asignacion_paralelo_activa" = ${true}`,
         () => Prisma.sql`select "revision_silabo_id" from "revisiones_silabo" where "revisiones_silabo"."enviado_por" = ${userId}`,
         () => Prisma.sql`select "silabo_id" from "silabos" where "silabos"."docente_cierre_id" = ${userId}`,
         () => Prisma.sql`select "exportacion_silabo_id" from "exportaciones_silabo" where "exportaciones_silabo"."solicitado_por" = ${userId}`,
@@ -196,6 +184,7 @@ export function accountTx(db: Db): AccountTx {
     },
     async purgeAccount(userId) {
       await db.$executeRaw`delete from "sesiones_usuario" where "sesiones_usuario"."user_id" = ${userId}`
+      await db.$executeRaw`delete from "asignaciones_paralelo" where "asignaciones_paralelo"."asignacion_rol_id" in ${grantsOf(userId)}`
       await db.$executeRaw`delete from "asignaciones_rol" where "asignaciones_rol"."usuario_id" = ${userId}`
       await db.$executeRaw`delete from "usuarios" where "usuarios"."usuario_id" = ${userId}`
     },

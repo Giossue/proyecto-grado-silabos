@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { GenerationRejected, purgeRequired, requestBoolean } from "./inProgressWorkHelpers"
+import { GenerationRejected, removalRequired, requestBoolean } from "./inProgressWorkHelpers"
 
 describe("requestBoolean", () => {
   it("accepts the PHP truthy forms", () => {
@@ -20,9 +20,9 @@ describe("GenerationRejected", () => {
   })
 })
 
-describe("purgeRequired", () => {
-  it("counts the syllabi to replace", () => {
-    expect(purgeRequired(2).purge_count).toEqual(["2"])
-    expect(purgeRequired(1).purge_required[0]).toMatch(/^Este cambio reemplazará 1 sílabo\./)
+describe("removalRequired", () => {
+  it("counts the syllabi nobody started that will be removed", () => {
+    expect(removalRequired(2)).toEqual({ purge_required: ["Este cambio eliminará 2 sílabos sin iniciar de esta materia. Cada docente recibirá un aviso."], purge_count: ["2"] })
+    expect(removalRequired(1).purge_required).toEqual(["Este cambio eliminará 1 sílabo sin iniciar de esta materia. El docente recibirá un aviso."])
   })
 })

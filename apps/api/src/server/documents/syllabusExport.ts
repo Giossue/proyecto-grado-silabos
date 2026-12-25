@@ -74,6 +74,8 @@ export type NewStoredObject = { id: string; disk: string; path: string; name: st
 
 export interface ExportJobTx {
   notifications: NotificationScope
+  /** Falso si el sílabo volvió a borrador mientras se preparaba su PDF; se pregunta antes de bloquear la exportación. */
+  stillApproved(id: string): Promise<boolean>
   lockArtifact(id: string): Promise<{ state: string; syllabusId: string; revisionNumber: number } | null>
   markRunning(id: string): Promise<void>
   complete(id: string, objectId: string, now: number): Promise<void>
@@ -188,11 +190,13 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
   const stamped = { ...bundle.pdf, bytes: await stampSignatures(bundle.pdf.bytes, unplaced, baseUrl) }
   const pdf = await persistObject(deps, subject, stamped)
   await deps.transaction(async (tx) => {
+    const approved = await tx.stillApproved(artifactId)
     const locked = await tx.lockArtifact(artifactId)
     if (locked === null) throw new Error(`No query results for model [App\\Modules\\Documents\\Infrastructure\\Persistence\\Models\\ExportArtifact] ${artifactId}`)
     if (locked.state === "completado") return
     const now = deps.now()
     await tx.complete(artifactId, pdf.id, now)
+    if (!approved) return
     await scheduleWorkflowNotification(tx.notifications, {
       syllabusId: subject.syllabusId,
       eventType: "silabo.aprobado",
@@ -206,9 +210,11 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
 
 export async function failSyllabusExport(artifactId: string, deps: Pick<ExportJobDeps, "transaction">): Promise<void> {
   await deps.transaction(async (tx) => {
+    const approved = await tx.stillApproved(artifactId)
     const artifact = await tx.lockArtifact(artifactId)
     if (artifact === null || artifact.state === "completado") return
     await tx.markFailed(artifactId)
+    if (!approved) return
     await scheduleWorkflowNotification(tx.notifications, {
       syllabusId: artifact.syllabusId,
       eventType: "documento.exportacion_fallida",

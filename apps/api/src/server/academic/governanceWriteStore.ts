@@ -106,12 +106,11 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
       const rows = await db.$queryRaw<{ id: string }[]>`select carreras.carrera_id::text as id from carreras where carreras.facultad_id = ${facultyId}::uuid`
       return rows.map((row) => row.id)
     },
-    periodRunning: (periodId) =>
-      convocationExists(
+    periodInProcess: (periodId) =>
+      found(
         db,
-        Prisma.sql`convocatoria.estado_convocatoria_carrera = ${"en_curso"}`,
-        processWhere(Prisma.sql`proceso.estado_convocatoria_universidad = ${"en_curso"}`),
-        processWhere(Prisma.sql`proceso.periodo_academico_id = ${periodId}::uuid`),
+        Prisma.sql`select convocatorias_universidad.convocatoria_universidad_id from convocatorias_universidad
+          where convocatorias_universidad.periodo_academico_id = ${periodId}::uuid and convocatorias_universidad.estado_convocatoria_universidad in (${"en_curso"}, ${"pausado"}) limit 1`,
       ),
     periodFinalized: (periodId) =>
       found(
@@ -156,8 +155,7 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
       if (entity === "facultad") await db.$executeRaw`update facultades set facultad_activa = ${active} where facultades.facultad_id = ${id}::uuid`
       else await db.$executeRaw`update carreras set carrera_activa = ${active} where carreras.carrera_id = ${id}::uuid`
     },
-    replace: (confirmed, change, periodId) => (periodId === null ? change() : work.replace(confirmed, change, { periodId })),
-    guard: (confirmed, careerIds, change, periodId) => notice.guard(confirmed, careerIds, change, null, periodId),
+    guard: (confirmed, careerIds, change) => notice.guard(confirmed, careerIds, change),
     async sync(confirmed, careerIds) {
       await work.sync(confirmed, careerIds)
     },

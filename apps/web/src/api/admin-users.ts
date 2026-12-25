@@ -1,4 +1,3 @@
-import { jsonBody, withPurgeConfirmation } from '@/api/career-academics';
 import { api } from '@/api/client';
 import type { RoleCode } from '@/api/session';
 
@@ -30,10 +29,10 @@ export const getManagedUsers = (filters: { q?: string; status?: string; role?: s
 };
 
 export const createManagedUser = (payload: { nombres: string; apellidos: string; correo_electronico: string; cedula: string; role_code: string; career_id: string | null; replace_coordinator?: boolean }) =>
-  withPurgeConfirmation((confirm) => api<{ message: string }>('/admin/users', { method: 'POST', body: jsonBody(payload, confirm) }));
+  api<{ message: string }>('/admin/users', { method: 'POST', body: JSON.stringify(payload) });
 export const resendManagedUserInvitation = (userId: string) =>
   api<{ message: string }>(`/admin/users/${userId}/resend-activation`, { method: 'POST' });
 export const removeManagedUserRole = (userId: string, assignmentId: string) => api<{ message: string }>(`/admin/users/${userId}/roles/${assignmentId}`, { method: 'DELETE' });
 export const deleteManagedUser = (userId: string) => api<{ message: string }>(`/admin/users/${userId}`, { method: 'DELETE' });
 export const updateManagedUser = (userId: string, payload: { nombre: string; correo_electronico: string; cedula?: string | null; active?: boolean; role_code?: string; career_id?: string | null; replace_coordinator?: boolean }) =>
-  withPurgeConfirmation((confirm) => api<{ message: string }>(`/admin/users/${userId}`, { method: 'PATCH', body: jsonBody(payload, confirm) }));
+  api<{ message: string }>(`/admin/users/${userId}`, { method: 'PATCH', body: JSON.stringify(payload) });

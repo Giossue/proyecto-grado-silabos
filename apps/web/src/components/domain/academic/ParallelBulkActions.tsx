@@ -58,13 +58,13 @@ const FINALIZED_MESSAGE =
 
 const shiftMessage = (count: number): string =>
   count === 1
-    ? "El sílabo de 1 paralelo seleccionado ya está en revisión o aprobado. Cambiar la jornada lo elimina con todo su contenido (revisiones, aprobación y firmas) y el docente deberá elaborarlo de nuevo"
-    : `Los sílabos de ${count} paralelos seleccionados ya están en revisión o aprobados. Cambiar la jornada los elimina con todo su contenido (revisiones, aprobación y firmas) y los docentes deberán elaborarlos de nuevo`
+    ? "El sílabo de 1 paralelo seleccionado está en revisión o aprobado. Cambiar la jornada lo devolverá a borrador. Conserva su contenido, y el docente deberá enviarlo y firmarlo de nuevo"
+    : `Los sílabos de ${count} paralelos seleccionados están en revisión o aprobados. Cambiar la jornada los devolverá a borrador. Conservan su contenido, y los docentes deberán enviarlos y firmarlos de nuevo`
 
 const teacherMessage = (count: number): string =>
   count === 1
-    ? "El sílabo de 1 paralelo seleccionado ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones, aprobación y firmas) y el nuevo docente deberá elaborarlo desde el inicio"
-    : `Los sílabos de ${count} paralelos seleccionados ya tienen trabajo de sus docentes. Cambiar el docente los elimina con todo su contenido (borrador, revisiones, aprobación y firmas) y el nuevo docente deberá elaborarlos desde el inicio`
+    ? "El sílabo de 1 paralelo seleccionado ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio"
+    : `Los sílabos de ${count} paralelos seleccionados ya tienen trabajo de sus docentes. Cambiar el docente los elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlos desde el inicio`
 
 const addSchema = newParallelsSchema()
 

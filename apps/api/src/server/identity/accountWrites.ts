@@ -1,5 +1,4 @@
 import { HttpFailure } from "../http/failures"
-import { requestBoolean } from "../syllabus/inProgressWorkHelpers"
 import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
@@ -157,7 +156,6 @@ export async function storeManagedUser(request: Request, deps: IdentityWriteDeps
       roleCode: stringOf(input.role_code),
       careerId: blank(input.career_id) ? null : stringOf(input.career_id),
       replaceCoordinator: phpBoolean(input.replace_coordinator),
-      confirmed: requestBoolean(input.confirm_purge),
     })
     const idNumber = idNumberOf(input)
     if (idNumber !== null) await ctx.tx.setIdNumber(account.id, idNumber)
@@ -187,7 +185,6 @@ export async function updateManagedUser(request: Request, id: string, deps: Iden
         roleCode: stringOf(input.role_code),
         careerId: blank(input.career_id) ? null : stringOf(input.career_id),
         replaceCoordinator: phpCastBool(input.replace_coordinator ?? false),
-        confirmed: requestBoolean(input.confirm_purge),
       })
     }
     if ("active" in input && phpCastBool(input.active) !== target.active) await setUserStatus(ctx, target, phpCastBool(input.active))

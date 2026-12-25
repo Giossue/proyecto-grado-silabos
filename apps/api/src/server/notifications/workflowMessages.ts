@@ -36,20 +36,26 @@ export function templateChangedNotice(items: TemplateChangedItem[]): [string, st
   return [toCorrect(items.length), ["Cambió la plantilla.", ...parts].join(" ")]
 }
 
-export function backToDraftNotice(subjects: string[], count = subjects.length): [string, string] {
-  return [toCorrect(count), `${subjectNames(subjects)}. ${count === 1 ? "Volvió" : "Volvieron"} a borrador porque cambiaron datos de la malla; se conservó su contenido.`]
-}
-
-export function restartedNotice(subjects: string[], count: number, reason: string): [string, string] {
-  return [toElaborate(count), `${subjectNames(subjects)}. ${count === 1 ? "Empieza" : "Empiezan"} de nuevo porque ${reason}; se eliminó el contenido anterior.`]
+export function backToDraftNotice(subjects: string[], count: number, reason: string): [string, string] {
+  return [toCorrect(count), `${subjectNames(subjects)}. ${count === 1 ? "Volvió" : "Volvieron"} a borrador porque ${reason}; se conservó su contenido.`]
 }
 
 export function removedNotice(subjects: string[], count: number, reason: string): [string, string] {
   return [PROCESS_TITLE, `Se ${count === 1 ? "eliminó el sílabo" : "eliminaron los sílabos"} de ${subjectNames(subjects)} porque ${reason}.`]
 }
 
-export function releasedNotice(subject: string, parallel: string, replaced: boolean): [string, string] {
-  return [PROCESS_TITLE, `${subject}, paralelo ${parallel}. ${replaced ? "El paralelo pasó a otro docente; se eliminó su sílabo." : "El paralelo ya no está a su cargo."}`]
+const PARALLEL_CHANGES = {
+  sin_docente: "El paralelo ya no está a su cargo.",
+  otro_docente: "El paralelo pasó a otro docente; se eliminó su sílabo.",
+  otro_docente_aprobado: "El paralelo pasó a otro docente; su sílabo aprobado se conserva.",
+  recibe_aprobado: "El paralelo está a su cargo; su sílabo ya está aprobado.",
+  regresa: "El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.",
+}
+
+export type ParallelChange = keyof typeof PARALLEL_CHANGES
+
+export function parallelNotice(subject: string, parallel: string, change: ParallelChange): [string, string] {
+  return [PROCESS_TITLE, `${subject}, paralelo ${parallel}. ${PARALLEL_CHANGES[change]}`]
 }
 
 export function assignedNotice(subject: string, parallel: string, dueOn: string): [string, string] {
@@ -75,14 +81,10 @@ export function workflowMessage(eventType: string, subject: string | null, corre
       return [TO_REVIEW, `${subject}. Coordinación lo aprobó; falta revisar la bibliografía.`]
     case "silabo.correccion_solicitada":
       return [toCorrect(1), `${subject}. ${correctionAuthor} solicitó una corrección.`]
-    case "silabo.devuelto_borrador":
-      return backToDraftNotice([subject])
     case "silabo.pendiente_firma":
       return [TO_SIGN, `${subject}. Coordinación y Biblioteca ya lo aprobaron; falta su firma.`]
     case "silabo.aprobado":
       return [APPROVED, `${subject}. Ya puede descargar el PDF.`]
-    case "silabo.eliminado":
-      return restartedNotice([subject], 1, "Coordinación lo reinició")
     case "documento.exportacion_fallida":
       return ["PDF no generado", `${subject}. Revise el servicio de documentos.`]
     default:

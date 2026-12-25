@@ -8,7 +8,7 @@ import type { ApiRequest } from "../../common/http/web-request"
 import type { AppSession } from "../../server/auth/types"
 import { compareRevisionsFor, coordinationHistoryFor, coordinationReviewsFor, type CoordinationReviewDeps, type RevisionRecord } from "../../server/syllabus/coordinationReviews"
 import { approveReviewFor, type ReviewApprovalDeps } from "../../server/syllabus/reviewApproval"
-import { requestCorrectionFor, resetSyllabusFor, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
+import { requestCorrectionFor, returnSyllabusToDraftFor, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
 import { coordinationReviewDetailFor, coordinationReviewPdfFor, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
 import type { SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import type { DetailSyllabus } from "../../server/syllabus/syllabusDetail"
@@ -115,14 +115,14 @@ export class CoordinationReviewsController {
     return respond(request, (web) => approveReviewFor(web, { session, ...bound }, this.approvals))
   }
 
-  @Post("syllabi/:syllabus/reset")
+  @Post("syllabi/:syllabus/return-to-draft")
   @Authenticated({ ...ACTIVE_ROLE, preload: DecisionSyllabusPreloader })
   @ApiParam({ name: "syllabus", format: "uuid" })
-  @ApiOkResponse({ description: "Reinicia un sílabo aprobado conservando su historial.", type: MessageDto })
+  @ApiOkResponse({ description: "Devuelve a borrador un sílabo aprobado, con sus respuestas y su historial.", type: MessageDto })
   @ApiForbiddenResponse({ description: "Sin permiso o con la decisión bloqueada.", type: MessageDto })
   @ApiNotFoundResponse({ description: "El sílabo no existe.", type: MessageDto })
   @ApiUnprocessableEntityResponse(VALIDATION)
-  reset(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
-    return respond(request, (web) => resetSyllabusFor(web, session, syllabus, this.decisions))
+  returnToDraft(@Req() request: ApiRequest, @CurrentSession() session: AppSession, @Preloaded() syllabus: DetailSyllabus) {
+    return respond(request, (web) => returnSyllabusToDraftFor(web, session, syllabus, this.decisions))
   }
 }

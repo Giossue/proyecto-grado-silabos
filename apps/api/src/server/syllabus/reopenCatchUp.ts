@@ -7,23 +7,20 @@ import { TEMPLATE_REDONE, templateChangedNotice, type TemplateChangedItem } from
 import { writableForm } from "../configuration/formTemplate"
 import { Missing } from "../http/failures"
 import { MODELS } from "../http/models"
-import { decidedHandovers, returnApprovals } from "./coordinationHandover"
-import { InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
-import { SENT_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
+import { HAS_WORK, InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
+import { RETURNED_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn } from "./teacherAnswersStore"
 import { convocationsIn, currentWordDocument, impactsOf, impactSummary, impactSyllabi, systemDataOn, type DraftImpact, type SyllabusImpact } from "./templateImpact"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const CLOSED_DOCUMENT = "closed_document"
-const RESTARTED_WHEN_PARALLEL_CHANGES = ["en_revision", "aprobado"]
 
 export type ReopenPlan = {
-  period: boolean
+  /** Las materias que dejaron de generar sílabo y tienen alguno que nadie empezó. */
   subjects: string[]
   teachers: { parallelId: string; previous: string | null }[]
   parallels: string[]
-  handovers: string[]
-  counts: { to_draft: number; restarted: number; to_coordination: number }
+  counts: { to_draft: number; restarted: number }
 }
 
 export type TemplateChange = { changedAt: string; key: string }
@@ -33,8 +30,7 @@ export type TemplateAdaptation = { syllabus: WorkSyllabus; impact: SyllabusImpac
 export type TemplatePlan = { summary: DraftImpact; changes: TemplateAdaptation[] }
 
 type PlannedSyllabus = WorkSyllabus & {
-  careerId: string
-  periodCode: string | null
+  worked: boolean
   parallelCode: string | null
   parallelShift: string | null
   subjectId: string
@@ -182,10 +178,7 @@ export async function reopenProcess(work: InProgressWork, processId: string): Pr
 export class ReopenCatchUp {
   readonly executor: Executor
 
-  constructor(
-    readonly work: InProgressWork,
-    readonly afterCommit: (callback: () => unknown) => void,
-  ) {
+  constructor(readonly work: InProgressWork) {
     this.executor = work.executor
   }
 
@@ -195,8 +188,7 @@ export class ReopenCatchUp {
     const planned: PlannedSyllabus[] = []
     for (const syllabus of syllabi) {
       const [row] = await rowsOf<{
-        career_id: string
-        period_code: string | null
+        worked: boolean
         parallel_code: string | null
         parallel_shift: string | null
         subject_id: string
@@ -204,21 +196,16 @@ export class ReopenCatchUp {
         closing_teacher_id: string | null
       }>(
         this.executor,
-        Prisma.sql`select convocatoria.carrera_id::text as career_id, periodo.codigo_periodo_academico as period_code,
-            paralelo.codigo_paralelo as parallel_code, paralelo.jornada_paralelo as parallel_shift, paralelo.asignatura_id::text as subject_id,
+        Prisma.sql`select (select ${HAS_WORK} from silabos where silabos.silabo_id = ${syllabus.id}::uuid) as worked, paralelo.codigo_paralelo as parallel_code, paralelo.jornada_paralelo as parallel_shift, paralelo.asignatura_id::text as subject_id,
             (asignatura.asignatura_activa and asignatura.genera_silabo_asignatura) as generates,
             (select silabos.docente_cierre_id::text from silabos where silabos.silabo_id = ${syllabus.id}::uuid) as closing_teacher_id
-          from convocatorias_carreras convocatoria
-            inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
-            inner join periodos_academicos periodo on periodo.periodo_academico_id = proceso.periodo_academico_id
-            cross join paralelos paralelo inner join asignaturas asignatura on asignatura.asignatura_id = paralelo.asignatura_id
-          where convocatoria.convocatoria_carrera_id = ${syllabus.convocationId}::uuid and paralelo.paralelo_id = ${syllabus.parallelId}::uuid limit 1`,
+          from paralelos paralelo inner join asignaturas asignatura on asignatura.asignatura_id = paralelo.asignatura_id
+          where paralelo.paralelo_id = ${syllabus.parallelId}::uuid limit 1`,
       )
-      if (!row) throw new Error("syllabus without parallel or period")
+      if (!row) throw new Error("syllabus without parallel")
       planned.push({
         ...syllabus,
-        careerId: row.career_id,
-        periodCode: row.period_code,
+        worked: row.worked,
         parallelCode: row.parallel_code,
         parallelShift: row.parallel_shift,
         subjectId: row.subject_id,
@@ -246,8 +233,8 @@ export class ReopenCatchUp {
   }
 
   private async teacherChanged(syllabus: PlannedSyllabus, assignment: ActiveAssignment | undefined, finalized: boolean): Promise<boolean> {
-    if (assignment === undefined || !finalized || !assignment.assignedAfterClose) return false
-    if (SENT_STATES.includes(syllabus.state)) {
+    if (assignment === undefined || !finalized || !assignment.assignedAfterClose || syllabus.state === "aprobado") return false
+    if (["en_revision", "correccion_solicitada"].includes(syllabus.state)) {
       const [revision] = await rowsOf<{ author: string | null }>(
         this.executor,
         Prisma.sql`select enviado_por::text as author from revisiones_silabo where silabo_id = ${syllabus.id}::uuid
@@ -259,61 +246,33 @@ export class ReopenCatchUp {
     return (syllabus.state === "borrador" || (syllabus.state === "sin_iniciar" && syllabus.started)) && syllabus.closingTeacherId !== assignment.userId
   }
 
-  private async handovers(syllabi: PlannedSyllabus[], processId: string, finalized: boolean): Promise<string[]> {
-    if (!finalized) return []
-    const careers = unique(syllabi.map((syllabus) => syllabus.careerId))
-    if (careers.length === 0) return []
-    const rows = await rowsOf<{ id: string }>(
-      this.executor,
-      Prisma.sql`select carrera_id::text as id from asignaciones_rol where rol = 'coordinador'
-        and carrera_id in (${uuidList(careers)})
-        and asignado_en >= date_trunc('second', (select finalizada_en from convocatorias_universidad where convocatoria_universidad_id = ${processId}::uuid))`,
-    )
-    return unique(rows.map((row) => row.id))
-  }
-
   async plan(convocationIds: string[], processId: string, finalized: boolean): Promise<ReopenPlan> {
     const syllabi = await this.planned(convocationIds)
     const assignments = await this.assignments(
       syllabi.map((syllabus) => syllabus.parallelId),
       processId,
     )
-    const period = syllabi.some((syllabus) => differs(syllabus.context, "scheduled_subject.period", syllabus.periodCode))
-    const subjects = syllabi.filter((syllabus) => !syllabus.generates)
+    const subjects = syllabi.filter((syllabus) => !syllabus.generates && !syllabus.worked)
     const teachers: PlannedSyllabus[] = []
-    for (const syllabus of syllabi) if (await this.teacherChanged(syllabus, assignments.get(syllabus.parallelId), finalized)) teachers.push(syllabus)
+    for (const syllabus of syllabi) if (!subjects.includes(syllabus) && (await this.teacherChanged(syllabus, assignments.get(syllabus.parallelId), finalized))) teachers.push(syllabus)
     const parallels = syllabi.filter(
       (syllabus) => differs(syllabus.context, "parallel.code", syllabus.parallelCode) || differs(syllabus.context, "parallel.shift", syllabus.parallelShift),
     )
-    const restarted = period
-      ? syllabi
-      : [...subjects, ...teachers, ...parallels.filter((syllabus) => RESTARTED_WHEN_PARALLEL_CHANGES.includes(syllabus.state))].filter(
-          (syllabus, index, all) => all.findIndex((other) => other.id === syllabus.id) === index,
-        )
-    const restartedIds = new Set(restarted.map((syllabus) => syllabus.id))
-    const remaining = syllabi.filter((syllabus) => !restartedIds.has(syllabus.id))
-    const toDraft = await this.work.returningToDraft(remaining)
-    const handovers = await this.handovers(syllabi, processId, finalized)
-    const toCoordination = remaining.filter((syllabus) => !toDraft.includes(syllabus.id)).filter((syllabus) => handovers.includes(syllabus.careerId))
+    const remaining = syllabi.filter((syllabus) => !subjects.includes(syllabus) && !teachers.includes(syllabus))
+    const changed = await this.work.returningToDraft(remaining)
+    const toDraft = remaining.filter((syllabus) => changed.includes(syllabus.id) || (parallels.includes(syllabus) && RETURNED_STATES.includes(syllabus.state)))
     return {
-      period,
       subjects: unique(subjects.map((syllabus) => syllabus.subjectId)),
       teachers: teachers.map((syllabus) => ({ parallelId: syllabus.parallelId, previous: syllabus.closingTeacherId })),
       parallels: unique(parallels.map((syllabus) => syllabus.parallelId)),
-      handovers,
-      counts: {
-        to_draft: toDraft.length,
-        restarted: restarted.filter((syllabus) => syllabus.state !== "sin_iniciar" || syllabus.started).length,
-        to_coordination: (await decidedHandovers(this.executor, toCoordination)).length,
-      },
+      counts: { to_draft: toDraft.length, restarted: teachers.length },
     }
   }
 
-  async apply(plan: ReopenPlan, convocationIds: string[], periodId: string): Promise<void> {
-    if (plan.period) await this.work.regenerate({ periodId }, "cambió el periodo académico", true)
-    if (plan.subjects.length > 0) await this.work.regenerate({ subjectIds: plan.subjects }, "la materia dejó de generar sílabo", true)
+  async apply(plan: ReopenPlan, convocationIds: string[]): Promise<void> {
+    if (plan.subjects.length > 0) await this.work.removeUnstarted(plan.subjects)
     for (const { parallelId, previous } of plan.teachers) await this.work.restartForParallel(parallelId, previous)
-    for (const parallelId of plan.parallels) await this.work.restartSentForParallel(parallelId)
+    for (const parallelId of plan.parallels) await this.work.applyParallelChange(parallelId)
     const careers =
       convocationIds.length === 0
         ? []
@@ -325,7 +284,5 @@ export class ReopenCatchUp {
             )
           ).map((row) => row.id)
     await this.work.catchUp(careers)
-    for (const parallelId of plan.parallels) await this.work.refreshParallel(parallelId)
-    for (const careerId of plan.handovers) await returnApprovals(this.executor, this.afterCommit, careerId, (where) => this.work.syllabi(where, { lock: true }))
   }
 }

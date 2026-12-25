@@ -98,7 +98,8 @@ export type ReviewDetail = {
   convocation_closed?: boolean;
   /** Por qué no se puede decidir ahora (cerrada o en pausa), o null. */
   decision_block?: string | null;
-  reset: { allowed: boolean; erases_history?: boolean; revisions?: number; signatures?: number; has_pdf?: boolean };
+  /** Un sílabo aprobado se puede devolver a borrador mientras su proceso siga abierto. */
+  may_return_to_draft: boolean;
 };
 export type ReviewTimelineEvent = {
   kind: "enviado" | "biblioteca_verifico" | "coordinacion_aprobo" | "correccion" | "devuelto_biblioteca" | "aprobado" | "docente_firmo";
@@ -142,7 +143,8 @@ export const approveReview = (revisionId: string, signature: SignaturePayload | 
     method: "POST",
     body: JSON.stringify({ signature, fecha_revision: reviewDate }),
   });
-export const resetSyllabus = (syllabusId: string) => api<{ message: string }>(`/coordination/syllabi/${syllabusId}/reset`, { method: "POST" });
+export const returnSyllabusToDraft = (syllabusId: string) =>
+  api<{ message: string }>(`/coordination/syllabi/${syllabusId}/return-to-draft`, { method: "POST" });
 
 export type CoordinationHistoryItem = {
   id: string;

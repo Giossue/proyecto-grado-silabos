@@ -45,7 +45,7 @@
     },
     "/admin/facultades-y-carreras/carreras/:career/materias-asignaciones": {
         "title": "Materias y paralelos de la carrera",
-        "content": "Administra los paralelos de la carrera, su jornada y su docente.\n\n• «Todas las mallas» es la vista inicial; la lista superior permite seleccionar una. Al cambiar de malla se restablecen la búsqueda, los filtros y la selección.\n• El paralelo se elige entre las letras disponibles; «Otro» permite escribir uno distinto.\n• Cambiar el docente de un paralelo reinicia su sílabo, previa confirmación."
+        "content": "Administra los paralelos de la carrera, su jornada y su docente.\n\n• «Todas las mallas» es la vista inicial; la lista superior permite seleccionar una. Al cambiar de malla se restablecen la búsqueda, los filtros y la selección.\n• El paralelo se elige entre las letras disponibles; «Otro» permite escribir uno distinto.\n• Con otro docente, el sílabo del paralelo empieza de cero, salvo que esté aprobado."
     },
     "/admin/facultades-y-carreras/carreras/:career/docentes": {
         "title": "Docentes de la carrera",
@@ -145,7 +145,7 @@
     },
     "/coordinacion/materias-asignaciones": {
         "title": "Materias y asignaciones",
-        "content": "Administra los paralelos de cada materia, su jornada y su docente.\n\n• «Todas las mallas» es la vista inicial; la lista superior permite seleccionar una. Al cambiar de malla se restablecen la búsqueda, los filtros y la selección.\n• El paralelo se elige entre las letras disponibles; «Otro» permite escribir uno distinto.\n• Cambiar el docente de un paralelo reinicia su sílabo, previa confirmación.\n• «Seleccionar» permite aplicar cambios a varias materias."
+        "content": "Administra los paralelos de cada materia, su jornada y su docente.\n\n• «Todas las mallas» es la vista inicial; la lista superior permite seleccionar una. Al cambiar de malla se restablecen la búsqueda, los filtros y la selección.\n• El paralelo se elige entre las letras disponibles; «Otro» permite escribir uno distinto.\n• Con otro docente, el sílabo del paralelo empieza de cero, salvo que esté aprobado.\n• «Seleccionar» permite aplicar cambios a varias materias."
     },
     "/coordinacion/notificaciones": {
         "title": "Notificaciones",

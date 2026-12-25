@@ -45,6 +45,7 @@ let facts: { coordination: { reviewer: string; at: number } | null; verification
 let signatures: SignatureRecord[]
 let ids: number
 let pdf: Buffer
+let stillApproved: boolean
 
 const snapshot: PhpRecord = { template_definition: golden.definition, template_variables: { nombre_asignatura: "Biología" }, sections: [] }
 
@@ -91,6 +92,7 @@ function deps(): ExportJobDeps {
       const result = await fakeNotificationTransaction(notices, NOW, (notifications) =>
         work({
           notifications,
+          stillApproved: async () => stillApproved,
           lockArtifact: async (id) => {
             const artifact = current(id)
             return artifact ? { state: artifact.state, syllabusId: SYLLABUS, revisionNumber: 3 } : null
@@ -137,6 +139,7 @@ beforeEach(() => {
   signatures = []
   ids = 0
   pdf = PDF
+  stillApproved = true
 })
 
 describe("GenerateSyllabusExportJob", () => {
@@ -306,6 +309,22 @@ describe("GenerateSyllabusExportJob", () => {
       }),
     ])
     expect(JSON.stringify(notices.notifications)).not.toContain(SECRET)
+  })
+
+  it("keeps the PDF of a syllabus that went back to draft meanwhile, without telling anyone it is approved", async () => {
+    stillApproved = false
+    await generateSyllabusExport(ARTIFACT, deps())
+    expect(files.get(PATH)).toEqual(PDF)
+    expect(artifacts.get(ARTIFACT)?.state).toBe("completado")
+    expect(notices.notifications).toEqual([])
+  })
+
+  it("does not bother administrators with the PDF of a syllabus that is no longer approved", async () => {
+    stillApproved = false
+    artifacts.set(ARTIFACT, { state: "en_ejecucion", objectId: null, completedAt: null })
+    await failSyllabusExport(ARTIFACT, deps())
+    expect(artifacts.get(ARTIFACT)?.state).toBe("fallido")
+    expect(notices.notifications).toEqual([])
   })
 
   it("does not fail a completed artifact", async () => {

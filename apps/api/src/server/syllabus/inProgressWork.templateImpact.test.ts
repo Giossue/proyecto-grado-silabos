@@ -7,7 +7,7 @@ import type { SyllabusImpact } from "./templateImpact"
 
 const SYLLABUS = "0195e7a0-0000-7000-8000-000000000201"
 const NOW = 1_800_000_000
-const HISTORY = /revisiones_silabo|firmas_silabo|aprobaciones_silabo|exportaciones_silabo|envios_biblioteca|archivos|notificaciones/
+const SETTLED = ["silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "silabo.pendiente_firma"]
 
 async function applied(state: string, impact: SyllabusImpact) {
   const statements: { text: string; values: unknown[] }[] = []
@@ -41,10 +41,16 @@ describe("al aplicar un cambio del formulario a un sílabo", () => {
     expect(statements[1]!.values).toEqual([state, 4, NOW, SYLLABUS])
   })
 
-  it.each(["en_revision", "aprobado"])("uno «%s» afectado vuelve a borrador con una versión más y conserva su historial", async (state) => {
+  it.each(["en_revision", "aprobado"])("uno «%s» afectado vuelve a borrador con una versión más, conserva su historial y solo pierde los avisos que ya no son ciertos", async (state) => {
     const statements = await applied(state, { ...trimmed, backToDraft: true })
 
     expect(statements.find(({ text }) => text.startsWith("update silabos set estado_silabo"))!.values).toEqual(["borrador", 4, NOW, SYLLABUS])
-    expect(statements.filter(({ text }) => HISTORY.test(text) || /^(delete|insert)|SET LOCAL/.test(text))).toEqual([])
+    const others = statements.filter(({ text }) => !text.startsWith("update silabos"))
+    expect(others.map(({ text }) => text.split(" where ")[0])).toEqual([
+      "SET LOCAL app.reinicio_institucional = 'on'",
+      "delete from notificaciones",
+      "SET LOCAL app.reinicio_institucional = 'off'",
+    ])
+    expect(others[1]!.values).toEqual([SYLLABUS, ...SETTLED, SYLLABUS])
   })
 })

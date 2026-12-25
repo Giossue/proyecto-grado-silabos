@@ -156,6 +156,17 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
     async restartForParallel(parallelId, previousTeacher) {
       await progress.restartForParallel(parallelId, previousTeacher)
     },
+    notifyTeacherReturned: (parallelId, userId) => progress.notifyTeacherReturned(parallelId, userId),
+    async lastTeacherUser(parallelId) {
+      const row = await first<{ id: string }>(
+        db,
+        Prisma.sql`select asignacion_rol.usuario_id::text as id from asignaciones_paralelo
+          inner join asignaciones_rol asignacion_rol on asignacion_rol.asignacion_rol_id = asignaciones_paralelo.asignacion_rol_id
+          where asignaciones_paralelo.paralelo_id = ${parallelId}::uuid and asignaciones_paralelo.asignacion_paralelo_activa = false
+          order by asignaciones_paralelo.actualizado_en desc, asignaciones_paralelo.asignado_en desc limit 1`,
+      )
+      return row?.id ?? null
+    },
     lockCurrentConvocation: (careerId) =>
       first(
         db,
@@ -191,7 +202,7 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
     async lockTeacherAssignment(assignmentId, careerId) {
       return (await deletions.lockTeacherAssignment(assignmentId, careerId))?.id ?? null
     },
-    deleteTeacherAssignment: (assignmentId) => deletions.deleteTeacherAssignment(assignmentId),
+    endTeacherAssignment: (assignmentId) => deletions.endTeacherAssignment(assignmentId),
     async lockActiveSubject(subjectId, careerId) {
       const row = await first<{ id: string }>(
         db,
@@ -223,15 +234,13 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
       await db.$executeRaw`update paralelos set codigo_paralelo = ${code}, jornada_paralelo = ${shift as string} where paralelos.paralelo_id = ${parallelId}::uuid`
     },
     parallelHasSentSyllabus: (parallelId) => progress.parallelHasSentSyllabus(parallelId),
-    async restartSentForParallel(parallelId, reason) {
-      await progress.restartSentForParallel(parallelId, reason)
-    },
-    async refreshParallel(parallelId) {
-      await progress.refreshParallel(parallelId)
-    },
+    applyParallelChange: (parallelId) => progress.applyParallelChange(parallelId),
     guard: (confirmed, careerId, change, subjectIds) => notice.guard(confirmed, careerId, change, subjectIds),
     keepContent: (confirmed, careerId, change) => keepContent(progress, confirmed, careerId, change),
-    replace: (confirmed, change, scope) => progress.replace(confirmed, change, scope),
+    subjectSyllabi: (subjectId) => progress.subjectSyllabi(subjectId),
+    async removeUnstarted(subjectId) {
+      await progress.removeUnstarted([subjectId])
+    },
   }
 }
 

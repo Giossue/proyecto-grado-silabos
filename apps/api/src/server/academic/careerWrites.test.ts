@@ -37,7 +37,7 @@ const MALLAS: Record<string, { careerId: string; cycleCount: number; state: stri
 }
 const CURRENT_ASSIGNMENT = "01a1c5bc-7d03-7162-95e7-db49fd8d2773"
 const PURGE_STARTED =
-  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones, aprobación y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
+  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
 const FINALIZED = { purge_required: ["finalizada"], purge_count: ["0"], purge_mode: ["convocatoria_finalizada"] }
 
 type Grant = { id: string; userId: string; careerId: string; role: string; active: boolean; eligible: boolean }
@@ -53,7 +53,8 @@ let started: Set<string>
 let sent: Set<string>
 let locked: boolean
 let finalized: boolean
-let purge: Record<string, string[]> | null
+let subjectSyllabi: { worked: number; unstarted: number }
+let lastTeachers: Map<string, string | null>
 let convocation: { id: string; state: string; processState: string } | null
 let sequence: number
 
@@ -160,10 +161,14 @@ function deps(): CareerWriteDeps {
             const assignment = assignments.find((item) => item.id === id)
             return assignment && subjects.get(parallels.get(assignment.parallelId)?.subjectId as string)?.careerId === careerId ? assignment.id : null
           },
-          deleteTeacherAssignment: async (id) => {
+          endTeacherAssignment: async (id) => {
             log.push(`unassign:${id}`)
+            const ended = assignments.find((assignment) => assignment.id === id)
+            if (ended) lastTeachers.set(ended.parallelId, grants.find((grant) => grant.id === ended.roleId)?.userId ?? null)
             assignments = assignments.filter((assignment) => assignment.id !== id)
           },
+          lastTeacherUser: async (parallelId) => lastTeachers.get(parallelId) ?? null,
+          notifyTeacherReturned: async (parallelId, userId) => void log.push(`returned:${parallelId}:${userId}`),
           lockActiveSubject: async (id, careerId) => {
             const subject = subjects.get(id)
             return subject?.careerId === careerId && subject.active && MALLAS[subject.mallaId]?.state !== "cerrada" ? id : null
@@ -180,8 +185,7 @@ function deps(): CareerWriteDeps {
             [...parallels.values()].some((parallel) => parallel.subjectId === subjectId && parallel.id !== exceptId && parallel.code.toUpperCase() === code),
           updateParallel: async (id, code, shift) => void log.push(`update-parallel:${id}:${code}:${shift}`),
           parallelHasSentSyllabus: async (id) => sent.has(id),
-          restartSentForParallel: async (id, reason) => void log.push(reason === undefined ? `restart-sent:${id}` : `restart-sent:${id}:${reason}`),
-          refreshParallel: async (id) => void log.push(`refresh:${id}`),
+          applyParallelChange: async (id) => void log.push(`apply-parallel:${id}`),
           guard: async (confirmed, careerId, change, subjectIds) => {
             log.push(`guard:${confirmed}:${careerId}:${subjectIds?.join(",") ?? "null"}`)
             const result = await change()
@@ -192,11 +196,8 @@ function deps(): CareerWriteDeps {
             log.push(`keep:${confirmed}:${careerId}`)
             return change()
           },
-          replace: async (confirmed, change, scope) => {
-            log.push(`replace:${confirmed}:${JSON.stringify(scope)}`)
-            if (purge !== null && !confirmed) throw new GenerationRejected(purge)
-            return change()
-          },
+          subjectSyllabi: async () => subjectSyllabi,
+          removeUnstarted: async (id) => void log.push(`remove-unstarted:${id}`),
         })
         log.push("commit")
         return result
@@ -252,7 +253,8 @@ beforeEach(() => {
   sent = new Set()
   locked = false
   finalized = false
-  purge = null
+  subjectSyllabi = { worked: 0, unstarted: 0 }
+  lastTeachers = new Map()
   convocation = null
 })
 
@@ -356,6 +358,21 @@ describe("POST /api/v1/coordination/academic/asignacion_docente", () => {
     })
   })
 
+  it("whoever comes back to a parallel left without a teacher finds the same syllabus, without being asked", async () => {
+    started.add(PARALLEL)
+    lastTeachers.set(PARALLEL, TEACHER)
+    expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).text).toBe(ASSIGNED)
+    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `assign:${TEACHER_ROLE}:${PARALLEL}`, `returned:${PARALLEL}:${TEACHER}`, "commit"])
+  })
+
+  it("another teacher in a parallel left without one starts over, and it asks first", async () => {
+    started.add(PARALLEL)
+    lastTeachers.set(PARALLEL, golden.userId)
+    expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).json?.errors).toEqual({ purge_required: [PURGE_STARTED], purge_count: ["1"] })
+    await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL, confirm_purge: true })
+    expect(log).toContain(`restart:${PARALLEL}`)
+  })
+
   it("makes a coordinator of the career its teacher, but never brings back one deactivated in Docentes", async () => {
     await create("asignacion_docente", { user_id: golden.userId, parallel_id: PARALLEL })
     expect(log).toContain(`grant:${golden.userId}:${CAREER}`)
@@ -428,13 +445,28 @@ describe("PATCH /api/v1/coordination/academic/asignatura/{record}", () => {
     ])
   })
 
-  it("turning off syllabus generation replaces the subject syllabi after confirming", async () => {
-    purge = { purge_required: ["reemplaza"], purge_count: ["1"] }
+  it("turning off syllabus generation is refused while a syllabus of the subject has content, even after confirming", async () => {
     const body = { ...subjectBody, code: "SW-B1-001", generates_syllabus: false }
-    expect((await update("asignatura", SUBJECT, body)).json?.errors).toEqual(purge)
+    subjectSyllabi = { worked: 1, unstarted: 2 }
+    expect((await update("asignatura", SUBJECT, { ...body, confirm_purge: true })).json?.errors).toEqual({ generates_syllabus: ["No se puede apagar: 1 sílabo de esta materia ya tiene contenido."] })
+    subjectSyllabi = { worked: 3, unstarted: 0 }
+    expect((await update("asignatura", SUBJECT, body)).json?.errors).toEqual({ generates_syllabus: ["No se puede apagar: 3 sílabos de esta materia ya tienen contenido."] })
+    expect(log.filter((line) => line.startsWith("update-subject") || line.startsWith("remove-unstarted"))).toEqual([])
+  })
+
+  it("turning off syllabus generation removes the ones nobody started, after confirming", async () => {
+    const body = { ...subjectBody, code: "SW-B1-001", generates_syllabus: false }
+    subjectSyllabi = { worked: 0, unstarted: 2 }
+    expect((await update("asignatura", SUBJECT, body)).json?.errors).toEqual({
+      purge_required: ["Este cambio eliminará 2 sílabos sin iniciar de esta materia. Cada docente recibirá un aviso."],
+      purge_count: ["2"],
+    })
     log = []
-    await update("asignatura", SUBJECT, { ...body, confirm_purge: true })
-    expect(log.slice(0, 3)).toEqual(["begin", `guard:true:${CAREER}:null`, `replace:true:${JSON.stringify({ careerIds: CAREER, subjectId: SUBJECT })}`])
+    expect((await update("asignatura", SUBJECT, { ...body, confirm_purge: true })).status).toBe(200)
+    expect(log[1]).toBe(`keep:true:${CAREER}`)
+    expect(log.slice(-2)).toEqual([`remove-unstarted:${SUBJECT}`, "commit"])
+    subjectSyllabi = { worked: 0, unstarted: 0 }
+    expect((await update("asignatura", SUBJECT, body)).status).toBe(200)
   })
 
   it("turning syllabus generation back on creates the subject syllabi in the open process at once", async () => {
@@ -600,21 +632,21 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
     expect((await editParallel(PARALLEL, { code: "E 1", shift: "matutina" })).json?.errors).toEqual({ code: ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."] })
     log = []
     expect((await editParallel(PARALLEL, { code: " D ", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
-    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:D:nocturna`, `refresh:${PARALLEL}`, "commit"])
+    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:D:nocturna`, `apply-parallel:${PARALLEL}`, "commit"])
   })
 
-  it("asks before restarting a sent syllabus, restarts it after confirming and writes nothing without changes", async () => {
+  it("asks before sending a syllabus in review or approved back to draft, applies it after confirming and writes nothing without changes", async () => {
     sent.add(PARALLEL)
     const asked = await editParallel(PARALLEL, { code: "A", shift: "vespertina" })
     expect(asked.json?.errors).toEqual({
       purge_required: [
-        "El sílabo de este paralelo ya está en revisión o aprobado. Cambiar el código o la jornada lo elimina con todo su contenido (revisiones, aprobación y firmas) y el docente deberá elaborarlo de nuevo.",
+        "El sílabo de este paralelo está en revisión o aprobado. Cambiar el código o la jornada lo devolverá a borrador. Conserva su contenido y su historial, y el docente deberá enviarlo y firmarlo de nuevo.",
       ],
       purge_count: ["1"],
     })
     log = []
     await editParallel(PARALLEL, { code: "A", shift: "vespertina", confirm_purge: "1" })
-    expect(log).toEqual(["begin", `guard:true:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:A:vespertina`, `restart-sent:${PARALLEL}`, `refresh:${PARALLEL}`, "commit"])
+    expect(log).toEqual(["begin", `guard:true:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:A:vespertina`, `apply-parallel:${PARALLEL}`, "commit"])
     log = []
     await editParallel(PARALLEL, { code: "A", shift: "matutina" })
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, "commit"])
@@ -624,7 +656,7 @@ describe("PATCH /api/v1/coordination/academic/parallels/{parallel}", () => {
     parallels.set(PARALLEL, { id: PARALLEL, subjectId: SUBJECT, code: "Turno E", shift: "matutina", active: true })
     log = []
     expect((await editParallel(PARALLEL, { code: "Turno E", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
-    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:Turno E:nocturna`, `refresh:${PARALLEL}`, "commit"])
+    expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `update-parallel:${PARALLEL}:Turno E:nocturna`, `apply-parallel:${PARALLEL}`, "commit"])
     expect((await editParallel(PARALLEL, { code: "Turno F", shift: "nocturna" })).json?.errors).toEqual({ code: ["El paralelo solo admite letras sin tilde y números, hasta 10 caracteres."] })
     expect((await editParallel(PARALLEL, { code: "F", shift: "nocturna" })).json).toEqual({ message: "Paralelo actualizado." })
   })
@@ -694,11 +726,12 @@ describe("the administrator works on any career through /api/v1/admin/careers/{c
     grants.push({ id: OTHER_TEACHER_ROLE, userId: TEACHER, careerId: OTHER_CAREER, role: "docente", active: true, eligible: true })
   })
 
-  it("tells the teacher that Administración changed the parallel when the admin restarts a sent syllabus", async () => {
+  it("changes the code of a parallel whose syllabus was sent without deleting that syllabus", async () => {
     sent.add(OTHER_PARALLEL)
     log = []
     expect((await send("PATCH", adminPath(OTHER_CAREER, `parallels/${OTHER_PARALLEL}`), { code: "C", shift: "matutina", confirm_purge: "1" }, (request) => updateParallel(request, OTHER_PARALLEL, deps(), OTHER_CAREER))).status).toBe(200)
-    expect(log).toContain(`restart-sent:${OTHER_PARALLEL}:Administración cambió el código o la jornada del paralelo`)
+    expect(log).toContain(`apply-parallel:${OTHER_PARALLEL}`)
+    expect(log.filter((entry) => /^(restart|remove)/.test(entry))).toEqual([])
   })
 
   it("creates and edits subjects, creates parallels with their teacher, edits them and replaces their teacher in the requested career", async () => {

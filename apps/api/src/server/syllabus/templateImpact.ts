@@ -14,10 +14,8 @@ import { loadTemplate } from "../shared/templateStore"
 import { identificationSource } from "./draftFieldStore"
 import { identificationOf } from "./identificationCard"
 import { SYLLABUS_ALIVE, WORK_SYLLABUS_COLUMNS, workSyllabus, type WorkSyllabusRow } from "./inProgressWork"
-import type { WorkSyllabus } from "./inProgressWorkHelpers"
+import { RETURNED_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
-
-export const RETURNED_STATES = ["en_revision", "aprobado"]
 
 export type ImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number }
 export type ImpactCareer = { name: string } & ImpactCounts

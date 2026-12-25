@@ -221,13 +221,7 @@ export async function importCareers(request: Request, deps: StructureImportDeps)
       const created = await deps.governance(async (tx) => {
         let count = 0
         for (const payload of payloads) {
-          await tx.replace(
-            false,
-            async () => {
-              await tx.openCareerInProcess(await tx.createCareer({ facultyId: payload.faculty_id as string, code: payload.code, name: payload.nombre }))
-            },
-            null,
-          )
+          await tx.openCareerInProcess(await tx.createCareer({ facultyId: payload.faculty_id as string, code: payload.code, name: payload.nombre }))
           count++
         }
         return count

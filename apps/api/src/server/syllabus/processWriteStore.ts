@@ -19,7 +19,7 @@ const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad
 export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: number, mail?: Mail): ProcessWriteTx {
   const notifications = notificationScope(executor, afterCommit, now, mail)
   const work = new InProgressWork(executor, afterCommit, notifications)
-  const catchUp = new ReopenCatchUp(work, afterCommit)
+  const catchUp = new ReopenCatchUp(work)
   const recipients = recipientsOn(executor)
   const openConvocations = (processId: string) =>
     rowsOf<{ id: string }>(
@@ -102,7 +102,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     convocationsToReopen: (processId) => convocationsToReopen(executor, processId),
     reopenPlan: (convocationIds, processId, finalized) => catchUp.plan(convocationIds, processId, finalized),
     reopen: (processId) => reopenProcess(work, processId),
-    applyPlan: (plan, convocationIds, periodId) => catchUp.apply(plan, convocationIds, periodId),
+    applyPlan: (plan, convocationIds) => catchUp.apply(plan, convocationIds),
     async generateReopened(convocationIds) {
       const locked =
         convocationIds.length === 0

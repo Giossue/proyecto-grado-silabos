@@ -76,7 +76,6 @@ describe("storeInternalNotifications", () => {
     "silabo.aprobado",
     "silabo.devuelto_borrador",
     "silabo.regenerado",
-    "silabo.eliminado",
     "proceso.plantilla_rehecho",
     "proceso.plazo_extendido",
     "proceso.reanudado",
@@ -106,14 +105,14 @@ describe("storeInternalNotifications", () => {
     await fakeNotificationTransaction(world, NOW, (scope) =>
       scheduleWorkflowNotification(scope, {
         syllabusId: SYLLABUS,
-        eventType: "silabo.eliminado",
-        deduplicationKey: `silabo.eliminado:${SYLLABUS}`,
+        eventType: "silabo.pendiente_firma",
+        deduplicationKey: `silabo.pendiente_firma:${SYLLABUS}`,
         recipientIds: [TEACHER],
       }),
     )
     expect(world.notifications[0]).toMatchObject({
-      title: "Sílabo por elaborar",
-      message: "Cálculo I. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior.",
+      title: "Sílabo por firmar",
+      message: "Cálculo I. Coordinación y Biblioteca ya lo aprobaron; falta su firma.",
       resourceType: "silabo",
       resourceId: SYLLABUS,
     })

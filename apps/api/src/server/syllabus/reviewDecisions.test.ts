@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
 import { fakeNotificationTransaction, notificationWorld, recipient, type NotificationWorld } from "../notifications/testing"
-import { requestCorrection, resetSyllabus, type DecisionRevision, type DecisionSyllabus, type ReviewDecisionDeps } from "./reviewDecisions"
+import { requestCorrection, returnSyllabusToDraft, type DecisionRevision, type DecisionSyllabus, type ReviewDecisionDeps } from "./reviewDecisions"
 import type { ReviewRevision } from "./reviewDetails"
 import type { DetailSyllabus } from "./syllabusDetail"
 
@@ -17,7 +17,6 @@ const REVISION = "70000000-0000-4000-8000-000000000001"
 const TEACHER = "a0000000-0000-4000-8000-0000000000aa"
 const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
-const FRESH = "50000000-0000-4000-8000-0000000000ff"
 const JUSTIFICATION = "Se requiere precisión académica antes de aprobar la revisión."
 const paragraphs = (...texts: string[]) => ({ type: "doc", content: texts.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) })
 const SNAPSHOT = {
@@ -68,12 +67,8 @@ function deps(): ReviewDecisionDeps {
               return lockedBlock
             },
             decisionBlock: async () => freshBlock,
-            restartSyllabus: async (target) => {
-              log.push(`restart:${target.id}:${target.convocationId}:${target.parallelId}`)
-              return FRESH
-            },
-            startBlank: async (id, now) => {
-              log.push(`blank:${id}:${now}`)
+            returnToDraft: async (id) => {
+              log.push(`draft:${id}`)
             },
             lockSyllabus: async (id) => {
               log.push(`lock:syllabus:${id}`)
@@ -298,75 +293,69 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
   })
 })
 
-async function reset(body: unknown, id = SYLLABUS) {
+async function giveBack(body: unknown, id = SYLLABUS) {
   const request = new Request(
-    apiRequest(`/api/v1/coordination/syllabi/${id}/reset`, {
+    apiRequest(`/api/v1/coordination/syllabi/${id}/return-to-draft`, {
       cookie,
       method: "POST",
       headers: { "x-csrf-token": golden.csrfToken, "content-type": "application/json" },
     }),
     { body: JSON.stringify(body) },
   )
-  const response = await resetSyllabus(request, id, deps())
+  const response = await returnSyllabusToDraft(request, id, deps())
   const text = await response.text()
   return { status: response.status, text, json: text.startsWith("{") ? (JSON.parse(text) as Record<string, unknown>) : null }
 }
 
-describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
+describe("POST /api/v1/coordination/syllabi/{syllabus}/return-to-draft", () => {
   beforeEach(() => {
     syllabus = { ...syllabus, state: "aprobado" }
     locked = { ...(locked as DecisionSyllabus), state: "aprobado" }
-    notices.subjects.set(FRESH, "Biología")
   })
 
-  it("restarts an approved syllabus with all its history and notifies the teacher", async () => {
-    const response = await reset({})
+  it("gives an approved syllabus back to the teacher, the same one and not a new one", async () => {
+    const response = await giveBack({})
     expect(response.status).toBe(200)
-    expect(response.text).toBe(JSON.stringify({ message: "Sílabo reiniciado." }))
-    expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `restart:${SYLLABUS}:${syllabus.convocationId}:d0000000-0000-4000-8000-000000000001`, `blank:${FRESH}:${NOW}`, "commit"])
-    const message = "Biología. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior."
-    expect(notices.notifications).toMatchObject([
-      { userId: TEACHER, key: `flujo:silabo.eliminado:${FRESH}`, type: "silabo.eliminado", title: "Sílabo por elaborar", message, resourceType: "silabo", resourceId: FRESH },
-    ])
+    expect(response.text).toBe(JSON.stringify({ message: "Sílabo devuelto a borrador." }))
+    expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `draft:${SYLLABUS}`, "commit"])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
   })
 
   it("needs no reason and ignores one if sent", async () => {
-    expect((await reset({ reason: "no" })).status).toBe(200)
-    expect(notices.notifications[0]?.message).toBe("Biología. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior.")
+    expect((await giveBack({ reason: "no" })).status).toBe(200)
   })
 
-  it("only lets the coordinator of the career reset an approved syllabus", async () => {
+  it("only lets the coordinator of the career give an approved syllabus back", async () => {
     world.assignments = [makeAssignment({ role: "docente", careerId: CAREER })]
-    expect((await reset({})).text).toBe(FORBIDDEN)
+    expect((await giveBack({})).text).toBe(FORBIDDEN)
     world.assignments = [makeAssignment({ role: "coordinador", careerId: "c0000000-0000-4000-8000-000000000009" })]
-    expect((await reset({})).text).toBe(FORBIDDEN)
+    expect((await giveBack({})).text).toBe(FORBIDDEN)
     world.assignments = [makeAssignment({ role: "coordinador", careerId: CAREER })]
     syllabus = { ...syllabus, state: "en_revision" }
-    expect((await reset({})).text).toBe(FORBIDDEN)
+    expect((await giveBack({})).text).toBe(FORBIDDEN)
     expect(log).toEqual([])
   })
 
   it("answers 403 with the block while paused or closed, before validating", async () => {
     syllabus = { ...syllabus, processState: "pausado" }
-    expect((await reset({})).text).toBe(JSON.stringify({ message: PAUSED }))
+    expect((await giveBack({})).text).toBe(JSON.stringify({ message: PAUSED }))
     syllabus = { ...syllabus, convocationState: "cerrado" }
-    expect((await reset({})).text).toBe(JSON.stringify({ message: CLOSED }))
+    expect((await giveBack({})).text).toBe(JSON.stringify({ message: CLOSED }))
     expect(log).toEqual([])
   })
 
   it("rejects inside the transaction when the syllabus stopped being approved or got blocked", async () => {
     locked = { ...(locked as DecisionSyllabus), state: "borrador" }
-    expect((await reset({})).json).toEqual({ message: "Solo se reinicia un sílabo aprobado.", errors: { syllabus: ["Solo se reinicia un sílabo aprobado."] } })
+    expect((await giveBack({})).json).toEqual({ message: "Solo se devuelve a borrador un sílabo aprobado.", errors: { syllabus: ["Solo se devuelve a borrador un sílabo aprobado."] } })
     locked = { ...(locked as DecisionSyllabus), state: "aprobado" }
     freshBlock = PAUSED
-    expect((await reset({})).json?.errors).toEqual({ syllabus: [PAUSED] })
-    expect(log.filter((entry) => entry.startsWith("restart"))).toEqual([])
+    expect((await giveBack({})).json?.errors).toEqual({ syllabus: [PAUSED] })
+    expect(log.filter((entry) => entry.startsWith("draft"))).toEqual([])
     expect(notices.mails).toEqual([])
   })
 
   it("answers Laravel's model 404 for unknown or non-UUID syllabi", async () => {
-    expect(await reset({}, "abc")).toMatchObject({ status: 404, text: MISSING_RECORD })
+    expect(await giveBack({}, "abc")).toMatchObject({ status: 404, text: MISSING_RECORD })
   })
 })

@@ -17,7 +17,8 @@ export interface DeletionTx {
   deletePeriod(id: string): Promise<void>
   lockTeacherAssignment(id: string, careerId: string): Promise<{ id: string } | null>
   notifyTeacherLeaving(assignmentId: string): Promise<void>
-  deleteTeacherAssignment(id: string): Promise<void>
+  /** La asignación queda guardada como terminada: así se sabe si la misma persona vuelve al paralelo. */
+  endTeacherAssignment(id: string): Promise<void>
   lockParallel(id: string, careerId: string): Promise<{ id: string; code: string } | null>
   deleteParallelAssignments(id: string): Promise<void>
   parallelHasTouchedSyllabus(id: string): Promise<boolean>
@@ -61,9 +62,9 @@ export function deletionTx(tx: Runner): Omit<DeletionTx, "notifyTeacherLeaving">
     lockTeacherAssignment: (id, careerId) =>
       first(tx, Prisma.sql`select asignaciones_paralelo.asignacion_paralelo_id::text as id from asignaciones_paralelo
         where exists (select * from paralelos where asignaciones_paralelo.paralelo_id = paralelos.paralelo_id and ${IN_CAREER(careerId)})
-          and asignaciones_paralelo.asignacion_paralelo_id = ${id}::uuid limit 1 for update`),
-    async deleteTeacherAssignment(id) {
-      await tx.$executeRaw`delete from asignaciones_paralelo where asignacion_paralelo_id = ${id}::uuid`
+          and asignaciones_paralelo.asignacion_paralelo_id = ${id}::uuid and asignaciones_paralelo.asignacion_paralelo_activa = true limit 1 for update`),
+    async endTeacherAssignment(id) {
+      await tx.$executeRaw`update asignaciones_paralelo set asignacion_paralelo_activa = false where asignacion_paralelo_id = ${id}::uuid`
     },
     lockParallel: (id, careerId) =>
       first(tx, Prisma.sql`select paralelos.paralelo_id::text as id, paralelos.codigo_paralelo as code from paralelos
@@ -151,7 +152,7 @@ export async function deleteCareerRecord(
       const assignment = await tx.lockTeacherAssignment(recordId, context.careerId)
       if (assignment === null) throw new Missing(MODELS.teacherAssignment, recordId)
       await tx.notifyTeacherLeaving(assignment.id)
-      await tx.deleteTeacherAssignment(assignment.id)
+      await tx.endTeacherAssignment(assignment.id)
     },
     "Registro académico eliminado.",
   )

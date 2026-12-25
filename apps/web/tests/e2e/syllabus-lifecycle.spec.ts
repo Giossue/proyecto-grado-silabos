@@ -6,7 +6,7 @@ import { userName } from "./support/db"
 import { rowNamed } from "./support/ui"
 import { expect, test, watchPage } from "./support/fixtures"
 import type { Page } from "@playwright/test"
-import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openLastSection, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, restartFromReview, settleAutosave, teacherListItem, signApproval, signBibliography, signFinalSyllabus, submitSyllabus, syllabusStateOf, trackAutosave } from "./support/syllabus"
+import { addTeacherParallel, fillBibliography, fillIdentification, fillOutcomes, fillPlanning, fillRichText, openCoordinationReview, openLastSection, openSection, approvedRevisionOf, openTrackedReview, stampCount, openTeacherSyllabus, returnToDraftFromReview, settleAutosave, teacherListItem, signApproval, signBibliography, signFinalSyllabus, submitSyllabus, syllabusStateOf, trackAutosave } from "./support/syllabus"
 
 const subject = "Cálculo I"
 const CATALOG_UNAVAILABLE = [/^http 503: GET \S+\/api\/v1\/teacher\/library-catalog\/search\?/, /^console: Failed to load resource: the server responded with a status of 503 /]
@@ -48,20 +48,20 @@ async function finishLeftoverReview(actor: (key: AccountKey) => Promise<Page>): 
 test.describe.serial("syllabus lifecycle", () => {
   let copiedParallel = ""
 
-  test("coordinator restarts the syllabus when a previous run left it submitted", async ({ actor }) => {
+  test("coordinator returns the syllabus to draft when a previous run left it submitted", async ({ actor }) => {
     const teacher = await actor("teacher")
     await teacher.goto("/docente/mis-silabos")
     const item = teacherListItem(teacher, subject)
     await expect(item).toBeVisible()
     const state = (await item.innerText()).trim()
     if (/Sin iniciar|Borrador/.test(state)) {
-      test.info().annotations.push({ type: "precondition", description: `the syllabus is already editable (${state}), nothing to restart` })
+      test.info().annotations.push({ type: "precondition", description: `the syllabus is already editable (${state}), nothing to return` })
       return
     }
     await finishLeftoverReview(actor)
     const coordinator = await actor("coordinator")
     await openTrackedReview(coordinator, subject)
-    await restartFromReview(coordinator)
+    await returnToDraftFromReview(coordinator)
     await teacher.reload()
     await expect(item).toContainText(/Sin iniciar|Borrador/)
   })
@@ -299,7 +299,7 @@ test.describe.serial("syllabus lifecycle", () => {
     health.expectClean()
   })
 
-  test("coordinator approves the copied parallel and restarts it; the restarted parallel keeps its syllabus", async ({ actor }) => {
+  test("coordinator approves the copied parallel and returns it to draft; the parallel keeps its syllabus", async ({ actor }) => {
     const page = await actor("coordinator")
     const health = watchPage(page)
     await page.goto("/coordinacion/revision/cola")
@@ -332,7 +332,7 @@ test.describe.serial("syllabus lifecycle", () => {
       .getByRole("link", { name: subject, exact: true })
       .click()
     await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
-    await restartFromReview(page)
+    await returnToDraftFromReview(page)
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await expect(page.locator("[data-sonner-toast]").first()).toBeVisible()
 

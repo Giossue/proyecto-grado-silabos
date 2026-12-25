@@ -12,7 +12,6 @@ import { rowsOf } from "./teacherSyllabusQueries"
 import { createTemplateStore } from "../shared/templateStore"
 import { templateFields } from "../configuration/templatePresentation"
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
-import { draftStartTx } from "./draftStartStore"
 
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
 const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
@@ -47,14 +46,16 @@ export async function lockedDecisionBlock(executor: Db, syllabusId: string, lock
 
 export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: number, mail?: Mail): ReviewDecisionTx {
   const recipients = recipientsOn(executor)
-  const work = new InProgressWork(executor, afterCommit)
+  const notifications = notificationScope(executor, afterCommit, now, mail)
+  const work = new InProgressWork(executor, afterCommit, notifications)
   return {
-    notifications: notificationScope(executor, afterCommit, now, mail),
+    notifications,
     teachersFor: (syllabusId) => recipients.teachersFor(syllabusId),
     lockedDecisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId),
     decisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId, false),
-    restartSyllabus: (syllabus) => work.restartSyllabus(syllabus, "Coordinación lo reinició"),
-    startBlank: (syllabusId, now) => draftStartTx(executor).start(syllabusId, now),
+    async returnToDraft(syllabusId) {
+      await work.returnSyllabusToDraft(syllabusId)
+    },
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; convocationId: string; parallelId: string }>(
         executor,

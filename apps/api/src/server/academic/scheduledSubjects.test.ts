@@ -27,7 +27,7 @@ let lock: CareerLock | null
 let profileBlock: string | null
 let parallels: CareerParallelRecord[]
 let subjects: ScheduledSubjectRecord[]
-let marks: { syllabus: string[]; teacher: string[]; sent: string[]; started: string[] }
+let marks: { syllabus: string[]; sent: string[]; started: string[] }
 let templates: FakeTemplateWorld
 
 function subject(overrides: Partial<ScheduledSubjectRecord>): ScheduledSubjectRecord {
@@ -54,7 +54,6 @@ const deps = (): ScheduledSubjectsDeps => ({
   scheduled: {
     careerParallels: async (id) => (id === CAREER ? parallels : []),
     parallelsWithSyllabus: async (ids) => marks.syllabus.filter((id) => ids.includes(id)),
-    parallelsWithTeacher: async (ids) => marks.teacher.filter((id) => ids.includes(id)),
     parallelsWithSentSyllabus: async (ids) => marks.sent.filter((id) => ids.includes(id)),
     parallelsWithStartedSyllabus: async (ids) => marks.started.filter((id) => ids.includes(id)),
     careerSubjects: async (id) => (id === CAREER ? subjects : []),
@@ -83,7 +82,7 @@ beforeEach(() => {
   profileBlock = null
   parallels = []
   subjects = []
-  marks = { syllabus: [], teacher: [], sent: [], started: [] }
+  marks = { syllabus: [], sent: [], started: [] }
   templates = { template: goldenTemplate() }
 })
 
@@ -95,7 +94,7 @@ describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
       { id: "p-b", subjectId: ALGORITHMS, code: "B", shift: "nocturna" },
       { id: "p-r", subjectId: RETIRED_WITH_PARALLEL, code: "C", shift: "vespertina" },
     ]
-    marks = { syllabus: ["p-a"], teacher: ["p-b"], sent: ["p-a"], started: ["p-a", "p-r"] }
+    marks = { syllabus: ["p-a"], sent: ["p-a"], started: ["p-a", "p-r"] }
     subjects = [
       subject({}),
       subject({ id: RETIRED, code: "SW-B1-002", name: "Retirada", active: false }),

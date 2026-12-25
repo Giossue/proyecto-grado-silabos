@@ -33,8 +33,8 @@ export type CareerParallelRecord = { id: string; subjectId: string; code: string
 export interface ScheduledSubjectsRepository {
   careerParallels(careerId: string): Promise<CareerParallelRecord[]>
   parallelsWithSyllabus(parallelIds: string[]): Promise<string[]>
-  parallelsWithTeacher(parallelIds: string[]): Promise<string[]>
   parallelsWithSentSyllabus(parallelIds: string[]): Promise<string[]>
+  /** Los que pierden trabajo si cambia su docente. */
   parallelsWithStartedSyllabus(parallelIds: string[]): Promise<string[]>
   careerSubjects(careerId: string): Promise<ScheduledSubjectRecord[]>
 }

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { consumptionOfAnswer, consumptionOfSessions, saveAnswerConsumption, saveDocumentConsumption, type Consumption } from "./consumption"
-import { keepChatsOf, markChatsWithoutNewSyllabus } from "./sessionStore"
+import { keepChatsOf } from "./sessionStore"
 import { sessionMessages } from "./teacherAssistantStore"
 import type { SpendingScope } from "./usageListing"
 import { assistantUsageOn } from "./usageQueries"
@@ -97,9 +97,8 @@ describe("the queries of the use of the assistant, against the real tables", () 
     if (client === null) return context.skip()
     const { db, statements } = explaining(client)
 
-    await keepChatsOf(db, Prisma.sql`silabos.silabo_id in (${ID}::uuid)`, { state: "reiniciado", reason: "Coordinación lo reinició" })
-    await markChatsWithoutNewSyllabus(db, [ID])
+    await keepChatsOf(db, Prisma.sql`silabos.silabo_id in (${ID}::uuid)`, { state: "reiniciado", reason: "cambió el docente del paralelo" })
 
-    expect(statements.map((text) => text.split(" set ")[0])).toEqual(["update mensajes_ia mensaje", "update sesiones_ia sesion", "update sesiones_ia sesion"])
+    expect(statements.map((text) => text.split(" set ")[0])).toEqual(["update mensajes_ia mensaje", "update sesiones_ia sesion"])
   })
 })

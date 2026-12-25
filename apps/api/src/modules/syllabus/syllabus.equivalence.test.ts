@@ -21,7 +21,7 @@ import { saveTeacherAnswer } from "../../server/syllabus/teacherAnswers"
 import { copySyllabusContent, startDraft, type DraftStartDeps } from "../../server/syllabus/draftStart"
 import { validateDraft, type DraftValidationDeps } from "../../server/syllabus/draftValidation"
 import { approveReview, type ReviewApprovalDeps } from "../../server/syllabus/reviewApproval"
-import { requestCorrection, resetSyllabus, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
+import { requestCorrection, returnSyllabusToDraft, type ReviewDecisionDeps } from "../../server/syllabus/reviewDecisions"
 import { coordinationReviewDetail, coordinationReviewPdf, type ReviewDetailDeps, type ReviewRevision } from "../../server/syllabus/reviewDetails"
 import type { SyllabusPdfDeps } from "../../server/syllabus/syllabusPdf"
 import { submissionStatement, submitSyllabus, type SubmissionDeps } from "../../server/syllabus/submission"
@@ -434,7 +434,7 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/compare\/([^/]+)$/, (web, m) => compareRevisions(web, m[1], m[2], current.reviews)],
   ["POST", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/request-correction$/, (web, m) => requestCorrection(web, m[1], current.decisions)],
   ["POST", /^\/api\/v1\/coordination\/reviews\/([^/]+)\/approve$/, (web, m) => approveReview(web, m[1], current.approvals)],
-  ["POST", /^\/api\/v1\/coordination\/syllabi\/([^/]+)\/reset$/, (web, m) => resetSyllabus(web, m[1], current.decisions)],
+  ["POST", /^\/api\/v1\/coordination\/syllabi\/([^/]+)\/return-to-draft$/, (web, m) => returnSyllabusToDraft(web, m[1], current.decisions)],
   ["GET", /^\/api\/v1\/teacher\/syllabi$/, (web) => teacherSyllabi(web, current.teacher)],
   ["GET", /^\/api\/v1\/teacher\/syllabi\/([^/]+)$/, (web, m) => teacherSyllabusDetail(web, m[1], current.detail)],
   ["POST", /^\/api\/v1\/teacher\/syllabi\/([^/]+)\/start$/, (web, m) => startDraft(web, m[1], current.starts)],
@@ -707,16 +707,16 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
       expect(text(answers[1])).toContain("Solo puede aprobarse la revisión vigente.")
     })
 
-    it("resets an approved syllabus with the same state answers", async () => {
+    it("gives an approved syllabus back with the same state answers", async () => {
       scenario = () => ({ ...asCoordinator(), facts: facts({ state: "aprobado" }), lock: { state: "borrador", processState: "en_curso", version: 4 } })
       const answers = await expectSame(
-        { method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/reset`, body: {} },
-        { method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/reset`, body: { reason: "Cambió la malla" } },
-        { method: "POST", path: `/api/v1/coordination/syllabi/${MISSING}/reset`, body: {} },
+        { method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/return-to-draft`, body: {} },
+        { method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/return-to-draft`, body: { reason: "Cambió la malla" } },
+        { method: "POST", path: `/api/v1/coordination/syllabi/${MISSING}/return-to-draft`, body: {} },
       )
       expect(statuses(answers)).toEqual([422, 422, 404])
       scenario = asCoordinator
-      expect(statuses(await expectSame({ method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/reset`, body: {} }))).toEqual([403])
+      expect(statuses(await expectSame({ method: "POST", path: `/api/v1/coordination/syllabi/${SYLLABUS}/return-to-draft`, body: {} }))).toEqual([403])
     })
   })
 
@@ -839,7 +839,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     ["POST", `/api/v1/coordination/convocations/${CONVOCATION}/otra`],
     ["PUT", `/api/v1/coordination/reviews/${REVISION}`],
     ["GET", `/api/v1/coordination/reviews/${REVISION}/approve`],
-    ["GET", `/api/v1/coordination/syllabi/${SYLLABUS}/reset`],
+    ["GET", `/api/v1/coordination/syllabi/${SYLLABUS}/return-to-draft`],
     ["POST", "/api/v1/teacher/syllabi"],
     ["GET", `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`],
     ["PATCH", `/api/v1/teacher/syllabi/${SYLLABUS}/answers/tema`],

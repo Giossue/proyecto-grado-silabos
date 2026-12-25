@@ -1,5 +1,5 @@
 import { studyModalityLabel } from "@silabos/shared/schemas/academic"
-import { keepChatsOf, markChatsWithoutNewSyllabus, type SyllabusEnding } from "../ai/sessionStore"
+import { keepChatsOf, type SyllabusEnding } from "../ai/sessionStore"
 import { failServerError } from "../http/failures"
 import { randomUUID } from "node:crypto"
 import { Prisma } from "../../generated/prisma/client"
@@ -10,11 +10,11 @@ import type { AfterCommit } from "../queue/dispatch"
 import { loadSubjectContext } from "../configuration/subjectProfilePreview"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
 import { recipientsOn } from "../notifications/queries"
-import { notificationDate, scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
-import { assignedManyNotice, assignedNotice, backToDraftNotice, releasedNotice, removedNotice, restartedNotice } from "../notifications/workflowMessages"
+import { notificationDate, storeInternalNotifications, type NotificationScope } from "../notifications/store"
+import { assignedManyNotice, assignedNotice, backToDraftNotice, parallelNotice, removedNotice, type ParallelChange } from "../notifications/workflowMessages"
 import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
-import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
+import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, RETURNED_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn, type AnswersTx } from "./teacherAnswersStore"
 import type { SyllabusImpact } from "./templateImpact"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
@@ -25,11 +25,22 @@ export const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_car
 type ParallelRow = { id: string; subject_id: string; code: string; shift: string | null; subject: string; modality: string | null; teachers: number; inherited_modality?: boolean }
 
 export const CONFIRMATION_FIELD = "confirm_purge"
-export const DEFAULT_REASON = "cambió la base institucional (malla, periodo académico o plantilla)"
 export const BACK_TO_DRAFT_EVENT = "silabo.devuelto_borrador"
+const MALLA_CHANGED = "cambiaron datos de la malla"
+const PARALLEL_CHANGED = "cambió el código o la jornada del paralelo"
+const SUBJECT_WITHOUT_SYLLABUS = "la materia dejó de generar sílabo"
 const SILENT_PATHS = ["subject.position", "curriculum.id", "curriculum.name", "curriculum.cycle_count", "career.code"]
+const CURRENT_PATHS = [...DOCUMENT_PATHS, ...SILENT_PATHS, ...CAREER_PATHS, "career.faculty_id", "parallel.id", "parallel.code", "parallel.shift"]
+/** Lo que pedían o anunciaban estos avisos deja de ser cierto cuando el sílabo vuelve a borrador. */
+const SETTLED_EVENTS = ["silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "silabo.pendiente_firma"]
+/** Abrir el sílabo no cuenta como trabajo; haber escrito algo, sí. */
+export const HAS_WORK = Prisma.sql`(silabos.estado_silabo <> 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb)`
+/** Lo que se borra al cambiar el docente: un sílabo aprobado se conserva. */
+export const LOST_WITH_TEACHER = Prisma.sql`(silabos.estado_silabo <> 'aprobado' and ${HAS_WORK})`
+const RETURNABLE = Prisma.sql`silabos.estado_silabo in (${Prisma.join(RETURNED_STATES)})`
 
-type PendingChange = { syllabus: WorkSyllabus; context: PhpRecord; backToDraft: boolean }
+type SyllabusChange = { syllabus: WorkSyllabus; context: PhpRecord }
+type PendingChange = SyllabusChange & { backToDraft: boolean }
 
 export function idsIn(column: Prisma.Sql, ids: string[]): Prisma.Sql {
   return ids.length === 0 ? Prisma.sql`0 = 1` : Prisma.sql`${column} in (${uuidList(ids)})`
@@ -41,7 +52,6 @@ export function forSubjects(subjectIds: string[]): Prisma.Sql {
 
 export function inProgressFilter(scope: WorkScope = {}): Prisma.Sql {
   const conditions: Prisma.Sql[] = []
-  if (scope.subjectId != null) conditions.push(forSubjects([scope.subjectId]))
   if (scope.subjectIds != null) conditions.push(forSubjects(scope.subjectIds))
   const convocation: Prisma.Sql[] = [
     Prisma.sql`convocatoria_curso.convocatoria_carrera_id = silabos.convocatoria_carrera_id`,
@@ -51,10 +61,6 @@ export function inProgressFilter(scope: WorkScope = {}): Prisma.Sql {
   ]
   if (typeof scope.careerIds === "string") convocation.push(Prisma.sql`convocatoria_curso.carrera_id = ${scope.careerIds}::uuid`)
   if (Array.isArray(scope.careerIds)) convocation.push(idsIn(Prisma.sql`convocatoria_curso.carrera_id`, scope.careerIds))
-  if (scope.periodId != null) {
-    convocation.push(Prisma.sql`exists (select 1 from convocatorias_universidad proceso_periodo where proceso_periodo.convocatoria_universidad_id = convocatoria_curso.convocatoria_universidad_id
-      and proceso_periodo.periodo_academico_id = ${scope.periodId}::uuid)`)
-  }
   conditions.push(Prisma.sql`exists (select 1 from convocatorias_carreras convocatoria_curso where ${Prisma.join(convocation, " and ")})`)
   conditions.push(SYLLABUS_ALIVE)
   return Prisma.join(conditions, " and ")
@@ -87,8 +93,8 @@ function deepCopy(value: PhpRecord): PhpRecord {
 
 function backToDraftMessage(count: number): string {
   return count === 1
-    ? "Este cambio devolverá 1 sílabo enviado o aprobado a borrador. Se conserva el contenido; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo."
-    : `Este cambio devolverá ${count} sílabos enviados o aprobados a borrador. Se conserva el contenido; cada docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso por correo.`
+    ? "Este cambio devolverá a borrador 1 sílabo en revisión o aprobado. Conserva su contenido y su historial; el docente deberá enviarlo y firmarlo de nuevo, y recibirá un aviso."
+    : `Este cambio devolverá a borrador ${count} sílabos en revisión o aprobados. Conservan su contenido y su historial; cada docente deberá enviarlos y firmarlos de nuevo, y recibirá un aviso.`
 }
 
 function confirmationRequired(backToDraft: number): Record<string, string[]> {
@@ -142,25 +148,6 @@ export class InProgressWork {
     return rows.map(workSyllabus)
   }
 
-  async count(scope: WorkScope = {}): Promise<number> {
-    const [row] = await rowsOf<{ count: number }>(this.executor, Prisma.sql`select count(*)::int as count from silabos where ${inProgressFilter(scope)}`)
-    return Number(row.count)
-  }
-
-  async requireConfirmation(confirmed: boolean, scope: WorkScope = {}): Promise<number> {
-    const count = await this.count(scope)
-    if (count === 0) return 0
-    if (!confirmed) throw new GenerationRejected(purgeRequired(count))
-    return count
-  }
-
-  async replace<T>(confirmed: boolean, change: () => Promise<T>, scope: WorkScope = {}, reason: string | null = null): Promise<T> {
-    const count = await this.requireConfirmation(confirmed, scope)
-    const result = await change()
-    if (count > 0) await this.regenerate(scope, reason, true)
-    return result
-  }
-
   async currentTeachers(syllabusIds: string[]): Promise<Map<string, string[]>> {
     const teachers = new Map<string, string[]>()
     if (syllabusIds.length === 0) return teachers
@@ -185,7 +172,7 @@ export class InProgressWork {
     return row.name
   }
 
-  private async notifyRestarted([title, message]: [string, string], recipientIds: string[], resourceType: string, resourceId: string, periodId: string | null): Promise<void> {
+  private async notifyChanged([title, message]: [string, string], recipientIds: string[], resourceType: string, resourceId: string, periodId: string | null): Promise<void> {
     await storeInternalNotifications(this.scope(), {
       eventType: "silabo.regenerado",
       deduplicationKey: `silabo.regenerado:${resourceId}:${randomUUID()}`,
@@ -233,55 +220,39 @@ export class InProgressWork {
     return facts
   }
 
-  async regenerate(scope: WorkScope = {}, reason: string | null = null, skipIncomplete = false): Promise<{ deleted: number; generated: number }> {
-    const syllabi = await this.syllabi(inProgressFilter(scope), { lock: true })
-    if (syllabi.length === 0) return { deleted: 0, generated: 0 }
-    const convocationIds = [...new Set(syllabi.map((syllabus) => syllabus.convocationId))]
-    const syllabusIds = syllabi.map((syllabus) => syllabus.id)
-    const teachers = await this.currentTeachers(syllabusIds)
-    const facts = await this.convocationFacts(convocationIds)
-    const subjects = new Map<string, string>()
-    for (const syllabus of syllabi) subjects.set(syllabus.id, await this.subjectName(syllabus))
-    await this.deleteAggregates(syllabusIds, { state: "reiniciado", reason: reason ?? DEFAULT_REASON })
-    const locked = await rowsOf<{ id: string }>(
+  /** Cuántos sílabos en curso de la materia tienen trabajo y cuántos nadie empezó. */
+  async subjectSyllabi(subjectId: string): Promise<{ worked: number; unstarted: number }> {
+    const [row] = await rowsOf<{ worked: number; unstarted: number }>(
       this.executor,
-      Prisma.sql`select convocatoria_carrera_id::text as id from convocatorias_carreras where convocatoria_carrera_id in (${uuidList(convocationIds)})
-        and exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id) for update`,
+      Prisma.sql`select count(*) filter (where ${HAS_WORK})::int as worked, count(*) filter (where not ${HAS_WORK})::int as unstarted from silabos where ${inProgressFilter({ subjectIds: [subjectId] })}`,
     )
-    let generated = 0
-    for (const convocation of locked) {
-      generated += await this.generateConvocation(convocation.id, { subjectId: scope.subjectId, subjectIds: scope.subjectIds, allowEmpty: true, skipIncomplete })
-    }
-    const again = await this.parallelsWithSyllabus(syllabi)
-    const groups = new Map<string, { teacher: string; career: string; period: string | null; again: boolean; subjects: string[] }>()
+    return { worked: Number(row?.worked ?? 0), unstarted: Number(row?.unstarted ?? 0) }
+  }
+
+  /** Quita los sílabos que nadie empezó de las materias que ya no generan sílabo. */
+  async removeUnstarted(subjectIds: string[]): Promise<number> {
+    const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter({ subjectIds })} and not ${HAS_WORK}`, { lock: true })
+    if (syllabi.length === 0) return 0
+    const ids = syllabi.map((syllabus) => syllabus.id)
+    const teachers = await this.currentTeachers(ids)
+    const facts = await this.convocationFacts(syllabi.map((syllabus) => syllabus.convocationId))
+    const groups = new Map<string, { teacher: string; career: string; period: string | null; subjects: string[] }>()
     for (const syllabus of syllabi) {
       const fact = facts.get(syllabus.convocationId)
+      const subject = await this.subjectName(syllabus)
       for (const teacher of teachers.get(syllabus.id) ?? []) {
-        const career = fact?.careerId ?? ""
-        const period = fact?.periodId ?? null
-        const stays = again.has(syllabus.parallelId)
-        const key = `${teacher}|${career}|${period ?? ""}|${stays}`
-        const group = groups.get(key) ?? { teacher, career, period, again: stays, subjects: [] }
-        group.subjects.push(subjects.get(syllabus.id) ?? "")
+        const [career, period] = [fact?.careerId ?? "", fact?.periodId ?? null]
+        const key = `${teacher}|${career}|${period ?? ""}`
+        const group = groups.get(key) ?? { teacher, career, period, subjects: [] }
+        group.subjects.push(subject)
         groups.set(key, group)
       }
     }
-    for (const group of groups.values()) {
-      const names = [...new Set(group.subjects)]
-      const notice = group.again ? restartedNotice(names, group.subjects.length, reason ?? DEFAULT_REASON) : removedNotice(names, group.subjects.length, reason ?? DEFAULT_REASON)
-      await this.notifyRestarted(notice, [group.teacher], "carrera", group.career, group.period)
+    await this.deleteAggregates(ids, { state: "eliminado", reason: SUBJECT_WITHOUT_SYLLABUS })
+    for (const { teacher, career, period, subjects } of groups.values()) {
+      await this.notifyChanged(removedNotice([...new Set(subjects)], subjects.length, SUBJECT_WITHOUT_SYLLABUS), [teacher], "carrera", career, period)
     }
-    await markChatsWithoutNewSyllabus(this.executor, syllabusIds)
-    return { deleted: syllabusIds.length, generated }
-  }
-
-  private async parallelsWithSyllabus(syllabi: WorkSyllabus[]): Promise<Set<string>> {
-    const rows = await rowsOf<{ id: string }>(
-      this.executor,
-      Prisma.sql`select silabos.paralelo_id::text as id from silabos where silabos.paralelo_id in (${uuidList(syllabi.map((syllabus) => syllabus.parallelId))})
-        and silabos.convocatoria_carrera_id in (${uuidList([...new Set(syllabi.map((syllabus) => syllabus.convocationId))])})`,
-    )
-    return new Set(rows.map((row) => row.id))
+    return ids.length
   }
 
   /** Le avisa a quien deja un paralelo cuyo sílabo sigue en curso; se llama antes de quitar la asignación. */
@@ -293,72 +264,74 @@ export class InProgressWork {
         where asignacion.asignacion_paralelo_id = ${assignmentId}::uuid and asignacion.asignacion_paralelo_activa = true limit 1`,
     )
     if (!left) return
-    await this.notifyReleased(await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${left.parallel_id}::uuid`), left.user_id, false)
+    await this.notifyParallel(await this.ofParallel(left.parallel_id), [left.user_id], "sin_docente")
   }
 
-  private async notifyReleased(syllabi: WorkSyllabus[], teacher: string, replaced: boolean): Promise<void> {
+  /** Le avisa a quien vuelve a un paralelo que sigue con el sílabo que ya tenía. */
+  async notifyTeacherReturned(parallelId: string, userId: string): Promise<void> {
+    await this.notifyParallel(await this.ofParallel(parallelId), [userId], "regresa")
+  }
+
+  private ofParallel(parallelId: string, options: { lock?: boolean } = {}): Promise<WorkSyllabus[]> {
+    return this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid`, options)
+  }
+
+  private async notifyParallel(syllabi: WorkSyllabus[], recipients: string[], change: ParallelChange): Promise<void> {
+    if (recipients.length === 0) return
     for (const syllabus of syllabi) {
       const parallel = await this.parallelById(syllabus.parallelId)
       if (parallel === null) continue
       const { careerId, periodId } = await this.convocationPeriod(syllabus.convocationId)
-      await this.notifyRestarted(releasedNotice(parallel.subject, parallel.code, replaced), [teacher], "carrera", careerId, periodId)
+      await this.notifyChanged(parallelNotice(parallel.subject, parallel.code, change), recipients, "carrera", careerId, periodId)
     }
   }
 
+  /** El docente nuevo empieza de cero. Un sílabo aprobado no se toca: sigue valiendo para el paralelo. */
   async restartForParallel(parallelId: string, previousTeacher: string | null = null): Promise<number> {
-    const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid`, { lock: true })
-    if (syllabi.length === 0) return 0
-    await this.deleteAggregates(syllabi.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
-    for (const syllabus of syllabi) {
+    const syllabi = await this.ofParallel(parallelId, { lock: true })
+    const approved = syllabi.filter((syllabus) => syllabus.state === "aprobado")
+    const restarted = syllabi.filter((syllabus) => syllabus.state !== "aprobado")
+    if (restarted.length > 0) await this.deleteAggregates(restarted.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
+    for (const syllabus of restarted) {
       const id = await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
       const parallel = await this.parallelById(syllabus.parallelId)
       if (parallel !== null) await this.notifyAssigned(syllabus.convocationId, [{ id, parallel }], await this.convocationPeriod(syllabus.convocationId))
     }
-    if (previousTeacher !== null) await this.notifyReleased(syllabi, previousTeacher, true)
-    return syllabi.length
-  }
-
-  async restartSentForParallel(parallelId: string, reason = "Coordinación cambió el código o la jornada del paralelo"): Promise<number> {
-    const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid and silabos.estado_silabo in ('en_revision', 'aprobado')`, {
-      lock: true,
-    })
-    const teachers = await this.currentTeachers(syllabi.map((syllabus) => syllabus.id))
-    const facts = await this.convocationFacts([...new Set(syllabi.map((syllabus) => syllabus.convocationId))])
-    for (const syllabus of syllabi) {
-      const subject = await this.subjectName(syllabus)
-      const periodId = facts.get(syllabus.convocationId)?.periodId ?? null
-      const fresh = await this.restartSyllabus(syllabus, reason)
-      await this.notifyRestarted(restartedNotice([subject], 1, reason), teachers.get(syllabus.id) ?? [], "silabo", fresh, periodId)
+    for (const syllabus of approved) await this.notifyParallel([syllabus], (await this.currentTeachers([syllabus.id])).get(syllabus.id) ?? [], "recibe_aprobado")
+    if (previousTeacher !== null) {
+      await this.notifyParallel(restarted, [previousTeacher], "otro_docente")
+      await this.notifyParallel(approved, [previousTeacher], "otro_docente_aprobado")
     }
-    return syllabi.length
+    return restarted.length
   }
 
-  async refreshParallel(parallelId: string): Promise<number> {
-    const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid`, { lock: true })
-    for (const syllabus of syllabi) await this.applyIdentification(syllabus)
-    return syllabi.length
-  }
-
-  private async applyIdentification(syllabus: WorkSyllabus): Promise<void> {
-    const [row] = await rowsOf<{ name: string; code: string; faculty: string | null; faculty_id: string | null }>(
-      this.executor,
-      Prisma.sql`select carrera.nombre_carrera as name, carrera.codigo_carrera as code, facultad.nombre_facultad as faculty, carrera.facultad_id::text as faculty_id
-        from convocatorias_carreras convocatoria inner join carreras carrera on carrera.carrera_id = convocatoria.carrera_id
-          left join facultades facultad on facultad.facultad_id = carrera.facultad_id
-        where convocatoria.convocatoria_carrera_id = ${syllabus.convocationId}::uuid limit 1`,
-    )
-    const parallel = await this.parallelById(syllabus.parallelId)
-    if (!row || parallel === null || parallel.modality === null) failServerError()
+  /** Los datos vigentes de la malla, la carrera y el paralelo, sobre lo que el sílabo ya tenía guardado. */
+  private async currentContext(syllabus: WorkSyllabus): Promise<PhpRecord> {
+    const { periodId } = await this.convocationPeriod(syllabus.convocationId)
+    const built = await this.contextOf(syllabus.parallelId, periodId)
+    if (built === null) failServerError()
     const context = deepCopy(syllabus.context)
-    dataSet(context, "career.name", row.name)
-    dataSet(context, "career.code", row.code)
-    dataSet(context, "career.faculty", row.faculty)
-    dataSet(context, "career.faculty_id", row.faculty_id)
-    dataSet(context, "parallel.id", parallel.id)
-    dataSet(context, "parallel.code", parallel.code)
-    dataSet(context, "parallel.shift", parallel.shift)
-    dataSet(context, "scheduled_subject.modality", studyModalityLabel(parallel.modality))
-    await this.saveContext(syllabus, context)
+    for (const path of CURRENT_PATHS) dataSet(context, path, dataGet(built.context, path))
+    return context
+  }
+
+  private async returnToDraft(where: Prisma.Sql, reason: string): Promise<number> {
+    const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and ${RETURNABLE} and ${where}`, { lock: true })
+    const changes: SyllabusChange[] = []
+    for (const syllabus of syllabi) changes.push({ syllabus, context: await this.currentContext(syllabus) })
+    await this.sendBackToDraft(changes, reason)
+    return syllabi.length
+  }
+
+  /** Un sílabo aprobado que Coordinación le devuelve al docente. */
+  returnSyllabusToDraft(syllabusId: string): Promise<number> {
+    return this.returnToDraft(Prisma.sql`silabos.silabo_id = ${syllabusId}::uuid`, "Coordinación lo devolvió")
+  }
+
+  /** El código y la jornada del paralelo salen en el documento: lo enviado o aprobado se vuelve a enviar, y el resto solo toma los datos nuevos. */
+  async applyParallelChange(parallelId: string): Promise<void> {
+    await this.returnToDraft(Prisma.sql`silabos.paralelo_id = ${parallelId}::uuid`, PARALLEL_CHANGED)
+    for (const syllabus of await this.ofParallel(parallelId, { lock: true })) await this.saveContext(syllabus, await this.currentContext(syllabus))
   }
 
   private async saveContext(syllabus: WorkSyllabus, context: PhpRecord): Promise<void> {
@@ -367,12 +340,13 @@ export class InProgressWork {
     syllabus.context = context
   }
 
+  /** Los que pierden trabajo si cambia su docente. */
   async parallelsWithStartedSyllabus(parallelIds: string[]): Promise<string[]> {
     if (parallelIds.length === 0) return []
     const rows = await rowsOf<{ id: string }>(
       this.executor,
       Prisma.sql`select silabos.paralelo_id::text as id from silabos where ${inProgressFilter()} and ${idsIn(Prisma.sql`silabos.paralelo_id`, parallelIds)}
-        and (silabos.estado_silabo != 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb)`,
+        and ${LOST_WITH_TEACHER}`,
     )
     return [...new Set(rows.map((row) => row.id))]
   }
@@ -382,7 +356,7 @@ export class InProgressWork {
     const rows = await rowsOf<{ id: string }>(
       this.executor,
       Prisma.sql`select silabos.paralelo_id::text as id from silabos where ${inProgressFilter()} and ${idsIn(Prisma.sql`silabos.paralelo_id`, parallelIds)}
-        and silabos.estado_silabo in ('en_revision', 'aprobado')`,
+        and ${RETURNABLE}`,
     )
     return [...new Set(rows.map((row) => row.id))]
   }
@@ -396,6 +370,7 @@ export class InProgressWork {
     await this.answers.saveAnswers(syllabus.id, impact.answers)
     await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${impact.backToDraft ? "borrador" : syllabus.state}, version_borrador = ${syllabus.version + 1},
       guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
+    if (impact.backToDraft) await this.forgetSettledNotices([syllabus.id])
   }
 
   async sync(confirmed: boolean, careerId: string | string[], subjectIds: string[] | null = null): Promise<number> {
@@ -451,7 +426,7 @@ export class InProgressWork {
       if (!(isRecord(career) && Object.prototype.hasOwnProperty.call(career, "faculty_logo"))) dataSet(updated, "career.faculty_logo", dataGet(context, "career.faculty_logo"))
       let visible = false
       let silent = false
-      const sent = SENT_STATES.includes(syllabus.state)
+      const sent = RETURNED_STATES.includes(syllabus.state)
       const keptWhileSent = (path: string) => sent && parallel.inherited_modality === true && path === "scheduled_subject.modality"
       for (const path of [...DOCUMENT_PATHS.filter((candidate) => !keptWhileSent(candidate)), ...SILENT_PATHS, ...(sent ? [] : CAREER_PATHS)]) {
         const value = dataGet(context, path)
@@ -471,50 +446,51 @@ export class InProgressWork {
   }
 
   private async applyChanges(pending: PendingChange[]): Promise<void> {
-    const returning = pending.filter((item) => item.backToDraft)
-    if (returning.length > 0) await this.clearHistory(returning.map((item) => item.syllabus.id))
-    const recipients = recipientsOn(this.executor)
-    const returned = new Map<string, PendingChange[]>()
-    for (const item of pending) {
-      const { syllabus } = item
-      if (item.backToDraft) {
-        await this.executor.$executeRaw(Prisma.sql`update silabos set datos_academicos_silabo = ${JSON.stringify(phpShape(item.context))}::jsonb, estado_silabo = 'borrador',
-          version_borrador = ${syllabus.version + 1}, guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
-        for (const teacher of await recipients.teachersFor(syllabus.id)) returned.set(teacher, [...(returned.get(teacher) ?? []), item])
-      } else {
-        await this.saveContext(syllabus, item.context)
-      }
-    }
-    await this.notifyBackToDraft(returned)
+    for (const { syllabus, context } of pending.filter((item) => !item.backToDraft)) await this.saveContext(syllabus, context)
+    await this.sendBackToDraft(pending.filter((item) => item.backToDraft), MALLA_CHANGED)
   }
 
-  private async notifyBackToDraft(returned: Map<string, PendingChange[]>): Promise<void> {
-    if (returned.size === 0) return
-    const facts = await this.convocationFacts([...new Set([...returned.values()].flat().map((item) => item.syllabus.convocationId))])
-    for (const [teacher, items] of returned) {
-      const careers = Map.groupBy(items, (item) => `${facts.get(item.syllabus.convocationId)?.careerId ?? ""}|${facts.get(item.syllabus.convocationId)?.periodId ?? ""}`)
+  /** Conservan sus respuestas y todo su historial: envíos, firmas, comentarios y PDF. */
+  private async sendBackToDraft(changes: SyllabusChange[], reason: string): Promise<void> {
+    if (changes.length === 0) return
+    const recipients = recipientsOn(this.executor)
+    const returned = new Map<string, SyllabusChange[]>()
+    for (const change of changes) {
+      const { syllabus, context } = change
+      await this.executor.$executeRaw(Prisma.sql`update silabos set datos_academicos_silabo = ${JSON.stringify(phpShape(context))}::jsonb, estado_silabo = 'borrador',
+        version_borrador = ${syllabus.version + 1}, guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
+      for (const teacher of await recipients.teachersFor(syllabus.id)) returned.set(teacher, [...(returned.get(teacher) ?? []), change])
+    }
+    await this.forgetSettledNotices(changes.map(({ syllabus }) => syllabus.id))
+    await this.notifyBackToDraft(returned, reason)
+  }
+
+  private async forgetSettledNotices(syllabusIds: string[]): Promise<void> {
+    await this.executor.$executeRaw(Prisma.sql`SET LOCAL app.reinicio_institucional = 'on'`)
+    await this.executor.$executeRaw(Prisma.sql`delete from notificaciones where (recurso_id in (${uuidList(syllabusIds)}) and tipo_notificacion in (${Prisma.join(SETTLED_EVENTS)}))
+      or recurso_id in (select exportacion.exportacion_silabo_id from exportaciones_silabo exportacion
+        inner join revisiones_silabo revision on revision.revision_silabo_id = exportacion.revision_silabo_id where revision.silabo_id in (${uuidList(syllabusIds)}))`)
+    await this.executor.$executeRaw(Prisma.sql`SET LOCAL app.reinicio_institucional = 'off'`)
+  }
+
+  private async notifyBackToDraft(returned: Map<string, SyllabusChange[]>, reason: string): Promise<void> {
+    const facts = await this.convocationFacts([...new Set([...returned.values()].flat().map(({ syllabus }) => syllabus.convocationId))])
+    for (const [teacher, changes] of returned) {
+      const careers = Map.groupBy(changes, ({ syllabus }) => `${facts.get(syllabus.convocationId)?.careerId ?? ""}|${facts.get(syllabus.convocationId)?.periodId ?? ""}`)
       for (const [key, group] of careers) {
-        if (group.length === 1) {
-          await scheduleWorkflowNotification(this.scope(), {
-            syllabusId: group[0]!.syllabus.id,
-            eventType: BACK_TO_DRAFT_EVENT,
-            deduplicationKey: `${BACK_TO_DRAFT_EVENT}:${group[0]!.syllabus.id}:${randomUUID()}`,
-            recipientIds: [teacher],
-          })
-          continue
-        }
         const [careerId, periodId] = key.split("|")
         const subjects: string[] = []
-        for (const item of group) subjects.push(await this.subjectName({ ...item.syllabus, context: item.context as WorkSyllabus["context"] }))
-        const [title, message] = backToDraftNotice([...new Set(subjects)], group.length)
+        for (const { syllabus, context } of group) subjects.push(await this.subjectName({ ...syllabus, context }))
+        const [title, message] = backToDraftNotice([...new Set(subjects)], group.length, reason)
+        const only = group.length === 1 ? group[0]!.syllabus.id : null
         await storeInternalNotifications(this.scope(), {
           eventType: BACK_TO_DRAFT_EVENT,
-          deduplicationKey: `${BACK_TO_DRAFT_EVENT}:${careerId}:${teacher}:${randomUUID()}`,
+          deduplicationKey: `${BACK_TO_DRAFT_EVENT}:${only ?? careerId}:${teacher}:${randomUUID()}`,
           recipientIds: [teacher],
           title,
           message,
-          resourceType: "carrera",
-          resourceId: careerId!,
+          resourceType: only === null ? "carrera" : "silabo",
+          resourceId: only ?? careerId!,
           periodId: periodId || null,
         })
       }
@@ -672,17 +648,5 @@ export class InProgressWork {
     }
     if (options.notifyTeacher) await this.notifyAssigned(convocationId, created, { periodId, dueAt })
     return created.length
-  }
-
-  async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">, reason: string): Promise<string> {
-    await this.deleteAggregates([syllabus.id], { state: "reiniciado", reason })
-    await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
-    const [fresh] = await rowsOf<{ id: string }>(
-      this.executor,
-      Prisma.sql`select silabos.silabo_id::text as id from silabos where silabos.convocatoria_carrera_id = ${syllabus.convocationId}::uuid
-        and silabos.paralelo_id = ${syllabus.parallelId}::uuid and ${SYLLABUS_ALIVE} limit 1`,
-    )
-    if (!fresh) failServerError()
-    return fresh.id
   }
 }

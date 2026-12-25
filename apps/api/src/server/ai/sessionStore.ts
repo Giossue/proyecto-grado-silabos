@@ -43,10 +43,3 @@ export async function keepChatsOf(db: Writer, syllabi: Prisma.Sql, { state, reas
     from (${Prisma.raw(SYLLABUS_SUBJECT)}) asunto
     where sesion.silabo_id = asunto.silabo_id and asunto.silabo_id in (select silabos.silabo_id from silabos where ${syllabi})`)
 }
-
-export async function markChatsWithoutNewSyllabus(db: Writer, syllabusIds: string[]): Promise<void> {
-  await db.$executeRaw(Prisma.sql`update sesiones_ia sesion set silabo_anterior = sesion.silabo_anterior || '{"estado": "eliminado"}'::jsonb
-    where sesion.silabo_anterior ->> 'silabo_id' = any(${syllabusIds}::text[])
-      and not exists (select 1 from silabos where silabos.paralelo_id::text = sesion.silabo_anterior ->> 'paralelo_id'
-        and silabos.convocatoria_carrera_id::text = sesion.silabo_anterior ->> 'convocatoria_carrera_id')`)
-}

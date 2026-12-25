@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
-import { approveReview, getReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
+import { approveReview, getReview, getReviewPdf, requestCorrection, returnSyllabusToDraft, type ReviewDetail } from "@/api/reviews"
 import { getSession } from "@/api/session"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { trackNavigation } from "@/lib/goBack"
@@ -34,7 +34,7 @@ vi.mock("@/api/reviews", async (importOriginal) => ({
   getReview: vi.fn(),
   getReviewPdf: vi.fn(),
   requestCorrection: vi.fn(),
-  resetSyllabus: vi.fn(),
+  returnSyllabusToDraft: vi.fn(),
 }))
 
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] })
@@ -112,7 +112,7 @@ const detail = (decisionsAllowed = true): ReviewDetail => ({
   correction_request: null,
   decisions_allowed: decisionsAllowed,
   convocation_closed: !decisionsAllowed,
-  reset: { allowed: false },
+  may_return_to_draft: false,
 }) as unknown as ReviewDetail
 
 const commentable = (): ReviewDetail => {
@@ -146,16 +146,16 @@ const openMore = async (): Promise<void> => {
   fireEvent.keyDown(headerButton("Más")!, { key: "Enter" })
   await flush()
 }
-const chooseRestart = async (): Promise<void> => {
-  fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes("Reiniciar sílabo"))!)
+const chooseReturn = async (): Promise<void> => {
+  fireEvent.click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => item.textContent?.includes("Devolver a borrador"))!)
   await flush()
 }
-const restartDialog = (): HTMLElement | null => document.querySelector<HTMLElement>('[role="dialog"]')
-const restartDialogButton = (name: string): HTMLButtonElement =>
-  [...restartDialog()!.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)!
-const confirmRestart = async (): Promise<void> => {
-  await chooseRestart()
-  fireEvent.click(restartDialogButton("Reiniciar sílabo"))
+const returnDialog = (): HTMLElement | null => document.querySelector<HTMLElement>('[role="dialog"]')
+const returnDialogButton = (name: string): HTMLButtonElement =>
+  [...returnDialog()!.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)!
+const confirmReturn = async (): Promise<void> => {
+  await chooseReturn()
+  fireEvent.click(returnDialogButton("Devolver a borrador"))
   await flush()
 }
 
@@ -175,7 +175,7 @@ const ISO_DATE = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
 describe("CoordinationReviewDetailPage", () => {
   beforeEach(() => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
-    for (const mock of [approveReview, getReview, getReviewPdf, requestCorrection, resetSyllabus]) vi.mocked(mock).mockReset()
+    for (const mock of [approveReview, getReview, getReviewPdf, requestCorrection, returnSyllabusToDraft]) vi.mocked(mock).mockReset()
     vi.mocked(getReviewPdf).mockResolvedValue(new Blob(["%PDF-"], { type: "application/pdf" }))
     URL.createObjectURL = vi.fn(() => "blob:pdf")
     URL.revokeObjectURL = vi.fn()
@@ -463,7 +463,7 @@ describe("CoordinationReviewDetailPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
   })
 
-  it("sin nada que reiniciar no hay menú «Más»: el historial se ve en su chip, bajo el título", async () => {
+  it("si no se puede devolver a borrador no hay menú «Más»: el historial se ve en su chip, bajo el título", async () => {
     vi.mocked(getReview).mockResolvedValue(detail())
     await mountPage()
 
@@ -563,42 +563,41 @@ describe("CoordinationReviewDetailPage", () => {
     expect(requestCorrection).not.toHaveBeenCalled()
   })
 
-  it("reinicia un sílabo aprobado desde «Más» después de confirmar lo que se borra, y vuelve a la cola", async () => {
-    vi.mocked(getReview).mockResolvedValue({ ...detail(), reset: { allowed: true, erases_history: true, revisions: 2, signatures: 3, has_pdf: true } })
-    vi.mocked(resetSyllabus).mockResolvedValue({ message: "Sílabo reiniciado" })
+  it("devuelve a borrador un sílabo aprobado desde «Más» después de confirmar, y refresca la revisión sin salir de ella", async () => {
+    vi.mocked(getReview)
+      .mockResolvedValueOnce({ ...detail(), may_return_to_draft: true })
+      .mockResolvedValue({ ...detail(), may_return_to_draft: false })
+    vi.mocked(returnSyllabusToDraft).mockResolvedValue({ message: "Sílabo devuelto a borrador." })
     await mountPage()
 
     await openMore()
-    expect([...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(["Reiniciar sílabo"])
-    expect([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].some((item) => item.textContent?.includes("Eliminar"))).toBe(false)
-    await chooseRestart()
+    expect([...document.body.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent)).toEqual(["Devolver a borrador"])
+    await chooseReturn()
 
-    expect(resetSyllabus).not.toHaveBeenCalled()
-    expect(restartDialog()!.textContent).toContain("¿Reiniciar sílabo?")
-    expect(restartDialog()!.textContent).toContain("2 revisiones, 3 firmas y el PDF")
-    expect(restartDialog()!.textContent).toContain("se crea un sílabo nuevo")
-    expect(restartDialog()!.textContent).not.toContain("con su contenido")
-    expect(document.body.querySelector("#restart-reason")).toBeNull()
-    expect(restartDialogButton("Reiniciar sílabo").className).toContain("destructive")
-    fireEvent.click(restartDialogButton("Reiniciar sílabo"))
+    expect(returnSyllabusToDraft).not.toHaveBeenCalled()
+    expect(returnDialog()!.textContent).toContain("¿Devolver a borrador?")
+    expect(returnDialog()!.textContent).toContain("El docente conserva lo que escribió y deberá enviarlo y firmarlo de nuevo")
+    expect(returnDialog()!.textContent).not.toMatch(/elimin|no se puede deshacer/i)
+    expect(returnDialogButton("Devolver a borrador").dataset.variant).toBeUndefined()
+    fireEvent.click(returnDialogButton("Devolver a borrador"))
     await flush()
 
-    expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola"))
+    expect(returnSyllabusToDraft).toHaveBeenCalledWith("syllabus-1")
+    await waitFor(() => expect(getReview).toHaveBeenCalledTimes(2))
+    expect(navigation.replace).not.toHaveBeenCalled()
+    await waitFor(() => expect(headerButton("Más")).toBeUndefined())
   })
 
-  it("al cancelar el reinicio no llama a la API ni sale de la revisión", async () => {
-    vi.mocked(getReview).mockResolvedValue({ ...detail(), reset: { allowed: true, erases_history: true, revisions: 1, signatures: 1, has_pdf: false } })
+  it("al cancelar no llama a la API ni sale de la revisión", async () => {
+    vi.mocked(getReview).mockResolvedValue({ ...detail(), may_return_to_draft: true })
     await mountPage()
     await openMore()
-    await chooseRestart()
+    await chooseReturn()
 
-    expect(restartDialog()!.textContent).toContain("1 revisión y 1 firma")
-    expect(restartDialog()!.textContent).not.toContain("PDF")
-    fireEvent.click(restartDialogButton("Cancelar"))
+    fireEvent.click(returnDialogButton("Cancelar"))
     await flush()
 
-    expect(resetSyllabus).not.toHaveBeenCalled()
+    expect(returnSyllabusToDraft).not.toHaveBeenCalled()
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 
@@ -651,28 +650,16 @@ describe("CoordinationReviewDetailPage", () => {
     expect(navigation.replace).toHaveBeenCalledWith("/coordinacion/revision/cola")
   })
 
-  it("al reiniciar sin borrar el historial, refresca la revisión sin salir de ella", async () => {
-    vi.mocked(getReview)
-      .mockResolvedValueOnce({ ...detail(), reset: { allowed: true, erases_history: false, revisions: 1, signatures: 0, has_pdf: false } })
-      .mockResolvedValue({ ...detail(), reset: { allowed: false } })
-    vi.mocked(resetSyllabus).mockResolvedValue({ message: "Sílabo reiniciado" })
+  it("si el servidor no lo permite, dice por qué y no sale de la revisión", async () => {
+    const error = vi.spyOn(toast, "error").mockClear()
+    vi.mocked(getReview).mockResolvedValue({ ...detail(), may_return_to_draft: true })
+    vi.mocked(returnSyllabusToDraft).mockRejectedValue(new ApiError("Datos inválidos.", 422, { syllabus: ["Solo se devuelve a borrador un sílabo aprobado."] }))
     await mountPage()
     await openMore()
-    await confirmRestart()
+    await confirmReturn()
 
-    expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
-    await waitFor(() => expect(getReview).toHaveBeenCalledTimes(2))
-    expect(navigation.replace).not.toHaveBeenCalled()
-  })
-
-  it("si el servidor rechaza el reinicio no sale de la revisión", async () => {
-    vi.mocked(getReview).mockResolvedValue({ ...detail(), reset: { allowed: true, erases_history: true, revisions: 1, signatures: 0, has_pdf: false } })
-    vi.mocked(resetSyllabus).mockRejectedValue(new ApiError("Datos inválidos.", 422, { syllabus: ["Solo se reinicia un sílabo aprobado."] }))
-    await mountPage()
-    await openMore()
-    await confirmRestart()
-
-    expect(resetSyllabus).toHaveBeenCalledWith("syllabus-1")
+    expect(returnSyllabusToDraft).toHaveBeenCalledWith("syllabus-1")
+    expect(error).toHaveBeenCalledWith("Solo se devuelve a borrador un sílabo aprobado")
     expect(navigation.replace).not.toHaveBeenCalled()
   })
 })

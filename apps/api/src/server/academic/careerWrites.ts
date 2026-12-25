@@ -6,7 +6,7 @@ import { forbidden, apiJson, validationError } from "../http/responses"
 import { phpIsNumeric } from "@silabos/shared/schemas/php"
 import { mallaTargetSchema, PARALLEL_CODE_MESSAGE, PARALLEL_CODE_PATTERN, parallelSchema, parallelsSchema, parallelTeacherSchema, subjectSchema, teacherAssignmentSchema } from "@silabos/shared/schemas/academic"
 import { validateSchema } from "../http/schemaValidation"
-import { requestBoolean, type WorkScope } from "../syllabus/inProgressWorkHelpers"
+import { GenerationRejected, removalRequired, requestBoolean } from "../syllabus/inProgressWorkHelpers"
 import { Missing, Rejected, settle } from "../syllabus/reviewDecisions"
 import { phpIntCast } from "./governanceWrites"
 import { CAREER_PAUSE_LOCK_REASON } from "./structure"
@@ -52,24 +52,27 @@ export interface CareerWriteTx {
   parallelHasActiveTeacher(parallelId: string): Promise<boolean>
   insertTeacherAssignment(roleId: string, parallelId: string): Promise<string>
   restartForParallel(parallelId: string, previousTeacher: string | null): Promise<void>
+  /** Quien tuvo el paralelo por última vez, si hoy está sin docente. */
+  lastTeacherUser(parallelId: string): Promise<string | null>
+  notifyTeacherReturned(parallelId: string, userId: string): Promise<void>
   lockCurrentConvocation(careerId: string): Promise<CareerConvocation | null>
   generateParallelSyllabus(convocationId: string, parallelId: string): Promise<void>
   generateSubjectSyllabi(convocationId: string, subjectId: string): Promise<void>
   activeTeacherAssignment(parallelId: string): Promise<string | null>
   activeTeacherUser(parallelId: string): Promise<string | null>
   lockTeacherAssignment(assignmentId: string, careerId: string): Promise<string | null>
-  deleteTeacherAssignment(assignmentId: string): Promise<void>
+  endTeacherAssignment(assignmentId: string): Promise<void>
   lockActiveSubject(subjectId: string, careerId: string): Promise<string | null>
   existingParallelCodes(subjectId: string, upperCodes: string[]): Promise<string[]>
   insertParallel(subjectId: string, code: string, shift: PhpValue): Promise<string>
   parallelCodeTaken(subjectId: string, exceptId: string, upperCode: string): Promise<boolean>
   updateParallel(parallelId: string, code: string, shift: PhpValue): Promise<void>
   parallelHasSentSyllabus(parallelId: string): Promise<boolean>
-  restartSentForParallel(parallelId: string, reason?: string): Promise<void>
-  refreshParallel(parallelId: string): Promise<void>
+  applyParallelChange(parallelId: string): Promise<void>
   guard<T>(confirmed: boolean, careerId: string, change: () => Promise<T>, subjectIds: string[] | null): Promise<T>
   keepContent<T>(confirmed: boolean, careerId: string, change: () => Promise<T>): Promise<T>
-  replace<T>(confirmed: boolean, change: () => Promise<T>, scope: WorkScope): Promise<T>
+  subjectSyllabi(subjectId: string): Promise<{ worked: number; unstarted: number }>
+  removeUnstarted(subjectId: string): Promise<void>
 }
 
 export type CareerWriteDeps = {
@@ -90,9 +93,11 @@ export type CareerContext = { session: AppSession; careerId: string }
 
 const CREATED = "Registro académico creado dentro de su carrera."
 const PURGE_STARTED =
-  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones, aprobación y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
+  "El sílabo de este paralelo ya tiene trabajo del docente. Cambiar el docente lo elimina con todo su contenido (borrador, revisiones y firmas) y el nuevo docente deberá elaborarlo desde el inicio."
 const PURGE_SENT =
-  "El sílabo de este paralelo ya está en revisión o aprobado. Cambiar el código o la jornada lo elimina con todo su contenido (revisiones, aprobación y firmas) y el docente deberá elaborarlo de nuevo."
+  "El sílabo de este paralelo está en revisión o aprobado. Cambiar el código o la jornada lo devolverá a borrador. Conserva su contenido y su historial, y el docente deberá enviarlo y firmarlo de nuevo."
+const keepsSyllabus = (count: number): string =>
+  count === 1 ? "No se puede apagar: 1 sílabo de esta materia ya tiene contenido." : `No se puede apagar: ${count} sílabos de esta materia ya tienen contenido.`
 const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 const INTEGER_COLUMNS = new Set<SubjectColumn>(["ciclo_asignatura", "orden_asignatura_en_ciclo"])
 const DECIMAL_COLUMNS = new Set<SubjectColumn>(["creditos_asignatura", "horas_docencia", "horas_practicas", "horas_autonomas"])
@@ -215,7 +220,8 @@ function openConvocation(convocation: CareerConvocation | null): string | null {
 }
 
 async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallelId: string, userId: string, confirmed: boolean, convocationId: string | null, previousTeacher: string | null = null): Promise<void> {
-  if (!confirmed && (await tx.parallelsWithStartedSyllabus([parallelId])).length > 0) {
+  const returns = previousTeacher === null && (await tx.lastTeacherUser(parallelId)) === userId
+  if (!returns && !confirmed && (await tx.parallelsWithStartedSyllabus([parallelId])).length > 0) {
     throw new Rejected(validationError({ purge_required: [PURGE_STARTED], purge_count: ["1"] }))
   }
   const subjects = await tx.subjectsOfParallel(parallelId)
@@ -228,7 +234,8 @@ async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallel
       const roleId = await teacherRole(tx, userId, context.careerId)
       if (await tx.parallelHasActiveTeacher(parallel.id)) throw invalid("user_id", "El paralelo ya tiene un docente asignado.")
       await tx.insertTeacherAssignment(roleId, parallel.id)
-      await tx.restartForParallel(parallel.id, previousTeacher)
+      if (returns) await tx.notifyTeacherReturned(parallel.id, userId)
+      else await tx.restartForParallel(parallel.id, previousTeacher)
       if (convocationId !== null) await tx.generateParallelSyllabus(convocationId, parallel.id)
     },
     subjects,
@@ -311,7 +318,13 @@ export async function updateCareerRecord(request: Request, entity: string, recor
     await deps.transaction(async (tx) => {
       if (context.session.activeRole?.role !== "coordinador" && await tx.careerLocked(careerId)) throw invalid("process", CAREER_PAUSE_LOCK_REASON)
       const toggles = "generates_syllabus" in input && (await tx.subjectGeneratesSyllabus(recordId)) !== requestBoolean(input.generates_syllabus)
-      const reactivatedIn = toggles && requestBoolean(input.generates_syllabus) ? openConvocation(await tx.lockCurrentConvocation(careerId)) : null
+      const turnsOff = toggles && !requestBoolean(input.generates_syllabus)
+      const reactivatedIn = toggles && !turnsOff ? openConvocation(await tx.lockCurrentConvocation(careerId)) : null
+      if (turnsOff) {
+        const { worked, unstarted } = await tx.subjectSyllabi(recordId)
+        if (worked > 0) throw invalid("generates_syllabus", keepsSyllabus(worked))
+        if (unstarted > 0 && !confirmed) throw new GenerationRejected(removalRequired(unstarted))
+      }
       const change = async () => {
         const subject = await tx.lockSubject(recordId, careerId)
         if (subject === null) throw new Missing(MODELS.subject)
@@ -322,9 +335,9 @@ export async function updateCareerRecord(request: Request, entity: string, recor
         const dirty = SUBJECT_COLUMNS.filter((column) => column in attributes && !equivalent(column, attributes[column] as PhpValue, subject.columns[column]))
         if (dirty.length === 0) return
         await tx.updateSubject(subject.id, Object.fromEntries(dirty.map((column) => [column, attributes[column] as PhpValue])))
+        if (turnsOff) await tx.removeUnstarted(subject.id)
       }
-      if (toggles) await tx.guard(confirmed, careerId, () => tx.replace(confirmed, change, { careerIds: careerId, subjectId: recordId }), null)
-      else await tx.keepContent(confirmed, careerId, change)
+      await tx.keepContent(confirmed, careerId, change)
       if (reactivatedIn !== null) await tx.generateSubjectSyllabi(reactivatedIn, recordId)
     })
     return apiJson({ message: "Registro académico actualizado." })
@@ -395,8 +408,7 @@ export async function updateParallel(request: Request, parallelId: string, deps:
           const sent = await tx.parallelHasSentSyllabus(parallel.id)
           if (sent && !confirmed) throw new Rejected(validationError({ purge_required: [PURGE_SENT], purge_count: ["1"] }))
           await tx.updateParallel(parallel.id, code, input.shift)
-          if (sent) await tx.restartSentForParallel(parallel.id, requestedCareerId === null ? undefined : "Administración cambió el código o la jornada del paralelo")
-          await tx.refreshParallel(parallel.id)
+          await tx.applyParallelChange(parallel.id)
         },
         [parallel.subjectId],
       )
@@ -429,7 +441,7 @@ export async function replaceParallelTeacher(request: Request, parallelId: strin
       if (current !== null) {
         const assignment = await tx.lockTeacherAssignment(current, context.careerId)
         if (assignment === null) throw new Missing(MODELS.teacherAssignment, current)
-        await tx.deleteTeacherAssignment(assignment)
+        await tx.endTeacherAssignment(assignment)
       }
       await assignTeacher(tx, context, parallel.id, input.user_id as string, confirmed, convocationId, previousTeacher)
     })

@@ -1,11 +1,11 @@
 "use client"
 
-import { ArrowLeft, Check, CheckCheck, FileSignature, MessageSquarePlus, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react"
+import { ArrowLeft, Check, CheckCheck, FileSignature, MessageSquarePlus, MoreHorizontal, Trash2, Undo2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useState } from "react"
 import { ApiError } from "@/api/client"
-import { approveReview, getReviewPdf, requestCorrection, resetSyllabus, type ReviewDetail } from "@/api/reviews"
+import { approveReview, getReviewPdf, requestCorrection, returnSyllabusToDraft, type ReviewDetail } from "@/api/reviews"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
 import { DownloadPdfButton } from "@/components/domain/DownloadPdfButton"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
@@ -46,18 +46,6 @@ type CommentDraft = { field: ReviewField; editing: boolean }
 
 const commentInputs = (comments: DraftComment[]): CorrectionCommentInput[] => comments.map(({ section_key, field_key, text }) => ({ section_key, field_key, part: null, quote: null, text }))
 
-const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`
-
-const restartDescription = (reset: ReviewDetail["reset"]): string => {
-  const erased = [
-    ...(reset.revisions ? [counted(reset.revisions, "revisión", "revisiones")] : []),
-    ...(reset.signatures ? [counted(reset.signatures, "firma", "firmas")] : []),
-    ...(reset.has_pdf ? ["el PDF"] : []),
-  ]
-  const list = erased.length > 1 ? `${erased.slice(0, -1).join(", ")} y ${erased.at(-1)}` : (erased[0] ?? "la aprobación")
-  return `Se eliminarán ${list}. También se elimina el contenido del docente y se crea un sílabo nuevo, que deberá completar y enviar de nuevo. Esta acción no se puede deshacer`
-}
-
 const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>
   (detail?.revision.snapshot.sections ?? []).map((section) => ({
     id: section.key,
@@ -81,8 +69,8 @@ export default function CoordinationReviewDetailPage() {
   const [signOpen, setSignOpen] = useState(false)
   const periodDates = data?.syllabus.period_dates
   const [approveOpen, setApproveOpen] = useState(false)
-  const [restarting, setRestarting] = useState(false)
-  const [restartOpen, setRestartOpen] = useState(false)
+  const [returning, setReturning] = useState(false)
+  const [returnOpen, setReturnOpen] = useState(false)
   const correctionForm = useSchemaForm(changeRequestSchema, { defaultValues: { justification: "", comments: [] } })
   const correcting = correctionForm.formState.isSubmitting
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
@@ -115,7 +103,7 @@ export default function CoordinationReviewDetailPage() {
     data && request && request.justification !== null
       ? [{ stage: request.stage ?? "coordinacion", comment: request.justification, commented_at: request.requested_at, commented_by: request.requested_by ?? "", revision_number: data.revision.number }]
       : null
-  const canReset = Boolean(data?.reset.allowed && data.revision.is_current)
+  const canReturnToDraft = Boolean(data?.may_return_to_draft && data.revision.is_current)
   const previewSections = useMemo(() => toPreview(data), [data])
   const reviewFields = useMemo(() => commentableFields(data?.revision.snapshot.sections ?? []), [data])
   const commented = useMemo(() => new Set(comments.map((comment) => comment.id)), [comments])
@@ -153,23 +141,19 @@ export default function CoordinationReviewDetailPage() {
     toast.success(message)
   }
 
-  const restart = async (): Promise<void> => {
-    if (!data || restarting) return
-    const leaves = Boolean(data.reset.erases_history)
-    setRestarting(true)
+  const returnToDraft = async (): Promise<void> => {
+    if (!data || returning) return
+    setReturning(true)
     try {
-      const result = await resetSyllabus(data.syllabus.id)
-      setRestartOpen(false)
+      const result = await returnSyllabusToDraft(data.syllabus.id)
+      setReturnOpen(false)
       await afterDialogExit()
-      if (leaves) leaveWith(result.message)
-      else {
-        toast.success(result.message)
-        load()
-      }
+      toast.success(result.message)
+      load()
     } catch (failure) {
-      toast.error(failure instanceof ApiError ? (failure.errors.syllabus?.[0] ?? failure.message) : "No se pudo reiniciar el sílabo")
+      toast.error(failure instanceof ApiError ? (failure.errors.syllabus?.[0] ?? failure.message) : "No se pudo devolver el sílabo")
     } finally {
-      setRestarting(false)
+      setReturning(false)
     }
   }
 
@@ -247,7 +231,7 @@ export default function CoordinationReviewDetailPage() {
           })}
           eyebrow={backLink}
           tools={
-            canReset ? (
+            canReturnToDraft ? (
               <MenuTooltip label="Más">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -257,9 +241,9 @@ export default function CoordinationReviewDetailPage() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuGroup>
-                      <DropdownMenuItem variant="destructive" disabled={restarting} onSelect={() => setRestartOpen(true)}>
-                        <RotateCcw data-icon="inline-start" aria-hidden="true" />
-                        Reiniciar sílabo
+                      <DropdownMenuItem disabled={returning} onSelect={() => setReturnOpen(true)}>
+                        <Undo2 data-icon="inline-start" aria-hidden="true" />
+                        Devolver a borrador
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
                   </DropdownMenuContent>
@@ -408,21 +392,21 @@ export default function CoordinationReviewDetailPage() {
               </form>
             </DialogContent>
           </Dialog>
-          <Dialog open={restartOpen} onOpenChange={(open) => !restarting && setRestartOpen(open)}>
+          <Dialog open={returnOpen} onOpenChange={(open) => !returning && setReturnOpen(open)}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>¿Reiniciar sílabo?</DialogTitle>
-                <DialogDescription>{restartDescription(data.reset)}</DialogDescription>
+                <DialogTitle>¿Devolver a borrador?</DialogTitle>
+                <DialogDescription>El sílabo dejará de estar aprobado. El docente conserva lo que escribió y deberá enviarlo y firmarlo de nuevo</DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button type="button" variant="outline" disabled={restarting}>
+                  <Button type="button" variant="outline" disabled={returning}>
                     Cancelar
                   </Button>
                 </DialogClose>
-                <Button type="button" variant="destructive" disabled={restarting} onClick={() => void restart()}>
-                  {restarting ? <Spinner data-icon="inline-start" /> : <RotateCcw data-icon="inline-start" aria-hidden="true" />}
-                  Reiniciar sílabo
+                <Button type="button" disabled={returning} onClick={() => void returnToDraft()}>
+                  {returning ? <Spinner data-icon="inline-start" /> : <Undo2 data-icon="inline-start" aria-hidden="true" />}
+                  Devolver a borrador
                 </Button>
               </DialogFooter>
             </DialogContent>

@@ -40,6 +40,14 @@ describe("export job locks", () => {
     expect(compact(queries[1])).not.toMatch(/for update/)
   })
 
+  it("holds the syllabus while it checks that it is still approved, before the artifact", async () => {
+    const { db, queries } = fakeDb(() => [{ approved: false }])
+    const tx = exportJobTxOn(db, () => undefined, 1767225600)
+    expect(await tx.stillApproved(ID)).toBe(false)
+    expect(compact(queries[0])).toMatch(/^select silabos\.estado_silabo = 'aprobado' as approved from silabos .* where exportacion\.exportacion_silabo_id = \$1::uuid for share of silabos$/)
+    expect(await exportJobTxOn(fakeDb(() => []).db, () => undefined, 1767225600).stillApproved(ID)).toBe(false)
+  })
+
   it("creates a stored object once and falls back to the existing row on conflict", async () => {
     const { db, queries } = fakeDb((query) => (query.text.includes("insert into") ? [] : queries.length > 2 ? [{ id: ID, mime: "application/pdf", size: 5n, fingerprint: "ab  " }] : []))
     const created = await exportJobStoreOn(db).firstOrCreateObject({

@@ -134,7 +134,14 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
       [AT_COORDINATION, "borrador", 6],
       [AT_LIBRARY, "borrador", 6],
     ])
-    expect(writes(statements).filter(({ text }) => /delete|insert into silabos|SET LOCAL/.test(text))).toEqual([])
+    const others = writes(statements).filter(({ text }) => /delete|insert into silabos|SET LOCAL/.test(text))
+    expect(others.map(({ text, values }) => [text.split(" where ")[0], values[0]])).toEqual(
+      [AT_COORDINATION, AT_LIBRARY].flatMap((id) => [
+        ["execute: SET LOCAL app.reinicio_institucional = 'on'", undefined],
+        ["execute: delete from notificaciones", id],
+        ["execute: SET LOCAL app.reinicio_institucional = 'off'", undefined],
+      ]),
+    )
   })
 
   it("avisa solo a los docentes de los sílabos que cambiaron, con lo que les pasó", async () => {

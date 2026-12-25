@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { assignedNotice, backToDraftNotice, openedNotice, removedNotice, restartedNotice, templateChangedNotice, workflowMessage } from "./workflowMessages"
+import { assignedManyNotice, assignedNotice, backToDraftNotice, openedNotice, parallelNotice, removedNotice, templateChangedNotice, workflowMessage } from "./workflowMessages"
 
 describe("workflow messages in the review order", () => {
   it("say in the title what to do, and in the message on which syllabus and why", () => {
@@ -29,20 +29,27 @@ describe("avisos de sílabos por elaborar", () => {
     expect(assignedNotice("Redes", "A", "19 de febrero de 2027")).toEqual(["Sílabo por elaborar", "Redes, paralelo A. La entrega vence el 19 de febrero de 2027."])
   })
 
-  it("dicen por qué empieza de nuevo, y no lo piden otra vez si el sílabo ya no hace falta", () => {
-    expect(workflowMessage("silabo.eliminado", "Redes")).toEqual(["Sílabo por elaborar", "Redes. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior."])
-    expect(restartedNotice(["Redes", "Inglés"], 2, "cambió el periodo académico")).toEqual([
-      "Sílabos por elaborar",
-      "Redes e Inglés. Empiezan de nuevo porque cambió el periodo académico; se eliminó el contenido anterior.",
-    ])
+  it("cuentan los que recibe de una vez", () => {
+    expect(assignedManyNotice(2, "19 de febrero de 2027")).toEqual(["Sílabos por elaborar", "Se le asignaron 2 sílabos. La entrega vence el 19 de febrero de 2027."])
+  })
+
+  it("dicen qué pasó con el paralelo y con su sílabo", () => {
+    expect(parallelNotice("Redes", "A", "sin_docente")).toEqual(["Proceso de sílabos", "Redes, paralelo A. El paralelo ya no está a su cargo."])
+    expect(parallelNotice("Redes", "A", "otro_docente")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente; se eliminó su sílabo.")
+    expect(parallelNotice("Redes", "A", "otro_docente_aprobado")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva.")
+    expect(parallelNotice("Redes", "A", "recibe_aprobado")[1]).toBe("Redes, paralelo A. El paralelo está a su cargo; su sílabo ya está aprobado.")
+    expect(parallelNotice("Redes", "A", "regresa")[1]).toBe("Redes, paralelo A. El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.")
+  })
+
+  it("no lo piden otra vez si el sílabo ya no hace falta", () => {
     expect(removedNotice(["Redes"], 1, "la materia dejó de generar sílabo")).toEqual(["Proceso de sílabos", "Se eliminó el sílabo de Redes porque la materia dejó de generar sílabo."])
   })
 })
 
 describe("avisos de sílabos por corregir", () => {
-  it("dicen que volvió a borrador por un cambio de la malla, uno o varios", () => {
-    expect(workflowMessage("silabo.devuelto_borrador", "Redes")).toEqual(["Sílabo por corregir", "Redes. Volvió a borrador porque cambiaron datos de la malla; se conservó su contenido."])
-    expect(backToDraftNotice(["Redes", "Bases"])).toEqual(["Sílabos por corregir", "Redes y Bases. Volvieron a borrador porque cambiaron datos de la malla; se conservó su contenido."])
+  it("dicen que volvió a borrador y por qué, uno o varios", () => {
+    expect(backToDraftNotice(["Redes"], 1, "Coordinación lo devolvió")).toEqual(["Sílabo por corregir", "Redes. Volvió a borrador porque Coordinación lo devolvió; se conservó su contenido."])
+    expect(backToDraftNotice(["Redes", "Bases"], 2, "cambiaron datos de la malla")).toEqual(["Sílabos por corregir", "Redes y Bases. Volvieron a borrador porque cambiaron datos de la malla; se conservó su contenido."])
   })
 
   it("dicen qué le pasó a su sílabo cuando cambia la plantilla", () => {

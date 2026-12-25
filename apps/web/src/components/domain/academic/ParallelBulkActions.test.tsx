@@ -185,7 +185,7 @@ describe("ParallelBulkActions", () => {
     api.updateParallel.mockResolvedValue({ message: "ok" })
     await chooseFromSubmenu(actor, "Asignar jornada", "Matutina")
     expect(purge.askPurge).toHaveBeenCalledTimes(1)
-    expect(purge.askPurge.mock.calls[0]![0]).toContain("El sílabo de 1 paralelo seleccionado ya está en revisión o aprobado")
+    expect(purge.askPurge.mock.calls[0]![0]).toContain("El sílabo de 1 paralelo seleccionado está en revisión o aprobado. Cambiar la jornada lo devolverá a borrador. Conserva su contenido")
     expect(purge.askPurge.mock.calls[0]![0]).not.toContain("Si cancela")
     expect(api.updateParallel.mock.calls).toEqual([
       ["p1", { code: "A", shift: "matutina" }, "confirmed"],

@@ -27,7 +27,6 @@ export type FakeIdentity = {
   activity: string[]
   notifications: { userId: string }[]
   mails: QueuedMail[]
-  returnedApprovals?: string[]
   sequence: number
 }
 
@@ -111,11 +110,6 @@ function fakeTx(world: FakeIdentity): AccountTx {
       )
       return row ? { grantId: row.id, userId: row.userId, userName: (find(row.userId) as FakeAccount).name } : null
     },
-    guardHandover: async () => undefined,
-    returnApprovals: async (careerId) => {
-      world.returnedApprovals = [...(world.returnedApprovals ?? []), careerId]
-      return []
-    },
     async findGrant(userId, role, careerId, activeFirst) {
       const matches = world.grants.filter((row) => row.userId === userId && row.role === role && row.careerId === careerId)
       if (activeFirst) matches.sort((left, right) => Number(right.active) - Number(left.active))
@@ -138,8 +132,8 @@ function fakeTx(world: FakeIdentity): AccountTx {
       return row ? { role: row.role, careerLabel: label(world, row.careerId) } : null
     },
     lockActiveParallelAssignments: async (grantId) => world.parallels.filter((row) => row.grantId === grantId && row.active).map((row) => row.id),
-    async deleteParallelAssignment(id) {
-      world.parallels = world.parallels.filter((row) => row.id !== id)
+    async endParallelAssignment(id) {
+      for (const row of world.parallels) if (row.id === id) row.active = false
     },
     async closeParallelAssignments(userId) {
       const grants = world.grants.filter((row) => row.userId === userId).map((row) => row.id)

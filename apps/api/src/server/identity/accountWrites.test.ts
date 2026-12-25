@@ -247,12 +247,12 @@ describe("PATCH /api/v1/admin/users/{user}", () => {
     ])
   })
 
-  it("replaces the coordinator and returns the approvals the previous one decided to review, like AssignRole and CoordinationHandover", async () => {
+  it("replaces the coordinator without touching what the previous one approved", async () => {
     const test = seeded()
     const response = await update(test, TEACHER, { ...identityOf(TEACHER, test), role_code: "coordinador", career_id: CAREER, replace_coordinator: true })
     expect(response.status).toBe(200)
     expect(test.identity.grants.find((row) => row.id === COORDINATOR_ROLE)?.active).toBe(false)
-    expect(test.identity.returnedApprovals).toEqual([CAREER])
+    expect(test.identity.grants.filter((row) => row.active && row.role === "coordinador" && row.careerId === CAREER).map((row) => row.userId)).toEqual([TEACHER])
   })
 
   it("lets one account hold every role at once, in any order", async () => {
@@ -368,7 +368,7 @@ describe("DELETE /api/v1/admin/users/{user}/roles/{assignment}", () => {
     const response = await remove(test, COORDINATOR, "01a1c5bc-1111-7000-8000-0000000000b1")
     expect(await response.text()).toBe('{"message":"Rol retirado."}')
     expect(test.identity.grants.find((row) => row.id === "01a1c5bc-1111-7000-8000-0000000000b1")?.active).toBe(false)
-    expect(test.identity.parallels).toEqual([])
+    expect(test.identity.parallels.map((row) => [row.id, row.active])).toEqual([["p-9", false]])
     expect(test.identity.sessions.some((row) => row.userId === COORDINATOR)).toBe(false)
   })
 

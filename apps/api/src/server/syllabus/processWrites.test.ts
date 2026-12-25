@@ -33,7 +33,7 @@ let otherInProgress: boolean
 let plan: ReopenPlan
 let templatePlan: TemplatePlan
 let templateFailure: Error | null
-const NO_PLAN: ReopenPlan = { period: false, subjects: [], teachers: [], parallels: [], handovers: [], counts: { to_draft: 0, restarted: 0, to_coordination: 0 } }
+const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], parallels: [], counts: { to_draft: 0, restarted: 0 } }
 const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 let log: string[]
@@ -102,8 +102,8 @@ function deps(): ProcessWriteDeps {
               log.push(`reopen:${id}`)
               return [CONVOCATION]
             },
-            applyPlan: async (_plan, ids, periodId) => {
-              log.push(`apply:${ids.join(",")}:${periodId}`)
+            applyPlan: async (_plan, ids) => {
+              log.push(`apply:${ids.join(",")}`)
             },
             generateReopened: async (ids) => {
               log.push(`generate:${ids.join(",")}`)
@@ -383,7 +383,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
         `plan:${CONVOCATION}:${PROCESS}:true`,
         `reopen:${PROCESS}`,
         `deadline:${PROCESS}:2026-12-21T04:59:59+00:00:1`,
-        `apply:${CONVOCATION}:${PERIOD}`,
+        `apply:${CONVOCATION}`,
         `generate:${CONVOCATION}`,
         "commit",
       ])
@@ -407,7 +407,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
 
     it("asks to confirm a template change after closing with its summary and reports the pending changes too", async () => {
       templateChange = CHANGE
-      plan = { ...NO_PLAN, counts: { to_draft: 2, restarted: 0, to_coordination: 1 } }
+      plan = { ...NO_PLAN, counts: { to_draft: 2, restarted: 1 } }
       const response = await extend({ due_at: "2026-12-20" })
       expect(response.status).toBe(422)
       expect(response.text).toBe(
@@ -416,7 +416,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
             "La plantilla cambió después de finalizar. Confirme para aplicarla a los sílabos afectados: pierden las respuestas que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador con su historial.",
           code: "plantilla_cambiada",
           impact: AFFECTED,
-          pending_counts: { to_draft: 2, restarted: 0, to_coordination: 1 },
+          pending_counts: { to_draft: 2, restarted: 1 },
         }),
       )
       expect(log).toContain(`template-impact:${CONVOCATION}`)
@@ -425,22 +425,22 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
 
     it("asks to confirm the pending changes once the template change is confirmed", async () => {
       templateChange = CHANGE
-      plan = { ...NO_PLAN, counts: { to_draft: 0, restarted: 3, to_coordination: 0 } }
+      plan = { ...NO_PLAN, counts: { to_draft: 0, restarted: 3 } }
       const response = await extend({ due_at: "2026-12-20", confirmar_rehacer: true })
       expect(response.status).toBe(422)
       expect(response.text).toBe(
         JSON.stringify({
           message:
-            "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador, volverán a Coordinación o perderán su contenido.",
+            "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador o empezarán de cero.",
           code: "cambios_pendientes",
-          counts: { to_draft: 0, restarted: 3, to_coordination: 0 },
+          counts: { to_draft: 0, restarted: 3 },
         }),
       )
       const confirmed = await extend({ due_at: "2026-12-20", confirmar_rehacer: true, confirmar_cambios: "1" })
       expect(confirmed.status).toBe(200)
       expect(log).toContain(`adapt:${PROCESS}:${CHANGE.key}:6`)
       expect(log.indexOf(`reopen:${PROCESS}`)).toBeLessThan(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`))
-      expect(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`)).toBeLessThan(log.lastIndexOf(`apply:${CONVOCATION}:${PERIOD}`))
+      expect(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`)).toBeLessThan(log.lastIndexOf(`apply:${CONVOCATION}`))
     })
 
     it("reopens without asking about a template change that affects no syllabus", async () => {

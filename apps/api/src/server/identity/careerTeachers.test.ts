@@ -160,7 +160,7 @@ describe("DELETE /api/v1/coordination/academic/teachers/{user}", () => {
     test.identity.sessions.push({ id: "teacher-session", userId: TEACHER })
     const response = await remove(test, TEACHER)
     expect(await response.json()).toEqual({ message: "Docente desactivado en su carrera; sus 2 paralelos quedaron sin docente." })
-    expect(test.identity.parallels).toEqual([])
+    expect(test.identity.parallels.map((row) => [row.id, row.active])).toEqual([["p-1", false], ["p-2", false]])
     expect(test.identity.sessions.some((row) => row.userId === TEACHER)).toBe(true)
     expect(test.identity.grants.find((row) => row.id === TEACHER_ROLE)?.active).toBe(false)
   })
@@ -197,7 +197,7 @@ describe("POST /api/v1/coordination/academic/teachers/{user}/reactivate", () => 
     expect(await response.json()).toEqual({ message: "Docente reactivado en su carrera." })
     expect(activeIn(test, TEACHER)).toEqual([CAREER])
     expect(test.identity.grants.filter((row) => row.userId === TEACHER)).toHaveLength(1)
-    expect(test.identity.parallels).toEqual([])
+    expect(test.identity.parallels.map((row) => [row.id, row.active])).toEqual([["p-1", false]])
     expect(test.identity.mails).toEqual([])
   })
 

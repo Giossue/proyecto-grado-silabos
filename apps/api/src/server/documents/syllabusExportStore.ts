@@ -66,6 +66,16 @@ export function exportJobTxOn(executor: Db, afterCommit: AfterCommit, now: numbe
   }
   return {
     notifications: notificationScope(executor, afterCommit, now, mail),
+    async stillApproved(id) {
+      const [row] = await rowsOf<{ approved: boolean }>(
+        executor,
+        Prisma.sql`select silabos.estado_silabo = 'aprobado' as approved from silabos
+          inner join revisiones_silabo revision on revision.silabo_id = silabos.silabo_id
+          inner join exportaciones_silabo exportacion on exportacion.revision_silabo_id = revision.revision_silabo_id
+          where exportacion.exportacion_silabo_id = ${id}::uuid for share of silabos`,
+      )
+      return row?.approved === true
+    },
     async lockArtifact(id) {
       const [row] = await rowsOf<{ state: string }>(
         executor,

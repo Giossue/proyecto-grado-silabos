@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest"
 import { fakeNotificationTransaction, notificationWorld, recipient } from "../notifications/testing"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
-import { returnApprovals } from "./coordinationHandover"
 import { anotherProcessInProgress } from "./finalizedChangeNotice"
 import { InProgressWork } from "./inProgressWork"
 import { processWriteTx } from "./processWriteStore"
@@ -20,7 +19,8 @@ type Statement = { kind: "query" | "execute"; text: string; values: unknown[] }
 
 function recordingDb(reply: (text: string) => unknown[]): { db: Db; statements: Statement[] } {
   const statements: Statement[] = []
-  const run = (kind: Statement["kind"]) => async (query: Prisma.Sql) => {
+  const run = (kind: Statement["kind"]) => async (given: Prisma.Sql | TemplateStringsArray, ...values: unknown[]) => {
+    const query = given instanceof Prisma.Sql ? given : Prisma.sql(given, ...values)
     const text = query.text.replace(/\s+/g, " ").trim()
     statements.push({ kind, text, values: query.values })
     return kind === "execute" ? 1 : reply(text)
@@ -43,27 +43,15 @@ describe("InProgressWork locking", () => {
     expect(statements[0].text).toMatch(/from silabos where silabos\.silabo_id = \$1::uuid order by silabos\.silabo_id asc for update of silabos$/)
   })
 
-  it("regenerates locking syllabi, clearing history, then convocations, parallels and assignments in that order", async () => {
+  it("removes only the syllabi nobody started of a subject that no longer generates them, locked first, and never touches the ones with work", async () => {
     const { db, statements } = recordingDb((text) => {
-      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return [syllabusRow]
-      if (text.includes("from docentes_vigentes_silabo")) return []
-      if (text.includes("convocatoria.carrera_id::text as career_id, proceso.periodo_academico_id")) return [{ id: CONVOCATION, career_id: CAREER, period_id: PERIOD }]
-      if (text.startsWith("select revision_silabo_id::text as id from revisiones_silabo where silabo_id in")) return []
-      if (text.startsWith("select convocatoria_carrera_id::text as id from convocatorias_carreras")) return [{ id: CONVOCATION }]
-      if (text.startsWith("select convocatoria.carrera_id::text as career_id")) return [{ career_id: CAREER, period_id: PERIOD }]
-      if (text.startsWith("select paralelo.paralelo_id::text as id")) return [{ id: PARALLEL, subject_id: CAREER, code: "A", shift: "matutina", subject: "Cálculo", campus: null, modality: "presencial", teachers: 1 }]
-      if (text.startsWith("select silabos.paralelo_id::text as id from silabos where silabos.convocatoria_carrera_id")) return [{ id: PARALLEL }]
+      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return [{ ...syllabusRow, state: "sin_iniciar" }]
+      if (text.startsWith("select convocatoria.convocatoria_carrera_id::text as id")) return [{ id: CONVOCATION, career_id: CAREER, period_id: PERIOD }]
       return []
     })
-    const work = new InProgressWork(db, () => {})
-    expect(await work.regenerate({ careerIds: CAREER })).toEqual({ deleted: 1, generated: 0 })
-    const sequence = locks(statements)
-    expect(sequence).toHaveLength(5)
-    expect(sequence[0]).toMatch(/^select silabos\.silabo_id::text as id, .* from silabos where .*convocatoria_curso\.carrera_id = \$1::uuid.* for update of silabos$/)
-    expect(sequence[1]).toBe("SET LOCAL app.reinicio_institucional = 'on'")
-    expect(sequence[2]).toMatch(/^select convocatoria_carrera_id::text as id from convocatorias_carreras where convocatoria_carrera_id in \(\$1::uuid\) .* for update$/)
-    expect(sequence[3]).toMatch(/^select paralelo\.paralelo_id::text as id, .* order by paralelo\.asignatura_id asc, paralelo\.codigo_paralelo asc for update of paralelo$/)
-    expect(sequence[4]).toMatch(/^select asignacion_paralelo_id from asignaciones_paralelo where paralelo_id in \(\$1::uuid\) and asignacion_paralelo_activa = true for update$/)
+    expect(await new InProgressWork(db, () => {}).removeUnstarted([PARALLEL])).toBe(1)
+    const [syllabi] = locks(statements)
+    expect(syllabi).toMatch(/and not \(silabos\.estado_silabo <> 'sin_iniciar' or silabos\.respuestas_silabo <> '\{\}'::jsonb\) for update of silabos$/)
     const writes = statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text.split(/ where | set /)[0])
     expect(writes).toEqual([
       "SET LOCAL app.reinicio_institucional = 'on'",
@@ -72,31 +60,7 @@ describe("InProgressWork locking", () => {
       "update mensajes_ia mensaje",
       "update sesiones_ia sesion",
       "delete from silabos",
-      "update sesiones_ia sesion",
     ])
-  })
-
-  it("returns decided approvals undoing decisions inside the restart window and deleting files only after commit", async () => {
-    const { db, statements } = recordingDb((text) => {
-      if (text.startsWith("select revision_silabo_id::text as id from revisiones_silabo")) return [{ id: REVISION }]
-      if (text.startsWith("select archivo_pdf_id::text as object_id")) return [{ object_id: null }]
-      return []
-    })
-    const callbacks: Array<() => unknown> = []
-    const work = new InProgressWork(db, (callback) => void callbacks.push(callback))
-    const returned = await returnApprovals(db, work.afterCommit, CAREER, async () => [
-      { id: SYLLABUS, convocationId: CONVOCATION, parallelId: PARALLEL, state: "aprobado", context: {}, started: true, version: 3 },
-    ])
-    expect(returned).toEqual([SYLLABUS])
-    expect(statements.filter((statement) => statement.kind === "execute").map((statement) => statement.text)).toEqual([
-      "SET LOCAL app.reinicio_institucional = 'on'",
-      "delete from firmas_silabo where revision_silabo_id = $1::uuid and firmado_como = $2",
-      "delete from exportaciones_silabo where revision_silabo_id = $1::uuid",
-      "delete from aprobaciones_silabo where revision_silabo_id = $1::uuid",
-      "SET LOCAL app.reinicio_institucional = 'off'",
-      "update silabos set estado_silabo = 'en_revision', version_borrador = $1 where silabo_id = $2::uuid",
-    ])
-    expect(callbacks).toHaveLength(1)
   })
 
   it("locks the other processes only when asked", async () => {
@@ -127,16 +91,17 @@ describe("InProgressWork locking", () => {
 })
 
 describe("reopening when the teacher of a parallel changed", () => {
-  const changed = async (closingTeacher: string | null, afterClose = true) => {
+  const changed = async (closingTeacher: string | null, afterClose = true, state = "borrador") => {
     const { db } = recordingDb((text) => {
-      if (text.startsWith("select silabos.silabo_id::text as id")) return [{ ...syllabusRow, state: "borrador", started: true }]
-      if (text.startsWith("select convocatoria.carrera_id::text as career_id, periodo")) return [{ career_id: CAREER, period_code: null, parallel_code: null, parallel_shift: null, subject_id: PERIOD, generates: true, closing_teacher_id: closingTeacher }]
+      if (text.startsWith("select silabos.silabo_id::text as id")) return [{ ...syllabusRow, state, started: true }]
+      if (text.startsWith("select (select")) return [{ worked: true, parallel_code: null, parallel_shift: null, subject_id: PERIOD, generates: true, closing_teacher_id: closingTeacher }]
+      if (text.startsWith("select enviado_por::text as author")) return [{ author: closingTeacher }]
       if (text.startsWith("select asignacion.paralelo_id::text as parallel_id")) return [{ parallel_id: PARALLEL, after_close: afterClose, user_id: "actual" }]
       return []
     })
     const work = new InProgressWork(db, () => {})
     vi.spyOn(work, "returningToDraft").mockResolvedValue([])
-    return (await new ReopenCatchUp(work, () => undefined).plan([CONVOCATION], PROCESS, true)).teachers
+    return (await new ReopenCatchUp(work).plan([CONVOCATION], PROCESS, true)).teachers
   }
 
   it("restarts the draft only when it belonged to someone else, whatever their e-mail is now", async () => {
@@ -144,19 +109,46 @@ describe("reopening when the teacher of a parallel changed", () => {
     expect(await changed("actual")).toEqual([])
     expect(await changed("otro", false)).toEqual([])
   })
+
+  it("restarts one in review sent by someone else, but keeps an approved one", async () => {
+    expect(await changed("otro", true, "en_revision")).toEqual([{ parallelId: PARALLEL, previous: "otro" }])
+    expect(await changed("otro", true, "aprobado")).toEqual([])
+  })
+})
+
+describe("reopening when the subject or the parallel changed", () => {
+  async function planOf(row: object, state = "aprobado") {
+    const { db } = recordingDb((text) => {
+      if (text.startsWith("select silabos.silabo_id::text as id")) return [{ ...syllabusRow, state, context: '{"subject":{"name":"Cálculo"},"parallel":{"code":"A","shift":"matutina"}}' }]
+      if (text.startsWith("select (select")) return [{ worked: true, parallel_code: "A", parallel_shift: "matutina", subject_id: PERIOD, generates: true, closing_teacher_id: null, ...row }]
+      return []
+    })
+    const work = new InProgressWork(db, () => {})
+    vi.spyOn(work, "returningToDraft").mockResolvedValue([])
+    return new ReopenCatchUp(work).plan([CONVOCATION], PROCESS, true)
+  }
+
+  it("a new code or shift sends back to draft only what was in review or approved", async () => {
+    expect(await planOf({ parallel_code: "B" })).toEqual({ subjects: [], teachers: [], parallels: [PARALLEL], counts: { to_draft: 1, restarted: 0 } })
+    expect(await planOf({ parallel_shift: "nocturna" }, "en_revision")).toMatchObject({ parallels: [PARALLEL], counts: { to_draft: 1 } })
+    expect(await planOf({ parallel_code: "B" }, "correccion_solicitada")).toMatchObject({ parallels: [PARALLEL], counts: { to_draft: 0 } })
+  })
+
+  it("a subject that no longer generates syllabi loses only the ones nobody started", async () => {
+    expect((await planOf({ generates: false })).subjects).toEqual([])
+    expect((await planOf({ generates: false, worked: false }, "sin_iniciar")).subjects).toEqual([PERIOD])
+  })
 })
 
 describe("the chats of the assistant when their syllabus goes away", () => {
-  const syllabus = { id: SYLLABUS, convocationId: CONVOCATION, parallelId: PARALLEL }
-
   async function endings(run: (work: InProgressWork) => Promise<unknown>) {
     const { db, statements } = recordingDb((text) => {
-      if (text.startsWith("select silabos.silabo_id::text as id")) return [syllabusRow]
+      if (text.startsWith("select silabos.silabo_id::text as id")) return [{ ...syllabusRow, state: "borrador" }]
       return []
     })
     const work = new InProgressWork(db, () => {}, { now: 0 } as never)
-    const internals = work as unknown as Record<"generateForParallel" | "generateConvocation" | "notifyRestarted", () => unknown>
-    for (const name of ["generateForParallel", "generateConvocation", "notifyRestarted"] as const) vi.spyOn(internals, name).mockResolvedValue(0)
+    const internals = work as unknown as Record<"generateForParallel" | "notifyChanged", () => unknown>
+    for (const name of ["generateForParallel", "notifyChanged"] as const) vi.spyOn(internals, name).mockResolvedValue(0)
     await run(work)
     const texts = statements.map(({ text }) => text)
     const kept = texts.findIndex((text) => text.startsWith("update sesiones_ia sesion set silabo_id = null"))
@@ -166,14 +158,12 @@ describe("the chats of the assistant when their syllabus goes away", () => {
     return statements[kept]!.values.slice(0, 2)
   }
 
-  it("say it was started again and why, in every way of doing it", async () => {
-    expect(await endings((work) => work.restartSyllabus(syllabus, "Coordinación lo reinició"))).toEqual(["reiniciado", "Coordinación lo reinició"])
+  it("say it was started again when the teacher changes", async () => {
     expect(await endings((work) => work.restartForParallel(PARALLEL))).toEqual(["reiniciado", "cambió el docente del paralelo"])
-    expect(await endings((work) => work.restartSentForParallel(PARALLEL))).toEqual(["reiniciado", "Coordinación cambió el código o la jornada del paralelo"])
-    expect(await endings((work) => work.regenerate({}, "cambió el periodo académico", true))).toEqual(["reiniciado", "cambió el periodo académico"])
   })
 
-  it("say it was deleted when the process goes away", async () => {
+  it("say it was deleted when the process goes away or the subject stops generating syllabi", async () => {
+    expect(await endings((work) => work.removeUnstarted([CAREER]))).toEqual(["eliminado", "la materia dejó de generar sílabo"])
     expect(await endings((work) => processWriteTx(work.executor, () => {}, 0).purge([SYLLABUS]))).toEqual(["eliminado", "Administración eliminó el proceso de sílabos"])
   })
 })
@@ -311,8 +301,8 @@ describe("cambios de facultad o carrera", () => {
     expect(await syncing(state)).toEqual({ returned: 0, pending: [] })
   })
 
-  it("actualiza un borrador con los datos nuevos", async () => {
-    const { returned, pending } = await syncing("borrador")
+  it.each(["borrador", "correccion_solicitada"])("a un sílabo en manos del docente (%s) le pone los datos nuevos sin cambiar su estado", async (state) => {
+    const { returned, pending } = await syncing(state)
     expect(returned).toBe(0)
     expect(pending).toHaveLength(1)
     expect(pending[0]).toMatchObject({ backToDraft: false, context: changed })
@@ -320,6 +310,12 @@ describe("cambios de facultad o carrera", () => {
 
   it("un cambio de la malla sí lo devuelve a borrador, ya con los datos nuevos de la carrera", async () => {
     await expect(syncing("aprobado", { ...changed, subject: { name: "Cálculo II" } })).rejects.toThrow()
+  })
+
+  it("un cambio de la malla no saca de «Corrección solicitada»: conserva sus comentarios y toma los datos nuevos", async () => {
+    const { returned, pending } = await syncing("correccion_solicitada", { ...changed, subject: { name: "Cálculo II" } })
+    expect(returned).toBe(0)
+    expect(pending).toEqual([expect.objectContaining({ backToDraft: false, context: { ...changed, subject: { name: "Cálculo II" } } })])
   })
 
   it("una modalidad propia de la materia sigue devolviendo el sílabo a borrador", async () => {
@@ -337,7 +333,6 @@ describe("aviso de sílabos que vuelven a borrador", () => {
     const db = { $queryRaw: answer, $executeRaw: async () => 1 } as unknown as Db
     await fakeNotificationTransaction(world, 0, async (scope) => {
       const work = new InProgressWork(db, scope.afterCommit, scope)
-      vi.spyOn(work, "clearHistory").mockResolvedValue([])
       vi.spyOn(work as unknown as { convocationFacts: () => unknown }, "convocationFacts").mockResolvedValue(new Map([[CONVOCATION, { careerId: CAREER, periodId: PERIOD }]]) as never)
       const internal = work as unknown as { applyChanges(pending: unknown[]): Promise<void> }
       await internal.applyChanges(
@@ -364,11 +359,12 @@ describe("aviso de sílabos que vuelven a borrador", () => {
 })
 
 describe("a parallel whose syllabus already has work", () => {
-  it("counts only a syllabus with something written or already moved on, not one that was only opened", async () => {
+  it("counts only a syllabus with something written or already moved on, not one that was only opened nor an approved one, which is kept", async () => {
     const { db, statements } = recordingDb(() => [])
     await new InProgressWork(db, () => {}).parallelsWithStartedSyllabus(["0195e7a0-0000-7000-8000-0000000000aa"])
     const text = statements[0]!.text.replace(/\s+/g, " ")
-    expect(text).toContain("silabos.estado_silabo != 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb")
+    expect(text).toContain("silabos.estado_silabo <> 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb")
+    expect(text).toContain("silabos.estado_silabo <> 'aprobado' and")
     expect(text).not.toContain("iniciado_en")
   })
 })
@@ -393,17 +389,6 @@ describe("syllabus generation while the career process is open", () => {
     expect(await work.generateConvocation(CONVOCATION, { skipIncomplete: true })).toBe(1)
     expect(generate.mock.calls.map((call) => (call[2] as { id: string }).id)).toEqual(["p-teacher"])
   })
-
-  it("a confirmed change that redoes the syllabi skips a parallel without a teacher instead of failing", async () => {
-    const { work, generate } = stubbed()
-    const internals = work as unknown as Record<"count" | "regenerate", (...values: unknown[]) => Promise<unknown>>
-    vi.spyOn(internals, "count").mockResolvedValue(1)
-    const regenerate = vi.spyOn(internals, "regenerate")
-    vi.spyOn(work as unknown as { syllabi: () => Promise<unknown[]> }, "syllabi").mockResolvedValue([])
-    await expect(work.replace(true, async () => "hecho", { periodId: PERIOD }, "cambió el periodo académico")).resolves.toBe("hecho")
-    expect(regenerate).toHaveBeenCalledWith({ periodId: PERIOD }, "cambió el periodo académico", true)
-    expect(generate).not.toHaveBeenCalled()
-  })
 })
 
 describe("a teacher receives syllabi with the process open", () => {
@@ -414,7 +399,7 @@ describe("a teacher receives syllabi with the process open", () => {
     const world = notificationWorld({ users: [recipient(LUIS)], emailEvents: [] })
     const { db } = recordingDb((text) => {
       if (text.includes("from docentes_vigentes_silabo")) return Object.entries(teachers).map(([syllabus_id, user_id]) => ({ syllabus_id, user_id }))
-      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return [syllabusRow]
+      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return [{ ...syllabusRow, state: "borrador" }]
       return []
     })
     await fakeNotificationTransaction(world, 1_800_000_000, async (scope) => {
@@ -453,9 +438,12 @@ describe("a teacher receives syllabi with the process open", () => {
 describe("the teacher who leaves a parallel", () => {
   const ANA = "0195e7a0-0000-7000-8000-0000000000a1"
 
-  async function told(run: (work: InProgressWork) => Promise<unknown>, syllabi: unknown[] = [syllabusRow]) {
-    const world = notificationWorld({ users: [recipient(ANA)], emailEvents: [] })
-    const { db } = recordingDb((text) => {
+  const LUIS = "0195e7a0-0000-7000-8000-0000000000b1"
+
+  async function told(run: (work: InProgressWork) => Promise<unknown>, syllabi: unknown[] = [{ ...syllabusRow, state: "borrador" }], statements: Statement[] = []) {
+    const world = notificationWorld({ users: [recipient(ANA), recipient(LUIS)], emailEvents: [] })
+    const { db, statements: recorded } = recordingDb((text) => {
+      if (text.includes("from docentes_vigentes_silabo")) return [{ syllabus_id: SYLLABUS, user_id: LUIS }]
       if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return syllabi
       if (text.startsWith("select asignacion.paralelo_id::text as parallel_id, rol.usuario_id")) return [{ parallel_id: PARALLEL, user_id: ANA }]
       if (text.startsWith("select paralelo.paralelo_id::text as id")) return [{ id: PARALLEL, code: "A", subject: "Cálculo", subject_id: "m", modality: "presencial", teachers: 1 }]
@@ -467,12 +455,28 @@ describe("the teacher who leaves a parallel", () => {
       vi.spyOn(work, "generateForParallel").mockResolvedValue(REVISION)
       await run(work)
     })
+    statements.push(...recorded)
     return world.notifications.map(({ userId, title, message, resourceType, resourceId }) => ({ userId, title, message, resourceType, resourceId }))
   }
 
   it("learns that someone else has it and that the syllabus was deleted", async () => {
     expect(await told((work) => work.restartForParallel(PARALLEL, ANA))).toEqual([
       { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente; se eliminó su sílabo.", resourceType: "carrera", resourceId: CAREER },
+    ])
+  })
+
+  it("an approved syllabus is kept: nothing is deleted, and both teachers know it", async () => {
+    const statements: Statement[] = []
+    expect(await told((work) => work.restartForParallel(PARALLEL, ANA), [syllabusRow], statements)).toEqual([
+      { userId: LUIS, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo está a su cargo; su sílabo ya está aprobado.", resourceType: "carrera", resourceId: CAREER },
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva.", resourceType: "carrera", resourceId: CAREER },
+    ])
+    expect(statements.filter(({ kind }) => kind === "execute")).toEqual([])
+  })
+
+  it("learns, on coming back to the parallel, that the syllabus is still there", async () => {
+    expect(await told((work) => work.notifyTeacherReturned(PARALLEL, ANA))).toEqual([
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.", resourceType: "carrera", resourceId: CAREER },
     ])
   })
 
@@ -488,8 +492,66 @@ describe("the teacher who leaves a parallel", () => {
   })
 })
 
+describe("sending a syllabus back to draft", () => {
+  const ANA = "0195e7a0-0000-7000-8000-0000000000a1"
+  const FRESH = { career: { name: "Software", faculty: "Facultad", faculty_logo: null, faculty_id: null, code: "SW" }, subject: { name: "Cálculo" }, parallel: { id: PARALLEL, code: "Z", shift: "nocturna" } }
+
+  async function returned(run: (work: InProgressWork) => Promise<unknown>, states: string[]) {
+    const world = notificationWorld({ users: [recipient(ANA)], emailEvents: [] })
+    const returnable = (text: string) => /silabos\.estado_silabo in \(/.test(text)
+    const { db, statements } = recordingDb((text) => {
+      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id"))
+        return states.filter((state) => !returnable(text) || ["en_revision", "aprobado"].includes(state)).map((state) => ({ ...syllabusRow, state }))
+      if (text.includes("from docentes_vigentes_silabo")) return [{ id: ANA }]
+      if (text.startsWith("select convocatoria.convocatoria_carrera_id::text as id")) return [{ id: CONVOCATION, career_id: CAREER, period_id: PERIOD }]
+      if (text.startsWith("select convocatoria.carrera_id::text as career_id, proceso")) return [{ career_id: CAREER, period_id: PERIOD, due_at: "1800000000" }]
+      return []
+    })
+    await fakeNotificationTransaction(world, 1_800_000_000, async (scope) => {
+      const work = new InProgressWork(db, () => {}, scope)
+      vi.spyOn(work, "contextOf").mockResolvedValue({ parallel: { id: PARALLEL } as never, context: FRESH })
+      await run(work)
+    })
+    const writes = statements.filter(({ kind }) => kind === "execute")
+    return { notices: world.notifications.map(({ userId, type, title, message, resourceType, resourceId }) => ({ userId, type, title, message, resourceType, resourceId })), writes: writes.map(({ text }) => text), values: writes.map(({ values }) => values) }
+  }
+
+  it("keeps the answers, the sent versions, the signatures and the comments: it only writes the syllabus, with today's data", async () => {
+    const { writes, values, notices } = await returned((work) => work.returnSyllabusToDraft(SYLLABUS), ["aprobado"])
+    expect(writes).toEqual([
+      expect.stringMatching(/^update silabos set datos_academicos_silabo = \$1::jsonb, estado_silabo = 'borrador', version_borrador = \$2, guardado_en = to_timestamp\(\$3\) where silabo_id = \$4::uuid$/),
+      "SET LOCAL app.reinicio_institucional = 'on'",
+      expect.stringMatching(/^delete from notificaciones where /),
+      "SET LOCAL app.reinicio_institucional = 'off'",
+    ])
+    expect(JSON.parse(values[0]![0] as string)).toMatchObject(FRESH)
+    expect(values[0]!.slice(1)).toEqual([4, 1_800_000_000, SYLLABUS])
+    expect(notices).toEqual([
+      { userId: ANA, type: "silabo.devuelto_borrador", title: "Sílabo por corregir", message: "Cálculo. Volvió a borrador porque Coordinación lo devolvió; se conservó su contenido.", resourceType: "silabo", resourceId: SYLLABUS },
+    ])
+  })
+
+  it("forgets only the notices that stopped being true: to review, to sign, and the finished PDF", async () => {
+    const { writes, values } = await returned((work) => work.returnSyllabusToDraft(SYLLABUS), ["aprobado"])
+    expect(writes[2]).toMatch(/tipo_notificacion in \(\$2,\$3,\$4,\$5\)\) or recurso_id in \(select exportacion\.exportacion_silabo_id/)
+    expect(values[2]).toEqual([SYLLABUS, "silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "silabo.pendiente_firma", SYLLABUS])
+  })
+
+  it.each(["en_revision", "aprobado"])("a new code or shift of the parallel sends back one %s", async (state) => {
+    const { writes, notices } = await returned((work) => work.applyParallelChange(PARALLEL), [state])
+    expect(writes.filter((text) => text.includes("estado_silabo = 'borrador'"))).toHaveLength(1)
+    expect(notices.map(({ message }) => message)).toEqual(["Cálculo. Volvió a borrador porque cambió el código o la jornada del paralelo; se conservó su contenido."])
+  })
+
+  it.each(["sin_iniciar", "borrador", "correccion_solicitada"])("a new code or shift only refreshes the data of one %s", async (state) => {
+    const { writes, notices } = await returned((work) => work.applyParallelChange(PARALLEL), [state])
+    expect(writes).toEqual([expect.stringMatching(/^update silabos set datos_academicos_silabo = \$1::jsonb where silabo_id = \$2::uuid$/)])
+    expect(notices).toEqual([])
+  })
+})
+
 describe("notices about something that no longer exists", () => {
-  it("go away with the PDF when a syllabus returns to draft, before the PDF itself", async () => {
+  it("go away with the PDF when a syllabus is deleted, before the PDF itself", async () => {
     const { db, statements } = recordingDb((text) => (text.startsWith("select revision_silabo_id::text as id from revisiones_silabo") ? [{ id: REVISION }] : []))
     await new InProgressWork(db, () => {}).clearHistory([SYLLABUS])
     const deleted = statements.filter(({ kind }) => kind === "execute").map(({ text }) => text)

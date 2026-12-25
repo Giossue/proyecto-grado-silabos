@@ -159,7 +159,7 @@ export class AcademicStructurePrismaRepository implements AcademicStructureRepos
 
   async teacherAssignments(careerId: string): Promise<TeacherAssignmentRecord[]> {
     const found = await this.prisma.asignaciones_paralelo.findMany({
-      where: { paralelos: { asignaturas: { carrera_id: careerId } } },
+      where: { asignacion_paralelo_activa: true, paralelos: { asignaturas: { carrera_id: careerId } } },
       select: { asignacion_paralelo_id: true, paralelo_id: true, asignacion_rol_id: true, asignacion_paralelo_activa: true },
       orderBy: { asignado_en: "desc" },
     })

@@ -53,7 +53,7 @@ export interface ProcessWriteTx {
   convocationsToReopen(processId: string): Promise<string[]>
   reopenPlan(convocationIds: string[], processId: string, finalized: boolean): Promise<ReopenPlan>
   reopen(processId: string): Promise<string[]>
-  applyPlan(plan: ReopenPlan, convocationIds: string[], periodId: string): Promise<void>
+  applyPlan(plan: ReopenPlan, convocationIds: string[]): Promise<void>
   generateReopened(convocationIds: string[]): Promise<void>
   generateMissing(processId: string): Promise<void>
   updateState(processId: string, state: string): Promise<void>
@@ -78,7 +78,7 @@ const TEMPLATE_APPLIED = "Confirme para aplicarla a los sílabos afectados: pier
 const PAUSE_TEMPLATE_CHANGED = `La plantilla cambió durante la pausa. ${TEMPLATE_APPLIED}`
 const CLOSED_TEMPLATE_CHANGED = `La plantilla cambió después de finalizar. ${TEMPLATE_APPLIED}`
 const PENDING_CHANGES =
-  "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador, volverán a Coordinación o perderán su contenido."
+  "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador o empezarán de cero."
 
 function reject(errors: Record<string, string[]>): never {
   throw new Rejected(validationError(errors))
@@ -260,7 +260,7 @@ export async function extendBoundProcessDeadline(original: Request, session: App
       const extension = locked.extensions + 1
       await tx.extendDeadline(locked.id, iso8601(requested), extension)
       if (change !== null && templatePlan?.summary.affected) await tx.adaptToTemplate(locked.id, templatePlan, change)
-      if (plan !== null) await tx.applyPlan(plan, convocationIds, locked.periodId)
+      if (plan !== null) await tx.applyPlan(plan, convocationIds)
       if (reopened.length > 0) await tx.generateReopened(reopened)
       await storeInternalNotifications(tx.notifications, {
         eventType: "proceso.plazo_extendido",

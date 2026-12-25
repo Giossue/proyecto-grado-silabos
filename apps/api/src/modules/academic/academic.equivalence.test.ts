@@ -100,7 +100,7 @@ const deletionTx: DeletionTx = {
   deletePeriod: async (id) => void log(`deletePeriod:${id}`),
   lockTeacherAssignment: async () => null,
   notifyTeacherLeaving: async (id) => void log(`notifyTeacherLeaving:${id}`),
-  deleteTeacherAssignment: async (id) => void log(`deleteTeacherAssignment:${id}`),
+  endTeacherAssignment: async (id) => void log(`endTeacherAssignment:${id}`),
   lockParallel: async (id) => (id === PARALLEL ? { id, code: "A" } : null),
   deleteParallelAssignments: async () => undefined,
   parallelHasTouchedSyllabus: async () => false,
@@ -180,7 +180,6 @@ const fakes = {
     scheduled: {
       careerParallels: async () => [{ id: PARALLEL, subjectId: SUBJECT, code: "A", shift: "matutina" }],
       parallelsWithSyllabus: async () => [],
-      parallelsWithTeacher: async () => [PARALLEL],
       parallelsWithSentSyllabus: async () => [],
       parallelsWithStartedSyllabus: async () => [],
       careerSubjects: async () => [{ id: SUBJECT, code: "SW-101", name: "Programación", cycle: 1, active: true, generatesSyllabus: true, modality: "presencial" }],

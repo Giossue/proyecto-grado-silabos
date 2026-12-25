@@ -42,15 +42,15 @@ export interface GovernanceWriteTx {
   lockPeriod(id: string): Promise<PeriodRow | null>
   lockActiveFaculty(id: string): Promise<boolean>
   careersOfFaculty(facultyId: string): Promise<string[]>
-  periodRunning(periodId: string): Promise<boolean>
+  /** Si el periodo tiene su proceso abierto o en pausa. */
+  periodInProcess(periodId: string): Promise<boolean>
   periodFinalized(periodId: string): Promise<boolean>
   updateColumns(entity: "facultad" | "carrera" | "periodo", id: string, columns: Record<string, unknown>): Promise<void>
   facultyHasActiveCareers(id: string): Promise<boolean>
   careerInProgress(id: string): Promise<boolean>
   retireCareerUsers(id: string, exceptUserId: string): Promise<number>
   setActive(entity: "facultad" | "carrera", id: string, active: boolean): Promise<void>
-  replace<T>(confirmed: boolean, change: () => Promise<T>, periodId: string | null): Promise<T>
-  guard<T>(confirmed: boolean, careerIds: string[] | null, change: () => Promise<T>, periodId: string | null): Promise<T>
+  guard<T>(confirmed: boolean, careerIds: string[], change: () => Promise<T>): Promise<T>
   sync(confirmed: boolean, careerIds: string[]): Promise<void>
 }
 
@@ -232,32 +232,22 @@ export async function createGovernanceRecord(request: Request, entity: string, d
   }
   if (Object.keys(errors).length > 0) return validationError(errors)
   return run(original, deps, async () => {
-    const id = await deps.transaction(async (tx) =>
-      tx.replace(
-        false,
-        async () => {
-          let created: string
-          if (entity === "facultad") {
-            created = await tx.createFaculty({ name: input.nombre as string })
-            const objectId = await storeFacultyLogo(tx, deps, created, input.nombre as string, logoOf(body) as UploadedFile)
-            await tx.updateColumns("facultad", created, { logo_archivo_id: objectId })
-          } else if (entity === "carrera") {
-            created = await tx.createCareer({
-              facultyId: input.faculty_id as string,
-              code: input.code as string,
-              name: input.nombre as string,
-            })
-            await tx.openCareerInProcess(created)
-          } else {
-            const startsOn = input.starts_on as string
-            const endsOn = input.ends_on as string
-            created = await tx.createPeriod({ code: periodLabel(startsOn, endsOn), startsOn, endsOn })
-          }
-          return created
-        },
-        null,
-      ),
-    )
+    const id = await deps.transaction(async (tx) => {
+      if (entity === "facultad") {
+        const created = await tx.createFaculty({ name: input.nombre as string })
+        const objectId = await storeFacultyLogo(tx, deps, created, input.nombre as string, logoOf(body) as UploadedFile)
+        await tx.updateColumns("facultad", created, { logo_archivo_id: objectId })
+        return created
+      }
+      if (entity === "carrera") {
+        const created = await tx.createCareer({ facultyId: input.faculty_id as string, code: input.code as string, name: input.nombre as string })
+        await tx.openCareerInProcess(created)
+        return created
+      }
+      const startsOn = input.starts_on as string
+      const endsOn = input.ends_on as string
+      return tx.createPeriod({ code: periodLabel(startsOn, endsOn), startsOn, endsOn })
+    })
     return apiJson({ message: "Registro institucional creado.", id }, 201)
   })
 }
@@ -316,7 +306,7 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
       if (entity === "periodo") {
         const period = await tx.lockPeriod(recordId)
         if (period === null) throw new Missing(MODELS.period, recordId)
-        if (await tx.periodRunning(period.id)) throw new Rejected(validationError({ process: [CONVOCATION_LOCK_REASON] }))
+        if (await tx.periodInProcess(period.id)) throw new Rejected(validationError({ process: [CONVOCATION_LOCK_REASON] }))
         if (await tx.periodFinalized(period.id)) throw new Rejected(validationError({ record: [FINALIZED_PERIOD] }))
         const startsOn = input.starts_on as string
         const endsOn = input.ends_on as string
@@ -325,21 +315,8 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
           ["fecha_inicio_periodo", period.startsOn, startsOn],
           ["fecha_fin_periodo", period.endsOn, endsOn],
         ]
-        await tx.replace(
-          confirmed,
-          () =>
-            tx.guard(
-              confirmed,
-              null,
-              async () => {
-                const dirty = columns.filter(([, before, after]) => before !== after).map(([column, before, after]) => ({ column, before, after }))
-                if (dirty.length === 0) return
-                await tx.updateColumns("periodo", period.id, Object.fromEntries(dirty.map((item) => [item.column, item.after])))
-              },
-              period.id,
-            ),
-          period.id,
-        )
+        const dirty = columns.filter(([, before, after]) => before !== after)
+        if (dirty.length > 0) await tx.updateColumns("periodo", period.id, Object.fromEntries(dirty.map(([column, , after]) => [column, after])))
         return
       }
       if (entity === "facultad") {
@@ -366,7 +343,6 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
             }
             await tx.sync(confirmed, await tx.careersOfFaculty(faculty.id))
           },
-          null,
         )
         return
       }
@@ -388,7 +364,6 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
           await tx.updateColumns("carrera", career.id, Object.fromEntries(dirty.map((item) => [item.column, item.after])))
           await tx.sync(confirmed, [career.id])
         },
-        null,
       )
     })
   }
@@ -404,30 +379,24 @@ export async function setGovernanceStatus(request: Request, entity: string, reco
   if (errors !== null) return validationError(errors)
   const active = requestBoolean(input.active)
   return run(original, deps, async () => {
-    await deps.transaction(async (tx) =>
-      tx.replace(
-        false,
-        async () => {
-          const record = entity === "facultad" ? await tx.lockFaculty(recordId) : await tx.lockCareer(recordId)
-          if (record === null) throw new Missing(entity === "facultad" ? MODELS.faculty : MODELS.career, recordId)
-          if (!active) {
-            const blocked =
-              entity === "facultad"
-                ? (await tx.facultyHasActiveCareers(record.id))
-                  ? "Desactive primero las carreras activas de esta facultad."
-                  : null
-                : (await tx.careerInProgress(record.id))
-                  ? "La carrera participa en un proceso de sílabos en curso. Espere a que se cierre."
-                  : null
-            if (blocked !== null) throw new Rejected(validationError({ record: [blocked] }))
-            if (entity === "carrera") await tx.retireCareerUsers(record.id, session.user.id)
-          }
-          await tx.setActive(entity as "facultad" | "carrera", record.id, active)
-          if (entity === "carrera" && active) await tx.openCareerInProcess(record.id)
-        },
-        null,
-      ),
-    )
+    await deps.transaction(async (tx) => {
+      const record = entity === "facultad" ? await tx.lockFaculty(recordId) : await tx.lockCareer(recordId)
+      if (record === null) throw new Missing(entity === "facultad" ? MODELS.faculty : MODELS.career, recordId)
+      if (!active) {
+        const blocked =
+          entity === "facultad"
+            ? (await tx.facultyHasActiveCareers(record.id))
+              ? "Desactive primero las carreras activas de esta facultad."
+              : null
+            : (await tx.careerInProgress(record.id))
+              ? "La carrera participa en un proceso de sílabos en curso. Espere a que se cierre."
+              : null
+        if (blocked !== null) throw new Rejected(validationError({ record: [blocked] }))
+        if (entity === "carrera") await tx.retireCareerUsers(record.id, session.user.id)
+      }
+      await tx.setActive(entity as "facultad" | "carrera", record.id, active)
+      if (entity === "carrera" && active) await tx.openCareerInProcess(record.id)
+    })
     return apiJson({ message: active ? "Registro reactivado." : "Registro desactivado sin borrar su historial." })
   })
 }

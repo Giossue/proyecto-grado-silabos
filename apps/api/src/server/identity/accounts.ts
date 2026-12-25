@@ -27,15 +27,13 @@ export interface AccountTx {
   effectiveRoles(userId: string): Promise<string[]>
   lockEffectiveGrants(userId: string): Promise<RoleGrant[]>
   lockCurrentCoordinator(careerId: string | null, exceptUserId: string): Promise<{ grantId: string; userId: string; userName: string } | null>
-  guardHandover(careerId: string, confirmed: boolean, afterCommit: AfterCommit, now: number): Promise<void>
-  returnApprovals(careerId: string, afterCommit: AfterCommit, now: number): Promise<string[]>
   findGrant(userId: string, role: string, careerId: string | null, activeFirst: boolean): Promise<RoleGrant | null>
   lockActiveGrant(userId: string, role: string, careerId: string): Promise<RoleGrant | null>
   insertGrant(userId: string, role: string, careerId: string | null, at: number): Promise<RoleGrant>
   setGrantActive(id: string, active: boolean): Promise<void>
   invitationRole(userId: string): Promise<{ role: string; careerLabel: string | null } | null>
   lockActiveParallelAssignments(grantId: string): Promise<string[]>
-  deleteParallelAssignment(id: string): Promise<void>
+  endParallelAssignment(id: string): Promise<void>
   closeParallelAssignments(userId: string): Promise<number>
   lockEffectiveCoordinations(userId: string): Promise<{ id: string; label: string }[]>
   isEffectiveAdministrator(userId: string): Promise<boolean>
@@ -120,7 +118,7 @@ export async function resendActivation(ctx: ActionContext, target: Account, reas
   await issueInvitation(ctx, locked)
 }
 
-export type RoleRequest = { roleCode: string; careerId: string | null; replaceCoordinator: boolean; confirmed?: boolean }
+export type RoleRequest = { roleCode: string; careerId: string | null; replaceCoordinator: boolean }
 
 export async function assignRole(ctx: ActionContext, target: { id: string }, request: RoleRequest): Promise<void> {
   const { tx } = ctx
@@ -132,9 +130,7 @@ export async function assignRole(ctx: ActionContext, target: { id: string }, req
     const holder = await tx.lockCurrentCoordinator(careerId, target.id)
     if (holder !== null) {
       if (request.replaceCoordinator !== true) throw invalid("replace_coordinator", `La carrera ya tiene como coordinador a ${holder.userName}.`)
-      await tx.guardHandover(String(careerId), request.confirmed === true, ctx.afterCommit, ctx.now)
       await tx.setGrantActive(holder.grantId, false)
-      await tx.returnApprovals(String(careerId), ctx.afterCommit, ctx.now)
     }
   }
   const grant = await tx.findGrant(target.id, role, careerId, false)
@@ -209,7 +205,7 @@ export async function removeUserRole(ctx: ActionContext, target: { id: string },
     if (!(await ctx.tx.lockEffectiveGrants(ctx.actorId)).some((grant) => grant.role === ROLE_ADMINISTRATOR)) throw invalid("role", "Su cuenta ya no tiene el rol de Administrador.")
   }
   if (assignment.role === ROLE_TEACHER) {
-    for (const id of await ctx.tx.lockActiveParallelAssignments(assignment.id)) await ctx.tx.deleteParallelAssignment(id)
+    for (const id of await ctx.tx.lockActiveParallelAssignments(assignment.id)) await ctx.tx.endParallelAssignment(id)
   }
   await ctx.tx.setGrantActive(assignment.id, false)
   if (!own) await ctx.tx.deleteSessions(target.id)
@@ -266,7 +262,7 @@ export async function removeCareerTeacher(ctx: ActionContext, target: { id: stri
   const grant = await tx.lockActiveGrant(target.id, ROLE_TEACHER, careerId)
   if (grant === null) throw new Missing(MODELS.roleAssignment)
   const parallels = await tx.lockActiveParallelAssignments(grant.id)
-  for (const id of parallels) await tx.deleteParallelAssignment(id)
+  for (const id of parallels) await tx.endParallelAssignment(id)
   await tx.setGrantActive(grant.id, false)
   if ((await tx.effectiveRoles(target.id)).length === 0) {
     await revokeSessions(ctx, target.id)

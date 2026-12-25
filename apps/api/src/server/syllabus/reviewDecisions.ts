@@ -29,8 +29,7 @@ export interface ReviewDecisionTx {
   teachersFor(syllabusId: string): Promise<string[]>
   lockedDecisionBlock(syllabusId: string): Promise<string | null>
   decisionBlock(syllabusId: string): Promise<string | null>
-  restartSyllabus(syllabus: DecisionSyllabus): Promise<string>
-  startBlank(syllabusId: string, now: number): Promise<void>
+  returnToDraft(syllabusId: string): Promise<void>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   latestRevisionId(syllabusId: string): Promise<string | null>
   lockRevision(id: string): Promise<DecisionRevision | null>
@@ -159,13 +158,14 @@ export function decisionSyllabusBinder(syllabusId: string, deps: Pick<ReviewDeci
   }
 }
 
-export async function resetSyllabus(request: Request, syllabusId: string, deps: ReviewDecisionDeps): Promise<Response> {
+export async function returnSyllabusToDraft(request: Request, syllabusId: string, deps: ReviewDecisionDeps): Promise<Response> {
   const bound = await requireBound(request, decisionSyllabusBinder(syllabusId, deps), deps.bridge)
   if (bound instanceof Response) return bound
-  return resetSyllabusFor(request, bound.session, bound.bound, deps)
+  return returnSyllabusToDraftFor(request, bound.session, bound.bound, deps)
 }
 
-export async function resetSyllabusFor(request: Request, session: AppSession, syllabus: DetailSyllabus, deps: ReviewDecisionDeps): Promise<Response> {
+/** Devuelve al docente un sílabo aprobado, con sus respuestas y su historial. */
+export async function returnSyllabusToDraftFor(request: Request, session: AppSession, syllabus: DetailSyllabus, deps: ReviewDecisionDeps): Promise<Response> {
   const original = request.clone()
   if (syllabus.state !== "aprobado" || !hasRole(session, ROLE_COORDINATOR) || !mayReview(session, syllabus)) return forbidden()
   const block = decisionBlock(syllabus)
@@ -177,19 +177,11 @@ export async function resetSyllabusFor(request: Request, session: AppSession, sy
     await deps.transaction(async (tx) => {
       const locked = await tx.lockSyllabus(syllabus.id)
       if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
-      if (locked.state !== "aprobado") reject("Solo se reinicia un sílabo aprobado.")
+      if (locked.state !== "aprobado") reject("Solo se devuelve a borrador un sílabo aprobado.")
       const current = await tx.decisionBlock(locked.id)
       if (current !== null) reject(current)
-      const teachers = await tx.teachersFor(locked.id)
-      const fresh = await tx.restartSyllabus(locked)
-      await tx.startBlank(fresh, deps.now())
-      await scheduleWorkflowNotification(tx.notifications, {
-        syllabusId: fresh,
-        eventType: "silabo.eliminado",
-        deduplicationKey: `silabo.eliminado:${fresh}`,
-        recipientIds: teachers,
-      })
+      await tx.returnToDraft(locked.id)
     })
-    return apiJson({ message: "Sílabo reiniciado." })
+    return apiJson({ message: "Sílabo devuelto a borrador." })
   })
 }

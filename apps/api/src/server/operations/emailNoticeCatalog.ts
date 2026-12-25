@@ -1,8 +1,5 @@
-const SYLLABUS_RESTARTED = "silabo.reiniciado"
-
 const SWITCH_OF: Record<string, string> = {
-  "silabo.eliminado": SYLLABUS_RESTARTED,
-  "silabo.regenerado": SYLLABUS_RESTARTED,
+  "silabo.regenerado": "silabo.reiniciado",
   "proceso.plantilla_rehecho": "silabo.devuelto_borrador",
 }
 

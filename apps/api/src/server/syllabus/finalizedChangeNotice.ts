@@ -1,7 +1,6 @@
 import { Prisma } from "../../generated/prisma/client"
 import { uuidList } from "../../prisma/sql"
 import { phpEquals, type PhpRecord } from "../configuration/phpValues"
-import { decidedHandovers } from "./coordinationHandover"
 import { institutionalTemplateProblem } from "./convocationWriteStore"
 import { dataGet } from "./identificationCard"
 import { idsIn, InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
@@ -12,7 +11,7 @@ import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 export const FINALIZED_MODE = "convocatoria_finalizada"
 export const ANOTHER_IN_PROGRESS = "Hay otro proceso de sílabos en curso; finalícelo antes de reabrir este"
 export const TEMPLATE_NOT_READY = "La plantilla no está lista para usarse. Complétela; «Antes de empezar» indica qué falta."
-const REOPEN_PATHS = ["parallel.code", "parallel.shift", "scheduled_subject.period"]
+const REOPEN_PATHS = ["parallel.code", "parallel.shift"]
 
 export type ExtensibleProcess = { id: string; state: string; dueAt: number; extensions: number; periodEndsOn: string }
 
@@ -63,8 +62,8 @@ export class FinalizedChangeNotice {
     this.executor = work.executor
   }
 
-  async guard<T>(confirmed: boolean, careerIds: string | string[] | null, change: () => Promise<T>, subjectIds: string[] | null = null, periodId: string | null = null): Promise<T> {
-    const convocations = confirmed ? [] : await this.reopenable(careerIds, periodId)
+  async guard<T>(confirmed: boolean, careerIds: string | string[], change: () => Promise<T>, subjectIds: string[] | null = null): Promise<T> {
+    const convocations = confirmed ? [] : await this.reopenable(careerIds)
     if (convocations.length === 0) return change()
     const ids = convocations.map((convocation) => convocation.id)
     const before = await this.reaching(ids, subjectIds)
@@ -73,15 +72,7 @@ export class FinalizedChangeNotice {
     return result
   }
 
-  async guardHandover(confirmed: boolean, careerId: string): Promise<void> {
-    const convocations = confirmed ? [] : await this.reopenable(careerId, null)
-    if (convocations.length === 0) return
-    const syllabi = await this.work.syllabi(Prisma.sql`silabos.convocatoria_carrera_id in (${uuidList(convocations.map((convocation) => convocation.id))}) and ${SYLLABUS_ALIVE}`)
-    if ((await decidedHandovers(this.executor, syllabi)).length > 0) throw this.warning(convocations)
-  }
-
-  private async reopenable(careerIds: string | string[] | null, periodId: string | null): Promise<ReopenableConvocation[]> {
-    if (careerIds === null && periodId === null) return []
+  private async reopenable(careerIds: string | string[]): Promise<ReopenableConvocation[]> {
     const today = institutionDay(this.now)
     const processes = await rowsOf<{ id: string; state: string; due_at: number; extensions: number; ends_on: string }>(
       this.executor,
@@ -92,8 +83,7 @@ export class FinalizedChangeNotice {
           and not exists (select 1 from convocatorias_universidad posterior
             inner join periodos_academicos periodo_posterior on periodo_posterior.periodo_academico_id = posterior.periodo_academico_id
             where posterior.convocatoria_universidad_id <> proceso.convocatoria_universidad_id
-              and (posterior.estado_convocatoria_universidad in ('en_curso', 'pausado') or periodo_posterior.fecha_inicio_periodo > periodo.fecha_inicio_periodo))
-          ${periodId === null ? Prisma.empty : Prisma.sql`and proceso.periodo_academico_id = ${periodId}::uuid`}`,
+              and (posterior.estado_convocatoria_universidad in ('en_curso', 'pausado') or periodo_posterior.fecha_inicio_periodo > periodo.fecha_inicio_periodo))`,
     )
     const reopenable: string[] = []
     for (const process of processes) {
@@ -105,8 +95,7 @@ export class FinalizedChangeNotice {
       if (reason === null || reason === TEMPLATE_NOT_READY) reopenable.push(process.id)
     }
     if (reopenable.length === 0) return []
-    const careers =
-      typeof careerIds === "string" ? Prisma.sql`and convocatoria.carrera_id = ${careerIds}::uuid` : Array.isArray(careerIds) ? Prisma.sql`and ${idsIn(Prisma.sql`convocatoria.carrera_id`, careerIds)}` : Prisma.empty
+    const careers = typeof careerIds === "string" ? Prisma.sql`and convocatoria.carrera_id = ${careerIds}::uuid` : Prisma.sql`and ${idsIn(Prisma.sql`convocatoria.carrera_id`, careerIds)}`
     return rowsOf<ReopenableConvocation>(
       this.executor,
       Prisma.sql`select convocatoria.convocatoria_carrera_id::text as id, periodo.codigo_periodo_academico as period

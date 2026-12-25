@@ -52,13 +52,13 @@ export async function openTeacherSyllabus(page: Page, subject: string, parallel 
   await expect(page.getByRole("heading", { level: 1, name: subject })).toBeVisible()
 }
 
-export async function restartFromReview(page: Page): Promise<void> {
+export async function returnToDraftFromReview(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Más" }).click()
-  await page.getByRole("menuitem", { name: "Reiniciar sílabo" }).click()
-  const confirm = page.getByRole("dialog", { name: "¿Reiniciar sílabo?" })
-  const reset = page.waitForResponse((response) => /\/reset$/.test(response.url()) && response.request().method() === "POST")
-  await confirm.getByRole("button", { name: "Reiniciar sílabo" }).click()
-  expect((await reset).status()).toBe(200)
+  await page.getByRole("menuitem", { name: "Devolver a borrador" }).click()
+  const confirm = page.getByRole("dialog", { name: "¿Devolver a borrador?" })
+  const returned = page.waitForResponse((response) => /\/return-to-draft$/.test(response.url()) && response.request().method() === "POST")
+  await confirm.getByRole("button", { name: "Devolver a borrador" }).click()
+  expect((await returned).status()).toBe(200)
 }
 
 export async function openCoordinationReview(page: Page, subject: string): Promise<void> {
