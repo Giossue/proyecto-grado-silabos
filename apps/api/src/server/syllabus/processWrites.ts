@@ -49,7 +49,7 @@ export interface ProcessWriteTx {
   lockOtherProcesses(processId: string): Promise<void>
   anotherInProgress(processId: string): Promise<boolean>
   templateChange(processId: string, reference: "pause" | "reopen"): Promise<TemplateChange | null>
-  templateImpact(processId: string, convocationIds: string[] | null): Promise<TemplatePlan>
+  templateImpact(processId: string, convocationIds: string[] | null, restarting?: string[]): Promise<TemplatePlan>
   adaptToTemplate(processId: string, plan: TemplatePlan, change: TemplateChange): Promise<void>
   convocationsToReopen(processId: string): Promise<string[]>
   reopenPlan(convocationIds: string[], processId: string, finalized: boolean): Promise<ReopenPlan>
@@ -60,6 +60,8 @@ export interface ProcessWriteTx {
   updateState(processId: string, state: string): Promise<void>
   /** Desde ahora se responde con el formulario vigente de la plantilla. */
   adoptForm(processId: string): Promise<void>
+  /** Antes de tocar nada, lo escrito en esos paralelos queda a nombre de su autor. */
+  keepWork(parallelIds: string[]): Promise<void>
   extendDeadline(processId: string, dueAt: string, extension: number): Promise<void>
   teachersWithPendingWork(processId: string): Promise<string[]>
 }
@@ -255,7 +257,7 @@ export async function extendBoundProcessDeadline(original: Request, session: App
         plan = await tx.reopenPlan(convocationIds, locked.id, locked.finalized)
         const pending = Object.values(plan.counts).reduce((sum, value) => sum + value, 0) > 0 ? plan.counts : null
         if (change !== null) {
-          templatePlan = await tx.templateImpact(locked.id, convocationIds)
+          templatePlan = await tx.templateImpact(locked.id, convocationIds, plan.restarted)
           if (templatePlan.summary.affected && !requestBoolean(input.confirmar_rehacer)) return { code: "plantilla_cambiada", impact: templatePlan.summary, pending }
         }
         if (pending !== null && !requestBoolean(input.confirmar_cambios)) return { code: "cambios_pendientes", counts: pending }
@@ -263,6 +265,7 @@ export async function extendBoundProcessDeadline(original: Request, session: App
       }
       const extension = locked.extensions + 1
       await tx.extendDeadline(locked.id, iso8601(requested), extension)
+      if (plan !== null) await tx.keepWork(plan.teachers.map(({ parallelId }) => parallelId))
       if (change !== null && templatePlan !== null) await tx.adaptToTemplate(locked.id, templatePlan, change)
       if (reopening) await tx.adoptForm(locked.id)
       if (plan !== null) await tx.applyPlan(plan, convocationIds)

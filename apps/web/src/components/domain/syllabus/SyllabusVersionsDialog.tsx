@@ -19,6 +19,7 @@ import { keptVersionQuery, syllabusVersionQuery, syllabusVersionsQuery } from "@
 
 const REASONS: Record<VersionReason, string> = {
   avance: "Avance guardado",
+  envio: "Enviado a revisión",
   respuesta_borrada: "Antes de borrar una respuesta",
   copia_paralelo: "Antes de copiar otro paralelo",
   recuperacion: "Antes de recuperar otra versión",
@@ -28,6 +29,9 @@ const REASONS: Record<VersionReason, string> = {
 
 const ALL = "todo"
 const LOAD_ERROR = "No se pudo cargar el contenido"
+
+/** «Al dejar el paralelo · 20 dic 2026». */
+export const versionDetail = ({ reason, saved_at }: SyllabusVersion): string => `${REASONS[reason]} · ${formatDateDisplay(saved_at, { dateStyle: "medium" })}`
 
 type Section = SyllabusVersionDetail["sections"][number]
 type Owner = { id: string; parallel: string; period: string }
@@ -132,7 +136,6 @@ export function SyllabusVersionsDialog({ syllabus, open, onOpenChange, onRestore
   const answers = sections.flatMap((section) => section.answers)
 
   const changeOpen = (value: boolean): void => {
-    if (busy !== null) return
     onOpenChange(value)
     if (!value) setChosen(null)
   }

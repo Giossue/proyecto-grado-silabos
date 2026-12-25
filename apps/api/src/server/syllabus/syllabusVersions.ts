@@ -97,7 +97,7 @@ export async function restoreVersionFor(request: Request, { session, syllabus }:
       if (question !== null && !Object.hasOwn(recovered, question)) throw new Rejected(validationError({ pregunta: [NOT_USABLE] }))
       const now = deps.now()
       const current = await tx.storedAnswers(locked.id)
-      await tx.keepVersion(locked.id, "recuperacion", now)
+      await tx.keepVersion(locked.id, "recuperacion", now, session.user.id)
       await tx.saveAnswers(locked.id, { ...current, ...(question === null ? recovered : { [question]: recovered[question] }) })
       await tx.copied(locked.id, locked.version + 1, now, locked.state === "correccion_solicitada" ? locked.state : "borrador")
       return payloadWithin(tx, request, session, locked.id, deps)

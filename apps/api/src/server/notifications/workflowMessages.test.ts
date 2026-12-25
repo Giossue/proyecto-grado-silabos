@@ -36,7 +36,7 @@ describe("avisos de sílabos por elaborar", () => {
   it("dicen qué pasó con el paralelo y con su sílabo", () => {
     expect(parallelNotice("Redes", "A", "sin_docente")).toEqual(["Proceso de sílabos", "Redes, paralelo A. El paralelo ya no está a su cargo. Lo que haya escrito en su sílabo queda en «Mis sílabos»."])
     expect(parallelNotice("Redes", "A", "otro_docente")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente. Lo que haya escrito en su sílabo queda en «Mis sílabos».")
-    expect(parallelNotice("Redes", "A", "otro_docente_aprobado")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva.")
+    expect(parallelNotice("Redes", "A", "otro_docente_aprobado")[1]).toBe("Redes, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva y puede consultarlo en «Mis sílabos».")
     expect(parallelNotice("Redes", "A", "recibe_aprobado")[1]).toBe("Redes, paralelo A. El paralelo está a su cargo; su sílabo ya está aprobado.")
     expect(parallelNotice("Redes", "A", "regresa")[1]).toBe("Redes, paralelo A. El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.")
   })

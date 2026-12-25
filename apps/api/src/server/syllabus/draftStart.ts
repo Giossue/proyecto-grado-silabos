@@ -40,7 +40,7 @@ export interface DraftStartTx extends Pick<AnswersTx, "templateForm" | "storedAn
   previousAnswers(syllabusId: string, userId: string): Promise<EarlierAnswers | null>
   version(id: string, syllabusId: string, userId: string): Promise<StoredVersion | null>
   /** Guarda cómo estaba el sílabo antes de reemplazar lo escrito. */
-  keepVersion(syllabusId: string, reason: Extract<VersionReason, "copia_paralelo" | "recuperacion">, now: number): Promise<void>
+  keepVersion(syllabusId: string, reason: Extract<VersionReason, "copia_paralelo" | "recuperacion">, now: number, person: string): Promise<void>
   start(syllabusId: string, now: number): Promise<void>
   copied(syllabusId: string, version: number, now: number, state: string): Promise<void>
 }
@@ -181,7 +181,7 @@ export async function copySyllabusContentFor(request: Request, auth: DraftStartB
         }
         if (locked.version !== lockVersion) throw new Rejected(conflict(original, locked.version))
         const now = deps.now()
-        await tx.keepVersion(locked.id, "copia_paralelo", now)
+        await tx.keepVersion(locked.id, "copia_paralelo", now, session.user.id)
         await tx.saveAnswers(locked.id, acceptedAnswers(await formOf(tx), await tx.storedAnswers(source.id)))
         const version = locked.version + 1
         await tx.copied(locked.id, version, now, locked.state === "correccion_solicitada" ? locked.state : "borrador")

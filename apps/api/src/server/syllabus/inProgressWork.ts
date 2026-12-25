@@ -16,7 +16,7 @@ import { dataGet } from "./identificationCard"
 import { openCurriculum, WRITER } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, RETURNED_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn, type AnswersTx } from "./teacherAnswersStore"
-import { forgetVersions, keepVersions } from "./syllabusVersionStore"
+import { forgetVersions, keepVersions, keepWorkOnLeaving } from "./syllabusVersionStore"
 import type { SyllabusImpact } from "./templateImpact"
 import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
@@ -265,9 +265,8 @@ export class InProgressWork {
         where asignacion.asignacion_paralelo_id = ${assignmentId}::uuid and asignacion.asignacion_paralelo_activa = true limit 1`,
     )
     if (!left) return
-    const syllabi = await this.ofParallel(left.parallel_id)
-    await keepVersions(this.executor, syllabi.filter((syllabus) => syllabus.state !== "aprobado").map((syllabus) => syllabus.id), "cambio_docente", this.now(), left.user_id)
-    await this.notifyParallel(syllabi, [left.user_id], "sin_docente")
+    await keepWorkOnLeaving(this.executor, Prisma.sql`asignacion.asignacion_paralelo_id = ${assignmentId}::uuid`, this.now())
+    await this.notifyParallel(await this.ofParallel(left.parallel_id), [left.user_id], "sin_docente")
   }
 
   /** Le avisa a quien vuelve a un paralelo que sigue con el sílabo que ya tenía. */
@@ -297,13 +296,21 @@ export class InProgressWork {
     return row?.id ?? null
   }
 
-  /** El docente nuevo empieza de cero. Un sílabo aprobado no se toca: sigue valiendo para el paralelo. */
-  async restartForParallel(parallelId: string, previousTeacher: string | null = null): Promise<number> {
+  /** Lo escrito en los sílabos en curso de esos paralelos queda a nombre de su autor, antes de que algo lo cambie. */
+  async keepWorkOf(parallelIds: string[]): Promise<void> {
+    for (const parallelId of parallelIds) await keepVersions(this.executor, (await this.ofParallel(parallelId)).map((syllabus) => syllabus.id), "cambio_docente", this.now())
+  }
+
+  /**
+   * El docente nuevo empieza de cero. Un sílabo aprobado no se toca: sigue valiendo para el paralelo.
+   * `writer` es quien escribió el sílabo, leído antes de asignar al nuevo: un guardado del mismo segundo no puede pasar a su nombre.
+   */
+  async restartForParallel(parallelId: string, previousTeacher: string | null = null, writer: string | null = null): Promise<number> {
     const syllabi = await this.ofParallel(parallelId, { lock: true })
     const approved = syllabi.filter((syllabus) => syllabus.state === "aprobado")
     const restarted = syllabi.filter((syllabus) => syllabus.state !== "aprobado")
-    await keepVersions(this.executor, restarted.map((syllabus) => syllabus.id), "cambio_docente", this.now(), previousTeacher)
-    if (restarted.length > 0) await this.deleteAggregates(restarted.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
+    await keepVersions(this.executor, syllabi.map((syllabus) => syllabus.id), "cambio_docente", this.now(), writer)
+    if (restarted.length > 0) await this.deleteAggregates(restarted.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" }, true)
     for (const syllabus of restarted) {
       const parallel = await this.parallelById(syllabus.parallelId)
       if (parallel?.generates === false) continue
@@ -380,7 +387,7 @@ export class InProgressWork {
 
   async applyTemplateImpact(syllabus: WorkSyllabus, impact: SyllabusImpact): Promise<void> {
     if (!impact.affected && !impact.moved) return
-    if (impact.lost) await keepVersions(this.executor, [syllabus.id], "cambio_plantilla", this.now())
+    if (impact.lost || impact.corrected.length > 0) await keepVersions(this.executor, [syllabus.id], "cambio_plantilla", this.now())
     await this.answers.saveAnswers(syllabus.id, impact.answers)
     await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${impact.backToDraft ? "borrador" : syllabus.state}, version_borrador = ${syllabus.version + 1}
       where silabo_id = ${syllabus.id}::uuid`)
@@ -555,12 +562,12 @@ export class InProgressWork {
     return revisionIds
   }
 
-  async deleteAggregates(syllabusIds: string[], ending: SyllabusEnding): Promise<void> {
+  async deleteAggregates(syllabusIds: string[], ending: SyllabusEnding, teacherChanged = false): Promise<void> {
     const revisionIds = await this.clearHistory(syllabusIds)
     const resources = [...syllabusIds, ...revisionIds]
     if (resources.length > 0) await this.executor.$executeRaw(Prisma.sql`delete from notificaciones where recurso_id in (${uuidList(resources)})`)
     if (syllabusIds.length === 0) return
-    await forgetVersions(this.executor, syllabusIds)
+    await forgetVersions(this.executor, syllabusIds, teacherChanged)
     await keepChatsOf(this.executor, Prisma.sql`silabos.silabo_id in (${uuidList(syllabusIds)})`, ending)
     await this.executor.$executeRaw(Prisma.sql`delete from silabos where silabo_id in (${uuidList(syllabusIds)}) and ${SYLLABUS_ALIVE}`)
   }

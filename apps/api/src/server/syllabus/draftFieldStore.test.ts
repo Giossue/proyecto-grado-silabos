@@ -62,15 +62,15 @@ describe("draft field store", () => {
 
   it("keeps the whole syllabus before a long answer is erased, and otherwise only once per hour of work", async () => {
     const erased = recordingDb()
-    await draftTx(erased.db).keepProgress(SYLLABUS, 1_800_000_000, true)
-    expect(erased.queries).toHaveLength(1)
-    expect(text(erased.queries[0])).toMatch(/^insert into versiones_silabo /)
-    expect(erased.queries[0].values).toContain("respuesta_borrada")
+    await draftTx(erased.db).keepProgress(SYLLABUS, 1_800_000_000, "docente", true)
+    expect(erased.queries.map((query) => text(query).split(" ").slice(0, 3).join(" "))).toEqual(["insert into versiones_silabo", "delete from versiones_silabo"])
+    expect(erased.queries[0].values).toEqual(expect.arrayContaining(["respuesta_borrada", "docente"]))
 
     const writing = recordingDb()
-    await draftTx(writing.db).keepProgress(SYLLABUS, 1_800_000_000, false)
+    await draftTx(writing.db).keepProgress(SYLLABUS, 1_800_000_000, "docente", false)
     expect(writing.queries.map((query) => text(query).split(" ").slice(0, 3).join(" "))).toEqual(["insert into versiones_silabo", "delete from versiones_silabo"])
     expect(text(writing.queries[0])).toContain("- interval '1 hour'")
+    expect(writing.queries[0].values).toContain("docente")
   })
 
   it("opening a syllabus fixes when it was prepared but keeps its state", async () => {

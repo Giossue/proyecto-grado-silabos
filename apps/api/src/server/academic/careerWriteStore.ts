@@ -153,8 +153,8 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
         values (${id}::uuid, ${roleId}::uuid, ${parallelId}::uuid, true, ${fromEpoch(now)})`
       return id
     },
-    async restartForParallel(parallelId, previousTeacher) {
-      await progress.restartForParallel(parallelId, previousTeacher)
+    async restartForParallel(parallelId, previousTeacher, writer) {
+      await progress.restartForParallel(parallelId, previousTeacher, writer)
     },
     notifyTeacherReturned: (parallelId, userId) => progress.notifyTeacherReturned(parallelId, userId),
     syllabusWriter: (parallelId) => progress.writerOf(parallelId),

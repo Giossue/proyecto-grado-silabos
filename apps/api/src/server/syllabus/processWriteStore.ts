@@ -12,7 +12,7 @@ import { adaptProcessToTemplate, convocationsToReopen, planTemplateChange, Reope
 import { processRepositoryOn } from "./processQueries"
 import type { ProcessWriteDeps, ProcessWriteTx } from "./processWrites"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
-import { adoptCurrentForm } from "./syllabusVersionStore"
+import { adoptCurrentForm, leftBehind } from "./syllabusVersionStore"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`
@@ -73,7 +73,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
       const [row] = await rowsOf<{ total: number }>(
         executor,
         Prisma.sql`select (select count(*) from silabos where silabos.convocatoria_carrera_id in (${uuidList(convocationIds)}) and silabos.estado_silabo <> 'sin_iniciar')::int
-          + (select count(*) from versiones_silabo where versiones_silabo.convocatoria_carrera_id in (${uuidList(convocationIds)}))::int as total`,
+          + (select count(*) from versiones_silabo where versiones_silabo.convocatoria_carrera_id in (${uuidList(convocationIds)}) and ${leftBehind("versiones_silabo")})::int as total`,
       )
       return Number(row?.total ?? 0)
     },
@@ -99,7 +99,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     },
     anotherInProgress: (processId) => anotherProcessInProgress(executor, processId),
     templateChange: (processId, reference) => templateChangedSince(executor, reference === "pause" ? "pausado_en" : "reopen", processId),
-    templateImpact: (processId, convocationIds) => planTemplateChange(work, processId, convocationIds),
+    templateImpact: (processId, convocationIds, restarting) => planTemplateChange(work, processId, convocationIds, restarting),
     adaptToTemplate: (processId, plan, change) => adaptProcessToTemplate(work, processId, plan, change),
     convocationsToReopen: (processId) => convocationsToReopen(executor, processId),
     reopenPlan: (convocationIds, processId, finalized) => catchUp.plan(convocationIds, processId, finalized),
@@ -130,6 +130,7 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
       await executor.$executeRaw`update convocatorias_universidad set estado_convocatoria_universidad = ${state} where convocatorias_universidad.convocatoria_universidad_id = ${processId}::uuid`
     },
     adoptForm: (processId) => adoptCurrentForm(executor, processId),
+    keepWork: (parallelIds) => work.keepWorkOf(parallelIds),
     async extendDeadline(processId, dueAt, extension) {
       await executor.$executeRaw`update convocatorias_universidad set fecha_entrega = ${dueAt}::timestamptz, cantidad_prorrogas = ${extension}
         where convocatorias_universidad.convocatoria_universidad_id = ${processId}::uuid`

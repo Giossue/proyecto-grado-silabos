@@ -136,7 +136,7 @@ describe("TeacherSyllabiPage", () => {
 
     const section = container.querySelector<HTMLElement>("[data-kept-versions]")!
     expect(section.textContent).toContain("Paralelos que ya no están a su cargo")
-    expect(section.textContent).toMatch(/Redes, paralelo B.*Conserva lo que escribió hasta el 20 dic 2026/)
+    expect(section.textContent).toMatch(/Redes, paralelo B.*Al dejar el paralelo · 20 dic 2026/)
     fireEvent.click(within(section).getByRole("button"))
     await flush()
     expect(getKeptVersion).toHaveBeenCalledWith("v1")

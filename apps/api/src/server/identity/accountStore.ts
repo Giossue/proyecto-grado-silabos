@@ -2,7 +2,9 @@ import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { fromEpoch, hasRows } from "../../prisma/sql"
+import { systemNow } from "../shared/clock"
 import { careerLabelSql } from "../syllabus/syllabusSql"
+import { keepWorkOnLeaving } from "../syllabus/syllabusVersionStore"
 import { CREDENTIAL_PROVIDER } from "../auth/credentialProvider"
 import { uuid7 } from "../http/uuid7"
 import type { Account, AccountRepository, AccountTx, RoleGrant } from "./accounts"
@@ -112,6 +114,7 @@ export function accountTx(db: Db): AccountTx {
       return found.map((row) => row.id)
     },
     async endParallelAssignment(id) {
+      await keepWorkOnLeaving(db, Prisma.sql`asignacion.asignacion_paralelo_id = ${id}::uuid`, systemNow())
       await db.$executeRaw`update "asignaciones_paralelo" set "asignacion_paralelo_activa" = ${false} where "asignaciones_paralelo"."asignacion_paralelo_id" = ${id}`
     },
     closeParallelAssignments: (userId) =>

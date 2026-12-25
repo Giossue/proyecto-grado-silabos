@@ -40,6 +40,20 @@ describe("respuestas sin guardar en el equipo", () => {
     expect(own.all().objetivo).toMatchObject({ answer: "Uno dos", base: stableJson("Uno") })
   })
 
+  it("recuerda lo que se mandó sin recibir respuesta mientras se sigue escribiendo, y lo olvida al confirmarse", () => {
+    const own = unsavedAnswers("ana", "s1")
+    own.keep("objetivo", held("Uno", "Antes"))
+    own.trying("objetivo", "Uno")
+    own.trying("objetivo", "Uno")
+    own.keep("objetivo", held("Uno dos", "Antes"))
+    expect(own.all().objetivo).toMatchObject({ answer: "Uno dos", base: stableJson("Antes"), tried: [stableJson("Uno")] })
+
+    own.keep("objetivo", held("Antes", "Antes"))
+    expect(own.all().objetivo).toMatchObject({ answer: "Antes", tried: [stableJson("Uno")] })
+    own.settle("objetivo", "Otra cosa")
+    expect(own.all().objetivo).not.toHaveProperty("tried")
+  })
+
   it("al cerrar sesión se borra solo lo de esa persona, y lo de hace más de 60 días se olvida", () => {
     unsavedAnswers("ana", "s1").keep("objetivo", held("De Ana"))
     unsavedAnswers("beto", "s1").keep("objetivo", held("De Beto"))

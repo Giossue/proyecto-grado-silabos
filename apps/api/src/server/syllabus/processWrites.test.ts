@@ -33,8 +33,8 @@ let otherInProgress: boolean
 let plan: ReopenPlan
 let templatePlan: TemplatePlan
 let templateFailure: Error | null
-const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], parallels: [], counts: { to_draft: 0, restarted: 0, removed: 0 } }
-const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, questions: [{ name: "Metodología", syllabi: 2 }], careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
+const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], restarted: [], parallels: [], counts: { to_draft: 0, restarted: 0, removed: 0 } }
+const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, questions: [{ name: "Metodología", syllabi: 2 }], options: [], careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 let log: string[]
 
@@ -82,8 +82,8 @@ function deps(): ProcessWriteDeps {
               log.push(`template-change:${reference}`)
               return templateChange
             },
-            templateImpact: async (_id, convocations) => {
-              log.push(`template-impact:${convocations === null ? "open" : convocations.join(",")}`)
+            templateImpact: async (_id, convocations, restarting = []) => {
+              log.push(`template-impact:${convocations === null ? "open" : convocations.join(",")}${restarting.length > 0 ? `:sin ${restarting.join(",")}` : ""}`)
               if (templateFailure !== null) throw templateFailure
               return templatePlan
             },
@@ -117,6 +117,9 @@ function deps(): ProcessWriteDeps {
             teachersWithPendingWork: async () => [TEACHER],
             adoptForm: async (id) => {
               log.push(`form:${id}`)
+            },
+            keepWork: async (parallels) => {
+              if (parallels.length > 0) log.push(`keep:${parallels.join(",")}`)
             },
             updateState: async (id, state) => {
               log.push(`state:${id}:${state}`)
@@ -446,6 +449,17 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
       expect(log).toContain(`adapt:${PROCESS}:${CHANGE.key}:6`)
       expect(log.indexOf(`reopen:${PROCESS}`)).toBeLessThan(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`))
       expect(log.indexOf(`adapt:${PROCESS}:${CHANGE.key}:6`)).toBeLessThan(log.lastIndexOf(`apply:${CONVOCATION}`))
+    })
+
+    it("keeps what each previous teacher wrote before adapting anything, and does not adapt what starts again", async () => {
+      templateChange = CHANGE
+      plan = { ...NO_PLAN, teachers: [{ parallelId: "p-1", previous: TEACHER }, { parallelId: "p-2", previous: TEACHER }], restarted: ["p-1"] }
+      expect((await extend({ due_at: "2026-12-20", confirmar_rehacer: true, confirmar_cambios: true })).status).toBe(200)
+      expect(log).toContain(`template-impact:${CONVOCATION}:sin p-1`)
+      const [kept, adapted, applied] = ["keep:p-1,p-2", `adapt:${PROCESS}:${CHANGE.key}:6`, `apply:${CONVOCATION}`].map((entry) => log.indexOf(entry))
+      expect(kept).toBeGreaterThan(log.indexOf(`reopen:${PROCESS}`))
+      expect(kept).toBeLessThan(adapted!)
+      expect(adapted).toBeLessThan(applied!)
     })
 
     it("reopens without asking about a template change that affects no syllabus", async () => {

@@ -54,8 +54,8 @@ export type SyllabusPage = {
 /** Los aprobados de una lista con sus filtros, también los de otras páginas. */
 export type ApprovedSyllabi = { total: number; ids: string[] };
 
-/** Por qué se guardó la copia: mientras escribía o antes de que algo reemplazara lo escrito. */
-export type VersionReason = "avance" | "respuesta_borrada" | "copia_paralelo" | "recuperacion" | "cambio_plantilla" | "cambio_docente";
+/** Por qué se guardó la copia: mientras escribía, al enviarlo o antes de que algo reemplazara lo escrito. */
+export type VersionReason = "avance" | "envio" | "respuesta_borrada" | "copia_paralelo" | "recuperacion" | "cambio_plantilla" | "cambio_docente";
 export type SyllabusVersion = { id: string; saved_at: string; reason: VersionReason; subject: string; parallel: string; period: string };
 export type SyllabusVersionAnswer = {
   key: string;

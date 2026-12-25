@@ -7,7 +7,7 @@ import { systemNow } from "../../server/shared/clock"
 import { requiredDocumentsOn } from "../../server/academic/requiredDocuments"
 import { careerOpeningOn, facultiesWithoutLogo, templateHasDocument } from "../../server/syllabus/convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "../../server/syllabus/processes"
-import { adoptCurrentForm, forgetFinishedVersions } from "../../server/syllabus/syllabusVersionStore"
+import { adoptCurrentForm, forgetFinishedVersions, leftBehind } from "../../server/syllabus/syllabusVersionStore"
 
 export const PROCESS_TRANSACTION = { maxWait: 10_000, timeout: 600_000 }
 
@@ -26,7 +26,7 @@ function processRows(where: Prisma.Sql, tail: Prisma.Sql = Prisma.empty): Prisma
       (select count(*) from silabos inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
         where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int
         + (select count(*) from versiones_silabo inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = versiones_silabo.convocatoria_carrera_id
-          where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id)::int as "startedCount"
+          where convocatorias_carreras.convocatoria_universidad_id = cu.convocatoria_universidad_id and ${leftBehind("versiones_silabo")})::int as "startedCount"
     from convocatorias_universidad cu inner join periodos_academicos p on p.periodo_academico_id = cu.periodo_academico_id
     ${where} ${tail}`
 }

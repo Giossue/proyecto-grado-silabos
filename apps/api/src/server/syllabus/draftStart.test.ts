@@ -250,8 +250,8 @@ describe("POST teacher/syllabi/{syllabus}/start", () => {
   })
 
   it("takes the earlier answers to today's form: a question created again and an option whose text was corrected", async () => {
-    const before = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ ...question("asunto", { tipo: "corta" }), nombre: "tema" }, question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "Azull"] } })] }] }
-    earlier = { answers: { asunto: "Redes", color: "Azull" }, form: before, sameProcess: false }
+    const before = { secciones: [{ clave: "datos", titulo: "Datos", preguntas: [{ ...question("asunto", { tipo: "corta" }), nombre: "tema" }, question("color", { tipo: "desplegable", ajustes: { opciones: ["Rojo", "AZUL"] } })] }] }
+    earlier = { answers: { asunto: "Redes", color: "AZUL" }, form: before, sameProcess: false }
     expect((await start()).status).toBe(200)
     expect(rows.get(TARGET)!.answers).toEqual({ tema: "Redes", color: "Azul" })
   })

@@ -4,6 +4,7 @@ import { PrismaService } from "../../../prisma/prisma.service"
 import { uuidList } from "../../../prisma/sql"
 import { IN_PROGRESS, SYLLABUS_SCOPE, TOUCHED_SYLLABUS } from "../../../server/academic/academicSql"
 import { LOST_WITH_TEACHER } from "../../../server/syllabus/inProgressWork"
+import { leftBehind } from "../../../server/syllabus/syllabusVersionStore"
 import { mallaLabelSql, openCurriculum, WRITER } from "../../../server/syllabus/syllabusSql"
 import type { CareerParallelRecord, ScheduledSubjectRecord, ScheduledSubjectsRepository } from "../../../server/academic/scheduledSubjects"
 
@@ -31,7 +32,7 @@ export class ScheduledSubjectsPrismaRepository implements ScheduledSubjectsRepos
 
   async parallelsWithSyllabus(parallels: string[]): Promise<string[]> {
     if (parallels.length === 0) return []
-    const kept = await this.prisma.$queryRaw<{ id: string }[]>`select distinct versiones_silabo.paralelo_id::text as id from versiones_silabo where versiones_silabo.paralelo_id in (${uuidList(parallels)})`
+    const kept = await this.prisma.$queryRaw<{ id: string }[]>`select distinct versiones_silabo.paralelo_id::text as id from versiones_silabo where versiones_silabo.paralelo_id in (${uuidList(parallels)}) and ${leftBehind("versiones_silabo")}`
     return [...new Set([...(await this.parallelIds(parallels, TOUCHED_SYLLABUS)), ...kept.map((row) => row.id)])]
   }
 

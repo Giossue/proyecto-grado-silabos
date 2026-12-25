@@ -34,7 +34,7 @@ import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import type { TeacherComment } from "@/lib/reviewComments"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
-import { UnsavedAnswersNotice, type UnsavedText } from "@/components/domain/syllabus/UnsavedAnswersNotice"
+import { UnsavedAnswersNotice, type UnsavedPlace, type UnsavedText } from "@/components/domain/syllabus/UnsavedAnswersNotice"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
 import { SyllabusToolsMenu } from "@/components/domain/syllabus/SyllabusToolsMenu"
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
@@ -52,7 +52,7 @@ import { attemptKey } from "@/lib/attemptKey"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { cameFrom, goBack } from "@/lib/goBack"
 import { registerPendingWork } from "@/lib/pendingWork"
-import { answerOf, valueOf } from "@/lib/questionAnswers"
+import { answerOf, fittingAnswer, valueOf } from "@/lib/questionAnswers"
 import { paths } from "@/lib/routes"
 import { syllabusConditions } from "@/lib/responseConditions"
 import { stableJson } from "@/lib/stableJson"
@@ -122,11 +122,12 @@ const withField = (syllabus: SyllabusDetail, fieldId: string, patch: Partial<Syl
 
 const savedAnswersOf = (syllabus: SyllabusDetail): Map<string, string> => new Map(fieldsOf(syllabus).map((field) => [field.id, stableJson(answerOf(field))]))
 
-const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, saved: ReadonlyMap<string, string>, fieldIds: string[]): SyllabusDetail | null =>
+/** `known`: si lo que el servidor tiene en ese campo salió de esta pantalla (lo último guardado o un intento cuya respuesta se perdió). */
+const withUnsaved = (fresh: SyllabusDetail, local: SyllabusDetail, known: (fieldId: string, answer: string) => boolean, fieldIds: string[]): SyllabusDetail | null =>
   fieldIds.reduce<SyllabusDetail | null>((merged, fieldId) => {
     const mine = fieldsOf(local).find((field) => field.id === fieldId)
     const theirs = fieldsOf(fresh).find((field) => field.id === fieldId)
-    if (!merged || !mine || !theirs || saved.get(fieldId) !== stableJson(answerOf(theirs)) || stableJson(mine.template) !== stableJson(theirs.template)) return null
+    if (!merged || !mine || !theirs || !known(fieldId, stableJson(answerOf(theirs))) || stableJson(mine.template) !== stableJson(theirs.template)) return null
 
     return withField(merged, fieldId, { value: mine.value })
   }, fresh)
@@ -199,6 +200,7 @@ export default function TeacherSyllabusDetailPage() {
   const [saveFailed, setSaveFailed] = useState(false)
   const [unreachable, setUnreachable] = useState(false)
   const [unsavedTexts, setUnsavedTexts] = useState(NO_TEXTS)
+  const [replacing, setReplacing, replacingRef] = useTracked(false)
   const [saveStatus, setSaveStatus] = useState<Record<string, SaveStatus>>({})
   const [unchangedSinceCorrection, setUnchangedSinceCorrection] = useState(false)
   const [assistantOpen, setAssistantOpen] = useState(false)
@@ -216,6 +218,7 @@ export default function TeacherSyllabusDetailPage() {
   const recoveries = useRef(0)
   const recoveriesBeforeSending = useRef(0)
   const savedAnswers = useRef<Map<string, string>>(new Map())
+  const triedAnswers = useRef<Map<string, Set<string>>>(new Map())
   const pendingSave = useRef<Promise<void>>(Promise.resolve())
   const inFlight = useRef(0)
   const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -229,6 +232,7 @@ export default function TeacherSyllabusDetailPage() {
   const pausedEdit = editBlockReason !== null && WRITING_STATES.includes(syllabus?.state ?? "")
   const showEditor = canEdit || pausedEdit
   const canStart = canStartOf(syllabus, localBlockReason)
+  const unsavedPlace: UnsavedPlace = localBlockReason === NO_ACCESS_MESSAGE ? "ajeno" : canEdit ? "abierto" : pausedEdit ? "pausado" : "enviado"
   const allFields = fieldsOf(syllabus)
   const reviewComments = (syllabus?.review_comments ?? []).toSorted(
     (left, right) => new Date(right.commented_at).getTime() - new Date(left.commented_at).getTime(),
@@ -335,7 +339,7 @@ export default function TeacherSyllabusDetailPage() {
       const fresh = (await queryClient.fetchQuery({ ...teacherSyllabusQuery(syllabusId), staleTime: 0 })).syllabus
       const local = syllabusRef.current
       const waiting = [...new Set([...dirtyFields.current, ...queuedFields.current])]
-      const merged = local && canEditOf(fresh, localBlockRef.current) ? withUnsaved(fresh, local, savedAnswers.current, waiting) : null
+      const merged = local && canEditOf(fresh, localBlockRef.current) ? withUnsaved(fresh, local, (fieldId, answer) => answer === savedAnswers.current.get(fieldId) || triedAnswers.current.get(fieldId)?.has(answer) === true, waiting) : null
       if (!merged) return false
       recoveries.current += 1
       savedAnswers.current = savedAnswersOf(fresh)
@@ -350,6 +354,7 @@ export default function TeacherSyllabusDetailPage() {
   }
 
   const handleSaveFailure = async (reason: unknown): Promise<void> => {
+    if (!savesLater(reason)) setUnreachable(false)
     if (reason instanceof ApiError && reason.status === 409 && (await keepUnsaved())) return
     setSaveFailed(true)
     if (reason instanceof ApiError && (reason.status === 401 || reason.status === 419)) {
@@ -362,7 +367,7 @@ export default function TeacherSyllabusDetailPage() {
       setError("El borrador cambió en otra sesión. Recárguelo antes de continuar para evitar sobrescribir cambios")
       return
     }
-    if (reason instanceof ApiError && reason.status === 403) {
+    if (reason instanceof ApiError && (reason.status === 403 || reason.status === 404)) {
       await blockEditing()
       return
     }
@@ -440,7 +445,10 @@ export default function TeacherSyllabusDetailPage() {
         const answer = field ? answerOf(field) : null
         inFlight.current += 1
         try {
+          triedAnswers.current.set(fieldId, (triedAnswers.current.get(fieldId) ?? new Set<string>()).add(stableJson(answer)))
+          unsaved()?.trying(fieldId, answer)
           const saved = await saveTeacherAnswer(current.id, fieldId, current.version_bloqueo, answer)
+          triedAnswers.current.delete(fieldId)
           savedAnswers.current.set(fieldId, stableJson(answer))
           unsaved()?.settle(fieldId, answer)
           retries.current = 0
@@ -480,7 +488,7 @@ export default function TeacherSyllabusDetailPage() {
 
   const updateValue = (field: SyllabusField, value: DocumentNode): void => {
     const current = syllabusRef.current
-    if (!current || !isTeacherField(field) || !canEditNow() || conflictRef.current) return
+    if (!current || !isTeacherField(field) || !canEditNow() || conflictRef.current || replacingRef.current) return
     setSyllabus(withField(current, field.id, { value }))
     const owner = current.sections.find((section) => section.fields.some((candidate) => candidate.id === field.id))
     unsaved()?.keep(field.id, {
@@ -501,12 +509,14 @@ export default function TeacherSyllabusDetailPage() {
     const editable = canEditNow()
     const texts: UnsavedText[] = []
     const restored: { field: SyllabusField; value: DocumentNode }[] = []
-    for (const [fieldId, { label, answer, base, sent, at }] of Object.entries(kept.all())) {
+    for (const [fieldId, { label, answer, base, tried = [], sent, at }] of Object.entries(kept.all())) {
       const field = fieldsOf(current).find((candidate) => candidate.id === fieldId && isTeacherField(candidate))
       const stored = field ? (savedAnswers.current.get(fieldId) ?? stableJson(null)) : null
+      const fitting = field ? fittingAnswer(field, answer) : null
+      const fits = field !== undefined && (fitting !== null || answer === null)
       if (stored === stableJson(answer)) kept.forget(fieldId)
-      else if (field && editable && stored === base && sent === timesSent(current)) restored.push({ field, value: valueOf(field, answer) })
-      else if (WRITING_STATES.includes(current.state)) texts.push({ fieldId, label, at, value: field ? valueOf(field, answer) : isDocument(answer) ? answer : writtenIn(answer), usable: field !== undefined && editable })
+      else if (field && fits && editable && stored !== null && [base, ...tried].includes(stored) && sent === timesSent(current)) restored.push({ field, value: valueOf(field, fitting) })
+      else texts.push({ fieldId, label, at, value: field && fits ? valueOf(field, fitting) : isDocument(answer) ? answer : writtenIn(answer), usable: fits && editable })
     }
     for (const { field, value } of restored) updateValue(field, value)
     if (restored.length > 0) toast.info(restored.length === 1 ? "Se recuperó una respuesta que no se había guardado" : `Se recuperaron ${restored.length} respuestas que no se habían guardado`)
@@ -743,6 +753,7 @@ export default function TeacherSyllabusDetailPage() {
       setProcessingAction(true)
       setError(null)
       if (!(await flushAutosave())) return false
+      setReplacing(true)
       showSyllabus((await request(syllabusRef.current.version_bloqueo)).syllabus)
       setValidationResults(NO_RESULTS)
       return true
@@ -752,6 +763,7 @@ export default function TeacherSyllabusDetailPage() {
       else setError(reason instanceof ApiError ? reason.message : failure)
       return false
     } finally {
+      setReplacing(false)
       setProcessingAction(false)
     }
   }
@@ -965,7 +977,7 @@ export default function TeacherSyllabusDetailPage() {
             <AlertDescription>Lo que escribe queda en este equipo y se guardará al restablecerse la conexión</AlertDescription>
           </Alert>
         ) : null}
-        <UnsavedAnswersNotice texts={unsavedTexts} blocked={!canEdit} onUse={applyUnsavedText} onDiscard={discardUnsavedText} />
+        <UnsavedAnswersNotice texts={unsavedTexts} place={unsavedPlace} onUse={applyUnsavedText} onDiscard={discardUnsavedText} />
         {loadError ? <LoadErrorState
             message={loadError}
             onRetry={() => {
@@ -998,7 +1010,7 @@ export default function TeacherSyllabusDetailPage() {
                     <OptionBankProvider bank={syllabus.option_bank ?? NO_OPTION_BANK}>
                       <SyllabusTeacherForm
                         sections={syllabus.sections}
-                        disabled={conflict || pausedEdit}
+                        disabled={conflict || pausedEdit || replacing}
                         errors={visibleValidationMessages}
                         onValueChange={updateValue}
                         saveStatus={(fieldId) => saveStatus[fieldId]}

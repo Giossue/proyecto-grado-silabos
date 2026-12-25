@@ -51,7 +51,7 @@ export interface CareerWriteTx {
   eligibleTeacherRole(userId: string, careerId: string): Promise<string | null>
   parallelHasActiveTeacher(parallelId: string): Promise<boolean>
   insertTeacherAssignment(roleId: string, parallelId: string): Promise<string>
-  restartForParallel(parallelId: string, previousTeacher: string | null): Promise<void>
+  restartForParallel(parallelId: string, previousTeacher: string | null, writer: string | null): Promise<void>
   /** Quien escribió el sílabo en curso del paralelo, aunque hoy esté sin docente. */
   syllabusWriter(parallelId: string): Promise<string | null>
   notifyTeacherReturned(parallelId: string, userId: string): Promise<void>
@@ -220,7 +220,8 @@ function openConvocation(convocation: CareerConvocation | null): string | null {
 }
 
 async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallelId: string, userId: string, confirmed: boolean, convocationId: string | null, previousTeacher: string | null = null): Promise<void> {
-  const returns = previousTeacher === null && (await tx.syllabusWriter(parallelId)) === userId
+  const writer = await tx.syllabusWriter(parallelId)
+  const returns = previousTeacher === null && writer === userId
   if (!returns && !confirmed && (await tx.parallelsWithStartedSyllabus([parallelId])).length > 0) {
     throw new Rejected(validationError({ purge_required: [PURGE_STARTED], purge_count: ["1"] }))
   }
@@ -235,7 +236,7 @@ async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallel
       if (await tx.parallelHasActiveTeacher(parallel.id)) throw invalid("user_id", "El paralelo ya tiene un docente asignado.")
       await tx.insertTeacherAssignment(roleId, parallel.id)
       if (returns) await tx.notifyTeacherReturned(parallel.id, userId)
-      else await tx.restartForParallel(parallel.id, previousTeacher)
+      else await tx.restartForParallel(parallel.id, previousTeacher, writer)
       if (convocationId !== null) await tx.generateParallelSyllabus(convocationId, parallel.id)
     },
     subjects,

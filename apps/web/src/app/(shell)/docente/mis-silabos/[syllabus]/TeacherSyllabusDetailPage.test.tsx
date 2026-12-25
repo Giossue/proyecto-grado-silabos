@@ -9,7 +9,9 @@ import { settlePendingWork } from "@/lib/pendingWork"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import { stableJson } from "@/lib/stableJson"
 import { toast } from "@/lib/toast"
+import { questionDocument } from "@silabos/shared/lib/formDocuments"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
+import { formQuestionSchema } from "@silabos/shared/schemas/templateForm"
 import { handleUnauthorized } from "@/lib/unauthorized"
 import { sessionState } from "@/state/session"
 import { navigation } from "@/test/nextNavigation"
@@ -1992,6 +1994,118 @@ describe("TeacherSyllabusDetailPage", () => {
       page.unmount()
       await settle()
       expect(kept()["field-1"]!.answer).toEqual(doc("Después de cuatro horas"))
+    })
+
+    it("si el servidor guardó pero su respuesta se perdió, el reintento no es un conflicto: sigue con lo escrito", async () => {
+      const stored = syllabus("borrador")
+      stored.version_bloqueo = 3
+      stored.sections[0]!.fields[0]!.value = doc("Primera parte")
+      vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: stored })
+      vi.mocked(saveTeacherAnswer).mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValueOnce(new ApiError("El borrador cambió", 409)).mockResolvedValue({ version_bloqueo: 4, guardado_en: null })
+      const page = mountPage()
+      await settle()
+      await typeText(page, "Primera parte")
+      await advance(700)
+      await settle()
+      await typeText(page, "Primera parte y segunda")
+      await advance(3_700)
+      await settle()
+      expect(page.container.textContent).not.toContain("cambió en otra sesión")
+      expect(saveTeacherAnswer).toHaveBeenLastCalledWith("syllabus-1", "field-1", 3, doc("Primera parte y segunda"))
+      expect(page.container.querySelector("[data-unreachable]")).toBeNull()
+      expect(window.localStorage.getItem(KEY)).toBeNull()
+      page.unmount()
+    })
+
+    it("y si la página se cerró entre medio, al volver se recupera sin preguntar", async () => {
+      window.localStorage.setItem(KEY, JSON.stringify({ "field-1": { label: "Contenido", answer: doc("Primera parte y segunda"), base: stableJson(doc("De antes")), tried: [stableJson(doc("Texto enviado"))], sent: 0, at: Date.UTC(2026, 11, 25) } }))
+      const page = mountPage()
+      await settle()
+      expect(notice(page)).toBeNull()
+      expect(written(page)).toEqual(doc("Primera parte y segunda"))
+      page.unmount()
+    })
+
+    it("«Sin conexión» se quita en cuanto el servidor responde, aunque sea para negarse", async () => {
+      const late = { ...syllabus("borrador"), editable: false, edit_block_reason: "El plazo de entrega venció." } as SyllabusDetail
+      vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockResolvedValue({ syllabus: late })
+      vi.mocked(saveTeacherAnswer).mockRejectedValueOnce(new TypeError("Failed to fetch")).mockRejectedValue(new ApiError("No tiene permiso", 403))
+      const page = mountPage()
+      await settle()
+      await typeText(page, "Escrito al vencer")
+      await advance(700)
+      await settle()
+      expect(page.container.querySelector("[data-unreachable]")).not.toBeNull()
+      await advance(3_000)
+      await settle()
+      expect(page.container.querySelector("[data-unreachable]")).toBeNull()
+      expect(notice(page)!.textContent).toContain("Escrito al vencer")
+      page.unmount()
+    })
+
+    it("si la pregunta cambió de tipo, lo del equipo se adapta como lo hace el servidor", async () => {
+      const list = syllabus("borrador")
+      const template = questionDocument(formQuestionSchema.parse({ clave: "contenido", nombre: "Contenido", tipo: "lista", obligatoria: false }))
+      list.sections[0]!.fields = [field("field-1", "docente", { key: "contenido", template, value: null })]
+      vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: list })
+      keepText("Primer tema", null)
+      const page = mountPage()
+      await settle()
+      await advance(700)
+      await settle()
+      expect(notice(page)).toBeNull()
+      expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, ["Primer tema"])
+      page.unmount()
+    })
+
+    it("si otra ventana envió el sílabo, igual muestra lo que quedó aquí para poder copiarlo", async () => {
+      keepText("Párrafo que no salió", doc("Texto enviado"))
+      vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("en_revision") })
+      const page = mountPage()
+      await settle()
+      expect(notice(page)!.textContent).toContain("El sílabo ya no admite cambios. Copie lo que necesite conservar antes de descartarlo")
+      expect(notice(page)!.textContent).toContain("Párrafo que no salió")
+      expect(buttonNamed(page, "Usar esta respuesta")).toBeUndefined()
+      await click(buttonNamed(page, "Descartar")!)
+      expect(window.localStorage.getItem(KEY)).toBeNull()
+      page.unmount()
+    })
+
+    it("si el sílabo ya no existe porque cambió el docente, lo dice y deja copiar lo escrito", async () => {
+      vi.mocked(getTeacherSyllabus).mockResolvedValueOnce({ syllabus: syllabus("borrador") }).mockRejectedValue(new ApiError("No se encontró el registro.", 404))
+      vi.mocked(saveTeacherAnswer).mockRejectedValue(new ApiError("No se encontró el registro.", 404))
+      const page = mountPage()
+      await settle()
+      await typeText(page, "Lo último de Ana")
+      await advance(700)
+      await settle()
+      expect(notice(page)!.textContent).toContain("El sílabo ya no está a su cargo. Copie lo que necesite conservar antes de descartarlo")
+      expect(notice(page)!.textContent).toContain("Lo último de Ana")
+      page.unmount()
+    })
+
+    it("mientras llega la copia de otro paralelo no se puede escribir encima", async () => {
+      const draft = syllabus("borrador")
+      draft.copy_sources = [{ id: "syllabus-2", parallel: "B", state: "borrador" }]
+      const copied = syllabus("borrador")
+      copied.version_bloqueo = 3
+      copied.sections[0]!.fields[0]!.value = doc("Lo copiado")
+      let arrive: (value: { message: string; syllabus: SyllabusDetail }) => void = () => undefined
+      vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+      vi.mocked(copyTeacherSyllabus).mockReturnValue(new Promise((resolve) => { arrive = resolve }))
+      const page = mountPage()
+      await settle()
+      await chooseMoreMenuItem(page, "Copiar desde paralelo B")
+      await click(dialogButton("Copiar contenido")!)
+      expect(editors.props.get(editorIds(page)[0]!)!.disabled).toBe(true)
+      await typeText(page, "Escrito mientras copiaba")
+      await act(async () => arrive({ message: "Contenido copiado", syllabus: copied }))
+      await settle()
+      await advance(700)
+      expect(written(page)).toEqual(doc("Lo copiado"))
+      expect(saveTeacherAnswer).not.toHaveBeenCalled()
+      expect(window.localStorage.getItem(KEY)).toBeNull()
+      page.unmount()
     })
 
     it("cambiar de rol o cerrar sesión guarda antes lo pendiente", async () => {

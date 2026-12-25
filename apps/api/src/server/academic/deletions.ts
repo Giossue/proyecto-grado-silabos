@@ -8,6 +8,7 @@ import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { apiJson, serverError, validationError } from "../http/responses"
 import { forbidden, isUuid } from "./structure"
+import { leftBehind } from "../syllabus/syllabusVersionStore"
 import { IN_CAREER, SYLLABUS_SCOPE, TOUCHED_SYLLABUS } from "./academicSql"
 import { unmatchedRoute, routeAllows } from "../http/router"
 
@@ -74,12 +75,13 @@ export function deletionTx(tx: Runner): Omit<DeletionTx, "notifyTeacherLeaving">
     },
     parallelHasTouchedSyllabus: async (id) =>
       (await exists(tx, Prisma.sql`select * from silabos where paralelo_id = ${id}::uuid and ${TOUCHED_SYLLABUS} and ${SYLLABUS_SCOPE}`)) ||
-      (await exists(tx, Prisma.sql`select * from versiones_silabo where paralelo_id = ${id}::uuid`)),
+      (await exists(tx, Prisma.sql`select * from versiones_silabo where paralelo_id = ${id}::uuid and ${leftBehind("versiones_silabo")}`)),
     async deleteParallelSyllabi(id, reason) {
       await tx.$executeRaw`SET LOCAL app.reinicio_institucional = 'on'`
       await tx.$executeRaw`delete from notificaciones where recurso_id in (select silabo_id from silabos where paralelo_id = ${id}::uuid and ${SYLLABUS_SCOPE})`
       await tx.$executeRaw`SET LOCAL app.reinicio_institucional = 'off'`
       await keepChatsOf(tx, Prisma.sql`silabos.paralelo_id = ${id}::uuid`, { state: "eliminado", reason })
+      await tx.$executeRaw`delete from versiones_silabo where paralelo_id = ${id}::uuid and not ${leftBehind("versiones_silabo")}`
       await tx.$executeRaw`delete from silabos where paralelo_id = ${id}::uuid and ${SYLLABUS_SCOPE}`
     },
     async deleteParallel(id) {

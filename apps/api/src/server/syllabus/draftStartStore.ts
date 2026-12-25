@@ -21,7 +21,7 @@ export function draftStartTx(executor: Executor): DraftStartTx {
     logos: createLogoStore(executor),
     previousAnswers: (syllabusId, userId) => previousAnswers(executor, syllabusId, userId),
     version: versionQueriesOn(executor).version,
-    keepVersion: (syllabusId, reason, now) => keepVersions(executor, [syllabusId], reason, now),
+    keepVersion: (syllabusId, reason, now, person) => keepVersions(executor, [syllabusId], reason, now, person),
     async start(syllabusId, now) {
       await executor.$executeRaw`update silabos set iniciado_en = ${fromEpoch(now)}, guardado_en = ${fromEpoch(now)}, version_borrador = 1
         where silabos.silabo_id = ${syllabusId}::uuid`

@@ -87,7 +87,7 @@ export async function saveTeacherAnswerFor(request: Request, auth: DraftBound, c
       const changed = !isDeepStrictEqual(Object.hasOwn(stored, clave) ? stored[clave] : undefined, valor)
       const state = locked.state === "sin_iniciar" && changed ? "borrador" : locked.state
       const savedAt = deps.now()
-      if (changed) await tx.keepProgress(locked.id, savedAt, erases(stored[clave], valor))
+      if (changed) await tx.keepProgress(locked.id, savedAt, auth.session.user.id, erases(stored[clave], valor))
       await tx.saveAnswer(locked.id, clave, valor)
       const version = locked.version + 1
       await tx.saveDraft(locked.id, version, savedAt, state)

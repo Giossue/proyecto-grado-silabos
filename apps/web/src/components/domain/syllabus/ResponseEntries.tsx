@@ -7,7 +7,7 @@ import { useFieldOptionGroups } from "@/components/domain/syllabus/OptionBankCon
 import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { toast } from "@/lib/toast"
+import { useUndoToast } from "@/composables/useUndoToast"
 import { RESPONSE_TEXT_LENGTH, writtenEntries } from "@silabos/shared/lib/responseKinds"
 
 type ResponseEntriesProps = {
@@ -30,6 +30,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
   const list = useRef<HTMLUListElement>(null)
   const focusAt = useRef<number | null>(null)
   const bankGroups = useFieldOptionGroups()
+  const offerUndo = useUndoToast()
 
   if (synced !== incomingKey) {
     setSynced(incomingKey)
@@ -62,7 +63,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
     const removed = rows[index]!
     publish(rowsOf(rows.filter((_, position) => position !== index)), Math.max(0, index - 1))
     if (removed.trim() === "") return
-    toast.undo("Respuesta quitada", () => {
+    offerUndo("Respuesta quitada", () => {
       const { rows: now, publish: write } = latest.current
       const kept = now.length === 1 && now[0] === "" ? [] : now
       write([...kept.slice(0, index), removed, ...kept.slice(index)], index)

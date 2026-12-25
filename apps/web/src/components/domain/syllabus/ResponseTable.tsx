@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { templateRuntime } from "@/lib/blocks/runtime"
 import { stableJson } from "@/lib/stableJson"
 import { withBook } from "@/lib/tableBooks"
-import { toast } from "@/lib/toast"
+import { useUndoToast } from "@/composables/useUndoToast"
 import { cn } from "@/lib/utils"
 import { missingCells, RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, tableAnswered, tableChecks, tableCopies, tableResponses, type CellAnswer, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
@@ -103,6 +103,7 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
   const copyName = repeatOf(table) ? `tabla ${copy.index + 1}` : ""
 
   const writeRows = (repeat: Repeat, rows: TableAnswers[]): void => onAnswersChange({ ...copy.answers, [repeat.id]: rows })
+  const offerUndo = useUndoToast()
   const latest = useRef({ copy, onAnswersChange })
   useEffect(() => {
     latest.current = { copy, onAnswersChange }
@@ -114,7 +115,7 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
     const after = withoutRow(before, index)
     writeRows(repeat, after)
     if (!tableAnswered(removed)) return
-    toast.undo("Fila quitada", () => {
+    offerUndo("Fila quitada", () => {
       const now = latest.current
       const rows = rowsIn(now.copy, repeat)
       const restored = stableJson(rows) === stableJson(after) ? before : [...rows.slice(0, index), removed, ...rows.slice(index)]

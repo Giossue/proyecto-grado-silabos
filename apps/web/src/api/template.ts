@@ -62,5 +62,5 @@ export type TemplateDraftPayload = { version: 1; title: string; layout: Document
 export type TemplateVariableDraft = { etiqueta: string; fuente: string; ejemplo?: string; formato?: string; igual_a?: string };
 export type TemplatePresetDraft = { key: string; label: string; field: string };
 export type TemplateDraftImpactCounts = { in_progress: number; keep: number; lose: number; back_to_draft: number };
-/** `questions`: cuántos sílabos pierden la respuesta de cada pregunta, de más a menos. */
-export type TemplateDraftImpact = TemplateDraftImpactCounts & { affected: boolean; counted?: boolean; message?: string; questions?: Array<{ name: string; syllabi: number }>; careers: Array<TemplateDraftImpactCounts & { name: string }> };
+/** `questions`: cuántos sílabos pierden la respuesta de cada pregunta, de más a menos. `options`: opciones con una errata corregida que cambian también en las respuestas. */
+export type TemplateDraftImpact = TemplateDraftImpactCounts & { affected: boolean; counted?: boolean; message?: string; questions?: Array<{ name: string; syllabi: number }>; options?: Array<{ before: string; now: string; syllabi: number }>; careers: Array<TemplateDraftImpactCounts & { name: string }> };

@@ -8,7 +8,7 @@ import { systemNow } from "../shared/clock"
 import { requiredDocumentsOn } from "../academic/requiredDocuments"
 import { careerOpeningOn, facultiesWithoutLogo, templateHasDocument } from "./convocationWriteStore"
 import type { ProcessRepository, ProcessRow, ProcessTx } from "./processes"
-import { adoptCurrentForm, forgetFinishedVersions } from "./syllabusVersionStore"
+import { adoptCurrentForm, forgetFinishedVersions, leftBehind } from "./syllabusVersionStore"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_COLUMNS = Prisma.sql`convocatorias_universidad.convocatoria_universidad_id::text as id, convocatorias_universidad.estado_convocatoria_universidad as state,
@@ -22,7 +22,7 @@ const PROCESS_COLUMNS = Prisma.sql`convocatorias_universidad.convocatoria_univer
   (select count(*) from silabos inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = silabos.convocatoria_carrera_id
     where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id and silabos.estado_silabo <> 'sin_iniciar')::int
     + (select count(*) from versiones_silabo inner join convocatorias_carreras on convocatorias_carreras.convocatoria_carrera_id = versiones_silabo.convocatoria_carrera_id
-      where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id)::int as "startedCount"`
+      where convocatorias_carreras.convocatoria_universidad_id = convocatorias_universidad.convocatoria_universidad_id and ${leftBehind("versiones_silabo")})::int as "startedCount"`
 
 function processes(executor: Db, tail: Prisma.Sql): Promise<ProcessRow[]> {
   return rowsOf<ProcessRow>(

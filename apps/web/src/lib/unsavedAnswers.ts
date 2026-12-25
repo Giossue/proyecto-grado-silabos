@@ -6,6 +6,8 @@ export type UnsavedAnswer = {
   answer: unknown
   /** Lo último que el servidor tenía de esta respuesta: dice si alguien la cambió después. */
   base: string
+  /** Lo que se intentó guardar sin recibir respuesta: si el servidor ya lo tiene, nadie más cambió nada. */
+  tried?: string[]
   /** Cuántas veces se había enviado el sílabo. */
   sent: number
   at: number
@@ -47,7 +49,9 @@ const without = (held: Held, fieldId: string): Held => Object.fromEntries(Object
 
 export type UnsavedAnswers = {
   all: () => Held
-  keep: (fieldId: string, answer: Omit<UnsavedAnswer, "at">) => void
+  keep: (fieldId: string, answer: Omit<UnsavedAnswer, "at" | "tried">) => void
+  /** Se manda `answer` al servidor; puede llegar aunque la respuesta se pierda. */
+  trying: (fieldId: string, answer: unknown) => void
   /** El servidor ya tiene `saved`: se olvida, salvo que se haya seguido escribiendo. */
   settle: (fieldId: string, saved: unknown) => void
   forget: (fieldId: string) => void
@@ -58,12 +62,22 @@ export const unsavedAnswers = (userId: string, syllabusId: string): UnsavedAnswe
   const forget = (fieldId: string): void => write(key, without(read(key), fieldId))
   return {
     all: () => read(key),
-    keep: (fieldId, answer) => (stableJson(answer.answer) === answer.base ? forget(fieldId) : write(key, { ...read(key), [fieldId]: { ...answer, at: Date.now() } })),
+    keep: (fieldId, answer) => {
+      const held = read(key)
+      const tried = held[fieldId]?.tried ?? []
+      if (stableJson(answer.answer) === answer.base && tried.length === 0) forget(fieldId)
+      else write(key, { ...held, [fieldId]: { ...answer, ...(tried.length > 0 ? { tried } : {}), at: Date.now() } })
+    },
+    trying: (fieldId, answer) => {
+      const held = read(key)
+      const own = held[fieldId]
+      if (own) write(key, { ...held, [fieldId]: { ...own, tried: [...new Set([...(own.tried ?? []), stableJson(answer)])] } })
+    },
     settle: (fieldId, saved) => {
       const held = read(key)
       const own = held[fieldId]
       if (!own) return
-      write(key, stableJson(own.answer) === stableJson(saved) ? without(held, fieldId) : { ...held, [fieldId]: { ...own, base: stableJson(saved) } })
+      write(key, stableJson(own.answer) === stableJson(saved) ? without(held, fieldId) : { ...held, [fieldId]: { label: own.label, answer: own.answer, sent: own.sent, at: own.at, base: stableJson(saved) } })
     },
     forget,
   }

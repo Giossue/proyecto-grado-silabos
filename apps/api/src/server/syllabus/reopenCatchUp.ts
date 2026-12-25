@@ -21,6 +21,8 @@ export type ReopenPlan = {
   /** Las materias que dejaron de generar sílabo y tienen alguno que nadie empezó. */
   subjects: string[]
   teachers: { parallelId: string; previous: string | null }[]
+  /** Los paralelos de esos docentes cuyo sílabo empieza de cero; un aprobado se conserva. */
+  restarted: string[]
   parallels: string[]
   counts: { to_draft: number; restarted: number; removed: number }
 }
@@ -89,13 +91,14 @@ async function lockOpenConvocations(executor: Executor, processId: string): Prom
   return rows.map((row) => row.id)
 }
 
-export async function planTemplateChange(work: InProgressWork, processId: string, convocationIds: string[] | null): Promise<TemplatePlan> {
+/** `restarting`: paralelos cuyo sílabo empieza de cero por otra causa; no hay nada que adaptar en ellos. */
+export async function planTemplateChange(work: InProgressWork, processId: string, convocationIds: string[] | null, restarting: string[] = []): Promise<TemplatePlan> {
   const executor = work.executor
   const stored = await answersTxOn(executor).templateForm()
   if (stored === null) throw new Missing(MODELS.template)
   const form = writableForm(stored)
   const ids = convocationIds ?? (await lockOpenConvocations(executor, processId))
-  const rows = ids.length === 0 ? [] : await impactSyllabi(executor, convocationsIn(ids), true)
+  const rows = ids.length === 0 ? [] : (await impactSyllabi(executor, convocationsIn(ids), true)).filter((row) => !restarting.includes(row.parallelId))
   const answers = new Map(rows.map((row) => [row.id, row.answers]))
   const word = rows.length === 0 ? null : await currentWordDocument(executor)
   const found = await impactsOf(form, rows, { storedAnswers: async (id) => answers.get(id) ?? {}, systemData: systemDataOn(executor) }, word, changesSince(await processForm(executor, processId), form))
@@ -272,6 +275,7 @@ export class ReopenCatchUp {
       subjects: unique(subjects.map((syllabus) => syllabus.subjectId)),
       teachers: teachers.map((syllabus) => ({ parallelId: syllabus.parallelId, previous: syllabus.closingTeacherId })),
       parallels: unique(parallels.map((syllabus) => syllabus.parallelId)),
+      restarted: unique(restarted.map((syllabus) => syllabus.parallelId)),
       counts: { to_draft: toDraft.length, restarted: restarted.length, removed: subjects.length },
     }
   }

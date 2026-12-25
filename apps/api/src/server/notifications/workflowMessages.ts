@@ -48,7 +48,7 @@ export function removedNotice(subjects: string[], count: number, reason: string)
 const PARALLEL_CHANGES = {
   sin_docente: "El paralelo ya no está a su cargo. Lo que haya escrito en su sílabo queda en «Mis sílabos».",
   otro_docente: "El paralelo pasó a otro docente. Lo que haya escrito en su sílabo queda en «Mis sílabos».",
-  otro_docente_aprobado: "El paralelo pasó a otro docente; su sílabo aprobado se conserva.",
+  otro_docente_aprobado: "El paralelo pasó a otro docente; su sílabo aprobado se conserva y puede consultarlo en «Mis sílabos».",
   recibe_aprobado: "El paralelo está a su cargo; su sílabo ya está aprobado.",
   regresa: "El paralelo vuelve a estar a su cargo, con el sílabo que ya tenía.",
 }

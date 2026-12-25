@@ -95,6 +95,7 @@ BEGIN
         END IF;
 
         UPDATE silabos SET convocatoria_carrera_id = r.kept_id WHERE convocatoria_carrera_id = r.absorbed_id;
+        UPDATE versiones_silabo SET convocatoria_carrera_id = r.kept_id WHERE convocatoria_carrera_id = r.absorbed_id;
         UPDATE sesiones_ia SET silabo_anterior = silabo_anterior || jsonb_build_object('convocatoria_carrera_id', r.kept_id)
         WHERE silabo_anterior ->> 'convocatoria_carrera_id' = r.absorbed_id::text;
         DELETE FROM convocatorias_carreras WHERE convocatoria_carrera_id = r.absorbed_id;

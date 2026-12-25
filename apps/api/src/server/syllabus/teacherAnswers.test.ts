@@ -47,7 +47,7 @@ function deps(): DraftFieldDeps {
           return await work({
             lockSyllabus: async (id) => (log.push(`lock:${id}`), locked),
             saveDraft: async (id, version, savedAt, state) => void drafts.push({ id, version, savedAt, state }),
-            keepProgress: async (id, now, erasing) => void log.push(`keep:${id}:${now}:${erasing}`),
+            keepProgress: async (id, now, person, erasing) => void log.push(`keep:${id}:${now}:${person === golden.userId}:${erasing}`),
             templateForm: async () => form,
             storedAnswers: async () => structuredClone(answers),
             saveAnswers: async () => undefined,
@@ -198,7 +198,7 @@ describe("PUT /api/v1/teacher/syllabi/{syllabus}/answers/{clave}", () => {
 
     expect([status, json.valor]).toEqual([200, null])
     expect(answers).toEqual({})
-    expect(log).toEqual([`lock:${SYLLABUS}`, `keep:${SYLLABUS}:${Date.parse(SAVED_AT) / 1000}:false`, `answer:${SYLLABUS}:tema`])
+    expect(log).toEqual([`lock:${SYLLABUS}`, `keep:${SYLLABUS}:${Date.parse(SAVED_AT) / 1000}:true:false`, `answer:${SYLLABUS}:tema`])
   })
 
   it("keeps the syllabus as it was before writing, and says when a long answer is being erased", async () => {

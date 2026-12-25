@@ -36,8 +36,8 @@ const TEMA = question("tema", "Tema", { tipo: "corta" })
 const RESUMEN = question("resumen", "Resumen", { tipo: "parrafo" })
 const ENTREGA = question("entrega", "Entrega", { tipo: "fecha" })
 const MODALIDAD = question("modalidad", "Modalidad", { tipo: "desplegable", ajustes: { opciones: ["Presencial", "En línea"] } })
-const NOW_FORM = formOf(TEMA, RESUMEN, ENTREGA, { ...MODALIDAD, ajustes: { opciones: ["Presencial (aula)", "En línea"] } })
-const OLD_FORM = formOf(question("tema_viejo", "Tema", { tipo: "corta" }), RESUMEN, ENTREGA, MODALIDAD, question("retirada", "Pregunta retirada", { tipo: "corta" }))
+const NOW_FORM = formOf(TEMA, RESUMEN, ENTREGA, MODALIDAD)
+const OLD_FORM = formOf(question("tema_viejo", "Tema", { tipo: "corta" }), RESUMEN, ENTREGA, { ...MODALIDAD, ajustes: { opciones: ["Presensial", "En línea"] } }, question("retirada", "Pregunta retirada", { tipo: "corta" }))
 
 let app: NestExpressApplication
 let sessions: FakeWorld
@@ -86,7 +86,7 @@ const tx = (): DraftStartTx => ({
   lockSyllabus: async (id) => ({ id, state: facts.state, version: facts.version, subjectId: facts.subjectId, started }),
   previousAnswers: async () => null,
   version: async (id, _syllabusId, userId) => mine(userId).find((item) => item.id === id) ?? null,
-  keepVersion: async (_id, reason) => void log.push(`keep:${reason}:${JSON.stringify(answers)}`),
+  keepVersion: async (_id, reason, _now, person) => void log.push(`keep:${reason}:${person === golden.userId}:${JSON.stringify(answers)}`),
   templateForm: async () => NOW_FORM,
   storedAnswers: async () => structuredClone(answers),
   saveAnswers: async (_id, saved) => {
@@ -228,7 +228,7 @@ describe("las versiones anteriores de un sílabo", () => {
   })
 
   it("con el formulario de entonces: cada respuesta se lleva a la pregunta de hoy, y la que ya no existe solo se consulta", async () => {
-    versions = [version({ form: OLD_FORM, answers: { tema_viejo: "Redes", modalidad: "Presencial", retirada: "Algo" } })]
+    versions = [version({ form: OLD_FORM, answers: { tema_viejo: "Redes", modalidad: "Presensial", retirada: "Algo" } })]
     const { body } = await call("get", `${PATH}/${WRITING}`)
 
     expect(answersOf(body).map(({ key, question: today, same }) => [key, today, same])).toEqual([
@@ -256,7 +256,7 @@ describe("recuperar una versión anterior", () => {
     expect([status, body.message]).toEqual([200, "Contenido recuperado."])
     expect(body.syllabus).toMatchObject({ id: SYLLABUS, state: "borrador", version_bloqueo: 8 })
     expect(answers).toEqual({ tema: "Redes", resumen: text("Lo de antes"), entrega: "2026-12-11" })
-    expect(log).toEqual([`keep:recuperacion:${JSON.stringify(before)}`, "save", "state:borrador"])
+    expect(log).toEqual([`keep:recuperacion:true:${JSON.stringify(before)}`, "save", "state:borrador"])
   })
 
   it("una sola respuesta: las demás quedan como están", async () => {
@@ -267,10 +267,10 @@ describe("recuperar una versión anterior", () => {
   })
 
   it("pasa las respuestas al formulario de hoy", async () => {
-    versions = [version({ form: OLD_FORM, answers: { tema_viejo: "Datos", modalidad: "Presencial", retirada: "Algo" } })]
+    versions = [version({ form: OLD_FORM, answers: { tema_viejo: "Datos", modalidad: "Presensial", retirada: "Algo" } })]
     await restore(WRITING, { version_bloqueo: 7 })
 
-    expect(answers).toEqual({ tema: "Datos", modalidad: "Presencial (aula)", resumen: text("Lo de hoy"), entrega: "2026-12-11" })
+    expect(answers).toEqual({ tema: "Datos", modalidad: "Presencial", resumen: text("Lo de hoy"), entrega: "2026-12-11" })
   })
 
   it("de otro periodo no trae las fechas", async () => {

@@ -34,7 +34,11 @@ const replace = (session: Session | null): void => {
   getQueryClient().setQueryData<Session | null>(sessionKeys.current, session)
 }
 
-const clear = (): void => replace(null)
+/** Al salir no queda en memoria nada de esa persona para quien entre después en la misma pestaña. */
+const clear = (): void => {
+  getQueryClient().removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== sessionKeys.current[0] })
+  replace(null)
+}
 
 export const sessionState = {
   current,

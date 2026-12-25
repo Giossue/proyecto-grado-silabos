@@ -135,7 +135,7 @@ describe("reopening when the subject or the parallel changed", () => {
   }
 
   it("a new code or shift sends back to draft only what was in review or approved", async () => {
-    expect(await planOf({ parallel_code: "B" })).toEqual({ subjects: [], teachers: [], parallels: [PARALLEL], counts: { to_draft: 1, restarted: 0, removed: 0 } })
+    expect(await planOf({ parallel_code: "B" })).toEqual({ subjects: [], teachers: [], restarted: [], parallels: [PARALLEL], counts: { to_draft: 1, restarted: 0, removed: 0 } })
     expect(await planOf({ parallel_shift: "nocturna" }, "en_revision")).toMatchObject({ parallels: [PARALLEL], counts: { to_draft: 1 } })
     expect(await planOf({ parallel_code: "B" }, "correccion_solicitada")).toMatchObject({ parallels: [PARALLEL], counts: { to_draft: 0 } })
   })
@@ -173,18 +173,19 @@ describe("the chats of the assistant when their syllabus goes away", () => {
     const work = new InProgressWork(db, () => {}, { now: 0 } as never)
     const internals = work as unknown as Record<"generateForParallel" | "notifyChanged", () => unknown>
     for (const name of ["generateForParallel", "notifyChanged"] as const) vi.spyOn(internals, name).mockResolvedValue(0)
-    await work.restartForParallel(PARALLEL, "anterior")
+    await work.restartForParallel(PARALLEL, "anterior", "autora")
     const texts = statements.map(({ text }) => text)
     const kept = texts.findIndex((text) => text.startsWith("insert into versiones_silabo"))
-    const forgotten = texts.findIndex((text) => text.startsWith("delete from versiones_silabo"))
-    expect(statements[kept]!.values).toEqual(expect.arrayContaining(["anterior", "cambio_docente", SYLLABUS]))
+    const forgotten = texts.findIndex((text) => text.startsWith("delete from versiones_silabo where"))
+    expect(statements[kept]!.values).toEqual(expect.arrayContaining(["autora", "cambio_docente", SYLLABUS]))
     expect(kept).toBeLessThan(forgotten)
     expect(forgotten).toBeLessThan(texts.findIndex((text) => text.startsWith("delete from silabos")))
-    expect(texts[forgotten]).toMatch(/and motivo <> 'cambio_docente'$/)
+    expect(texts[forgotten]).toMatch(/and motivo not in \(\$\d+,\$\d+\)$/)
+    expect(statements[forgotten]!.values.slice(-2)).toEqual(["cambio_docente", "cambio_plantilla"])
   })
 
-  it("keep a copy for a teacher who leaves a parallel nobody has taken yet, except of an approved syllabus", async () => {
-    for (const [state, copies] of [["borrador", 1], ["aprobado", 0]] as const) {
+  it("keep a copy for a teacher who leaves a parallel nobody has taken yet, also of an approved syllabus", async () => {
+    for (const state of ["borrador", "aprobado"]) {
       const { db, statements } = recordingDb((text) => {
         if (text.startsWith("select asignacion.paralelo_id::text as parallel_id")) return [{ parallel_id: PARALLEL, user_id: "anterior" }]
         return text.startsWith("select silabos.silabo_id::text as id") ? [{ ...syllabusRow, state }] : []
@@ -193,9 +194,9 @@ describe("the chats of the assistant when their syllabus goes away", () => {
       vi.spyOn(work as unknown as Record<"notifyChanged", () => unknown>, "notifyChanged").mockResolvedValue(0)
       await work.notifyTeacherLeaving(REVISION)
       const kept = statements.filter(({ text }) => text.startsWith("insert into versiones_silabo"))
-      expect(kept).toHaveLength(copies)
-      if (copies > 0) expect(kept[0]!.values).toEqual(expect.arrayContaining(["anterior", "cambio_docente", SYLLABUS]))
-      expect(statements.some(({ text }) => /delete from (silabos|versiones_silabo)/.test(text))).toBe(false)
+      expect(kept).toHaveLength(1)
+      expect(kept[0]!.values).toEqual(expect.arrayContaining(["cambio_docente", SYLLABUS]))
+      expect(statements.some(({ text }) => /delete from (silabos|versiones_silabo where)/.test(text))).toBe(false)
     }
   })
 
@@ -519,9 +520,10 @@ describe("the teacher who leaves a parallel", () => {
     const statements: Statement[] = []
     expect(await told((work) => work.restartForParallel(PARALLEL, ANA), [syllabusRow], statements)).toEqual([
       { userId: LUIS, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo está a su cargo; su sílabo ya está aprobado.", resourceType: "carrera", resourceId: CAREER },
-      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva.", resourceType: "carrera", resourceId: CAREER },
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente; su sílabo aprobado se conserva y puede consultarlo en «Mis sílabos».", resourceType: "carrera", resourceId: CAREER },
     ])
-    expect(statements.filter(({ kind }) => kind === "execute")).toEqual([])
+    const writes = statements.filter(({ kind }) => kind === "execute").map(({ text }) => text.split(" ").slice(0, 3).join(" "))
+    expect(writes).toEqual(["insert into versiones_silabo", "delete from versiones_silabo"])
   })
 
   it("learns, on coming back to the parallel, that the syllabus is still there", async () => {

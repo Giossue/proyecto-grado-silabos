@@ -116,7 +116,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
   it("resume cuántos sílabos siguen igual, pierden respuestas o vuelven a borrador", async () => {
     const { plan } = await applied()
 
-    expect(plan.summary).toEqual({ affected: true, counted: true, in_progress: 4, keep: 1, lose: 3, back_to_draft: 2, questions: [], careers: [{ name: "Software", in_progress: 4, keep: 1, lose: 3, back_to_draft: 2 }] })
+    expect(plan.summary).toEqual({ affected: true, counted: true, in_progress: 4, keep: 1, lose: 3, back_to_draft: 2, questions: [], options: [], careers: [{ name: "Software", in_progress: 4, keep: 1, lose: 3, back_to_draft: 2 }] })
   })
 
   it("cambia solo los afectados, conserva el historial y no recrea ninguno", async () => {
@@ -134,7 +134,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
       [AT_COORDINATION, "borrador", 6],
       [AT_LIBRARY, "borrador", 6],
     ])
-    const others = writes(statements).filter(({ text }) => /delete|insert into silabos|SET LOCAL/.test(text))
+    const others = writes(statements).filter(({ text }) => /delete from (?!versiones_silabo)|insert into silabos|SET LOCAL/.test(text))
     expect(others.map(({ text, values }) => [text.split(" where ")[0], values[0]])).toEqual(
       [AT_COORDINATION, AT_LIBRARY].flatMap((id) => [
         ["execute: SET LOCAL app.reinicio_institucional = 'on'", undefined],

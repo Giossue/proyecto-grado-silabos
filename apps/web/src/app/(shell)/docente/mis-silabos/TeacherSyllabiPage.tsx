@@ -13,7 +13,7 @@ import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
-import { KeptVersionDialog, VersionRow } from "@/components/domain/syllabus/SyllabusVersionsDialog"
+import { KeptVersionDialog, versionDetail, VersionRow } from "@/components/domain/syllabus/SyllabusVersionsDialog"
 import { SyllabusStateBadge } from "@/components/domain/SyllabusStateBadge"
 import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
@@ -24,7 +24,6 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useSelection } from "@/composables/useSelection"
-import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
 import { activateRow, cardTitleClass, clickableCardClass, highlightCardClass } from "@/lib/rowActivation"
 import { cn } from "@/lib/utils"
@@ -234,7 +233,7 @@ export default function TeacherSyllabiPage() {
           <ul className="flex flex-col divide-y overflow-hidden rounded-md border bg-card">
             {keptVersions.map((version) => (
               <li key={version.id}>
-                <VersionRow title={`${version.subject}, paralelo ${version.parallel}`} detail={`Conserva lo que escribió hasta el ${formatDateDisplay(version.saved_at, { dateStyle: "medium" })}`} onOpen={() => setKeptVersion(version)} />
+                <VersionRow title={`${version.subject}, paralelo ${version.parallel}`} detail={versionDetail(version)} onOpen={() => setKeptVersion(version)} />
               </li>
             ))}
           </ul>

@@ -12,7 +12,7 @@ const formOf = (...preguntas: unknown[]): TemplateForm => templateFormSchema.par
 const FORM = formOf(TEMA, RECURSOS, MODALIDAD, NOTA)
 const COMPLETE = { tema: "Redes", recursos: ["Aula", "Laboratorio"], modalidad: "Presencial" }
 
-const SAME = { affected: false, lost: false, lostQuestions: [], backToDraft: false, moved: false }
+const SAME = { affected: false, lost: false, lostQuestions: [], corrected: [], backToDraft: false, moved: false }
 
 describe("qué sílabos afecta un cambio del formulario", () => {
   it("nadie, si el cambio no toca respuestas: nombre, ayuda u orden", () => {
@@ -83,10 +83,25 @@ describe("lo que se conserva cuando el formulario cambia", () => {
   const document = (...lines: string[]) => ({ type: "doc", content: lines.map((line) => ({ type: "paragraph", content: [{ type: "text", text: line }] })) })
   const changed = (before: TemplateForm, now: TemplateForm, answers: Record<string, unknown>, state = "borrador") => syllabusImpact(now, { state, answers }, null, changesSince(before, now))
 
-  it("corregir el texto de una opción cambia la respuesta por el texto nuevo", () => {
-    const now = formOf(TEMA, RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["Presencial (aula)", "En línea"] } }, NOTA)
+  const MISSPELLED = formOf(TEMA, RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["Presensial", "En línea"] } }, NOTA)
+  const CHOSEN = { ...COMPLETE, modalidad: "Presensial" }
+  const CORRECTED = [{ clave: "modalidad", before: "Presensial", now: "Presencial" }]
 
-    expect(changed(FORM, now, COMPLETE)).toEqual({ ...SAME, moved: true, answers: { ...COMPLETE, modalidad: "Presencial (aula)" } })
+  it("corregir una errata de una opción cambia la respuesta, y se dice cuál", () => {
+    expect(changed(MISSPELLED, FORM, CHOSEN)).toEqual({ ...SAME, corrected: CORRECTED, moved: true, answers: COMPLETE })
+    expect(changed(MISSPELLED, FORM, { ...COMPLETE, modalidad: "En línea" })).toMatchObject({ corrected: [], moved: false })
+  })
+
+  it("una opción reemplazada por otra parecida se pierde: no se elige por el docente", () => {
+    const now = formOf(TEMA, RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["Presencial/Virtual", "En línea"] } }, NOTA)
+
+    expect(changed(FORM, now, COMPLETE)).toMatchObject({ affected: true, lost: true, lostQuestions: ["modalidad"], corrected: [], answers: { tema: "Redes", recursos: COMPLETE.recursos } })
+  })
+
+  it("un número que pasa a tabla cuenta como perdido", () => {
+    const grid = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "texto", options: [], value: null, id: "horas" } }] }] }] }] }
+
+    expect(changed(formOf(question("horas", { tipo: "numero" })), formOf(question("horas", { tipo: "tabla", ajustes: { cuadricula: grid } })), { horas: 5 })).toMatchObject({ lost: true, lostQuestions: ["horas"] })
   })
 
   it("una pregunta eliminada y creada otra vez con el mismo nombre conserva la respuesta", () => {
@@ -113,9 +128,7 @@ describe("lo que se conserva cuando el formulario cambia", () => {
   })
 
   it("un enviado cuyo formulario cambió vuelve a borrador con la respuesta ya corregida, sin contarla como perdida", () => {
-    const now = formOf(TEMA, RECURSOS, { ...MODALIDAD, ajustes: { opciones: ["Presencial (aula)", "En línea"] } }, NOTA)
-
-    expect(syllabusImpact(now, { state: "aprobado", answers: COMPLETE, sent: { form: FORM, word: null } }, null, changesSince(FORM, now))).toEqual({ ...SAME, affected: true, backToDraft: true, answers: { ...COMPLETE, modalidad: "Presencial (aula)" } })
+    expect(syllabusImpact(FORM, { state: "aprobado", answers: CHOSEN, sent: { form: MISSPELLED, word: null } }, null, changesSince(MISSPELLED, FORM))).toEqual({ ...SAME, affected: true, corrected: CORRECTED, backToDraft: true, answers: COMPLETE })
   })
 })
 
@@ -210,6 +223,13 @@ describe("el resumen de los sílabos afectados", () => {
     expect(impactSummary([])).toEqual(NO_IMPACT)
   })
 
+  it("una errata corregida se confirma aunque nadie pierda nada, con cuántos sílabos la eligieron", () => {
+    const corrected = [{ clave: "campus", before: "Alpachca", now: "Alpachaca" }]
+    const summary = impactSummary([{ career: "Software", impact: impact({ corrected, moved: true }) }, { career: "Redes", impact: impact({ corrected, moved: true }) }, { career: "Redes", impact: impact({}) }])
+
+    expect(summary).toMatchObject({ affected: true, in_progress: 3, keep: 1, lose: 0, back_to_draft: 0, questions: [], options: [{ before: "Alpachca", now: "Alpachaca", syllabi: 2 }] })
+  })
+
   it("cuenta los considerados, los que siguen igual, los que pierden respuestas y los que vuelven a borrador, por carrera", () => {
     expect(
       impactSummary([
@@ -228,6 +248,7 @@ describe("el resumen de los sílabos afectados", () => {
         { name: "Tema", syllabi: 2 },
         { name: "Recursos", syllabi: 1 },
       ],
+      options: [],
       careers: [
         { name: "Redes", in_progress: 1, keep: 0, lose: 1, back_to_draft: 1 },
         { name: "Software", in_progress: 2, keep: 1, lose: 1, back_to_draft: 0 },
