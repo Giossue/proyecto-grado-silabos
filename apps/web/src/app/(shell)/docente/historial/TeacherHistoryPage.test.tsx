@@ -61,8 +61,8 @@ describe("TeacherHistoryPage", () => {
     navigation.reset(`${PERIOD}&career=Software`)
     const { container } = await mountPage()
 
-    expect(container.querySelector("h1")!.textContent).toBe("Software")
-    expect(container.querySelector("header")!.textContent).toBe("Volver a las facultadesSoftware")
+    expect(container.querySelector("h1")!.textContent).toBe("Sílabos de Software")
+    expect(container.querySelector("header")!.textContent).toBe("Volver a las facultadesSílabos de Software")
     expect([...container.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Estado"])
     expect(subjects(container)).toEqual(["Redes", "Álgebra"])
     fireEvent.click(container.querySelector("tbody tr")!)

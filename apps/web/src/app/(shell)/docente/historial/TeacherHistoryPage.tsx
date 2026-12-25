@@ -112,7 +112,7 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
 
   return (
     <HistoryPeriodFrame
-      title={syllabi === null ? null : (chosen?.name ?? title)}
+      title={syllabi === null ? null : chosen ? `Sílabos de ${chosen.name}` : title}
       back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos" }}
       loading={syllabi === null && error === null}
     >

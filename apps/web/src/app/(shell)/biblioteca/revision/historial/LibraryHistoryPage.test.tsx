@@ -83,8 +83,8 @@ describe("LibraryHistoryPage", () => {
 
     expect(getLibraryHistory).toHaveBeenCalledWith(asked({ career: "c1" }))
     expect(navigation.fullPath).toBe(`${HISTORY}?period=p1&career=c1`)
-    expect(container.querySelector("h1")!.textContent).toBe("Software")
-    expect(container.querySelector("header")!.textContent).toBe("Volver a las facultadesSoftware")
+    expect(container.querySelector("h1")!.textContent).toBe("Sílabos de Software")
+    expect(container.querySelector("header")!.textContent).toBe("Volver a las facultadesSílabos de Software")
     expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
     const row = container.querySelector("tbody tr")!
     expect([...row.querySelectorAll("td")].map((cell) => cell.querySelector("a")?.textContent ?? cell.textContent)).toEqual(["Álgebra Lineal", "A", "Domenica Arias", "Aprobado"])

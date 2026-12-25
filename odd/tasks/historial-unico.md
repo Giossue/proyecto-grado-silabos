@@ -11,6 +11,7 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - S6 — Sobre S5, textual (2026-12-25): «No me gusta, mejor veamos como mejorarlo, como dije, que se vea una jerarquia facultad -> carrera -> asignatura» y «crea en test ejemplos mejor dame 4 variantes». Se probaron en una página local árbol con tabla, tres columnas, tabla que se despliega y tarjetas de facultad. Elección: «La D»: una tarjeta por facultad con sus carreras dentro y, al pulsar una carrera, su tabla. Reemplaza las filas agrupadas de S5 y los títulos por carrera del Docente.
 - S7 — Textual (2026-12-25): «Quita de biblioteca ese filtro», sobre «Filtros» («Toda la biblioteca» / «Solo mis revisiones»). El historial de Biblioteca queda solo con el buscador, como los otros dos roles.
 - S8 — Textual (2026-12-25): «Esto quita», sobre la línea «período › facultad» bajo el nombre de la carrera. Sale en Biblioteca y en Docente.
+- S9 — Textual (2026-12-25): «toca poner Sílabos de», sobre el título de la tabla de una carrera: «Sílabos de Software».
 - S4 (supuesto) — «Docente» es quien envió el sílabo: el de Biblioteca mostraba a quien dicta hoy el paralelo, que puede ser otra persona.
 
 ## Tasks
@@ -31,3 +32,4 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - L6 (2026-12-25) — «no veo nada», en el historial del docente con una sola carrera: el atajo que saltaba las tarjetas se quitó. En Biblioteca y Docente las tarjetas de facultad salen siempre.
 - L7 (2026-12-25) — S7 hecho: el filtro sale de las tarjetas y de la tabla, y `GET /library/history` ya no acepta `mine`. En celular, la tabla conserva «Ordenar por», como en los otros roles.
 - L8 (2026-12-25) — S8 hecho: `HistoryTrail` se borró.
+- L9 (2026-12-25) — S9 hecho en Biblioteca y en Docente.

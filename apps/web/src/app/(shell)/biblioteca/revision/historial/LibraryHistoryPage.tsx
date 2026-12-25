@@ -141,7 +141,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
 
   return (
     <HistoryPeriodFrame
-      title={chosen?.name ?? codeTitle}
+      title={chosen ? `Sílabos de ${chosen.name}` : codeTitle}
       back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos" }}
       loading={!data && !error}
     >
