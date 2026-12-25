@@ -9,7 +9,7 @@ import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
-import { careersText, facultyName, HistoryCareers, HistoryCareersSkeleton, HistoryTrail, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
+import { careersText, facultyName, HistoryCareers, HistoryCareersSkeleton, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
 import { HistoryPeriodFrame, HistoryPeriods, type HistoryPeriod } from "@/components/domain/syllabus/HistoryPeriods"
 import { SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
@@ -113,7 +113,6 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
   return (
     <HistoryPeriodFrame
       title={syllabi === null ? null : (chosen?.name ?? title)}
-      description={chosen ? <HistoryTrail parts={[period, facultyName(chosen.faculty)]} /> : undefined}
       back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos" }}
       loading={syllabi === null && error === null}
     >

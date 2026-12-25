@@ -10,6 +10,7 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - S5 — Textual (2026-12-25): «primero la card está muy simple, luego me parece que para biblioteca y docente cuando le den clic en un periodo debe salirle otra card por facultad así mismo cuando entran a esa sería la carrera, no creo que una card, algnua otra cosa, ayúdame pensando ahí, porque sería muchos clics para ir a una carrera». Propuesta aceptada para probar («ok veamos si me gusta»): la tarjeta lleva ícono, fechas y cantidades; en Biblioteca, el período muestra todas las carreras agrupadas por facultad, en filas; el Docente va directo a su tabla, con un título por carrera si dicta en varias.
 - S6 — Sobre S5, textual (2026-12-25): «No me gusta, mejor veamos como mejorarlo, como dije, que se vea una jerarquia facultad -> carrera -> asignatura» y «crea en test ejemplos mejor dame 4 variantes». Se probaron en una página local árbol con tabla, tres columnas, tabla que se despliega y tarjetas de facultad. Elección: «La D»: una tarjeta por facultad con sus carreras dentro y, al pulsar una carrera, su tabla. Reemplaza las filas agrupadas de S5 y los títulos por carrera del Docente.
 - S7 — Textual (2026-12-25): «Quita de biblioteca ese filtro», sobre «Filtros» («Toda la biblioteca» / «Solo mis revisiones»). El historial de Biblioteca queda solo con el buscador, como los otros dos roles.
+- S8 — Textual (2026-12-25): «Esto quita», sobre la línea «período › facultad» bajo el nombre de la carrera. Sale en Biblioteca y en Docente.
 - S4 (supuesto) — «Docente» es quien envió el sílabo: el de Biblioteca mostraba a quien dicta hoy el paralelo, que puede ser otra persona.
 
 ## Tasks
@@ -29,3 +30,4 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - L5 (2026-12-25) — S6 hecho. La página con las cuatro propuestas se borró sin subirla.
 - L6 (2026-12-25) — «no veo nada», en el historial del docente con una sola carrera: el atajo que saltaba las tarjetas se quitó. En Biblioteca y Docente las tarjetas de facultad salen siempre.
 - L7 (2026-12-25) — S7 hecho: el filtro sale de las tarjetas y de la tabla, y `GET /library/history` ya no acepta `mine`. En celular, la tabla conserva «Ordenar por», como en los otros roles.
+- L8 (2026-12-25) — S8 hecho: `HistoryTrail` se borró.

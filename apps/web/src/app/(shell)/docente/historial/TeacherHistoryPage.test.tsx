@@ -57,12 +57,12 @@ describe("TeacherHistoryPage", () => {
     expect(screen.queryByRole("button", { name: "Seleccionar" })).toBeNull()
   })
 
-  it("al abrir una carrera sale su tabla, sin las columnas de carrera y docente, con el camino bajo el título", async () => {
+  it("al abrir una carrera sale su tabla, sin las columnas de carrera y docente, sin texto bajo el título", async () => {
     navigation.reset(`${PERIOD}&career=Software`)
     const { container } = await mountPage()
 
     expect(container.querySelector("h1")!.textContent).toBe("Software")
-    expect(container.querySelector("header")!.textContent).toContain("SoftwareENERO-MAYO 2026Ciencias Administrativas")
+    expect(container.querySelector("header")!.textContent).toBe("Volver a las facultadesSoftware")
     expect([...container.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Estado"])
     expect(subjects(container)).toEqual(["Redes", "Álgebra"])
     fireEvent.click(container.querySelector("tbody tr")!)

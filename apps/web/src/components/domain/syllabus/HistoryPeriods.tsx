@@ -129,21 +129,18 @@ export function HistoryPeriods({ path, periods, error, onRetry }: HistoryPeriods
 
 type HistoryPeriodFrameProps = {
   title: string | null
-  /** Debajo del título, el camino: el período y la facultad de esa carrera. */
-  description?: ReactNode
   back: { href: string; label: string }
   loading: boolean
   children: ReactNode
 }
 
 /** Lo que se abre desde una tarjeta: los sílabos de un período o sus carreras. */
-export function HistoryPeriodFrame({ title, description, back, loading, children }: HistoryPeriodFrameProps) {
+export function HistoryPeriodFrame({ title, back, loading, children }: HistoryPeriodFrameProps) {
   const router = useRouter()
 
   return (
     <PageFrame
       title={title ?? "Historial"}
-      description={description}
       size="wide"
       loading={loading}
       eyebrow={

@@ -1,4 +1,4 @@
-import { Building2, ChevronRight, GraduationCap } from "lucide-react"
+import { Building2, GraduationCap } from "lucide-react"
 import Link from "next/link"
 import { CardArrow } from "@/components/domain/CardArrow"
 import { syllabiText } from "@/components/domain/syllabus/HistoryPeriods"
@@ -55,16 +55,6 @@ export function HistoryCareers({ careers, address }: { careers: HistoryCareer[];
       ))}
     </ul>
   )
-}
-
-/** El camino hasta lo que se está viendo: período, facultad y carrera. */
-export function HistoryTrail({ parts }: { parts: string[] }) {
-  return parts.map((part, index) => (
-    <span key={part} className="inline-flex items-center gap-2">
-      {index > 0 ? <ChevronRight className="size-4 shrink-0" aria-hidden="true" /> : null}
-      {part}
-    </span>
-  ))
 }
 
 export function HistoryCareersSkeleton() {
