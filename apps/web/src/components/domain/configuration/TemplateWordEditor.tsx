@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { openTemplateEditor } from "@/api/template"
-import { keepToolbar, prepareOffice } from "@/components/domain/configuration/templateOfficeKeys"
+import { keepToolbar, prepareOffice, watchIntent, type SheetIntent } from "@/components/domain/configuration/templateOfficeKeys"
 import { OFFICE_BAR_STYLES, scrollLongMenus, whenBackFits, type OfficeBack } from "@/components/domain/configuration/templateOfficeBar"
 import { FIELD_CURSOR_STYLES, pointerOnFields } from "@/components/domain/configuration/templateOfficeFields"
 import { OFFICE_STYLES } from "@/components/domain/configuration/templateOfficeStyles"
@@ -32,6 +32,8 @@ type TemplateWordEditorProps = {
   disabled?: boolean
   onChange: () => void
   onSave?: () => void
+  /** La hoja volvió a lo último guardado al deshacer o rehacer: no hay nada que guardar. */
+  onRestore?: () => void
   onBack?: (place: OfficeBack) => void
   handleRef?: RefObject<WordEditorHandle | null>
 }
@@ -171,13 +173,16 @@ const loadOffice = (source: string): Promise<Office> =>
     document.head.append(script)
   })
 
-export default function TemplateWordEditor({ templateId, fields, form, disabled = false, onChange, onSave, onBack, handleRef }: TemplateWordEditorProps) {
+export default function TemplateWordEditor({ templateId, fields, form, disabled = false, onChange, onSave, onRestore, onBack, handleRef }: TemplateWordEditorProps) {
   const place = useRef<HTMLDivElement>(null)
   const editor = useRef<OfficeEditor | null>(null)
   const plugin = useRef<Window | null>(null)
   const download = useRef<((address: string) => void) | null>(null)
   const unsaved = useRef(false)
   const settling = useRef(false)
+  const undoing = useRef(false)
+  /** Se pidió guardar y ONLYOFFICE aún no lo confirma: deshacer mientras tanto no lo cancela. */
+  const saving = useRef(false)
   const [broken, setBroken] = useState(false)
   const [ready, setReady] = useState(false)
   const [openedForm] = useState(form)
@@ -189,9 +194,17 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
   const stateChanged = useEffectEvent((changed: boolean): void => {
     unsaved.current = changed
     if (changed) return onChange()
+    const requested = saving.current
+    saving.current = false
     if (settling.current) settling.current = false
+    else if (undoing.current && !requested) onRestore?.()
     else onSave?.()
   })
+
+  const intended = (intent: SheetIntent): void => {
+    undoing.current = intent === "history"
+    if (intent === "save" && unsaved.current) saving.current = true
+  }
 
   const backPlaced = useEffectEvent((place: OfficeBack): void => onBack?.(place))
 
@@ -228,6 +241,7 @@ export default function TemplateWordEditor({ templateId, fields, form, disabled 
         const page = holder.querySelector("iframe")
         page?.addEventListener("load", () => {
           dress(page)
+          if (page.contentDocument) watchIntent(page.contentDocument, intended)
           stopLooking()
           if (page.contentDocument) stopLooking = whenBackFits(page.contentDocument, (place) => backPlaced(place))
         })

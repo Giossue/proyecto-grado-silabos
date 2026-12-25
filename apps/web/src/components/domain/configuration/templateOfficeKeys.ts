@@ -61,3 +61,25 @@ export const keepToolbar = (page: Document): void =>
     },
     true,
   )
+
+const HISTORY_BUTTONS = "#slot-btn-undo, #slot-btn-redo"
+const SAVE_BUTTONS = "#slot-btn-save, #fm-btn-save"
+
+export type SheetIntent = "save" | "history" | null
+
+const isHistoryKey = ({ ctrlKey, metaKey, altKey, key }: KeyboardEvent): boolean => ((ctrlKey || metaKey) && ["z", "y"].includes(key.toLowerCase())) || (altKey && key === "Backspace")
+
+const isSaveKey = ({ ctrlKey, metaKey, altKey, key }: KeyboardEvent): boolean => (ctrlKey || metaKey) && !altKey && key.toLowerCase() === "g"
+
+/** Dice, en cada tecla o clic dentro del editor, si fue para guardar, para deshacer o rehacer, o para otra cosa. */
+export const watchIntent = (page: Document, said: (intent: SheetIntent) => void): void => {
+  page.addEventListener("keydown", (event) => said(isSaveKey(event) ? "save" : isHistoryKey(event) ? "history" : null), true)
+  page.addEventListener(
+    "mousedown",
+    ({ target }) => {
+      const on = (buttons: string): boolean => target instanceof page.defaultView!.Element && target.closest(buttons) !== null
+      said(on(SAVE_BUTTONS) ? "save" : on(HISTORY_BUTTONS) ? "history" : null)
+    },
+    true,
+  )
+}

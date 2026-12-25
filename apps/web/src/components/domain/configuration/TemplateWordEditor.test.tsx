@@ -95,6 +95,59 @@ describe("TemplateWordEditor", () => {
     expect(onSave).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ["Ctrl+Z", (page: Document) => page.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }))],
+    ["Ctrl+Y", (page: Document) => page.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Y", ctrlKey: true, bubbles: true }))],
+    ["el botón «Deshacer»", (page: Document) => page.querySelector("#slot-btn-undo button")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))],
+  ])("volver a lo guardado con %s no guarda ni avisa; guardar después sí", async (_name, undo) => {
+    const { onSave, onRestore } = await mount({ onRestore: vi.fn() })
+    const { events } = opened().config
+    const frame = document.querySelector("iframe")!
+    const page = frame.contentDocument!
+    page.body.innerHTML = '<span id="slot-btn-undo"><button></button></span>'
+    frame.dispatchEvent(new Event("load"))
+
+    act(() => events.onDocumentStateChange({ data: true }))
+    undo(page)
+    act(() => events.onDocumentStateChange({ data: false }))
+    expect(onRestore).toHaveBeenCalledOnce()
+    expect(onSave).not.toHaveBeenCalled()
+
+    page.body.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true }))
+    act(() => events.onDocumentStateChange({ data: true }))
+    page.body.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true }))
+    act(() => events.onDocumentStateChange({ data: false }))
+    expect(onSave).toHaveBeenCalledOnce()
+    expect(onRestore).toHaveBeenCalledOnce()
+  })
+
+  it.each([
+    ["Ctrl+G", (page: Document) => page.body.dispatchEvent(new KeyboardEvent("keydown", { key: "g", ctrlKey: true, bubbles: true }))],
+    ["«Guardar»", (page: Document) => page.querySelector("#slot-btn-save button")!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }))],
+  ])("deshacer antes de que ONLYOFFICE confirme lo guardado con %s no pierde ese guardado, y deshacer después no guarda", async (_name, save) => {
+    const { onSave, onRestore } = await mount({ onRestore: vi.fn() })
+    const { events } = opened().config
+    const frame = document.querySelector("iframe")!
+    const page = frame.contentDocument!
+    page.body.innerHTML = '<span id="slot-btn-save"><button></button></span>'
+    frame.dispatchEvent(new Event("load"))
+    const undo = () => page.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true }))
+
+    act(() => events.onDocumentStateChange({ data: true }))
+    save(page)
+    undo()
+    act(() => events.onDocumentStateChange({ data: false }))
+    expect(onSave).toHaveBeenCalledOnce()
+    expect(onRestore).not.toHaveBeenCalled()
+
+    save(page)
+    act(() => events.onDocumentStateChange({ data: true }))
+    undo()
+    act(() => events.onDocumentStateChange({ data: false }))
+    expect(onSave).toHaveBeenCalledOnce()
+    expect(onRestore).toHaveBeenCalledOnce()
+  })
+
   it("da el .docx con lo último escrito, y deja la hoja como guardada sin volver a guardar", async () => {
     const { handleRef, onSave } = await mount()
     const { events } = opened().config

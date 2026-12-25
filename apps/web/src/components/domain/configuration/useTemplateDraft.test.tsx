@@ -253,6 +253,45 @@ describe("useTemplateDraft", () => {
     expect(result.current.editing).toBe(true)
   })
 
+  it("deshacer hasta lo guardado quita el aviso de cambios, salvo que ese guardado no haya llegado al servidor", async () => {
+    vi.mocked(templateApi.saveTemplateDocument).mockRejectedValue(new ApiError("Sin conexión", 503, {}))
+    const { result } = await mount({ exportDocument: vi.fn(async () => new Blob(["docx"])) })
+    act(() => result.current.markDocumentChanged())
+    act(() => result.current.markDocumentRestored())
+    expect(result.current.dirty).toBe(false)
+
+    act(() => result.current.markDocumentChanged())
+    await act(() => result.current.save())
+    act(() => result.current.markDocumentRestored())
+    expect(result.current.dirty).toBe(true)
+  })
+
+  it("si el guardado pedido en la hoja no llega a enviarse, deshacer no quita el aviso de cambios", async () => {
+    const { result } = await mount({ exportDocument: vi.fn(async () => new Blob(["docx"])) })
+    act(() => result.current.markDocumentChanged())
+    act(() => result.current.markDocumentSaving())
+    act(() => result.current.markDocumentRestored())
+    expect(result.current.dirty).toBe(true)
+  })
+
+  it("lo que se escribe en la hoja mientras se recarga la plantilla guardada sigue contando como cambio", async () => {
+    vi.mocked(templateApi.saveTemplateDocument).mockResolvedValue({ message: "Documento guardado.", campos: [], avisos: [], formulario_cambiado: false })
+    const options = { exportDocument: vi.fn(async () => new Blob(["docx"])) }
+    const { result, rerender } = await mount(options)
+    act(() => result.current.markDocumentChanged())
+    await act(() => result.current.save())
+    rerender({ template: { ...template }, ...options })
+    act(() => result.current.start())
+    expect(result.current.dirty).toBe(false)
+
+    act(() => result.current.markDocumentChanged())
+    await act(() => result.current.save())
+    act(() => result.current.markDocumentChanged())
+    rerender({ template: { ...template }, ...options })
+    act(() => result.current.start())
+    expect(result.current.dirty).toBe(true)
+  })
+
   it("la vista previa no pide nada al servidor", async () => {
     const { result } = await mount()
 

@@ -490,6 +490,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     void draft.save()
   }
   const saveDocument = useStableCallback((): void => {
+    draft.markDocumentSaving()
     if (dirty && !busy) saveChecked()
   })
   const showFirstProblem = (): void => {
@@ -555,7 +556,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   }, [documentShown])
   const documentView = view === "documento" ? (
     <div className={fullScreen ? "fixed inset-0 z-10 overflow-hidden bg-background scroll-lock-offset" : documentShown ? "-mx-4 -my-4 sm:-mx-6 sm:-mb-6" : "pointer-events-none fixed top-0 -left-[10000px] w-[1100px] scroll-lock-offset"} aria-hidden={documentShown ? undefined : true} inert={!documentShown} data-document-view>
-      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} fullHeight={fullScreen} disabled={locked || busy} onChange={draft.markDocumentChanged} onSave={saveDocument} onBack={setSheetBack} editorRef={wordEditor} />
+      <TemplateDocumentEditor templateId={template.id} sections={draft.shownSections} variables={variables} fullHeight={fullScreen} disabled={locked || busy} onChange={draft.markDocumentChanged} onRestore={draft.markDocumentRestored} onSave={saveDocument} onBack={setSheetBack} editorRef={wordEditor} />
     </div>
   ) : null
 

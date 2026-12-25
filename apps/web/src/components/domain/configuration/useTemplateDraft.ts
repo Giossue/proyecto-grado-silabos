@@ -66,6 +66,8 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [seenLoad, setSeenLoad] = useState(loadedAt)
 
   const savedState = useRef("")
+  /** Si lo que el editor de Word da por guardado llegó de verdad al servidor. */
+  const sheetStored = useRef(true)
 
   if (template !== seenTemplate || loadedAt !== seenLoad) {
     setSeenTemplate(template)
@@ -149,7 +151,6 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setError(null)
     setVariablesDraft(null)
     setPresetsDraft(null)
-    setDocumentChanged(false)
     setSession(crypto.randomUUID())
     structure.reset()
     savedState.current = JSON.stringify({ sections: nextSections, title: nextTitle, layout: nextLayout, style: nextStyle, variables: null, presets: null } satisfies DraftState)
@@ -162,6 +163,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setVariablesDraft(null)
     setPresetsDraft(null)
     setDocumentChanged(false)
+    sheetStored.current = true
     structure.reset()
     setError(null)
     onDeselect?.()
@@ -183,6 +185,12 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     setDocumentChanged(true)
     onEdit?.()
   }
+  const markDocumentSaving = (): void => {
+    sheetStored.current = false
+  }
+  const markDocumentRestored = (): void => {
+    if (sheetStored.current) setDocumentChanged(false)
+  }
   const setDocumentTitle = (value: string): void => {
     record("document-title")
     setTitle(value)
@@ -194,12 +202,15 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       await (confirmBank ? saveTemplateForm(template.id, form, true) : saveTemplateForm(template.id, form))
       return true
     }
+    sheetStored.current = false
     const file = await exportDocument()
     if (!file) {
       setError("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
       return false
     }
     const saved = await (confirmBank ? saveTemplateDocument(template.id, file, documentKey?.(), form, true) : saveTemplateDocument(template.id, file, documentKey?.(), form))
+    sheetStored.current = true
+    setDocumentChanged(false)
     for (const aviso of saved.avisos ?? []) toast.warning(aviso)
     return true
   }
@@ -424,7 +435,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     previewing, awaitingReload, editable, responseIds: usedResponseIds,
     canUndo: structure.canUndo, canRedo: structure.canRedo, undo, redo,
     start, cancel, payload, save, togglePreview, closePreview,
-    setLayout, setStyle, setDocumentTitle, markDocumentChanged,
+    setLayout, setStyle, setDocumentTitle, markDocumentChanged, markDocumentSaving, markDocumentRestored,
     addSection, moveSection, reorderSections, renameSection, setSectionDescription, setSectionAiReads, duplicateSection, removeSection,
     savedField, addField, moveField, moveFieldTo, duplicateField, removeField, setField, renameField, setFieldContent, setFieldHelp, setFieldInitialText, setFieldFiller, setFieldCondition, setFieldRules, changeChoices, claimSource,
     setVariables, setPresets,

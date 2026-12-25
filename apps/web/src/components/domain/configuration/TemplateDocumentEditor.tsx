@@ -21,16 +21,17 @@ type TemplateDocumentEditorProps = {
   disabled?: boolean
   onChange: () => void
   onSave: () => void
+  onRestore: () => void
   onBack: (place: OfficeBack) => void
   editorRef: RefObject<WordEditorHandle | null>
 }
 
-export function TemplateDocumentEditor({ templateId, sections, variables = NO_SYSTEM, fullHeight = false, disabled = false, onChange, onSave, onBack, editorRef }: TemplateDocumentEditorProps) {
+export function TemplateDocumentEditor({ templateId, sections, variables = NO_SYSTEM, fullHeight = false, disabled = false, onChange, onSave, onRestore, onBack, editorRef }: TemplateDocumentEditorProps) {
   const fields = useMemo(() => wordFields(sections, variables), [sections, variables])
   const form = useMemo(() => formFromSections(sections), [sections])
   return (
     <div className={fullHeight ? "h-full" : "h-[calc(100dvh-6rem)] min-h-120"} data-template-document>
-      <TemplateWordEditor templateId={templateId} fields={fields} form={form} disabled={disabled} onChange={onChange} onSave={onSave} onBack={onBack} handleRef={editorRef} />
+      <TemplateWordEditor templateId={templateId} fields={fields} form={form} disabled={disabled} onChange={onChange} onSave={onSave} onRestore={onRestore} onBack={onBack} handleRef={editorRef} />
     </div>
   )
 }
