@@ -181,7 +181,7 @@
     },
     "/docente/historial": {
         "title": "Historial",
-        "content": "Sus sílabos de períodos anteriores, de todas sus carreras.\n\n• Pulse un período para consultar sus sílabos. Si dicta en varias carreras, elija antes una.\n• «Seleccionar» permite descargar los aprobados."
+        "content": "Sus sílabos de períodos anteriores, de todas sus carreras.\n\n• Pulse un período y luego una carrera para consultar sus sílabos.\n• «Seleccionar» permite descargar los aprobados."
     },
     "/docente/mis-silabos": {
         "title": "Mis sílabos",

@@ -120,13 +120,12 @@ describe("LibraryHistoryPage", () => {
     expect(container.querySelector("table")).toBeNull()
   })
 
-  it("con una sola carrera en el período sale la tabla de una vez", async () => {
+  it("con una sola carrera en el período también sale primero la tarjeta de su facultad", async () => {
     vi.mocked(getLibraryHistory).mockResolvedValue(history())
     const { container } = await mountPage()
 
-    expect(careers()).toEqual([])
-    expect(container.querySelector("header")!.textContent).toContain("Ciencias AdministrativasSoftware")
-    expect([...container.querySelectorAll("thead th")].map((header) => header.textContent)).toEqual(["Asignatura", "Paralelo", "Docente", "Estado"])
+    expect(careers()).toEqual(["Software1 sílabo"])
+    expect(container.querySelector("table")).toBeNull()
     expect(screen.getByRole("button", { name: "Volver a los períodos" })).toBeTruthy()
   })
 

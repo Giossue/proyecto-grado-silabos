@@ -9,7 +9,7 @@ import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
-import { careersText, facultyName, HistoryCareers, HistoryTrail, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
+import { careersText, facultyName, HistoryCareers, HistoryCareersSkeleton, HistoryTrail, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
 import { HistoryPeriodFrame, HistoryPeriods, type HistoryPeriod } from "@/components/domain/syllabus/HistoryPeriods"
 import { SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
@@ -87,23 +87,22 @@ export default function TeacherHistoryPage() {
 
 type PeriodSyllabiProps = { period: string; career: string; syllabi: HistorySyllabus[] | null; error: string | null; onRetry: () => void }
 
-/** Un período del docente: directo a su tabla o, si dicta en varias carreras, primero las tarjetas de sus facultades. */
+/** Un período del docente: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. */
 function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllabiProps) {
   const router = useRouter()
   const inPeriod = useMemo(() => (syllabi ?? NO_SYLLABI).filter((syllabus) => syllabus.period === period), [syllabi, period])
   const all = useMemo(() => (career === "" ? inPeriod : inPeriod.filter((syllabus) => syllabus.career === career)), [inPeriod, career])
   const careers = useMemo(() => careersOf(inPeriod), [inPeriod])
-  const several = careers.length > 1
-  const chosen = several ? careers.find(({ name }) => name === career) : careers[0]
+  const chosen = careers.find(({ name }) => name === career)
   const filter = useClientFilter(all, searchable, undefined, true)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
   const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const selection = useSelection()
   const approvedIds = filter.items.flatMap((syllabus) => entryOf(syllabus).approvedId ?? [])
   const search = normalizeSearch(filter.search.trim())
-  const browsing = several && career === "" && search === ""
-  const found = several && career === "" && search !== "" ? careers.filter(({ name, faculty }) => normalizeSearch(`${name} ${faculty ?? ""}`).includes(search)) : []
-  const placeholder = several && career === "" ? "Buscar carrera o asignatura" : "Buscar por asignatura"
+  const browsing = career === "" && search === ""
+  const found = career === "" && search !== "" ? careers.filter(({ name, faculty }) => normalizeSearch(`${name} ${faculty ?? ""}`).includes(search)) : []
+  const placeholder = career === "" ? "Buscar carrera o asignatura" : "Buscar por asignatura"
   const unknown = syllabi !== null && all.length === 0
   const title = `Período ${period}`
 
@@ -113,15 +112,15 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
 
   return (
     <HistoryPeriodFrame
-      title={syllabi === null ? null : career === "" ? title : (chosen?.name ?? title)}
-      description={chosen ? <HistoryTrail parts={career === "" ? [facultyName(chosen.faculty), chosen.name] : [period, facultyName(chosen.faculty)]} /> : undefined}
-      back={several && career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos" }}
+      title={syllabi === null ? null : (chosen?.name ?? title)}
+      description={chosen ? <HistoryTrail parts={[period, facultyName(chosen.faculty)]} /> : undefined}
+      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.teacher.history, label: "Volver a los períodos" }}
       loading={syllabi === null && error === null}
     >
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
       ) : syllabi === null ? (
-        <LoadingSkeleton columns={3} filters="mobile" selection centered={[2]} badges={[3]} cardLines={2} />
+        career === "" ? <HistoryCareersSkeleton /> : <LoadingSkeleton columns={3} filters="mobile" selection centered={[2]} badges={[3]} cardLines={2} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar
@@ -140,7 +139,7 @@ function PeriodSyllabi({ period, career, syllabi, error, onRetry }: PeriodSyllab
               <SyllabusArchiveBar selection={selection} approved={{ total: approvedIds.length, ids: approvedIds }} />
               <SortStatus sort={sort} />
               <SyllabusHistoryTable
-                without={several && career === "" ? ["teacher"] : ["career", "teacher"]}
+                without={career === "" ? ["teacher"] : ["career", "teacher"]}
                 entries={page.map(entryOf)}
                 sort={sort}
                 selection={selection}

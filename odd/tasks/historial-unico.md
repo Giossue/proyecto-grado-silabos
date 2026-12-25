@@ -26,3 +26,4 @@ Que «Historial» se vea igual en Docente, Coordinación y Biblioteca. Rama: mai
 - L3 (2026-12-25) — S3 hecho y comprobado con los datos reales de la base local en los tres roles. `GET /library/history` cuenta los sílabos de cada período. El docente también ve «Volver al historial» si llegó desde ahí.
 - L4 (2026-12-25) — S5 hecho. Las consultas se probaron con la base local, que tiene una sola carrera; el caso de varias carreras se vio en el navegador con datos simulados. Biblioteca pierde en «Historial» el filtro «Facultad», que ahora es la agrupación.
 - L5 (2026-12-25) — S6 hecho. La página con las cuatro propuestas se borró sin subirla.
+- L6 (2026-12-25) — «no veo nada», en el historial del docente con una sola carrera: el atajo que saltaba las tarjetas se quitó. En Biblioteca y Docente las tarjetas de facultad salen siempre.

@@ -79,8 +79,8 @@ function Periods() {
 }
 
 /**
- * Un período: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. Con una sola carrera sale la tabla
- * de una vez, y al buscar salen juntos los sílabos de todas.
+ * Un período: una tarjeta por facultad con sus carreras y, al elegir una, la tabla. Al buscar salen juntos los sílabos
+ * de todas.
  */
 function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const router = useRouter()
@@ -99,11 +99,10 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const error = rejected ? null : queryErrorMessage(query, LOAD_ERROR)
   const filtersActive = filters.q !== "" || filters.who !== "all"
   const info = data?.periods.find(({ id }) => id === period)
-  const several = (info?.careers_count ?? 0) > 1
-  const chosen = data?.careers.find(({ id }) => id === career) ?? (several ? undefined : data?.careers[0])
+  const chosen = data?.careers.find(({ id }) => id === career)
   const searched = applied.filters.q.trim()
-  const browsing = career === "" && several && searched === ""
-  const found = career === "" && several && searched !== "" ? named(data?.careers ?? [], searched) : []
+  const browsing = career === "" && searched === ""
+  const found = career === "" && searched !== "" ? named(data?.careers ?? [], searched) : []
 
   useEffect(() => {
     if (rejected) router.replace(paths.library.history)
@@ -141,14 +140,14 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
     onChoose: (next) => setFilters((current) => ({ ...current, ...next })),
   })
 
-  const placeholder = career !== "" || !several ? "Buscar por asignatura o docente" : "Buscar carrera, asignatura o docente"
+  const placeholder = career !== "" ? "Buscar por asignatura o docente" : "Buscar carrera, asignatura o docente"
   const codeTitle = info ? `Período ${info.code}` : null
 
   return (
     <HistoryPeriodFrame
-      title={career === "" ? codeTitle : (chosen?.name ?? codeTitle)}
-      description={chosen && info ? <HistoryTrail parts={career === "" ? [facultyName(chosen.faculty), chosen.name] : [info.code, facultyName(chosen.faculty)]} /> : undefined}
-      back={career !== "" && several ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos" }}
+      title={chosen?.name ?? codeTitle}
+      description={chosen && info ? <HistoryTrail parts={[info.code, facultyName(chosen.faculty)]} /> : undefined}
+      back={career !== "" ? { href: address(period), label: "Volver a las facultades" } : { href: paths.library.history, label: "Volver a los períodos" }}
       loading={!data && !error}
     >
       {error ? (
@@ -218,7 +217,7 @@ function PeriodSyllabi({ period, career }: { period: string; career: string }) {
                   <SortStatus sort={sort} />
                   <RefreshingList busy={query.isPlaceholderData}>
                     <SyllabusHistoryTable
-                      without={career !== "" || !several ? ["career"] : []}
+                      without={career !== "" ? ["career"] : []}
                       entries={data.reviews.data.map(entryOf)}
                       sort={sort}
                       selection={selection}

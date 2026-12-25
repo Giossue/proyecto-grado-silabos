@@ -43,7 +43,7 @@ describe("TeacherHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith(PERIOD)
   })
 
-  it("si dicta en varias carreras, el período muestra una tarjeta por facultad con sus carreras dentro", async () => {
+  it("el período muestra una tarjeta por facultad con sus carreras dentro", async () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
@@ -77,13 +77,13 @@ describe("TeacherHistoryPage", () => {
     expect(navigation.push).toHaveBeenCalledWith(PERIOD)
   })
 
-  it("con una sola carrera sale la tabla de una vez", async () => {
+  it("con una sola carrera también sale primero la tarjeta de su facultad", async () => {
     navigation.reset("/docente/historial?period=AGOSTO-DICIEMBRE+2025")
     const { container } = await mountPage()
 
-    expect(container.querySelector("h1")!.textContent).toBe("Período AGOSTO-DICIEMBRE 2025")
-    expect(container.querySelector("header")!.textContent).toContain("Ciencias AdministrativasSoftware")
-    expect(subjects(container)).toEqual(["Cálculo I"])
+    expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Ciencias Administrativas"])
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Software1 sílabo"])
+    expect(container.querySelector("table")).toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
     expect(navigation.push).toHaveBeenCalledWith("/docente/historial")
   })
