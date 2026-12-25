@@ -7,6 +7,7 @@ import { useFieldOptionGroups } from "@/components/domain/syllabus/OptionBankCon
 import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { toast } from "@/lib/toast"
 import { RESPONSE_TEXT_LENGTH, writtenEntries } from "@silabos/shared/lib/responseKinds"
 
 type ResponseEntriesProps = {
@@ -53,7 +54,20 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
   const insertAfter = (index: number): void => {
     if (!full) publish([...rows.slice(0, index + 1), "", ...rows.slice(index + 1)], index + 1)
   }
-  const remove = (index: number): void => publish(rowsOf(rows.filter((_, position) => position !== index)), Math.max(0, index - 1))
+  const latest = useRef({ rows, publish })
+  useEffect(() => {
+    latest.current = { rows, publish }
+  })
+  const remove = (index: number): void => {
+    const removed = rows[index]!
+    publish(rowsOf(rows.filter((_, position) => position !== index)), Math.max(0, index - 1))
+    if (removed.trim() === "") return
+    toast.undo("Respuesta quitada", () => {
+      const { rows: now, publish: write } = latest.current
+      const kept = now.length === 1 && now[0] === "" ? [] : now
+      write([...kept.slice(0, index), removed, ...kept.slice(index)], index)
+    })
+  }
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>, index: number): void => {
     if (event.nativeEvent.isComposing) return
     if (event.key === "Enter") {

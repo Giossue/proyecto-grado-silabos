@@ -1,7 +1,7 @@
 "use client"
 
 import { Plus, TableCellsMerge, TableCellsSplit, Trash2 } from "lucide-react"
-import { Fragment, useState, type MouseEvent } from "react"
+import { Fragment, useEffect, useRef, useState, type MouseEvent } from "react"
 import { Fold } from "@/components/domain/Fold"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
@@ -15,7 +15,9 @@ import { Button } from "@/components/ui/button"
 import { FieldContext, useFieldError } from "@/components/ui/field-context"
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { templateRuntime } from "@/lib/blocks/runtime"
+import { stableJson } from "@/lib/stableJson"
 import { withBook } from "@/lib/tableBooks"
+import { toast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import { missingCells, RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, tableAnswered, tableChecks, tableCopies, tableResponses, type CellAnswer, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
@@ -101,6 +103,24 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
   const copyName = repeatOf(table) ? `tabla ${copy.index + 1}` : ""
 
   const writeRows = (repeat: Repeat, rows: TableAnswers[]): void => onAnswersChange({ ...copy.answers, [repeat.id]: rows })
+  const latest = useRef({ copy, onAnswersChange })
+  useEffect(() => {
+    latest.current = { copy, onAnswersChange }
+  })
+
+  const removeRow = (repeat: Repeat, index: number): void => {
+    const before = rowsIn(copy, repeat)
+    const removed = before[index]!
+    const after = withoutRow(before, index)
+    writeRows(repeat, after)
+    if (!tableAnswered(removed)) return
+    toast.undo("Fila quitada", () => {
+      const now = latest.current
+      const rows = rowsIn(now.copy, repeat)
+      const restored = stableJson(rows) === stableJson(after) ? before : [...rows.slice(0, index), removed, ...rows.slice(index)]
+      now.onAnswersChange({ ...now.copy.answers, [repeat.id]: restored })
+    })
+  }
 
   const answer = (response: DocumentNode, { row, answers, repeat, index }: TableLine, align: unknown) => {
     const id = responseId(response)
@@ -149,7 +169,7 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
     return (
       <TableCell className="w-12 px-1 text-center align-middle">
         <IconTooltip label="Quitar fila">
-          <Button type="button" variant="outline" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => writeRows(repeat, withoutRow(rows, index))}>
+          <Button type="button" variant="outline" size="icon-sm" disabled={disabled || rows.length <= 1} aria-label={[`Quitar fila ${index + 1}`, copyName].filter(Boolean).join(", ")} onClick={() => removeRow(repeat, index)}>
             <Trash2 aria-hidden="true" />
           </Button>
         </IconTooltip>

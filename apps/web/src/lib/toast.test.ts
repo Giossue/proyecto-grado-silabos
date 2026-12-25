@@ -57,4 +57,15 @@ describe('toast', () => {
         expect(line(sonner.error.mock.calls[0]![1].description)).toMatchObject({ duration: 3000 });
         expect(sonner.loading.mock.calls[0]![1].description).toBeUndefined();
     });
+
+    it('lo que se quita sale con «Deshacer», y cada uno con su propio aviso', () => {
+        const back = vi.fn();
+        toast.undo('Fila quitada.', back);
+        toast.undo('Fila quitada.', back);
+
+        const [first, second] = sonner.info.mock.calls;
+        expect(first![0]).toBe('Fila quitada');
+        expect(first![1]).toMatchObject({ duration: 10000, action: { label: 'Deshacer', onClick: back } });
+        expect(first![1].id).not.toBe(second![1].id);
+    });
 });

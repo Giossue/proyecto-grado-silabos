@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { ResponseEntries } from "@/components/domain/syllabus/ResponseEntries"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
+import { toast } from "@/lib/toast"
 import type { ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 
 const mount = (extra: Partial<ResponseAttrs> = {}, disabled = false) => {
@@ -143,5 +144,31 @@ describe("Varias respuestas", () => {
     expect(entries()[0]!.disabled).toBe(true)
     expect(button("Agregar").disabled).toBe(true)
     expect(button(/Quitar/).disabled).toBe(true)
+  })
+
+  it("al quitar una respuesta con texto ofrece deshacerlo, sin tocar lo que se escribió después", () => {
+    const undo = vi.spyOn(toast, "undo").mockClear().mockReturnValue(1)
+    const { button, last, write, texts } = mount({ value: ["Uno", "Dos", "Tres"] })
+    fireEvent.click(button(/Quitar la respuesta/, 1))
+    expect(last()).toEqual(["Uno", "Tres"])
+    write(1, "Tres y medio")
+    act(undo.mock.calls[0]![1])
+    expect(last()).toEqual(["Uno", "Dos", "Tres y medio"])
+    expect(texts()).toEqual(["Uno", "Dos", "Tres y medio"])
+  })
+
+  it("si era la única, al deshacer vuelve ella sola; una vacía se quita sin avisar", () => {
+    const undo = vi.spyOn(toast, "undo").mockClear().mockReturnValue(1)
+    const { button, last, texts, press } = mount({ value: ["Única"] })
+    fireEvent.click(button(/Quitar la respuesta/))
+    expect(texts()).toEqual([""])
+    act(undo.mock.calls[0]![1])
+    expect(last()).toEqual(["Única"])
+    expect(texts()).toEqual(["Única"])
+
+    undo.mockClear()
+    press(0, "Enter")
+    fireEvent.click(button(/Quitar la respuesta/, 1))
+    expect(undo).not.toHaveBeenCalled()
   })
 })

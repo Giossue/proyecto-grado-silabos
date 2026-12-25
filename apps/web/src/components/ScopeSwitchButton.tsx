@@ -7,6 +7,7 @@ import { leaveActiveRole } from "@/api/session"
 import { Spinner } from "@/components/ui/spinner"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { settlePendingWork } from "@/lib/pendingWork"
 import { paths } from "@/lib/routes"
 import { sessionState, useSession } from "@/state/session"
 
@@ -18,6 +19,7 @@ export function useScopeSwitch(): { canSwitchScope: boolean; switchScope: () => 
   const canSwitchScope = session?.active_role != null && (session?.available_roles.length ?? 0) > 1
 
   const switchScope = async (): Promise<void> => {
+    await settlePendingWork()
     sessionState.replace(await leaveActiveRole())
     router.push(paths.roleSelection)
   }

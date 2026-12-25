@@ -53,6 +53,8 @@ const show = (
     });
 };
 
+let undos = 0;
+
 export const toast = {
     success: (message: ToastMessage, options?: ToastOptions) =>
         show('success', message, options),
@@ -64,5 +66,8 @@ export const toast = {
         show('error', message, options),
     loading: (message: ToastMessage, options?: ToastOptions) =>
         show('loading', message, options),
+    /** Dice qué se quitó y deja deshacerlo mientras el aviso está en pantalla. */
+    undo: (message: string, onUndo: () => void) =>
+        show('info', message, { id: `undo:${(undos += 1)}`, duration: LONG_TOAST_MS, action: { label: 'Deshacer', onClick: onUndo } }),
     dismiss: sonnerToast.dismiss,
 };

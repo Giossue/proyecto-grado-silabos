@@ -33,6 +33,10 @@ export const responseOf = ({ template, value }: Answered): ResponseAttrs | null 
 
 export const withAnswer = (template: DocumentNode, answer: unknown): DocumentNode => withValue(template, answer)
 
+/** Una respuesta suelta, puesta en su pregunta como si se acabara de escribir. */
+export const valueOf = (field: Answered, answer: unknown): DocumentNode =>
+  field.template && responseOf(field) ? withAnswer(field.template, answer) : ((answer as DocumentNode | null) ?? BLANK_DOCUMENT)
+
 export const textOf = ({ value }: Answered): DocumentNode => (value && !responseIn(value) ? value : BLANK_DOCUMENT)
 
 export const answerOf = (field: Answered): unknown => {

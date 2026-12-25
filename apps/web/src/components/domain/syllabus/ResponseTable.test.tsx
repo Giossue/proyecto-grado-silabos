@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
 import { renderFreeText } from "@/components/domain/syllabus/freeTextRender"
 import { ResponseAnswer } from "@/components/domain/syllabus/ResponseAnswer"
 import { Field } from "@/components/ui/field"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
+import { toast } from "@/lib/toast"
 import type { TemplateDefinitionPayload } from "@silabos/shared/lib/blocks/types"
 import { responseAttrs } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
@@ -199,6 +200,7 @@ describe("Filas que el docente agrega", () => {
       row(text("Total"), cell("total", "numero")),
     ],
   }
+  const levels: DocumentNode = { type: "table", content: [row(text("Resultado"), text("Perfil")), { ...row(cell("resultado"), cell("perfil", "texto", { joinable: true })), attrs: { repeat: { id: "fila" } } }] }
   const button = (name: string): HTMLButtonElement => screen.getByRole<HTMLButtonElement>("button", { name })
 
   it("«Agregar fila» suma una y «Quitar fila» la saca, sin dejar la tabla sin ninguna", () => {
@@ -221,12 +223,53 @@ describe("Filas que el docente agrega", () => {
     expect(screen.getByLabelText<HTMLInputElement>("Año, fila 1").value).toBe("1994")
   })
 
+  describe("deshacer al quitar una fila", () => {
+    const three = { fila_libros: [{ autor: "Uno" }, { autor: "Dos" }, { autor: "Tres" }] }
+    const removing = (name: string): (() => void) => {
+      const undo = vi.spyOn(toast, "undo").mockClear().mockReturnValue(1)
+      fireEvent.click(button(name))
+      expect(undo).toHaveBeenCalledWith("Fila quitada", expect.any(Function))
+      const back = undo.mock.calls[0]![1]
+      return () => act(back)
+    }
+
+    it("la devuelve a su sitio tal como estaba", () => {
+      const { written } = mount(three, {}, books)
+      const undo = removing("Quitar fila 2")
+      expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }, { autor: "Tres" }] })
+      undo()
+      expect(written).toHaveBeenLastCalledWith(three)
+    })
+
+    it("respeta lo que se escribió después de quitarla", () => {
+      const { written } = mount(three, {}, books)
+      const undo = removing("Quitar fila 1")
+      fireEvent.change(screen.getByLabelText("Autor, fila 2"), { target: { value: "Tres, segunda edición" } })
+      undo()
+      expect(written).toHaveBeenLastCalledWith({ fila_libros: [{ autor: "Uno" }, { autor: "Dos" }, { autor: "Tres, segunda edición" }] })
+    })
+
+    it("también devuelve las celdas que estaban unidas", () => {
+      const joined = { fila: [{ resultado: "A", perfil: "Crear" }, { resultado: "B", "+unidas": ["perfil"] }, { resultado: "C" }] }
+      const { written } = mount(joined, {}, levels)
+      const undo = removing("Quitar fila 1")
+      expect(written).toHaveBeenLastCalledWith({ fila: [{ resultado: "B", perfil: "Crear" }, { resultado: "C" }] })
+      undo()
+      expect(written).toHaveBeenLastCalledWith(joined)
+    })
+
+    it("una fila vacía se quita sin avisar", () => {
+      const undo = vi.spyOn(toast, "undo").mockClear()
+      mount({ fila_libros: [{ autor: "Uno" }, {}] }, {}, books)
+      fireEvent.click(button("Quitar fila 2"))
+      expect(undo).not.toHaveBeenCalled()
+    })
+  })
+
   it("llega hasta cien filas", () => {
     mount({ fila_libros: Array.from({ length: 100 }, () => ({})) }, {}, books)
     expect(button("Agregar fila").disabled).toBe(true)
   })
-
-  const levels: DocumentNode = { type: "table", content: [row(text("Resultado"), text("Perfil")), { ...row(cell("resultado"), cell("perfil", "texto", { joinable: true })), attrs: { repeat: { id: "fila" } } }] }
 
   it("une una celda con la de arriba y la separa, sin perder lo escrito", () => {
     const { written, container } = mount({ fila: [{ resultado: "A", perfil: "Crear" }, { resultado: "B", perfil: "Innovar" }, { resultado: "C" }] }, {}, levels)

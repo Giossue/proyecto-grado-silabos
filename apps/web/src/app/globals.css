@@ -1628,6 +1628,23 @@ tbody tr:hover > [data-sticky-end] {
     color: var(--toast-bar-color, var(--foreground)) !important;
 }
 
+/* El botón de un aviso («Deshacer»): con el borde y la letra del propio aviso. */
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-button] {
+    height: 1.75rem;
+    padding: 0 0.625rem;
+    border: 1px solid color-mix(in oklab, var(--toast-bar-color, currentColor) 55%, transparent);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--toast-bar-color, var(--foreground));
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.toaster[data-sonner-toaster] [data-sonner-toast] [data-button]:hover {
+    background: color-mix(in oklab, var(--toast-bar-color, currentColor) 15%, transparent);
+}
+
 /* Línea de tiempo del aviso: debajo del texto, con su pista; se acaba en lo que dura el aviso y, con el cursor encima (que también detiene el cierre), se pausa. Va también con «reducir movimiento»: marca el tiempo, no decora. */
 .toaster[data-sonner-toaster] [data-sonner-toast] [data-slot='toast-track'] {
     display: block;
