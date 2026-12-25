@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import type { Db } from "../../prisma/db"
-import { digestPendingOn } from "./dailyDigestQueries"
+import { digestPendingOn, digestUnreadOn } from "./dailyDigestQueries"
 import { digestSettingsOn } from "./dailyDigestRuntime"
+import { currentNotice } from "./visibility"
 
 const sqlOf = (parts: TemplateStringsArray, values: unknown[]): { sql: string; values: unknown[] } => {
   const flat: unknown[] = []
@@ -48,12 +49,32 @@ describe("pending work in the review order", () => {
     }
     await digestPendingOn(db as unknown as Db, "2026-11-26")
     const [teachers] = queries
-    const coordination = queries.find((query) => query.startsWith("select 1 from silabos"))!
+    const coordination = queries.find((query) => query.startsWith("select count(*)::int as total from silabos"))!
     const library = queries.find((query) => query.includes("'bibliotecario'"))!
     expect(teachers).toMatch(/join aprobaciones_silabo on aprobaciones_silabo\.revision_silabo_id = revision\.revision_silabo_id join envios_biblioteca envio on envio\.revision_silabo_id = revision\.revision_silabo_id and envio\.verificado_en is not null/)
     expect(coordination).toContain("not exists (select 1 from aprobaciones_silabo")
     expect(coordination).not.toContain("envios_biblioteca")
     expect(library).toContain("exists (select 1 from aprobaciones_silabo as aprobacion_envio where aprobacion_envio.revision_silabo_id = revision.revision_silabo_id)")
+  })
+})
+
+describe("unread notices for the summary", () => {
+  it("counts what the bell shows as unread since the given moment, for teachers, coordinators and librarians", async () => {
+    const queries: { sql: string; values: unknown[] }[] = []
+    const db = {
+      $queryRaw: vi.fn(async (parts: TemplateStringsArray, ...values: unknown[]) => {
+        queries.push(sqlOf(parts, values))
+        return [{ id: "u", name: "Ana", email: "ana@x", preferences: '{"resumen_diario":false}', roles: ["docente"], notices: "3" }]
+      }),
+    }
+    expect(await digestUnreadOn(db as unknown as Db, 1_800_000_000)).toEqual([
+      { person: { id: "u", name: "Ana", email: "ana@x", preferences: { resumen_diario: false } }, roles: ["docente"], notices: 3 },
+    ])
+    const [query] = queries
+    expect(query!.values).toContain(1_800_000_000)
+    expect(query!.sql).toContain("notificaciones.leido_en is null")
+    expect(query!.sql).toContain("in ('docente', 'coordinador', 'bibliotecario')")
+    expect(query!.sql).toContain(currentNotice("notificaciones").sql)
   })
 })
 

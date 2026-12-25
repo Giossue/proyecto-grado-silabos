@@ -29,7 +29,7 @@ const checklist = step(CHECKLIST, 'Antes de empezar', 'Requisitos previos. El pu
 const settingsTour: TourStep[] = [
   step('[data-tour="profile-readonly"]', 'Sus datos', 'Nombre y correo, solo para consulta. Las correcciones las realiza Administración en «Usuarios y roles»', 'bottom'),
   step('[data-tour="security-reset"]', 'Por correo', 'Envía a su correo un enlace para restablecer la contraseña', 'top'),
-  step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen diario de pendientes. Las notificaciones del sistema se mantienen', 'top'),
+  step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen diario de notificaciones sin leer y sílabos pendientes. Las notificaciones del sistema se mantienen', 'top'),
 ];
 
 const homeTour: TourStep[] = [

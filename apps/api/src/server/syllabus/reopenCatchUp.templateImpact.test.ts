@@ -144,37 +144,28 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
       {
         userId: TEACHER_ONE,
         type: "proceso.plantilla_rehecho",
-        title: "Su sílabo cambió",
-        message: "Cambió la plantilla: el sílabo de Redes perdió las respuestas que el formulario nuevo ya no acepta. Revíselo.",
+        title: "Sílabo por corregir",
+        message: "Redes. Cambió la plantilla y perdió respuestas que el formulario nuevo ya no acepta.",
         resourceType: "proceso_silabos",
         resourceId: PROCESS,
       },
       {
         userId: TEACHER_THREE,
         type: "proceso.plantilla_rehecho",
-        title: "Sus sílabos cambiaron",
-        message: "Cambió la plantilla. Los sílabos de Cálculo y Física perdieron las respuestas que el formulario nuevo ya no acepta. Los sílabos de Cálculo y Física volvieron a borrador, con su historial. Revíselos y vuelva a enviarlos.",
+        title: "Sílabos por corregir",
+        message: "Cambió la plantilla. Volvieron a borrador: Cálculo y Física. Perdieron respuestas que el formulario nuevo ya no acepta: Cálculo y Física.",
         resourceType: "proceso_silabos",
         resourceId: PROCESS,
       },
     ])
   })
 
-  it("avisa a Coordinación y a Biblioteca de los sílabos que esperaban su revisión", async () => {
+  it("no avisa a Coordinación ni a Biblioteca: les llega otra vez cuando el docente lo reenvía", async () => {
     const { world } = await applied()
 
-    expect(world.mails.map(({ to, data }) => ({ to, title: (data as { title: string }).title, body: (data as { body: string }).body }))).toEqual([
-      {
-        to: recipient(COORDINATOR).email,
-        title: "Sílabo devuelto a borrador",
-        body: "El sílabo de Cálculo, pendiente de su revisión, volvió a borrador por un cambio de plantilla. Lo recibirá de nuevo cuando el docente lo envíe.",
-      },
-      {
-        to: recipient(LIBRARIAN).email,
-        title: "Sílabo devuelto a borrador",
-        body: "El sílabo de Física, pendiente de su revisión, volvió a borrador por un cambio de plantilla. Lo recibirá de nuevo cuando el docente lo envíe.",
-      },
-    ])
+    expect(world.mails).toEqual([])
+    expect(world.notifications.map(({ userId }) => userId)).not.toEqual(expect.arrayContaining([COORDINATOR]))
+    expect(world.notifications.map(({ userId }) => userId)).not.toEqual(expect.arrayContaining([LIBRARIAN]))
   })
 
   it("un cambio que no afecta a nadie no escribe ni avisa", async () => {
@@ -210,9 +201,9 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
       [AT_LIBRARY, { tema: "Ondas", nivel: "4" }],
     ])
     expect(world.notifications.map(({ userId, type, message }) => ({ userId, type, message }))).toEqual([
-      { userId: TEACHER_TWO, type: "proceso.plantilla_rehecho", message: expect.stringContaining("volvió a borrador") },
-      { userId: TEACHER_THREE, type: "proceso.plantilla_rehecho", message: expect.stringContaining("volvió a borrador") },
+      { userId: TEACHER_TWO, type: "proceso.plantilla_rehecho", message: "Bases. Volvió a borrador porque cambió la plantilla; se conservó su contenido." },
+      { userId: TEACHER_THREE, type: "proceso.plantilla_rehecho", message: "Física. Volvió a borrador porque cambió la plantilla; se conservó su contenido." },
     ])
-    expect(world.mails.map(({ to, data }) => ({ to, body: (data as { body: string }).body }))).toEqual([{ to: recipient(LIBRARIAN).email, body: expect.stringContaining("El sílabo de Física") }])
+    expect(world.mails).toEqual([])
   })
 })

@@ -3,7 +3,7 @@ import { uuidList } from "../../prisma/sql"
 import { phpEquals, phpShape, type PhpRecord } from "../configuration/phpValues"
 import { recipientsOn } from "../notifications/queries"
 import { storeInternalNotifications } from "../notifications/store"
-import { returnedFromReviewNotice, TEMPLATE_REDONE, templateChangedNotice, type TemplateChangedItem } from "../notifications/workflowMessages"
+import { TEMPLATE_REDONE, templateChangedNotice, type TemplateChangedItem } from "../notifications/workflowMessages"
 import { writableForm } from "../configuration/formTemplate"
 import { Missing } from "../http/failures"
 import { MODELS } from "../http/models"
@@ -16,7 +16,6 @@ import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 
 export const CLOSED_DOCUMENT = "closed_document"
 const RESTARTED_WHEN_PARALLEL_CHANGES = ["en_revision", "aprobado"]
-const STAFF_EVENT = "proceso.reanudado"
 
 export type ReopenPlan = {
   period: boolean
@@ -29,11 +28,9 @@ export type ReopenPlan = {
 
 export type TemplateChange = { changedAt: string; key: string }
 
-export type TemplateAdaptation = { syllabus: WorkSyllabus; careerId: string; impact: SyllabusImpact }
+export type TemplateAdaptation = { syllabus: WorkSyllabus; impact: SyllabusImpact }
 
 export type TemplatePlan = { summary: DraftImpact; changes: TemplateAdaptation[] }
-
-type ReviewQueue = "coordinacion" | "biblioteca"
 
 type PlannedSyllabus = WorkSyllabus & {
   careerId: string
@@ -106,27 +103,8 @@ export async function planTemplateChange(work: InProgressWork, processId: string
   const found = await impactsOf(form, rows, { storedAnswers: async (id) => answers.get(id) ?? {}, systemData: systemDataOn(executor) }, word)
   return {
     summary: impactSummary(found.map(({ syllabus, impact }) => ({ career: syllabus.career, impact }))),
-    changes: found.map(({ syllabus, impact }) => ({ syllabus, careerId: syllabus.careerId, impact })),
+    changes: found.map(({ syllabus, impact }) => ({ syllabus, impact })),
   }
-}
-
-async function reviewQueues(executor: Executor, syllabusIds: string[]): Promise<Map<string, ReviewQueue>> {
-  const queues = new Map<string, ReviewQueue>()
-  if (syllabusIds.length === 0) return queues
-  const rows = await rowsOf<{ id: string; approved: boolean; verified: boolean }>(
-    executor,
-    Prisma.sql`select revision.silabo_id::text as id,
-        exists (select 1 from aprobaciones_silabo where aprobaciones_silabo.revision_silabo_id = revision.revision_silabo_id) as approved,
-        exists (select 1 from envios_biblioteca envio where envio.revision_silabo_id = revision.revision_silabo_id and envio.verificado_en is not null) as verified
-      from revisiones_silabo revision
-      where revision.silabo_id in (${uuidList(syllabusIds)})
-        and revision.numero_revision = (select max(ultima.numero_revision) from revisiones_silabo ultima where ultima.silabo_id = revision.silabo_id)`,
-  )
-  for (const row of rows) {
-    if (!row.approved) queues.set(row.id, "coordinacion")
-    else if (!row.verified) queues.set(row.id, "biblioteca")
-  }
-  return queues
 }
 
 const added = <T>(groups: Map<string, T[]>, key: string, items: T[]): void => void groups.set(key, [...(groups.get(key) ?? []), ...items])
@@ -138,19 +116,10 @@ export async function adaptProcessToTemplate(work: InProgressWork, processId: st
   if (scope === undefined) throw new Error("InProgressWork needs a notification scope.")
   const executor = work.executor
   const recipients = recipientsOn(executor)
-  const queues = await reviewQueues(
-    executor,
-    affected.filter(({ syllabus, impact }) => impact.backToDraft && syllabus.state === "en_revision").map(({ syllabus }) => syllabus.id),
-  )
   const teachers = new Map<string, TemplateChangedItem[]>()
-  const coordination = new Map<string, string[]>()
-  const library: string[] = []
-  for (const { syllabus, careerId, impact } of affected) {
+  for (const { syllabus, impact } of affected) {
     const subject = await work.subjectName(syllabus)
     for (const teacher of await recipients.teachersFor(syllabus.id)) added(teachers, teacher, [{ subject, returned: impact.backToDraft, lost: impact.lost }])
-    const queue = queues.get(syllabus.id)
-    if (queue === "coordinacion") added(coordination, careerId, [subject])
-    if (queue === "biblioteca") library.push(subject)
     await work.applyTemplateImpact(syllabus, impact)
   }
   for (const [teacher, items] of teachers) {
@@ -159,21 +128,6 @@ export async function adaptProcessToTemplate(work: InProgressWork, processId: st
       eventType: TEMPLATE_REDONE,
       deduplicationKey: `${TEMPLATE_REDONE}:${processId}:${change.key}`,
       recipientIds: [teacher],
-      title,
-      message,
-      resourceType: "proceso_silabos",
-      resourceId: processId,
-    })
-  }
-  const staff = new Map<string, string[]>()
-  for (const [careerId, subjects] of coordination) for (const person of await recipients.coordinatorsForCareer(careerId)) added(staff, person, subjects)
-  if (library.length > 0) for (const person of await recipients.librarians()) added(staff, person, library)
-  for (const [person, subjects] of staff) {
-    const [title, message] = returnedFromReviewNotice(subjects)
-    await storeInternalNotifications(scope, {
-      eventType: STAFF_EVENT,
-      deduplicationKey: `${STAFF_EVENT}:${processId}:${change.key}:${person}`,
-      recipientIds: [person],
       title,
       message,
       resourceType: "proceso_silabos",

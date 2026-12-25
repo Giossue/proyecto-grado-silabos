@@ -2,20 +2,7 @@ import type { QueuedMail } from "../mail/mailables"
 import { wantsEmail } from "../operations/emailNoticeCatalog"
 import type { AfterCommit } from "../queue/dispatch"
 import type { NotificationEmailConfig } from "./config"
-import { workflowMessage } from "./workflowMessages"
-
-const IN_APP_EVENTS = new Set([
-  "silabo.enviado",
-  "silabo.reenviado_coordinacion",
-  "coordinacion.aprobado",
-  "silabo.correccion_solicitada",
-  "silabo.pendiente_firma",
-  "silabo.devuelto_borrador",
-  "silabo.regenerado",
-  "silabo.eliminado",
-  "proceso.plantilla_rehecho",
-  "documento.exportacion_fallida",
-])
+import { workflowMessage, type CorrectionAuthor } from "./workflowMessages"
 
 export type NotificationRecipient = { id: string; name: string; email: string; verified: boolean; preferences: unknown }
 
@@ -68,10 +55,6 @@ export async function storeInternalNotifications(scope: NotificationScope, notic
   const ids = [...new Set(notice.recipientIds)]
   if (ids.length === 0) return 0
   const recipients = await scope.tx.recipients(ids)
-  if (!IN_APP_EVENTS.has(notice.eventType)) {
-    for (const recipient of recipients) email(scope, recipient, notice.eventType, notice.title, notice.message)
-    return recipients.length
-  }
   const periodId = notice.periodId ?? (await scope.tx.periodOf(notice.resourceType, notice.resourceId))
   for (const recipient of recipients) {
     const created = await scope.tx.create({
@@ -95,12 +78,13 @@ export type WorkflowNotice = {
   eventType: string
   deduplicationKey: string
   recipientIds: string[]
-  revisionNumber: number | null
+  /** Quién solicitó la corrección. */
+  correctionAuthor?: CorrectionAuthor
   artifactId?: string | null
 }
 
 export async function scheduleWorkflowNotification(scope: NotificationScope, notice: WorkflowNotice): Promise<void> {
-  const [title, message] = workflowMessage(notice.eventType, await scope.tx.subjectOf(notice.syllabusId), notice.revisionNumber)
+  const [title, message] = workflowMessage(notice.eventType, await scope.tx.subjectOf(notice.syllabusId), notice.correctionAuthor)
   const artifactId = notice.artifactId ?? null
   await storeInternalNotifications(scope, {
     eventType: notice.eventType,
@@ -117,9 +101,9 @@ const MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", 
 
 export function notificationDate(seconds: number, timeZone: string = process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil"): string {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+    new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric", month: "numeric", day: "numeric" })
       .formatToParts(new Date(seconds * 1000))
       .map((part) => [part.type, part.value]),
   )
-  return `${Number(parts.day)} de ${MONTHS[Number(parts.month) - 1]} de ${parts.year}, ${parts.hour}:${parts.minute}`
+  return `${Number(parts.day)} de ${MONTHS[Number(parts.month) - 1]} de ${parts.year}`
 }

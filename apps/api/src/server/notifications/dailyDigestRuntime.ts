@@ -6,9 +6,10 @@ import { environmentSettings, type SettingsEnvironment } from "../operations/sys
 import { redisPrefix } from "../redis/connection"
 import { institutionTimezone, systemNow } from "../shared/clock"
 import type { DigestDeps } from "./dailyDigest"
-import { digestPendingOn } from "./dailyDigestQueries"
+import { digestPendingOn, digestUnreadOn } from "./dailyDigestQueries"
 
 const CLAIM_SECONDS = 172_800
+const LAST_SUMMARY = "resumen:anterior"
 
 /** Unlike the settings screen, a failed read is an error: better no email than one the administrator switched off. */
 export function digestSettingsOn(db: Db, environment: SettingsEnvironment = process.env): DigestDeps["settings"] {
@@ -28,10 +29,16 @@ export function digestDepsOn(db: Db, redis: Redis): DigestDeps {
     timeZone: institutionTimezone(),
     settings: digestSettingsOn(db),
     pending: (today) => digestPendingOn(db, today),
+    unread: (since) => digestUnreadOn(db, since),
     claim: async (key) => (await redis.set(keyOf(key), "1", "EX", CLAIM_SECONDS, "NX")) === "OK",
     release: async (key) => void (await redis.del(keyOf(key))),
     finished: async (key) => (await redis.exists(keyOf(key))) === 1,
     finish: async (key) => void (await redis.set(keyOf(key), "1", "EX", CLAIM_SECONDS)),
+    previous: async () => {
+      const at = Number(await redis.get(keyOf(LAST_SUMMARY)))
+      return at > 0 ? at : null
+    },
+    remember: async (at) => void (await redis.set(keyOf(LAST_SUMMARY), String(at))),
     mail: queueMail,
     frontendUrl: frontendUrl(),
   }

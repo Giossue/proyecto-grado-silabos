@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import golden from "../http/__fixtures__/laravel-golden.json"
 import { apiRequest, fakeDeps, loggedInAttributes, makeAssignment, makeUser, NOW, sessionCookie, sessionPayload, type FakeWorld } from "../auth/testing"
-import { deleteCareerRecord, deleteGovernanceRecord, deleteParallel, type AcademicDeletionStore, type DeletionTx } from "./deletions"
+import { deleteCareerRecord, deleteGovernanceRecord, deleteParallel, deletionTx, type AcademicDeletionStore, type DeletionTx } from "./deletions"
 
 const SESSION_ID = golden.sessionId
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_ID))}`
@@ -287,5 +287,20 @@ describe("deletions through /api/v1/admin/careers/{career}/academic", () => {
     expect(await read(await deleteCareerRecord(remove(`${base}/asignacion_docente/${OTHER_ASSIGNMENT}`), "asignacion_docente", OTHER_ASSIGNMENT, deps(), OTHER_CAREER))).toEqual({ status: 403, text: FORBIDDEN })
     expect(transactions).toBe(0)
     expect(committed).toEqual([])
+  })
+})
+
+describe("the notices of a deleted parallel", () => {
+  it("go away with its syllabi, only while the database allows an institutional reset", async () => {
+    const statements: string[] = []
+    const run = async (parts: TemplateStringsArray | { text: string }) => {
+      statements.push(("text" in parts ? parts.text : parts.join("?")).replace(/\s+/g, " ").trim())
+      return []
+    }
+    await deletionTx({ $queryRaw: run, $executeRaw: run } as unknown as Parameters<typeof deletionTx>[0]).deleteParallelSyllabi("p", "Se eliminó el paralelo")
+    const at = statements.findIndex((text) => text.startsWith("delete from notificaciones"))
+    expect(statements[at - 1]).toBe("SET LOCAL app.reinicio_institucional = 'on'")
+    expect(statements[at + 1]).toBe("SET LOCAL app.reinicio_institucional = 'off'")
+    expect(statements.findIndex((text) => text.startsWith("delete from silabos"))).toBeGreaterThan(at)
   })
 })

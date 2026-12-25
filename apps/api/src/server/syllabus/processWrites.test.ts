@@ -66,7 +66,6 @@ function deps(): ProcessWriteDeps {
             teachersForProcess: async () => [TEACHER, golden.userId],
             coordinatorsForProcess: async () => [COORDINATOR, TEACHER],
             librarians: async () => [LIBRARIAN],
-            teacherSyllabusCounts: async () => new Map([[TEACHER, 2]]),
             purge: async (ids) => {
               log.push(`purge:${ids.length}`)
             },
@@ -109,7 +108,6 @@ function deps(): ProcessWriteDeps {
             generateReopened: async (ids) => {
               log.push(`generate:${ids.join(",")}`)
             },
-            openConvocations: async () => [{ id: CONVOCATION, careerLabel: "Software" }],
             generateMissing: async (id) => {
               log.push(`generate-missing:${id}`)
             },
@@ -184,12 +182,18 @@ beforeEach(() => {
   log = []
 })
 
+const told = () => notices.notifications.map(({ userId, type, title, message }) => [userId, type, title, message]).sort(([left], [right]) => String(left).localeCompare(String(right)))
+
 describe("DELETE /api/v1/admin/processes/{process}", () => {
   it("erases the process with all its work and tells everyone involved except the administrator", async () => {
     const response = await destroy()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso de sílabos eliminado." }))
     expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "lock:convocations", "lock:syllabi", "purge:2", `delete:${PROCESS}:${CONVOCATION}`, "commit"])
-    expect(notices.notifications).toEqual([])
+    expect(told()).toEqual([
+      [TEACHER, "proceso.eliminado", "Proceso de sílabos", "Administración eliminó el proceso 2026-2 con todos sus sílabos."],
+      [COORDINATOR, "proceso.eliminado", "Proceso de sílabos", "Administración eliminó el proceso 2026-2 con todos sus sílabos."],
+      [LIBRARIAN, "proceso.eliminado", "Proceso de sílabos", "Administración eliminó el proceso 2026-2 con todos sus sílabos."],
+    ])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
   })
@@ -197,7 +201,7 @@ describe("DELETE /api/v1/admin/processes/{process}", () => {
   it("needs no message and ignores one if sent", async () => {
     expect((await destroy({})).status).toBe(200)
     expect((await destroy({ mensaje: ["x"] })).status).toBe(200)
-    expect(notices.notifications).toEqual([])
+    expect(told()).toHaveLength(3)
   })
 
   it("is forbidden for other roles and for closed processes", async () => {
@@ -230,11 +234,16 @@ describe("POST /api/v1/admin/processes/{process}/reanudar", () => {
     locked = { ...(locked as LockedSyllabusProcess), state: "pausado" }
   })
 
-  it("reopens the process and tells teachers, coordination and the library", async () => {
+  it("reopens the process and tells teachers, coordination and the library, once per role for whoever teaches and coordinates", async () => {
     const response = await resume()
     expect(response.text).toBe(JSON.stringify({ message: "Proceso reanudado. Los envíos vuelven a admitirse." }))
     expect(log).toEqual(["begin", `lock:process:${PROCESS}`, "template-change:pause", `state:${PROCESS}:en_curso`, `generate-missing:${PROCESS}`, "commit"])
-    expect(notices.notifications).toEqual([])
+    expect(told()).toEqual([
+      [TEACHER, "convocatoria.reanudada", "Proceso de sílabos", "Administración lo reanudó. Ya puede continuar con sus sílabos."],
+      [TEACHER, "proceso.reanudado", "Proceso de sílabos", "Administración lo reanudó. Ya puede continuar con las revisiones."],
+      [COORDINATOR, "proceso.reanudado", "Proceso de sílabos", "Administración lo reanudó. Ya puede continuar con las revisiones."],
+      [LIBRARIAN, "proceso.reanudado", "Proceso de sílabos", "Administración lo reanudó. Ya puede continuar con las revisiones."],
+    ])
   })
 
   it("validates confirmar_rehacer as a boolean when present", async () => {
@@ -330,7 +339,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
     const response = await extend({ due_at: "2026-12-20" })
     expect(response.text).toBe(JSON.stringify({ message: "Plazo prorrogado para todos los procesos de sílabos." }))
     expect(log).toEqual(["begin", `lock:process:${PROCESS}`, `deadline:${PROCESS}:2026-12-21T04:59:59+00:00:1`, "commit"])
-    expect(notices.notifications).toEqual([])
+    expect(told()).toEqual([[TEACHER, "proceso.plazo_extendido", "Proceso de sílabos", "El plazo de entrega se amplió hasta el 20 de diciembre de 2026."]])
     expect(notices.mails).toEqual([])
   })
 
@@ -378,7 +387,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
         `generate:${CONVOCATION}`,
         "commit",
       ])
-      expect(notices.notifications).toEqual([])
+      expect(told()).toEqual([[TEACHER, "proceso.plazo_extendido", "Proceso de sílabos", "El plazo de entrega se amplió hasta el 20 de diciembre de 2026."]])
     })
 
     it("leaves every syllabus as it was when the template did not change after closing", async () => {

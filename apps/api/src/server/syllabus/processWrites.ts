@@ -7,7 +7,8 @@ import { forbidden, apiJson, validationError } from "../http/responses"
 import { deadlineExtensionSchema, redoConfirmationSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
 import { notificationDate, storeInternalNotifications, type NotificationScope } from "../notifications/store"
-import { notifyConvocationResumed, timestampMs } from "./convocationWrites"
+import { PROCESS_TITLE } from "../notifications/workflowMessages"
+import { timestampMs } from "./convocationWrites"
 import { hasRole, ROLE_ADMINISTRATOR } from "./policy"
 import { display, processDay, processInstant, STARTED_SYLLABI, TEMPLATE_WITHOUT_DOCUMENT, type ProcessRow } from "./processes"
 import { createProcessWriteDeps } from "./processWriteStore"
@@ -30,7 +31,6 @@ export type LockedSyllabusProcess = {
   finalized: boolean
 }
 
-export type OpenConvocation = { id: string; careerLabel: string }
 
 export interface ProcessWriteTx {
   notifications: NotificationScope
@@ -41,7 +41,6 @@ export interface ProcessWriteTx {
   teachersForProcess(processId: string): Promise<string[]>
   coordinatorsForProcess(processId: string): Promise<string[]>
   librarians(): Promise<string[]>
-  teacherSyllabusCounts(convocationIds: string[]): Promise<Map<string, number>>
   purge(syllabusIds: string[]): Promise<void>
   deleteProcess(processId: string, convocationIds: string[]): Promise<void>
   templateProblem(errorKey: string): Promise<string | null>
@@ -56,7 +55,6 @@ export interface ProcessWriteTx {
   reopen(processId: string): Promise<string[]>
   applyPlan(plan: ReopenPlan, convocationIds: string[], periodId: string): Promise<void>
   generateReopened(convocationIds: string[]): Promise<void>
-  openConvocations(processId: string): Promise<OpenConvocation[]>
   generateMissing(processId: string): Promise<void>
   updateState(processId: string, state: string): Promise<void>
   extendDeadline(processId: string, dueAt: string, extension: number): Promise<void>
@@ -130,8 +128,8 @@ export async function deleteBoundProcess(original: Request, session: AppSession,
         eventType: "proceso.eliminado",
         deduplicationKey: `proceso.eliminado:${locked.id}`,
         recipientIds: recipients,
-        title: "Proceso de sílabos eliminado",
-        message: `Administración eliminó el proceso de sílabos ${locked.period} y todos sus sílabos.`,
+        title: PROCESS_TITLE,
+        message: `Administración eliminó el proceso ${locked.period} con todos sus sílabos.`,
         resourceType: "periodo_academico",
         resourceId: locked.periodId,
         periodId: locked.periodId,
@@ -142,22 +140,24 @@ export async function deleteBoundProcess(original: Request, session: AppSession,
 }
 
 async function notifyProcessResumed(tx: ProcessWriteTx, process: LockedSyllabusProcess, deps: ProcessWriteDeps): Promise<void> {
-  for (const convocation of await tx.openConvocations(process.id)) {
-    await notifyConvocationResumed(
-      { notifications: tx.notifications, teacherSyllabusCounts: (ids) => tx.teacherSyllabusCounts(ids) },
-      convocation,
-      timestampMs(deps.nowMs()),
-    )
-  }
   const at = timestampMs(deps.nowMs())
+  await storeInternalNotifications(tx.notifications, {
+    eventType: "convocatoria.reanudada",
+    deduplicationKey: `convocatoria.reanudada:${process.id}:${at}`,
+    recipientIds: await tx.teachersWithPendingWork(process.id),
+    title: PROCESS_TITLE,
+    message: "Administración lo reanudó. Ya puede continuar con sus sílabos.",
+    resourceType: "proceso_silabos",
+    resourceId: process.id,
+  })
   const staff = [...new Set([...(await tx.coordinatorsForProcess(process.id)), ...(await tx.librarians())])]
   for (const person of staff) {
     await storeInternalNotifications(tx.notifications, {
       eventType: "proceso.reanudado",
       deduplicationKey: `proceso.reanudado:${process.id}:${person}:${at}`,
       recipientIds: [person],
-      title: "Administración reanudó el proceso de sílabos",
-      message: `Se retoman la edición y las revisiones de los sílabos del periodo ${process.period}.`,
+      title: PROCESS_TITLE,
+      message: "Administración lo reanudó. Ya puede continuar con las revisiones.",
       resourceType: "proceso_silabos",
       resourceId: process.id,
     })
@@ -266,8 +266,8 @@ export async function extendBoundProcessDeadline(original: Request, session: App
         eventType: "proceso.plazo_extendido",
         deduplicationKey: `proceso.plazo_extendido:${locked.id}:${requested}`,
         recipientIds: await tx.teachersWithPendingWork(locked.id),
-        title: "Plazo extendido",
-        message: `La entrega de sílabos del proceso «${locked.period}» se amplió hasta el ${notificationDate(requested)}.`,
+        title: PROCESS_TITLE,
+        message: `El plazo de entrega se amplió hasta el ${notificationDate(requested)}.`,
         resourceType: "proceso_silabos",
         resourceId: locked.id,
       })

@@ -21,7 +21,7 @@
     },
     "/admin/avisos-por-correo": {
         "title": "Avisos por correo",
-        "content": "Define el envío del resumen diario de pendientes para todos los usuarios.\n\n• Se envía de lunes a viernes, a la hora establecida, a cada docente, coordinador o bibliotecario con pendientes.\n• No se envía con el plazo vencido.\n• Cada persona puede desactivar el suyo en «Configuración».\n• Los cambios se guardan automáticamente."
+        "content": "Define el envío del resumen diario para todos los usuarios.\n\n• Se envía de lunes a viernes, a la hora establecida, a cada docente, coordinador o bibliotecario con notificaciones nuevas sin leer o sílabos pendientes.\n• Con el plazo vencido, los sílabos ya no cuentan como pendientes.\n• Cada persona puede desactivar el suyo en «Configuración».\n• Los cambios se guardan automáticamente."
     },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",
@@ -109,7 +109,7 @@
     },
     "/biblioteca/configuracion": {
         "title": "Configuración",
-        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
+        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de notificaciones sin leer y sílabos pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
     },
     "/biblioteca/revision/historial": {
         "title": "Historial de biblioteca",
@@ -129,7 +129,7 @@
     },
     "/coordinacion/configuracion": {
         "title": "Configuración",
-        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
+        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de notificaciones sin leer y sílabos pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
     },
     "/coordinacion/docentes": {
         "title": "Docentes de la carrera",
@@ -177,7 +177,7 @@
     },
     "/docente/configuracion": {
         "title": "Configuración",
-        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
+        "content": "Consulta los datos de su cuenta y permite:\n\n• Solicitar por correo un enlace para restablecer la contraseña.\n• Activar o desactivar el resumen diario de notificaciones sin leer y sílabos pendientes: un solo correo de lunes a viernes para todos sus roles.\n\nPara corregir su nombre o su correo, solicítelo a Administración. Las notificaciones del sistema se mantienen."
     },
     "/docente/historial": {
         "title": "Historial",

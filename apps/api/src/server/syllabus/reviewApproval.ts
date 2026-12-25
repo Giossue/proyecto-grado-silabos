@@ -144,7 +144,6 @@ export async function approveReviewFor(request: Request, { session, revision, sy
           eventType: "coordinacion.aprobado",
           deduplicationKey: `coordinacion.aprobado:${revision.id}`,
           recipientIds: await tx.librarians(),
-          revisionNumber: revision.number,
         })
         return TO_LIBRARY
       }
@@ -154,7 +153,6 @@ export async function approveReviewFor(request: Request, { session, revision, sy
           eventType: "silabo.pendiente_firma",
           deduplicationKey: `silabo.pendiente_firma:${revision.id}`,
           recipientIds: await tx.teachersFor(locked.id),
-          revisionNumber: revision.number,
         })
         return TO_TEACHER
       }

@@ -4,31 +4,11 @@ import { Prisma } from "../../generated/prisma/client"
 import { PrismaService } from "../../prisma/prisma.service"
 import { requiredDocumentsOn } from "../../server/academic/requiredDocuments"
 import { digestPendingOn } from "../../server/notifications/dailyDigestQueries"
-
-const INSTITUTION_TIMEZONE = process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil"
+import { currentNotice } from "../../server/notifications/visibility"
 
 const isoText = (column: Prisma.Sql) => Prisma.sql`to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"')`
 
-function visibleTo(alias: string, userId: string): Prisma.Sql {
-  const user = Prisma.raw(`${alias}.usuario_id`)
-  const period = Prisma.raw(`${alias}.periodo_academico_id`)
-  return Prisma.sql`${user} = ${userId}::uuid and (
-    ${period} in (
-      select cu.periodo_academico_id from convocatorias_universidad cu
-      where cu.convocatoria_universidad_id = (
-        select latest.convocatoria_universidad_id from convocatorias_universidad latest
-        order by latest.fecha_inicio desc, latest.convocatoria_universidad_id desc limit 1
-      )
-    )
-    or (
-      ${period} not in (select any_process.periodo_academico_id from convocatorias_universidad any_process)
-      and ${period} in (
-        select p.periodo_academico_id from periodos_academicos p
-        where p.fecha_fin_periodo::date >= (now() at time zone ${INSTITUTION_TIMEZONE})::date
-      )
-    )
-  )`
-}
+const visibleTo = (alias: string, userId: string): Prisma.Sql => Prisma.sql`${Prisma.raw(`${alias}.usuario_id`)} = ${userId}::uuid and ${currentNotice(alias)}`
 
 function visible(userId: string, onlyUnread: boolean): Prisma.Sql {
   return onlyUnread ? Prisma.sql`${visibleTo("n", userId)} and n.leido_en is null` : visibleTo("n", userId)

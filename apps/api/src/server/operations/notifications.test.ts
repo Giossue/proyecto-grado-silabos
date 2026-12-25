@@ -217,9 +217,9 @@ describe("GET /api/v1/notifications/email-preferences", () => {
       const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
       return (JSON.parse(await response.text()) as { options: { description: string }[] }).options[0]!.description
     }
-    expect(await described("docente")).toBe("Le avisa si tiene sílabos por elaborar, corregir o firmar")
-    expect(await described("coordinador")).toBe("Le avisa si hay sílabos de su carrera por revisar")
-    expect(await described("bibliotecario")).toBe("Le avisa si hay bibliografías por revisar")
+    expect(await described("docente")).toBe("Le avisa si tiene notificaciones nuevas sin leer, o si tiene sílabos por elaborar, corregir o firmar")
+    expect(await described("coordinador")).toBe("Le avisa si tiene notificaciones nuevas sin leer, o si hay sílabos de su carrera por revisar")
+    expect(await described("bibliotecario")).toBe("Le avisa si tiene notificaciones nuevas sin leer, o si hay bibliografías por revisar")
   })
 
   it("shows a single summary to an account with several roles", async () => {
@@ -227,7 +227,7 @@ describe("GET /api/v1/notifications/email-preferences", () => {
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
     const { options } = JSON.parse(await response.text()) as { options: { type: string; label: string; description: string }[] }
     expect(options.map(({ type, label, description }) => `${type} | ${label} | ${description}`)).toEqual([
-      "resumen_diario | Recibir el resumen diario | Le avisa si tiene sílabos por elaborar, corregir o firmar, o si hay sílabos de su carrera por revisar",
+      "resumen_diario | Recibir el resumen diario | Le avisa si tiene notificaciones nuevas sin leer, o si tiene sílabos por elaborar, corregir o firmar, o si hay sílabos de su carrera por revisar",
     ])
   })
 
@@ -242,7 +242,7 @@ describe("GET /api/v1/notifications/email-preferences", () => {
     world.assignments = [makeAssignment({ id: "r", role: "bibliotecario", careerId: null })]
     const response = await showEmailPreferences(apiRequest("/api/v1/notifications/email-preferences", { cookie }), { bridge: fakeDeps(world) })
     expect(await response.text()).toBe(
-      '{"options":[{"type":"resumen_diario","label":"Recibir el resumen diario","description":"Le avisa si hay bibliografías por revisar","enabled":true}]}',
+      '{"options":[{"type":"resumen_diario","label":"Recibir el resumen diario","description":"Le avisa si tiene notificaciones nuevas sin leer, o si hay bibliografías por revisar","enabled":true}]}',
     )
   })
 

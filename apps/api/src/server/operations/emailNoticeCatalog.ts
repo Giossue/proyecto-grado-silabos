@@ -20,7 +20,7 @@ const DIGEST_PENDING: Record<string, string> = {
 }
 
 const digestDescription = (roles: string[]): string =>
-  `Le avisa si ${Object.keys(DIGEST_PENDING)
+  `Le avisa si tiene notificaciones nuevas sin leer, o si ${Object.keys(DIGEST_PENDING)
     .filter((role) => roles.includes(role))
     .map((role) => DIGEST_PENDING[role])
     .join(", o si ")}`

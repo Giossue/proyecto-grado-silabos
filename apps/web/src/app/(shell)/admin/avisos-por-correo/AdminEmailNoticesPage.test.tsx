@@ -39,7 +39,7 @@ describe("Avisos por correo", () => {
 
     expect(document.body.querySelector("#settings-emails")!.getAttribute("aria-checked")).toBe("true")
     expect(document.body.querySelector<HTMLInputElement>("#settings-digest-time")!.value).toBe("08:00")
-    expect(document.body.textContent).toContain("Un correo de lunes a viernes a cada persona con pendientes. Se aplica a todos los usuarios")
+    expect(document.body.textContent).toContain("Un correo de lunes a viernes a cada persona con notificaciones nuevas sin leer o sílabos pendientes. Se aplica a todos los usuarios")
   })
 
   it("no muestra la biblioteca (Koha): se configura en el servidor", async () => {

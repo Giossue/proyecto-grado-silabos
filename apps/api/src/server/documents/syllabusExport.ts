@@ -198,7 +198,6 @@ export async function generateSyllabusExport(artifactId: string, deps: ExportJob
       eventType: "silabo.aprobado",
       deduplicationKey: `silabo.aprobado:${subject.revision.id}`,
       recipientIds: await tx.teachersFor(subject.syllabusId),
-      revisionNumber: subject.revision.number,
       artifactId,
     })
   })
@@ -215,7 +214,6 @@ export async function failSyllabusExport(artifactId: string, deps: Pick<ExportJo
       eventType: "documento.exportacion_fallida",
       deduplicationKey: `documento.exportacion_fallida:${artifactId}`,
       recipientIds: await tx.administrators(),
-      revisionNumber: artifact.revisionNumber,
       artifactId,
     })
   })

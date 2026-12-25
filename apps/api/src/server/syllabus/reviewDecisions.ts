@@ -143,8 +143,8 @@ export async function requestCorrectionFor(request: Request, { session, revision
         syllabusId: locked.id,
         eventType: "silabo.correccion_solicitada",
         deduplicationKey: `silabo.correccion_solicitada:${revision.id}`,
+        correctionAuthor: "Coordinación",
         recipientIds: await tx.teachersFor(locked.id),
-        revisionNumber: revision.number,
       })
     })
     return apiJson({ message: "Corrección solicitada." })
@@ -188,7 +188,6 @@ export async function resetSyllabusFor(request: Request, session: AppSession, sy
         eventType: "silabo.eliminado",
         deduplicationKey: `silabo.eliminado:${fresh}`,
         recipientIds: teachers,
-        revisionNumber: null,
       })
     })
     return apiJson({ message: "Sílabo reiniciado." })

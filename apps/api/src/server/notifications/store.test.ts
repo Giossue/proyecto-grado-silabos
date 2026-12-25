@@ -64,21 +64,30 @@ describe("storeInternalNotifications", () => {
     expect(world.mails).toEqual([])
   })
 
-  it.each(["silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "silabo.correccion_solicitada", "silabo.devuelto_borrador", "silabo.regenerado", "silabo.eliminado", "proceso.plantilla_rehecho", "documento.exportacion_fallida"])("keeps %s inside the system", async (eventType) => {
-    const world = notificationWorld({ users: [recipient(TEACHER)] })
+  it.each([
+    "convocatoria.abierta",
+    "convocatoria.reanudada",
+    "silabo.asignado",
+    "silabo.enviado",
+    "silabo.reenviado_coordinacion",
+    "coordinacion.aprobado",
+    "silabo.correccion_solicitada",
+    "silabo.pendiente_firma",
+    "silabo.aprobado",
+    "silabo.devuelto_borrador",
+    "silabo.regenerado",
+    "silabo.eliminado",
+    "proceso.plantilla_rehecho",
+    "proceso.plazo_extendido",
+    "proceso.reanudado",
+    "proceso.eliminado",
+    "documento.exportacion_fallida",
+  ])("shows %s inside the system, without an email of its own", async (eventType) => {
+    const world = notificationWorld({ users: [recipient(TEACHER)], emailEvents: [] })
     await fakeNotificationTransaction(world, NOW, (scope) => storeInternalNotifications(scope, { ...notice, eventType }))
     expect(world.notifications).toHaveLength(1)
+    expect(world.mails).toEqual([])
   })
-
-  it.each(["convocatoria.abierta", "convocatoria.reanudada", "silabo.asignado", "silabo.aprobado", "proceso.reanudado", "proceso.plazo_extendido", "proceso.eliminado"])(
-    "no longer shows %s inside the system, but its optional email still goes out",
-    async (eventType) => {
-      const world = notificationWorld({ users: [recipient(TEACHER)], emailEvents: [eventType] })
-      await fakeNotificationTransaction(world, NOW, (scope) => storeInternalNotifications(scope, { ...notice, eventType }))
-      expect(world.notifications).toEqual([])
-      expect(world.mails).toHaveLength(1)
-    },
-  )
 
   it("sends nothing when the transaction fails", async () => {
     const world = notificationWorld({ users: [recipient(TEACHER)] })
@@ -100,12 +109,11 @@ describe("storeInternalNotifications", () => {
         eventType: "silabo.eliminado",
         deduplicationKey: `silabo.eliminado:${SYLLABUS}`,
         recipientIds: [TEACHER],
-        revisionNumber: null,
       }),
     )
     expect(world.notifications[0]).toMatchObject({
-      title: "Su sílabo cambió",
-      message: "Coordinación eliminó el sílabo de Cálculo I. Complételo de nuevo.",
+      title: "Sílabo por elaborar",
+      message: "Cálculo I. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior.",
       resourceType: "silabo",
       resourceId: SYLLABUS,
     })
@@ -123,7 +131,7 @@ describe("notification settings", () => {
     expect(notificationEmailConfig({ NOTIFICATION_EMAIL_EVENTS: "TRUE" }).events).toEqual([])
   })
 
-  it("formats dates like translatedFormat('j \\d\\e F \\d\\e Y, H:i') in the institution timezone", () => {
-    expect(notificationDate(Date.UTC(2026, 11, 5, 4, 59, 0) / 1000, "America/Guayaquil")).toBe("4 de diciembre de 2026, 23:59")
+  it("writes the day in the institution timezone", () => {
+    expect(notificationDate(Date.UTC(2026, 11, 5, 4, 59, 0) / 1000, "America/Guayaquil")).toBe("4 de diciembre de 2026")
   })
 })

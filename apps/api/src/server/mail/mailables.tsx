@@ -24,7 +24,7 @@ export type QueuedMail = { [K in MailableName]: { mailable: K; to: string; data:
 
 export type RenderedMail = { subject: string; headers: Record<string, string>; html: string; text: string }
 
-export const DAILY_SUMMARY_SUBJECT = "Resumen del día: sílabos pendientes"
+export const DAILY_SUMMARY_SUBJECT = "Resumen del día: tiene novedades"
 
 const CLASS_SUBJECTS: Record<MailableName, string> = {
   activation: "Managed User Activation Mail",

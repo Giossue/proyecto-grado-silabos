@@ -10,7 +10,6 @@ import { InProgressWork } from "./inProgressWork"
 import { TEMPLATE_WITHOUT_DOCUMENT, templateProblem } from "./processes"
 import { failModelNotFound } from "../http/failures"
 import { MODELS } from "../http/models"
-import { careerLabelSql } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 export async function institutionalTemplateProblem(executor: Db, errorKey: string): Promise<string | null> {
@@ -69,14 +68,13 @@ export function convocationWriteTx(executor: Db, afterCommit: AfterCommit, now: 
       return id
     },
     async lockConvocation(id) {
-      const [row] = await rowsOf<{ id: string; careerId: string; careerLabel: string; state: string; processState: string; dueAt: string }>(
+      const [row] = await rowsOf<{ id: string; careerId: string; state: string; processState: string; dueAt: string }>(
         executor,
         Prisma.sql`select convocatorias_carreras.convocatoria_carrera_id::text as id, convocatorias_carreras.carrera_id::text as "careerId",
-            ${careerLabelSql("carreras")} as "careerLabel", convocatorias_carreras.estado_convocatoria_carrera as state,
+            convocatorias_carreras.estado_convocatoria_carrera as state,
             convocatorias_universidad.estado_convocatoria_universidad as "processState", ${epochText(Prisma.raw("convocatorias_universidad.fecha_entrega"))} as "dueAt"
           from convocatorias_carreras
           inner join convocatorias_universidad on convocatorias_universidad.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id
-          inner join carreras on carreras.carrera_id = convocatorias_carreras.carrera_id
           where convocatorias_carreras.convocatoria_carrera_id = ${id}::uuid limit 1 for update of convocatorias_carreras`,
       )
       return row ? { ...row, dueAt: Number(row.dueAt) } : null

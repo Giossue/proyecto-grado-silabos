@@ -1,7 +1,8 @@
 import { notificationDate, storeInternalNotifications, type NotificationScope } from "../notifications/store"
+import { openedNotice } from "../notifications/workflowMessages"
 import type { GenerateOptions } from "./inProgressWorkHelpers"
 
-export type LockedConvocation = { id: string; careerId: string; careerLabel: string; state: string; processState: string; dueAt: number }
+export type LockedConvocation = { id: string; careerId: string; state: string; processState: string; dueAt: number }
 export type InProgressProcess = { id: string; state: string }
 
 export interface ConvocationWriteTx {
@@ -23,13 +24,13 @@ export async function openCareerConvocation(tx: ConvocationWriteTx, careerId: st
   const convocation = await tx.lockConvocation(convocationId)
   if (convocation === null || process.state !== "en_curso") return convocationId
   await tx.generateConvocation(convocation.id, OPENING_GENERATION)
-  const message = `Se abrió el proceso de sílabos de ${convocation.careerLabel}; la entrega vence el ${notificationDate(convocation.dueAt)}.`
   for (const [teacherId, count] of await tx.teacherSyllabusCounts([convocation.id])) {
+    const [title, message] = openedNotice(count, notificationDate(convocation.dueAt))
     await storeInternalNotifications(tx.notifications, {
       eventType: "convocatoria.abierta",
       deduplicationKey: `convocatoria.abierta:${convocation.id}:${teacherId}`,
       recipientIds: [teacherId],
-      title: count === 1 ? "Tiene un sílabo por elaborar" : `Tiene ${count} sílabos por elaborar`,
+      title,
       message,
       resourceType: "convocatoria",
       resourceId: convocation.id,
@@ -56,18 +57,4 @@ export function timestampMs(milliseconds: number): string {
   const date = new Date(milliseconds)
   const pad = (value: number, length = 2) => String(value).padStart(length, "0")
   return `${date.getUTCFullYear()}${pad(date.getUTCMonth() + 1)}${pad(date.getUTCDate())}${pad(date.getUTCHours())}${pad(date.getUTCMinutes())}${pad(date.getUTCSeconds())}${pad(date.getUTCMilliseconds(), 3)}`
-}
-
-export async function notifyConvocationResumed(tx: Pick<ConvocationWriteTx, "notifications" | "teacherSyllabusCounts">, convocation: Pick<LockedConvocation, "id" | "careerLabel">, at: string): Promise<void> {
-  for (const teacherId of (await tx.teacherSyllabusCounts([convocation.id])).keys()) {
-    await storeInternalNotifications(tx.notifications, {
-      eventType: "convocatoria.reanudada",
-      deduplicationKey: `convocatoria.reanudada:${convocation.id}:${teacherId}:${at}`,
-      recipientIds: [teacherId],
-      title: "Se reanudó el proceso de sílabos",
-      message: `Puede continuar con sus sílabos de ${convocation.careerLabel}.`,
-      resourceType: "convocatoria",
-      resourceId: convocation.id,
-    })
-  }
 }

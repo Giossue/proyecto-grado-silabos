@@ -31,3 +31,18 @@ describe("where a review notice opens", () => {
     expect(await pathOf("coordinacion.aprobado")).toBe(`/biblioteca/revision/cola/${REVISION}`)
   })
 })
+
+describe("where a process notice opens", () => {
+  const other = "c0000000-0000-4000-8000-000000000002"
+  const teaching: RoleAssignmentRecord[] = [
+    { id: "r-software", userId: USER, role: "docente", careerId: CAREER, careerLabel: "Software" },
+    { id: "r-redes", userId: USER, role: "docente", careerId: other, careerLabel: "Redes" },
+  ]
+  const inBoth = { ...lookups, processCareerIds: async () => [CAREER, other] }
+
+  it.each(["proceso.plazo_extendido", "proceso.plantilla_rehecho", "convocatoria.reanudada"])("keeps the teacher in the career they are using: %s", async (type) => {
+    const notice = { type, resourceType: "proceso_silabos", resourceId: "p" }
+    expect(await resolveDestination(notice, USER, teaching[1]!, teaching, inBoth)).toEqual({ assignment: teaching[1], path: "/docente/mis-silabos" })
+    expect((await resolveDestination(notice, USER, null, teaching, inBoth))?.assignment?.id).toBe("r-software")
+  })
+})

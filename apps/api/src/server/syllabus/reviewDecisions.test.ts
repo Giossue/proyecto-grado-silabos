@@ -184,8 +184,8 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
         userId: TEACHER,
         key: `flujo:silabo.correccion_solicitada:${REVISION}`,
         type: "silabo.correccion_solicitada",
-        title: "Corrección solicitada",
-        message: "Corrija y reenvíe el sílabo de Biología.",
+        title: "Sílabo por corregir",
+        message: "Biología. Coordinación solicitó una corrección.",
         resourceType: "silabo",
         resourceId: SYLLABUS,
         periodId: null,
@@ -198,8 +198,8 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
         to: "ana@ueb.edu.ec",
         data: {
           name: "Ana Pérez",
-          title: "Corrección solicitada",
-          body: "Corrija y reenvíe el sílabo de Biología.",
+          title: "Sílabo por corregir",
+          body: "Biología. Coordinación solicitó una corrección.",
           url: "http://localhost:3000/",
         },
       },
@@ -324,9 +324,9 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
     expect(response.status).toBe(200)
     expect(response.text).toBe(JSON.stringify({ message: "Sílabo reiniciado." }))
     expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `restart:${SYLLABUS}:${syllabus.convocationId}:d0000000-0000-4000-8000-000000000001`, `blank:${FRESH}:${NOW}`, "commit"])
-    const message = "Coordinación eliminó el sílabo de Biología. Complételo de nuevo."
+    const message = "Biología. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior."
     expect(notices.notifications).toMatchObject([
-      { userId: TEACHER, key: `flujo:silabo.eliminado:${FRESH}`, type: "silabo.eliminado", title: "Su sílabo cambió", message, resourceType: "silabo", resourceId: FRESH },
+      { userId: TEACHER, key: `flujo:silabo.eliminado:${FRESH}`, type: "silabo.eliminado", title: "Sílabo por elaborar", message, resourceType: "silabo", resourceId: FRESH },
     ])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
@@ -334,7 +334,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/reset", () => {
 
   it("needs no reason and ignores one if sent", async () => {
     expect((await reset({ reason: "no" })).status).toBe(200)
-    expect(notices.notifications[0]?.message).toBe("Coordinación eliminó el sílabo de Biología. Complételo de nuevo.")
+    expect(notices.notifications[0]?.message).toBe("Biología. Empieza de nuevo porque Coordinación lo reinició; se eliminó el contenido anterior.")
   })
 
   it("only lets the coordinator of the career reset an approved syllabus", async () => {

@@ -31,6 +31,7 @@ const statusOptions: { value: Status; label: string }[] = [{ value: "all", label
 const LIBRARY_NOTICES = ["coordinacion.aprobado", "silabo.reenviado_biblioteca"]
 
 const iconFor = (tipo: string): LucideIcon => {
+  if (tipo === "convocatoria.abierta") return ClipboardCheck
   if (LIBRARY_NOTICES.includes(tipo) || tipo.startsWith("biblioteca")) return Library
   if (tipo.startsWith("documento")) return FileText
   if (tipo.startsWith("proceso") || tipo.startsWith("convocatoria")) return CalendarClock

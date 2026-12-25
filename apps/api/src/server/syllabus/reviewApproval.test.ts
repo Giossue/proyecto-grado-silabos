@@ -178,7 +178,7 @@ describe("POST coordination/reviews/{revision}/approve", () => {
     expect(approvals).toEqual([expect.objectContaining({ reviewDate: REVIEW_DATE })])
     expect([artifacts, dispatched]).toEqual([[], []])
     expect(log.some((entry) => entry.includes(":aprobado:"))).toBe(false)
-    expect(notices.mails.map((mail) => [mail.to, (mail.data as { title: string }).title])).toEqual([[`${LIBRARIAN.slice(0, 4)}@ueb.edu.ec`, "Sílabo aprobado por Coordinación"]])
+    expect(notices.mails.map((mail) => [mail.to, (mail.data as { title: string }).title])).toEqual([[`${LIBRARIAN.slice(0, 4)}@ueb.edu.ec`, "Sílabo por revisar"]])
     expect(notices.notifications.map((row) => row.type)).toEqual(["coordinacion.aprobado"])
   })
 

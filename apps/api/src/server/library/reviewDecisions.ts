@@ -180,7 +180,6 @@ export async function verifyBoundRevision(original: Request, session: AppSession
           eventType: "silabo.pendiente_firma",
           deduplicationKey: `silabo.pendiente_firma:${revision.id}`,
           recipientIds: await tx.teachersFor(locked.id),
-          revisionNumber: revision.number,
         })
         return TO_TEACHER
       }
@@ -237,8 +236,8 @@ export async function commentBoundRevision(original: Request, session: AppSessio
         syllabusId: locked.id,
         eventType: "silabo.correccion_solicitada",
         deduplicationKey: `silabo.correccion_solicitada:${revision.id}`,
+        correctionAuthor: "Biblioteca",
         recipientIds: await tx.teachersFor(locked.id),
-        revisionNumber: revision.number,
       })
     })
     return apiJson({ message: "Corrección solicitada." }, 201)

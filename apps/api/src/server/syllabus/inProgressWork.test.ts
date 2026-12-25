@@ -352,14 +352,14 @@ describe("aviso de sílabos que vuelven a borrador", () => {
   }
 
   it("con un sílabo avisa de ese sílabo", async () => {
-    expect(await noticesFor([SYLLABUS])).toEqual([expect.objectContaining({ userId: TEACHER, title: "Su sílabo cambió", resourceType: "silabo", resourceId: SYLLABUS })])
+    expect(await noticesFor([SYLLABUS])).toEqual([expect.objectContaining({ userId: TEACHER, title: "Sílabo por corregir", resourceType: "silabo", resourceId: SYLLABUS })])
   })
 
   it("con varios del mismo cambio manda un solo aviso que los nombra", async () => {
     const notices = await noticesFor([SYLLABUS, OTHER_SYLLABUS])
     expect(notices).toHaveLength(1)
-    expect(notices[0]).toMatchObject({ type: "silabo.devuelto_borrador", title: "Sus sílabos cambiaron", resourceType: "carrera", resourceId: CAREER, periodId: PERIOD })
-    expect(notices[0]!.message).toBe("Cambiaron datos que usan los sílabos de Cálculo y Álgebra. Se conservó su contenido; revíselos, envíelos y fírmelos de nuevo.")
+    expect(notices[0]).toMatchObject({ type: "silabo.devuelto_borrador", title: "Sílabos por corregir", resourceType: "carrera", resourceId: CAREER, periodId: PERIOD })
+    expect(notices[0]!.message).toBe("Cálculo y Álgebra. Volvieron a borrador porque cambiaron datos de la malla; se conservó su contenido.")
   })
 })
 
@@ -403,5 +403,60 @@ describe("syllabus generation while the career process is open", () => {
     await expect(work.replace(true, async () => "hecho", { periodId: PERIOD }, "cambió el periodo académico")).resolves.toBe("hecho")
     expect(regenerate).toHaveBeenCalledWith({ periodId: PERIOD }, "cambió el periodo académico", true)
     expect(generate).not.toHaveBeenCalled()
+  })
+})
+
+describe("a teacher receives syllabi with the process open", () => {
+  const LUIS = "0195e7a0-0000-7000-8000-0000000000b1"
+  const DUE_AT = Date.UTC(2027, 1, 19, 28, 59) / 1000
+
+  async function received(run: (work: InProgressWork) => Promise<unknown>, teachers: Record<string, string>) {
+    const world = notificationWorld({ users: [recipient(LUIS)], emailEvents: [] })
+    const { db } = recordingDb((text) => {
+      if (text.includes("from docentes_vigentes_silabo")) return Object.entries(teachers).map(([syllabus_id, user_id]) => ({ syllabus_id, user_id }))
+      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return [syllabusRow]
+      return []
+    })
+    await fakeNotificationTransaction(world, 1_800_000_000, async (scope) => {
+      const work = new InProgressWork(db, () => {}, scope)
+      const internals = work as unknown as Record<"convocationPeriod" | "parallelRows" | "parallelById" | "generate", (...values: unknown[]) => Promise<unknown>>
+      const row = (id: string, code: string) => ({ id, code, subject_id: "m", shift: "matutina", subject: "Cálculo", modality: "presencial", inherited_modality: false, teachers: 1 })
+      vi.spyOn(internals, "convocationPeriod").mockResolvedValue({ careerId: CAREER, periodId: PERIOD, dueAt: DUE_AT })
+      vi.spyOn(internals, "parallelRows").mockResolvedValue([row("p-1", "A"), row("p-2", "B")].slice(0, Object.keys(teachers).length))
+      vi.spyOn(internals, "parallelById").mockResolvedValue(row(PARALLEL, "A"))
+      const ids = Object.keys(teachers)
+      vi.spyOn(internals, "generate").mockImplementation(async () => ids.shift())
+      await run(work)
+    })
+    return world.notifications.map(({ userId, type, title, message, resourceType, resourceId }) => ({ userId, type, title, message, resourceType, resourceId }))
+  }
+
+  it("names the only one and opens it", async () => {
+    expect(await received((work) => work.generateConvocation(CONVOCATION, { notifyTeacher: true }), { [SYLLABUS]: LUIS })).toEqual([
+      { userId: LUIS, type: "silabo.asignado", title: "Sílabo por elaborar", message: "Cálculo, paralelo A. La entrega vence el 19 de febrero de 2027.", resourceType: "silabo", resourceId: SYLLABUS },
+    ])
+  })
+
+  it("counts them in a single notice when there are several", async () => {
+    expect(await received((work) => work.generateConvocation(CONVOCATION, { notifyTeacher: true }), { [SYLLABUS]: LUIS, [REVISION]: LUIS })).toEqual([
+      { userId: LUIS, type: "silabo.asignado", title: "Sílabos por elaborar", message: "Se le asignaron 2 sílabos. La entrega vence el 19 de febrero de 2027.", resourceType: "convocatoria", resourceId: CONVOCATION },
+    ])
+  })
+
+  it("tells whoever takes over a parallel that already had a syllabus", async () => {
+    expect(await received((work) => work.restartForParallel(PARALLEL), { [SYLLABUS]: LUIS })).toEqual([
+      { userId: LUIS, type: "silabo.asignado", title: "Sílabo por elaborar", message: "Cálculo, paralelo A. La entrega vence el 19 de febrero de 2027.", resourceType: "silabo", resourceId: SYLLABUS },
+    ])
+  })
+})
+
+describe("notices about something that no longer exists", () => {
+  it("go away with the PDF when a syllabus returns to draft, before the PDF itself", async () => {
+    const { db, statements } = recordingDb((text) => (text.startsWith("select revision_silabo_id::text as id from revisiones_silabo") ? [{ id: REVISION }] : []))
+    await new InProgressWork(db, () => {}).clearHistory([SYLLABUS])
+    const deleted = statements.filter(({ kind }) => kind === "execute").map(({ text }) => text)
+    const notices = deleted.findIndex((text) => text.startsWith("delete from notificaciones where recurso_id in (select exportacion_silabo_id from exportaciones_silabo"))
+    expect(notices).toBeGreaterThan(-1)
+    expect(deleted.findIndex((text) => text.startsWith("delete from exportaciones_silabo"))).toBeGreaterThan(notices)
   })
 })

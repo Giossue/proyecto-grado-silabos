@@ -1,16 +1,16 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { QueuedMail } from "../mail/mailables"
-import { runDailyDigest, type DigestDeps, type DigestPerson } from "./dailyDigest"
+import { runDailyDigest, type DigestDeps, type DigestPerson, type DigestUnread } from "./dailyDigest"
 
 const TEACHER: DigestPerson = { id: "t", name: "Ana", email: "ana@ueb.edu.ec", preferences: null }
 // 2026-11-26 is a Thursday; Guayaquil is UTC-5.
 const at = (iso: string) => Date.parse(iso) / 1000
 
-function setup(overrides: Partial<{ now: number; enabled: boolean; time: string; pending: { role: string; person: DigestPerson }[]; failMail: boolean }> = {}) {
+function setup(overrides: Partial<{ now: number; enabled: boolean; time: string; pending: { role: string; person: DigestPerson; syllabi?: number }[]; unread: DigestUnread[]; failMail: boolean; previous: number }> = {}) {
   const claims = new Set<string>()
   const sent: QueuedMail[] = []
-  const state = { failMail: overrides.failMail ?? false, reads: 0, now: overrides.now ?? at("2026-11-26T08:00:00-05:00"), today: "" }
+  const state = { failMail: overrides.failMail ?? false, reads: 0, now: overrides.now ?? at("2026-11-26T08:00:00-05:00"), today: "", since: 0, previous: overrides.previous ?? null }
   const deps: DigestDeps = {
     now: () => state.now,
     timeZone: "America/Guayaquil",
@@ -18,12 +18,18 @@ function setup(overrides: Partial<{ now: number; enabled: boolean; time: string;
     pending: async (today) => {
       state.today = today
       state.reads += 1
-      return overrides.pending ?? [{ role: "docente", person: TEACHER }]
+      return (overrides.pending ?? [{ role: "docente", person: TEACHER }]).map((item) => ({ syllabi: 1, ...item }))
+    },
+    unread: async (since) => {
+      state.since = since
+      return overrides.unread ?? []
     },
     claim: async (key) => (claims.has(key) ? false : (claims.add(key), true)),
     release: async (key) => void claims.delete(key),
     finished: async (key) => claims.has(key),
     finish: async (key) => void claims.add(key),
+    previous: async () => state.previous,
+    remember: async (at) => void (state.previous = at),
     mail: async (mail) => {
       if (state.failMail) throw new Error("sin cola")
       sent.push(mail)
@@ -34,18 +40,60 @@ function setup(overrides: Partial<{ now: number; enabled: boolean; time: string;
 }
 
 describe("daily pending summary", () => {
-  it("sends one email that only says there is pending work, with the access button", async () => {
+  it("sends one email that says how many syllabi are pending, with the access button", async () => {
     const { deps, sent } = setup()
     expect(await runDailyDigest(deps)).toBe(1)
     expect(sent).toEqual([
-      { mailable: "daily", to: "ana@ueb.edu.ec", data: { name: "Ana", lines: ["Tiene pendientes en el sistema."], buttonLabel: "Abrir el sistema", url: "http://localhost:3000/" } },
+      { mailable: "daily", to: "ana@ueb.edu.ec", data: { name: "Ana", lines: ["Tiene 1 sílabo pendiente."], buttonLabel: "Abrir el sistema", url: "http://localhost:3000/" } },
     ])
   })
 
-  it("sends one email per person with several pending roles", async () => {
-    const { deps, sent } = setup({ pending: [{ role: "docente", person: TEACHER }, { role: "coordinador", person: TEACHER }] })
+  it("sends one email per person with several pending roles, adding up their syllabi", async () => {
+    const { deps, sent } = setup({ pending: [{ role: "docente", person: TEACHER, syllabi: 2 }, { role: "coordinador", person: TEACHER, syllabi: 3 }] })
     await runDailyDigest(deps)
-    expect(sent).toHaveLength(1)
+    expect(sent.map((mail) => (mail.data as { lines: string[] }).lines)).toEqual([["Tiene 5 sílabos pendientes."]])
+  })
+
+  it("also tells about unread notices, with or without pending syllabi", async () => {
+    const other = { ...TEACHER, id: "u", email: "luis@ueb.edu.ec" }
+    const { deps, sent } = setup({ pending: [{ role: "docente", person: TEACHER, syllabi: 2 }], unread: [{ person: TEACHER, roles: ["docente"], notices: 4 }, { person: other, roles: ["bibliotecario"], notices: 1 }] })
+    expect(await runDailyDigest(deps)).toBe(2)
+    expect(sent.map((mail) => [mail.to, (mail.data as { lines: string[] }).lines])).toEqual([
+      ["ana@ueb.edu.ec", ["Tiene 4 notificaciones nuevas sin leer.", "Tiene 2 sílabos pendientes."]],
+      ["luis@ueb.edu.ec", ["Tiene 1 notificación nueva sin leer."]],
+    ])
+  })
+
+  it("counts the notices since the previous summary really went out, even if it was late, days ago or at another hour", async () => {
+    const { deps, state } = setup({ now: at("2026-11-26T10:00:00-05:00"), previous: at("2026-11-23T17:00:00-05:00") })
+    await runDailyDigest(deps)
+    expect(state.since).toBe(at("2026-11-23T17:00:00-05:00"))
+    state.now = at("2026-11-27T08:00:00-05:00")
+    await runDailyDigest(deps)
+    expect(state.since).toBe(at("2026-11-26T10:00:00-05:00"))
+  })
+
+  it("does not move that moment while the summary is cut short", async () => {
+    const { deps, state } = setup({ failMail: true, previous: at("2026-11-25T08:00:00-05:00") })
+    await expect(runDailyDigest(deps)).rejects.toThrow("sin cola")
+    expect(state.previous).toBe(at("2026-11-25T08:00:00-05:00"))
+  })
+
+  it("without a known previous summary counts from the day before, or Friday on a Monday", async () => {
+    const thursday = setup({ now: at("2026-11-26T08:03:20-05:00") })
+    await runDailyDigest(thursday.deps)
+    expect(thursday.state.since).toBeLessThanOrEqual(at("2026-11-25T08:00:59-05:00"))
+    expect(thursday.state.since).toBeGreaterThanOrEqual(at("2026-11-25T08:00:00-05:00"))
+    const monday = setup({ now: at("2026-11-30T08:00:00-05:00") })
+    await runDailyDigest(monday.deps)
+    expect(monday.state.since).toBe(at("2026-11-27T08:00:00-05:00"))
+  })
+
+  it("does not write about unread notices to whoever switched the summary off", async () => {
+    const off = { ...TEACHER, preferences: { resumen_diario: false } }
+    const { deps, sent } = setup({ pending: [], unread: [{ person: off, roles: ["docente"], notices: 3 }] })
+    await runDailyDigest(deps)
+    expect(sent).toEqual([])
   })
 
   it("sends nothing when nobody has pending work", async () => {

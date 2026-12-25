@@ -294,7 +294,6 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
         eventType: event,
         deduplicationKey: `${event}:${revision.id}`,
         recipientIds: await tx.coordinatorsForCareer(syllabus.careerId),
-        revisionNumber: revision.number,
       })
       return revision.number
     })

@@ -12,7 +12,6 @@ import { adaptProcessToTemplate, convocationsToReopen, planTemplateChange, Reope
 import { processRepositoryOn } from "./processQueries"
 import type { ProcessWriteDeps, ProcessWriteTx } from "./processWrites"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
-import { careerLabelSql } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`
@@ -22,6 +21,12 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
   const work = new InProgressWork(executor, afterCommit, notifications)
   const catchUp = new ReopenCatchUp(work, afterCommit)
   const recipients = recipientsOn(executor)
+  const openConvocations = (processId: string) =>
+    rowsOf<{ id: string }>(
+      executor,
+      Prisma.sql`select convocatorias_carreras.convocatoria_carrera_id::text as id from convocatorias_carreras
+        where (convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid and convocatorias_carreras.estado_convocatoria_carrera = ${"en_curso"} and ${PROCESS_ALIVE})`,
+    )
   return {
     notifications,
     async lockProcess(id) {
@@ -73,11 +78,12 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
     teachersForProcess: (id) => recipients.teachersForProcess(id),
     coordinatorsForProcess: (id) => recipients.coordinatorsForProcess(id),
     librarians: () => recipients.librarians(),
-    teacherSyllabusCounts: (ids) => recipients.teacherSyllabusCounts(ids),
     async purge(syllabusIds) {
       if (syllabusIds.length > 0) await work.deleteAggregates(syllabusIds, { state: "eliminado", reason: "Administración eliminó el proceso de sílabos" })
     },
     async deleteProcess(processId, convocationIds) {
+      await executor.$executeRaw`SET LOCAL app.reinicio_institucional = 'on'`
+      await executor.$executeRaw`delete from notificaciones where recurso_id in (${uuidList([processId, ...convocationIds])})`
       await executor.$executeRaw`SET LOCAL app.reinicio_institucional = 'off'`
       if (convocationIds.length > 0) {
         await executor.$executeRaw`delete from convocatorias_carreras where (convocatorias_carreras.convocatoria_carrera_id in (${uuidList(convocationIds)}) and ${PROCESS_ALIVE})`
@@ -111,20 +117,12 @@ export function processWriteTx(executor: Db, afterCommit: AfterCommit, now: numb
                 where (convocatorias_carreras.convocatoria_carrera_id in (${uuidList(convocationIds)}) and ${PROCESS_ALIVE})
                 order by convocatorias_carreras.convocatoria_carrera_id asc for update`,
             )
-      for (const convocation of locked) await work.generateConvocation(convocation.id, { allowEmpty: true, skipIncomplete: true })
+      for (const convocation of locked) await work.generateConvocation(convocation.id, { allowEmpty: true, skipIncomplete: true, notifyTeacher: true })
     },
     async generateMissing(processId) {
-      for (const convocation of await this.openConvocations(processId)) {
-        await work.generateConvocation(convocation.id, { skipIncomplete: true, allowEmpty: true })
+      for (const convocation of await openConvocations(processId)) {
+        await work.generateConvocation(convocation.id, { skipIncomplete: true, allowEmpty: true, notifyTeacher: true })
       }
-    },
-    async openConvocations(processId) {
-      return rowsOf<{ id: string; careerLabel: string }>(
-        executor,
-        Prisma.sql`select convocatorias_carreras.convocatoria_carrera_id::text as id, ${careerLabelSql("carreras")} as "careerLabel"
-          from convocatorias_carreras inner join carreras on carreras.carrera_id = convocatorias_carreras.carrera_id
-          where (convocatorias_carreras.convocatoria_universidad_id = ${processId}::uuid and convocatorias_carreras.estado_convocatoria_carrera = ${"en_curso"} and ${PROCESS_ALIVE})`,
-      )
     },
     async updateState(processId, state) {
       await executor.$executeRaw`update convocatorias_universidad set estado_convocatoria_universidad = ${state} where convocatorias_universidad.convocatoria_universidad_id = ${processId}::uuid`

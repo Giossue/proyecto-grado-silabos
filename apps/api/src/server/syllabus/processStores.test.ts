@@ -74,15 +74,19 @@ describe("process write transaction statements", () => {
     expect(statements[2]).toMatch(/from silabos where \(silabos\.convocatoria_carrera_id in \(\$1::uuid\) and .*\) for update of silabos$/)
   })
 
-  it("turns off the institutional reset flag before deleting convocations and then the process", async () => {
+  it("deletes their notices under the institutional reset flag and turns it off before deleting convocations and then the process", async () => {
     const { db, statements } = recordingDb()
     const tx = processWriteTx(db, noop, 1_800_000_000)
     await tx.deleteProcess(PROCESS, [CONVOCATION])
     await tx.deleteProcess(PROCESS, [])
     expect(statements).toEqual([
+      "SET LOCAL app.reinicio_institucional = 'on'",
+      expect.stringMatching(/^delete from notificaciones where recurso_id in/),
       "SET LOCAL app.reinicio_institucional = 'off'",
       expect.stringMatching(/^delete from convocatorias_carreras where/),
       expect.stringMatching(/^delete from convocatorias_universidad where/),
+      "SET LOCAL app.reinicio_institucional = 'on'",
+      expect.stringMatching(/^delete from notificaciones where recurso_id in/),
       "SET LOCAL app.reinicio_institucional = 'off'",
       expect.stringMatching(/^delete from convocatorias_universidad where/),
     ])
@@ -143,7 +147,7 @@ describe("closing transaction statements", () => {
 describe("convocation transaction statements", () => {
   it("opens a career row already open, locks the process in progress for share and only the convocation row of the joined query", async () => {
     const { db, statements } = recordingDb((query) =>
-      query.text.includes("from convocatorias_carreras") ? [{ id: CONVOCATION, careerId: "c", careerLabel: "Software", state: "en_curso", processState: "en_curso", dueAt: "1800000000" }] : [{ id: PROCESS, state: "pausado" }],
+      query.text.includes("from convocatorias_carreras") ? [{ id: CONVOCATION, careerId: "c", state: "en_curso", processState: "en_curso", dueAt: "1800000000" }] : [{ id: PROCESS, state: "pausado" }],
     )
     const tx = convocationWriteTx(db, noop, 1_800_000_000)
     expect(await tx.lockInProgressProcess()).toEqual({ id: PROCESS, state: "pausado" })

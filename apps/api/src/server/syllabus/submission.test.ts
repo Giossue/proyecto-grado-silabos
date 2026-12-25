@@ -325,7 +325,7 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
     expect(log).toEqual(["validate", "begin", `lock:${SYLLABUS}`, `submitted:${SYLLABUS}:8:${NOW}`, "commit"])
     expect(notices.notifications.map((row) => row.type)).toEqual(["silabo.enviado"])
-    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo enviado", "Revise el sílabo de Biología."]])
+    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo por revisar", "Biología. El docente lo envió."]])
   })
 
   it("sends a syllabus the teacher opened and left as it came, without writing anything", async () => {
@@ -355,7 +355,7 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     await submit({ version_bloqueo: 7, idempotency_key: KEY })
     expect(revisions[0]).toMatchObject({ previousId: PREVIOUS, number: 3 })
     expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
-    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo corregido", "Revise de nuevo el sílabo de Biología."]])
+    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo por revisar", "Biología. El docente lo corrigió."]])
   })
 
   it("sends a correction asked by the library back to coordination first, without the library signature", async () => {
@@ -367,7 +367,7 @@ describe("POST teacher/syllabi/{s}/submit", () => {
     await submit({ version_bloqueo: 7, idempotency_key: KEY })
     expect(submissions).toEqual([{ revisionId: NEW_ID, verifiedBy: null, verifiedAt: null, inherited: false }])
     expect(log).toContain(`submitted:${SYLLABUS}:8:${NOW}`)
-    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo corregido", "Revise de nuevo el sílabo de Biología."]])
+    expect(mailed()).toEqual([[COORDINATOR_MAIL, "Sílabo por revisar", "Biología. El docente lo corrigió."]])
   })
 
   it("re-checks the version and the state under the lock", async () => {

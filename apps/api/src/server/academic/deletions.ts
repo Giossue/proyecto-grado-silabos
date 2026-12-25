@@ -72,6 +72,9 @@ export function deletionTx(tx: Runner): DeletionTx {
     },
     parallelHasTouchedSyllabus: (id) => exists(tx, Prisma.sql`select * from silabos where paralelo_id = ${id}::uuid and ${TOUCHED_SYLLABUS} and ${SYLLABUS_SCOPE}`),
     async deleteParallelSyllabi(id, reason) {
+      await tx.$executeRaw`SET LOCAL app.reinicio_institucional = 'on'`
+      await tx.$executeRaw`delete from notificaciones where recurso_id in (select silabo_id from silabos where paralelo_id = ${id}::uuid and ${SYLLABUS_SCOPE})`
+      await tx.$executeRaw`SET LOCAL app.reinicio_institucional = 'off'`
       await keepChatsOf(tx, Prisma.sql`silabos.paralelo_id = ${id}::uuid`, { state: "eliminado", reason })
       await tx.$executeRaw`delete from silabos where paralelo_id = ${id}::uuid and ${SYLLABUS_SCOPE}`
     },

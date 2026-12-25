@@ -12,7 +12,6 @@ const PERIOD = "ce000000-0000-4000-8000-000000000001"
 const TEACHER = "a0000000-0000-4000-8000-0000000000aa"
 const OTHER_TEACHER = "a0000000-0000-4000-8000-0000000000bb"
 const DUE_AT = Date.UTC(2026, 11, 11, 4, 59, 59) / 1000
-const LABELS: Record<string, string> = { [SOFTWARE]: "Software", [NETWORKS]: "Redes", [EMPTY]: "Tecnologías de la Información" }
 const OPENING = '{"skipIncomplete":true,"allowEmpty":true}'
 
 type Row = { id: string; careerId: string; processId: string; state: string }
@@ -44,7 +43,7 @@ function fakeTx(notifications: ConvocationWriteTx["notifications"]): Convocation
     },
     async lockConvocation(id) {
       const row = rows.find((candidate) => candidate.id === id)
-      return row ? { id, careerId: row.careerId, careerLabel: LABELS[row.careerId], state: row.state, processState: inProgress?.state ?? "en_curso", dueAt: DUE_AT } : null
+      return row ? { id, careerId: row.careerId, state: row.state, processState: inProgress?.state ?? "en_curso", dueAt: DUE_AT } : null
     },
     lockInProgressProcess: async () => inProgress,
   }
@@ -86,8 +85,8 @@ describe("opening the process of every active career when Administration opens t
       `generate:${convocationOf(EMPTY)}:${OPENING}`,
     ])
     expect(notices.mails.map((mail) => [mail.to, mail.data])).toEqual([
-      ["ana@ueb.edu.ec", expect.objectContaining({ title: "Tiene 2 sílabos por elaborar", body: "Se abrió el proceso de sílabos de Software; la entrega vence el 10 de diciembre de 2026, 23:59." })],
-      ["luis@ueb.edu.ec", expect.objectContaining({ title: "Tiene un sílabo por elaborar", body: "Se abrió el proceso de sílabos de Redes; la entrega vence el 10 de diciembre de 2026, 23:59." })],
+      ["ana@ueb.edu.ec", expect.objectContaining({ title: "Sílabos por elaborar", body: "Tiene 2 sílabos por elaborar. La entrega vence el 10 de diciembre de 2026." })],
+      ["luis@ueb.edu.ec", expect.objectContaining({ title: "Sílabo por elaborar", body: "Tiene un sílabo por elaborar. La entrega vence el 10 de diciembre de 2026." })],
     ])
   })
 

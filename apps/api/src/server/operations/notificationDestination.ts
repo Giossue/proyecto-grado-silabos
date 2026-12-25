@@ -21,7 +21,7 @@ const LIBRARIAN = "bibliotecario"
 const COORDINATION_EVENTS = ["silabo.enviado", "silabo.reenviado_coordinacion", "biblioteca.verificado", "biblioteca.aprobado", "biblioteca.correccion_solicitada"]
 const LIBRARY_EVENTS = ["coordinacion.aprobado", "silabo.reenviado_biblioteca"]
 const PROCESS_STAFF_EVENTS = ["proceso.reanudado"]
-const PROCESS_TEACHER_EVENTS = ["proceso.plantilla_rehecho", "proceso.plazo_extendido"]
+const PROCESS_TEACHER_EVENTS = ["convocatoria.reanudada", "proceso.plantilla_rehecho", "proceso.plazo_extendido"]
 const TEACHER_EVENTS = [
   "convocatoria.abierta",
   "convocatoria.reanudada",
@@ -125,7 +125,7 @@ export async function resolveDestination(
   if (notice.resourceType === "proceso_silabos" && notice.resourceId !== null) {
     const careers = await lookups.processCareerIds(notice.resourceId)
     if (PROCESS_TEACHER_EVENTS.includes(notice.type)) {
-      return withRole(eligible, TEACHER, careers, "/docente/mis-silabos")[0] ?? null
+      return preferActive(withRole(eligible, TEACHER, careers, "/docente/mis-silabos"), active)
     }
     if (PROCESS_STAFF_EVENTS.includes(notice.type)) {
       return preferActive(

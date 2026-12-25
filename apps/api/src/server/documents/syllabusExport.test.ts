@@ -166,7 +166,7 @@ describe("GenerateSyllabusExportJob", () => {
       },
     ])
     expect(artifacts.get(ARTIFACT)).toEqual({ state: "completado", objectId: "0b000000-0000-4000-8000-000000000001", completedAt: NOW })
-    expect(notices.notifications).toEqual([])
+    expect(notices.notifications).toEqual([expect.objectContaining({ userId: TEACHER, type: "silabo.aprobado", title: "Sílabo aprobado", message: "Biología. Ya puede descargar el PDF.", resourceType: "artefacto_exportacion", resourceId: ARTIFACT })])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
     expect(renders[0]).toMatchObject({ subject: "Biología", subjectCode: "C2", academicPeriod: "2026-2", revisionNumber: 3, generatedAt: "2026-11-24T15:00:00+00:00", locale: "es-EC" })
@@ -207,7 +207,7 @@ describe("GenerateSyllabusExportJob", () => {
     await generateSyllabusExport(ARTIFACT, deps())
     expect(objects).toHaveLength(1)
     expect(files.get(PATH)).toEqual(PDF)
-    expect(notices.notifications).toEqual([])
+    expect(notices.notifications).toHaveLength(1)
     expect(artifacts.get(ARTIFACT)?.state).toBe("completado")
   })
 
@@ -300,8 +300,8 @@ describe("GenerateSyllabusExportJob", () => {
       expect.objectContaining({
         userId: ADMIN,
         key: `flujo:documento.exportacion_fallida:${ARTIFACT}`,
-        title: "No se generó el PDF",
-        message: "No se generó el PDF del sílabo de Biología. Revise el servicio de documentos.",
+        title: "PDF no generado",
+        message: "Biología. Revise el servicio de documentos.",
         resourceType: "artefacto_exportacion",
       }),
     ])

@@ -77,7 +77,7 @@ describe("WorkflowNotificationMail", () => {
 })
 
 describe("DailySummaryMail", () => {
-  it("lists the pending work of the day", async () => {
+  it("lists the news of the day", async () => {
     await expectMail(
       {
         mailable: "daily",
@@ -86,7 +86,7 @@ describe("DailySummaryMail", () => {
       },
       {
         subject: DAILY_SUMMARY_SUBJECT,
-        texts: ["Pendientes de hoy", "Hola María Pérez:", "Ingeniería en Software: 2 sílabos en borrador.", "Derecho: 1 sílabo por corregir."],
+        texts: ["Resumen de hoy", "Hola María Pérez:", "Ingeniería en Software: 2 sílabos en borrador.", "Derecho: 1 sílabo por corregir."],
         links: [["Abrir mis sílabos", "http://localhost:3000/docente/mis-silabos"]],
       },
     )
@@ -111,7 +111,7 @@ describe("CoordinatorSummaryMail", () => {
       },
       {
         subject: DAILY_SUMMARY_SUBJECT,
-        texts: ["Pendientes de hoy", "Hola Carlos Ruiz:", "Ingeniería en Software: 1 sílabo por revisar.", "Medicina & <Salud>: 3 sílabos por revisar."],
+        texts: ["Resumen de hoy", "Hola Carlos Ruiz:", "Ingeniería en Software: 1 sílabo por revisar.", "Medicina & <Salud>: 3 sílabos por revisar."],
         links: [["Abrir revisión", "http://localhost:3000/coordinacion/revision/cola"]],
       },
     )

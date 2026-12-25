@@ -4,14 +4,14 @@ import { failServerError } from "../http/failures"
 import { randomUUID } from "node:crypto"
 import { Prisma } from "../../generated/prisma/client"
 import { storageWriter } from "../http/storageWriter"
-import { uuidList } from "../../prisma/sql"
+import { epochText, uuidList } from "../../prisma/sql"
 import { uuid7 } from "../http/uuid7"
 import type { AfterCommit } from "../queue/dispatch"
 import { loadSubjectContext } from "../configuration/subjectProfilePreview"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
 import { recipientsOn } from "../notifications/queries"
-import { scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
-import { SYLLABUS_CHANGED, subjectNames } from "../notifications/workflowMessages"
+import { notificationDate, scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
+import { assignedManyNotice, assignedNotice, backToDraftNotice, removedNotice, restartedNotice } from "../notifications/workflowMessages"
 import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
@@ -112,6 +112,8 @@ export function workSyllabus(row: WorkSyllabusRow): WorkSyllabus {
   }
 }
 
+type AssignedSyllabus = { id: string; parallel: ParallelRow }
+
 export class InProgressWork {
   private readonly answers: AnswersTx
 
@@ -183,33 +185,39 @@ export class InProgressWork {
     return row.name
   }
 
-  private async notifyRestarted(recipientIds: string[], subjects: string[], count: number, reason: string, resourceType: string, resourceId: string, periodId: string | null): Promise<void> {
-    const names = subjectNames(subjects)
-    const [title, which, complete] =
-      count > 1 ? ["Sus sílabos cambiaron", `de los sílabos de ${names}`, "Complételos"] : [SYLLABUS_CHANGED, `del sílabo de ${names}`, "Complételo"]
+  private async notifyRestarted([title, message]: [string, string], recipientIds: string[], resourceType: string, resourceId: string, periodId: string | null): Promise<void> {
     await storeInternalNotifications(this.scope(), {
       eventType: "silabo.regenerado",
       deduplicationKey: `silabo.regenerado:${resourceId}:${randomUUID()}`,
       recipientIds,
       title,
-      message: `Se eliminó el contenido anterior ${which} (borrador, revisiones, aprobación y firmas) porque ${reason}. ${complete} otra vez.`,
+      message,
       resourceType,
       resourceId,
       periodId,
     })
   }
 
-  private async notifyAssigned(syllabusId: string, parallel: ParallelRow, periodId: string): Promise<void> {
-    await storeInternalNotifications(this.scope(), {
-      eventType: "silabo.asignado",
-      deduplicationKey: `silabo.asignado:${syllabusId}`,
-      recipientIds: (await this.currentTeachers([syllabusId])).get(syllabusId) ?? [],
-      title: "Tiene un sílabo nuevo",
-      message: `Ya puede elaborar el sílabo de ${parallel.subject}, paralelo ${parallel.code}.`,
-      resourceType: "silabo",
-      resourceId: syllabusId,
-      periodId,
-    })
+  private async notifyAssigned(convocationId: string, assigned: AssignedSyllabus[], { periodId, dueAt }: { periodId: string; dueAt: number }): Promise<void> {
+    const teachers = await this.currentTeachers(assigned.map(({ id }) => id))
+    const received = new Map<string, AssignedSyllabus[]>()
+    for (const item of assigned) for (const teacher of teachers.get(item.id) ?? []) received.set(teacher, [...(received.get(teacher) ?? []), item])
+    const dueOn = notificationDate(dueAt)
+    for (const [teacher, items] of received) {
+      const { id, parallel } = items[0]!
+      const single = items.length === 1
+      const [title, message] = single ? assignedNotice(parallel.subject, parallel.code, dueOn) : assignedManyNotice(items.length, dueOn)
+      await storeInternalNotifications(this.scope(), {
+        eventType: "silabo.asignado",
+        deduplicationKey: `silabo.asignado:${id}`,
+        recipientIds: [teacher],
+        title,
+        message,
+        resourceType: single ? "silabo" : "convocatoria",
+        resourceId: single ? id : convocationId,
+        periodId,
+      })
+    }
   }
 
   private async convocationFacts(convocationIds: string[]): Promise<Map<string, { careerId: string; periodId: string }>> {
@@ -235,21 +243,6 @@ export class InProgressWork {
     const subjects = new Map<string, string>()
     for (const syllabus of syllabi) subjects.set(syllabus.id, await this.subjectName(syllabus))
     await this.deleteAggregates(syllabusIds, { state: "reiniciado", reason: reason ?? DEFAULT_REASON })
-    const groups = new Map<string, { teacher: string; career: string; period: string | null; subjects: string[] }>()
-    for (const syllabus of syllabi) {
-      const fact = facts.get(syllabus.convocationId)
-      for (const teacher of teachers.get(syllabus.id) ?? []) {
-        const career = fact?.careerId ?? ""
-        const period = fact?.periodId ?? null
-        const key = `${teacher}|${career}|${period ?? ""}`
-        const group = groups.get(key) ?? { teacher, career, period, subjects: [] }
-        group.subjects.push(subjects.get(syllabus.id) ?? "")
-        groups.set(key, group)
-      }
-    }
-    for (const group of groups.values()) {
-      await this.notifyRestarted([group.teacher], [...new Set(group.subjects)], group.subjects.length, reason ?? DEFAULT_REASON, "carrera", group.career, group.period)
-    }
     const locked = await rowsOf<{ id: string }>(
       this.executor,
       Prisma.sql`select convocatoria_carrera_id::text as id from convocatorias_carreras where convocatoria_carrera_id in (${uuidList(convocationIds)})
@@ -259,15 +252,47 @@ export class InProgressWork {
     for (const convocation of locked) {
       generated += await this.generateConvocation(convocation.id, { subjectId: scope.subjectId, subjectIds: scope.subjectIds, allowEmpty: true, skipIncomplete })
     }
+    const again = await this.parallelsWithSyllabus(syllabi)
+    const groups = new Map<string, { teacher: string; career: string; period: string | null; again: boolean; subjects: string[] }>()
+    for (const syllabus of syllabi) {
+      const fact = facts.get(syllabus.convocationId)
+      for (const teacher of teachers.get(syllabus.id) ?? []) {
+        const career = fact?.careerId ?? ""
+        const period = fact?.periodId ?? null
+        const stays = again.has(syllabus.parallelId)
+        const key = `${teacher}|${career}|${period ?? ""}|${stays}`
+        const group = groups.get(key) ?? { teacher, career, period, again: stays, subjects: [] }
+        group.subjects.push(subjects.get(syllabus.id) ?? "")
+        groups.set(key, group)
+      }
+    }
+    for (const group of groups.values()) {
+      const names = [...new Set(group.subjects)]
+      const notice = group.again ? restartedNotice(names, group.subjects.length, reason ?? DEFAULT_REASON) : removedNotice(names, group.subjects.length, reason ?? DEFAULT_REASON)
+      await this.notifyRestarted(notice, [group.teacher], "carrera", group.career, group.period)
+    }
     await markChatsWithoutNewSyllabus(this.executor, syllabusIds)
     return { deleted: syllabusIds.length, generated }
+  }
+
+  private async parallelsWithSyllabus(syllabi: WorkSyllabus[]): Promise<Set<string>> {
+    const rows = await rowsOf<{ id: string }>(
+      this.executor,
+      Prisma.sql`select silabos.paralelo_id::text as id from silabos where silabos.paralelo_id in (${uuidList(syllabi.map((syllabus) => syllabus.parallelId))})
+        and silabos.convocatoria_carrera_id in (${uuidList([...new Set(syllabi.map((syllabus) => syllabus.convocationId))])})`,
+    )
+    return new Set(rows.map((row) => row.id))
   }
 
   async restartForParallel(parallelId: string): Promise<number> {
     const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid`, { lock: true })
     if (syllabi.length === 0) return 0
     await this.deleteAggregates(syllabi.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
-    for (const syllabus of syllabi) await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
+    for (const syllabus of syllabi) {
+      const id = await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
+      const parallel = await this.parallelById(syllabus.parallelId)
+      if (parallel !== null) await this.notifyAssigned(syllabus.convocationId, [{ id, parallel }], await this.convocationPeriod(syllabus.convocationId))
+    }
     return syllabi.length
   }
 
@@ -281,7 +306,7 @@ export class InProgressWork {
       const subject = await this.subjectName(syllabus)
       const periodId = facts.get(syllabus.convocationId)?.periodId ?? null
       const fresh = await this.restartSyllabus(syllabus, reason)
-      await this.notifyRestarted(teachers.get(syllabus.id) ?? [], [subject], 1, reason, "silabo", fresh, periodId)
+      await this.notifyRestarted(restartedNotice([subject], 1, reason), teachers.get(syllabus.id) ?? [], "silabo", fresh, periodId)
     }
     return syllabi.length
   }
@@ -453,19 +478,19 @@ export class InProgressWork {
             eventType: BACK_TO_DRAFT_EVENT,
             deduplicationKey: `${BACK_TO_DRAFT_EVENT}:${group[0]!.syllabus.id}:${randomUUID()}`,
             recipientIds: [teacher],
-            revisionNumber: null,
           })
           continue
         }
         const [careerId, periodId] = key.split("|")
         const subjects: string[] = []
         for (const item of group) subjects.push(await this.subjectName({ ...item.syllabus, context: item.context as WorkSyllabus["context"] }))
+        const [title, message] = backToDraftNotice([...new Set(subjects)], group.length)
         await storeInternalNotifications(this.scope(), {
           eventType: BACK_TO_DRAFT_EVENT,
           deduplicationKey: `${BACK_TO_DRAFT_EVENT}:${careerId}:${teacher}:${randomUUID()}`,
           recipientIds: [teacher],
-          title: "Sus sílabos cambiaron",
-          message: `Cambiaron datos que usan los sílabos de ${subjectNames([...new Set(subjects)])}. Se conservó su contenido; revíselos, envíelos y fírmelos de nuevo.`,
+          title,
+          message,
           resourceType: "carrera",
           resourceId: careerId!,
           periodId: periodId || null,
@@ -494,7 +519,10 @@ export class InProgressWork {
         ? []
         : await rowsOf<{ disk: string; path: string }>(executor, Prisma.sql`select disco as disk, ruta_archivo as path from archivos where archivo_id in (${uuidList(objectIds)})`)
     await executor.$executeRaw(Prisma.sql`delete from firmas_silabo where silabo_id in (${uuidList(syllabusIds)})`)
-    if (revisionIds.length > 0) await executor.$executeRaw(Prisma.sql`delete from exportaciones_silabo where revision_silabo_id in (${uuidList(revisionIds)})`)
+    if (revisionIds.length > 0) {
+      await executor.$executeRaw(Prisma.sql`delete from notificaciones where recurso_id in (select exportacion_silabo_id from exportaciones_silabo where revision_silabo_id in (${uuidList(revisionIds)}))`)
+      await executor.$executeRaw(Prisma.sql`delete from exportaciones_silabo where revision_silabo_id in (${uuidList(revisionIds)})`)
+    }
     if (objectIds.length > 0) await executor.$executeRaw(Prisma.sql`delete from archivos where archivo_id in (${uuidList(objectIds)})`)
     this.afterCommit(async () => {
       for (const object of objects) {
@@ -555,15 +583,15 @@ export class InProgressWork {
     }
   }
 
-  private async convocationPeriod(convocationId: string): Promise<{ careerId: string; periodId: string }> {
-    const [row] = await rowsOf<{ career_id: string; period_id: string }>(
+  private async convocationPeriod(convocationId: string): Promise<{ careerId: string; periodId: string; dueAt: number }> {
+    const [row] = await rowsOf<{ career_id: string; period_id: string; due_at: string }>(
       this.executor,
-      Prisma.sql`select convocatoria.carrera_id::text as career_id, proceso.periodo_academico_id::text as period_id
+      Prisma.sql`select convocatoria.carrera_id::text as career_id, proceso.periodo_academico_id::text as period_id, ${epochText(Prisma.raw("proceso.fecha_entrega"))} as due_at
         from convocatorias_carreras convocatoria inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
         where convocatoria.convocatoria_carrera_id = ${convocationId}::uuid limit 1`,
     )
     if (!row) failServerError()
-    return { careerId: row.career_id, periodId: row.period_id }
+    return { careerId: row.career_id, periodId: row.period_id, dueAt: Number(row.due_at) }
   }
 
   private async generate(convocationId: string, periodId: string, parallel: ParallelRow): Promise<string> {
@@ -582,7 +610,7 @@ export class InProgressWork {
   }
 
   async generateConvocation(convocationId: string, options: GenerateOptions = {}): Promise<number> {
-    const { careerId, periodId } = await this.convocationPeriod(convocationId)
+    const { careerId, periodId, dueAt } = await this.convocationPeriod(convocationId)
     const filters = [
       Prisma.sql`asignatura.carrera_id = ${careerId}::uuid`,
       Prisma.sql`asignatura.asignatura_activa = true`,
@@ -615,14 +643,13 @@ export class InProgressWork {
         throw new GenerationRejected({ convocation: [`La materia ${group[0].subject} debe tener exactamente un docente vigente por paralelo.`] })
       }
     }
-    let generated = 0
+    const created: AssignedSyllabus[] = []
     for (const parallel of parallels) {
       if (covered.has(parallel.id) || (options.skipIncomplete && Number(parallel.teachers) !== 1)) continue
-      const id = await this.generate(convocationId, periodId, parallel)
-      if (options.notifyTeacher) await this.notifyAssigned(id, parallel, periodId)
-      generated++
+      created.push({ id: await this.generate(convocationId, periodId, parallel), parallel })
     }
-    return generated
+    if (options.notifyTeacher) await this.notifyAssigned(convocationId, created, { periodId, dueAt })
+    return created.length
   }
 
   async restartSyllabus(syllabus: Pick<WorkSyllabus, "id" | "convocationId" | "parallelId">, reason: string): Promise<string> {
