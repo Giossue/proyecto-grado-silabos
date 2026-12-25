@@ -177,6 +177,7 @@ export default function AdminUsersPage() {
     <PageFrame
       title="Usuarios y roles"
       size="wide"
+      className="max-w-384"
       loading={!result && !error}
       actionsSkeleton={loading && !result ? ["w-(--control-height)", "w-35.5"] : []}
       actions={
