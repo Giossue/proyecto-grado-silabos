@@ -184,7 +184,7 @@ describe("NotificationsPopover", () => {
     const user = userEvent.setup()
     await mountOpen(user)
 
-    expect(document.body.textContent).toContain("No tiene notificaciones sin leer en este periodo")
+    expect(document.body.textContent).toContain("No hay notificaciones sin leer en este periodo")
     expect(document.querySelector('[data-slot="empty"]')!.closest('[data-slot="card"]')).toBeNull()
   })
 

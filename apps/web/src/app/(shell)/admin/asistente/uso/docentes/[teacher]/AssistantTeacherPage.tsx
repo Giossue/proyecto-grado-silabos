@@ -171,7 +171,7 @@ export default function AssistantTeacherPage() {
             <Conversation key={threadKey(thread)} teacher={data.teacher} thread={thread} />
           </div>
         ) : (
-          <EmptyState title="Sin uso registrado" />
+          <EmptyState title="No hay uso registrado" />
         )
       ) : null}
     </PageFrame>

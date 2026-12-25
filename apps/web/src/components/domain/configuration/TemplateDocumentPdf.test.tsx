@@ -44,7 +44,7 @@ describe("TemplateDocumentPdf", () => {
   })
 
   it.each([
-    [new ApiError("No hay documento guardado.", 404), "Sin documento"],
+    [new ApiError("No hay documento guardado.", 404), "No hay documento"],
     [new ApiError("No se pudo preparar la vista previa", 503), "No se pudo mostrar el documento"],
   ])("sin PDF lo dice", async (reason, message) => {
     templateApi.getTemplatePdf.mockRejectedValue(reason)

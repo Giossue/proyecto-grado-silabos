@@ -7,6 +7,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { AssistantCareerRow } from "@/api/assistantUsage"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -97,7 +98,8 @@ export default function AssistantUsagePage() {
     >
       {error ? <LoadErrorState message={error} onRetry={() => void query.refetch()} /> : null}
       {!data && !error ? <LoadingSkeleton columns={7} filters centered={[3, 4, 5]} numbers={[6]} cardLines={2} cardFields={2} /> : null}
-      {data && !error ? (
+      {data && !error && careers.length === 0 && !query.isPlaceholderData ? <EmptyState title="No hay uso registrado" /> : null}
+      {data && !error && careers.length > 0 ? (
         <div className="flex flex-col gap-4">
           <ClientFilterBar
             filter={filter}
@@ -166,7 +168,7 @@ export default function AssistantUsagePage() {
                     </TableRow>
                   )
                 })}
-                {items.length === 0 ? <TableEmpty colSpan={7}>{filter.active ? "Ninguna carrera coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
+                {items.length === 0 ? <TableEmpty colSpan={7}>Ninguna carrera coincide con la búsqueda</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

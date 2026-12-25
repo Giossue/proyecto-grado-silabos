@@ -1,9 +1,7 @@
 import type { LucideIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { Card } from "@/components/ui/card"
-import { EmptyBox } from "@/components/ui/empty-box"
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
-import { withoutEndPeriod } from "@/lib/text"
+import { EmptyMessage } from "@/components/ui/empty-message"
 import { cn } from "@/lib/utils"
 
 type EmptyStateProps = {
@@ -23,22 +21,9 @@ export function EmptyState({ title, description, icon: Icon, className, children
 
   return (
     <Surface data-tour={tour} className={cn(!bare && "py-0", className)}>
-      <Empty className="gap-3 border-0 p-6 md:p-10">
-        <EmptyHeader className="gap-3">
-          {Icon ? (
-            <EmptyMedia className="text-muted-foreground [&_svg]:size-6">
-              <Icon aria-hidden="true" />
-            </EmptyMedia>
-          ) : (
-            <EmptyMedia>
-              <EmptyBox className={bare ? "w-32" : undefined} />
-            </EmptyMedia>
-          )}
-          <EmptyTitle className="text-sm font-normal text-muted-foreground">{withoutEndPeriod(title)}</EmptyTitle>
-          {description ? <EmptyDescription>{withoutEndPeriod(description)}</EmptyDescription> : null}
-        </EmptyHeader>
+      <EmptyMessage title={title} description={description} compact={bare} media={Icon ? <Icon className="size-6 text-muted-foreground" aria-hidden="true" /> : undefined}>
         {children}
-      </Empty>
+      </EmptyMessage>
     </Surface>
   )
 }

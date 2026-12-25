@@ -40,6 +40,8 @@ const SENT_STATES = ["en_revision", "aprobado"]
 const awaitsTeacher = (syllabus: SyllabusRow): boolean =>
   visibleStatusResponsible(syllabus.estado_visible) === "docente" && (syllabus.proceso_disponibilidad ?? "disponible") === "disponible"
 
+const isFiltered = ({ q, state }: Filters): boolean => q !== "" || state !== "all"
+
 export default function TeacherSyllabiPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -56,7 +58,8 @@ export default function TeacherSyllabiPage() {
   const [period, setPeriod] = useState<string | null>(null)
   const unauthorized = query.error instanceof ApiError && query.error.status === 401
   const error = unauthorized ? null : queryErrorMessage(query, "No se pudieron cargar sus sílabos")
-  const filtersActive = filters.q !== "" || filters.state !== "all"
+  const filtersActive = isFiltered(filters)
+  const nothing = result?.syllabi.total === 0 && !query.isPlaceholderData && !isFiltered(applied.filters) && !filtersActive
   const periods = [...new Set((result?.syllabi.data ?? []).map((syllabus) => syllabus.period))]
   const singlePeriod = periods.length === 1 ? periods[0]! : null
 
@@ -95,11 +98,6 @@ export default function TeacherSyllabiPage() {
     void load(1, cleared)
   }
 
-  const emptyCopy = (): { title: string } => {
-    if (result?.filters.q || result?.filters.state) return { title: "Ningún sílabo coincide con la búsqueda" }
-    return { title: "No tiene sílabos asignados" }
-  }
-
   const openSyllabus = (id: string, state: string): void => {
     rememberSyllabusPreview(id, SENT_STATES.includes(state))
     router.push(paths.teacher.syllabus(id))
@@ -121,7 +119,7 @@ export default function TeacherSyllabiPage() {
       loading={firstLoad}
     >
       {error ? <LoadErrorState message={error} onRetry={() => void load()} /> : null}
-      {result ? (
+      {result && !nothing ? (
         <form onSubmit={submit}>
           <FilterToolbar
             active={filtersActive}
@@ -170,7 +168,7 @@ export default function TeacherSyllabiPage() {
       {firstLoad ? (
         <LoadingSkeleton variant="syllabus-cards" rows={4} />
       ) : result && result.syllabi.data.length === 0 ? (
-        <EmptyState {...emptyCopy()} />
+        <EmptyState title={nothing ? "No hay sílabos asignados" : "Ningún sílabo coincide con la búsqueda"} />
       ) : result ? (
         <RefreshingList busy={query.isPlaceholderData}>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Mis sílabos">

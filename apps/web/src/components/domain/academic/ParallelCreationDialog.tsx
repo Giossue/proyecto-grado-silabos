@@ -4,6 +4,7 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react"
 import { useState } from "react"
 import { createCareerRecord, createParallels, deleteCareerRecord, deleteParallel, replaceParallelTeacher, updateParallel } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { ParallelCodeField } from "@/components/domain/academic/ParallelCodeField"
 import { TeacherSelect } from "@/components/domain/academic/TeacherSelect"
 import { FormDialog } from "@/components/domain/FormDialog"
@@ -15,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableEmpty, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { parallelCodeChoices } from "@/lib/parallelCodes"
@@ -234,20 +235,20 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
               </Alert>
             ) : null}
             <div className="overflow-hidden rounded-md ring-1 ring-surface-ring">
-              <Table label="Paralelos de la materia" className="sm:[&_td]:min-w-0! sm:[&_td]:px-3! sm:[&_th]:px-3!">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Paralelo</TableHead>
-                    <TableHead>Jornada</TableHead>
-                    <TableHead className="w-full">Docente</TableHead>
-                    {showActions || adding ? <TableHead className="text-right">Acciones</TableHead> : null}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {parallels.length === 0 && !adding ? (
-                    <TableEmpty colSpan={showActions ? 4 : 3}>Sin paralelos registrados</TableEmpty>
-                  ) : (
-                    pagination.items.map((parallel) =>
+              {parallels.length === 0 && !adding ? (
+                <EmptyState bare title="No hay paralelos registrados" />
+              ) : (
+                <Table label="Paralelos de la materia" className="sm:[&_td]:min-w-0! sm:[&_td]:px-3! sm:[&_th]:px-3!">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Paralelo</TableHead>
+                      <TableHead>Jornada</TableHead>
+                      <TableHead className="w-full">Docente</TableHead>
+                      {showActions || adding ? <TableHead className="text-right">Acciones</TableHead> : null}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {pagination.items.map((parallel) =>
                       editingId === parallel.id ? (
                         <TableRow key={parallel.id}>
                           {parallel.editable === false ? (
@@ -331,49 +332,49 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
                           ) : null}
                         </TableRow>
                       ),
-                    )
-                  )}
-                  {adding ? (
-                    <TableRow>
-                      <TableCell>
-                        <ParallelCodeField value={code} choices={parallelCodeChoices(parallels)} label="Código del nuevo paralelo" id={newCodeId} invalid={Boolean(error) && !code} onChange={setCode} onEnter={() => void submit()} />
-                      </TableCell>
-                      <TableCell>{shiftSelect(shift, setShift, "Jornada del nuevo paralelo", { id: newShiftId, invalid: Boolean(error) && !shift })}</TableCell>
-                      <TableCell>
-                        <TeacherSelect
-                          className={TEACHER_SELECT}
-                          id={newTeacherId}
-                          value={newTeacher}
-                          onValueChange={setNewTeacher}
-                          teachers={teacherUsers ?? []}
-                          label="Docente del nuevo paralelo"
-                          required
-                          invalid={Boolean(error) && !newTeacher}
-                        />
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <IconTooltip label="Guardar nuevo paralelo">
-                          <Button
-                            type="button"
-                            size="icon-sm"
-                            variant="outline"
-                            disabled={saving}
-                            aria-label="Guardar nuevo paralelo"
-                            onClick={() => void submit()}
-                          >
-                            {saving ? <Spinner /> : <Check aria-hidden="true" />}
-                          </Button>
-                        </IconTooltip>
-                        <IconTooltip label="Cancelar nuevo paralelo">
-                          <Button type="button" size="icon-sm" variant="outline" disabled={saving} aria-label="Cancelar nuevo paralelo" onClick={cancelAdd}>
-                            <X aria-hidden="true" />
-                          </Button>
-                        </IconTooltip>
-                      </TableCell>
-                    </TableRow>
-                  ) : null}
-                </TableBody>
-              </Table>
+                    )}
+                    {adding ? (
+                      <TableRow>
+                        <TableCell>
+                          <ParallelCodeField value={code} choices={parallelCodeChoices(parallels)} label="Código del nuevo paralelo" id={newCodeId} invalid={Boolean(error) && !code} onChange={setCode} onEnter={() => void submit()} />
+                        </TableCell>
+                        <TableCell>{shiftSelect(shift, setShift, "Jornada del nuevo paralelo", { id: newShiftId, invalid: Boolean(error) && !shift })}</TableCell>
+                        <TableCell>
+                          <TeacherSelect
+                            className={TEACHER_SELECT}
+                            id={newTeacherId}
+                            value={newTeacher}
+                            onValueChange={setNewTeacher}
+                            teachers={teacherUsers ?? []}
+                            label="Docente del nuevo paralelo"
+                            required
+                            invalid={Boolean(error) && !newTeacher}
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <IconTooltip label="Guardar nuevo paralelo">
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="outline"
+                              disabled={saving}
+                              aria-label="Guardar nuevo paralelo"
+                              onClick={() => void submit()}
+                            >
+                              {saving ? <Spinner /> : <Check aria-hidden="true" />}
+                            </Button>
+                          </IconTooltip>
+                          <IconTooltip label="Cancelar nuevo paralelo">
+                            <Button type="button" size="icon-sm" variant="outline" disabled={saving} aria-label="Cancelar nuevo paralelo" onClick={cancelAdd}>
+                              <X aria-hidden="true" />
+                            </Button>
+                          </IconTooltip>
+                        </TableCell>
+                      </TableRow>
+                    ) : null}
+                  </TableBody>
+                </Table>
+              )}
             </div>
             <TablePagination meta={pagination.meta} label="Paginación de paralelos" onPageChange={pagination.setPage} />
             <Button type="button" size="sm" variant="outline" className="self-start" disabled={adding || rowBusy} onClick={startAdd}>

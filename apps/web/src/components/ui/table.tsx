@@ -2,9 +2,8 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import { EmptyBox } from "@/components/ui/empty-box"
+import { EmptyMessage } from "@/components/ui/empty-message"
 
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { withoutFinalPeriodText } from "@/components/ui/plain-text"
 import { useHorizontalOverflow } from "@/components/ui/use-horizontal-overflow"
 
@@ -268,16 +267,7 @@ function TableEmpty({
         colSpan={colSpan}
         {...props}
       >
-        <Empty className="gap-3 rounded-none border-0 p-6 md:p-10">
-          <EmptyHeader className="gap-3">
-            <EmptyMedia>
-              <EmptyBox />
-            </EmptyMedia>
-            <EmptyTitle className="text-base font-normal text-muted-foreground">
-              {withoutFinalPeriodText(children)}
-            </EmptyTitle>
-          </EmptyHeader>
-        </Empty>
+        <EmptyMessage title={children} />
       </TableCell>
     </TableRow>
   )

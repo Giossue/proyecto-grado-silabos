@@ -67,11 +67,10 @@ describe("TablePagination", () => {
     rect.mockRestore()
   })
 
-  it("con la tabla vacía sigue a la vista", () => {
-    renderWithProviders(<TablePagination meta={{ current_page: 1, last_page: 1, per_page: 10, from: null, to: null, total: 0 }} onPageChange={vi.fn()} />)
+  it("sin filas no sale: no hay páginas que recorrer", () => {
+    const { container } = renderWithProviders(<TablePagination meta={{ current_page: 1, last_page: 1, per_page: 10, from: null, to: null, total: 0 }} onPageChange={vi.fn()} />)
 
-    expect(screen.getByText("0–0 de 0")).toBeInTheDocument()
-    expect((screen.getByRole("button", { name: "Página siguiente" }) as HTMLButtonElement).disabled).toBe(true)
+    expect(container.textContent).toBe("")
   })
 
   describe("en celular", () => {

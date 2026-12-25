@@ -281,7 +281,7 @@ export default function LibraryReviewDetailPage() {
             ))}
           </article>
         ) : (
-          <EmptyState title="Este sílabo no tiene bibliografía" />
+          <EmptyState title="No hay bibliografía en este sílabo" />
         )}
 
         <Dialog open={returnOpen} onOpenChange={setReturnOpen}>

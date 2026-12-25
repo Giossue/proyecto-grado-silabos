@@ -7,6 +7,7 @@ import { useMemo } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { type ConvocationDetail } from "@/api/convocations"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { MallaToolbar } from "@/components/domain/academic/curriculum/MallaToolbar"
@@ -84,6 +85,8 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
   if (error) return <LoadErrorState message={error} onRetry={retry} />
   if (loading && !data) return <LoadingSkeleton columns={5} malla filters centered={[3]} badges={[5]} cardLines={3} />
   if (!data && convocationId !== null) return null
+  if (convocationId === null) return <EmptyState title="No hay un proceso de sílabos abierto" />
+  if (source.length === 0) return <EmptyState title="No hay sílabos en el proceso" description="Se crean al asignar un docente a cada paralelo" />
 
   return (
     <div className="flex flex-col gap-4">
@@ -134,9 +137,7 @@ export function ConvocationTrackingTable({ convocationId }: { convocationId: str
         </TableHeader>
         <TableBody>
           {page.length === 0 ? (
-            <TableEmpty colSpan={selection.active ? 6 : 5}>
-              {filter.active ? "Ningún expediente coincide con los filtros" : convocationId === null ? "No hay un proceso de sílabos abierto en su carrera" : "Sin sílabos. Se crean al asignar un docente a cada paralelo"}
-            </TableEmpty>
+            <TableEmpty colSpan={selection.active ? 6 : 5}>Ningún sílabo coincide con la búsqueda</TableEmpty>
           ) : (
             page.map((syllabus) => {
               const opened = openable(syllabus)

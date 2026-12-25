@@ -155,7 +155,8 @@ describe("AdminProcessesPage", () => {
     expect(card.querySelector('[role="progressbar"]')).toBeNull()
     expect([...card.querySelectorAll("button")].map((button) => button.textContent || button.getAttribute("aria-label"))).toEqual(["Acciones del proceso"])
     expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
-    expect(container.querySelector("tbody")!.textContent).toBe("No hay periodos anteriores")
+    expect(container.textContent).toContain("No hay periodos anteriores")
+    expect(container.querySelector("table, #processes-search")).toBeNull()
     fireEvent.keyDown(getByRole("button", { name: "Acciones del proceso" }), { key: "Enter" })
     await flush()
     const options = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')]
@@ -210,7 +211,7 @@ describe("AdminProcessesPage", () => {
     await flush()
 
     expect(queryByRole("region")).toBeNull()
-    expect(container.textContent).toContain("No hay periodos registrados")
+    expect(container.textContent).toContain("No hay periodos académicos registradosCree el primero con «Nuevo periodo académico»")
     expect(document.body.textContent).not.toContain("para abrir un periodo académico")
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))
@@ -261,7 +262,8 @@ describe("AdminProcessesPage", () => {
     expect(card.textContent).not.toMatch(/Quedan? \d|plazo venció/)
     expect(card.querySelectorAll("button")).toHaveLength(0)
     expect([...container.querySelectorAll("h2")].at(-1)!.textContent).toBe("Periodos anteriores")
-    expect(container.querySelector("tbody")!.textContent).toBe("No hay periodos anteriores")
+    expect(container.textContent).toContain("No hay periodos anteriores")
+    expect(container.querySelector("table, #processes-search")).toBeNull()
     const requests = setupChecklistState.openRequests.value
     fireEvent.click(periodDialog(container))
     await flush()

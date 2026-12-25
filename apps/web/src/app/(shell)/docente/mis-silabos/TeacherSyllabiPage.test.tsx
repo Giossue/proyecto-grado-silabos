@@ -115,12 +115,13 @@ describe("TeacherSyllabiPage", () => {
     expect(container.querySelector('[aria-label="Paginación de mis sílabos"]')).not.toBeNull()
   })
 
-  it("sin sílabos la tarjeta solo dice que no tiene sílabos asignados, con o sin proceso abierto", async () => {
+  it("sin sílabos solo lo dice, sin buscador ni filtros, con o sin proceso abierto", async () => {
     const empty = { ...syllabi.syllabi, data: [], total: 0, from: null, to: null }
     for (const convocation_open of [false, true]) {
       vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: empty, convocation_open })
       const { container, unmount } = await mountPage()
-      expect(container.textContent).toContain("No tiene sílabos asignados")
+      expect(container.textContent).toContain("No hay sílabos asignados")
+      expect(container.querySelector("form")).toBeNull()
       expect(container.textContent).not.toContain("No hay un proceso de sílabos abierto")
       expect(container.textContent).not.toContain("Cuando Administración lo abra")
       unmount()

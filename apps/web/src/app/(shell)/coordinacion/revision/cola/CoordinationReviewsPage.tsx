@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useEffect, useState, type FormEvent } from "react"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -63,6 +64,7 @@ export default function CoordinationReviewsPage() {
   const mallas = useQuery(mallasQuery()).data ?? []
   const chosenMalla = mallas.find((item) => item.id === malla) ?? null
   const filtersActive = search !== ""
+  const nothing = data?.syllabi.total === 0 && !reviews.isPlaceholderData && applied.search === "" && applied.malla === "all" && !filtersActive
   const area = reviewAreaPaths()
 
   useEffect(() => {
@@ -126,7 +128,8 @@ export default function CoordinationReviewsPage() {
       ) : loading && !data ? (
         <LoadingSkeleton columns={5} malla filters="mobile" centered={[4]} cardLines={3} />
       ) : null}
-      {data ? (
+      {nothing ? <EmptyState title="No hay sílabos por revisar" /> : null}
+      {data && !nothing ? (
         <div className="flex flex-col gap-4">
           {mallas.length > 0 ? <MallaToolbar className="max-sm:max-w-none" mallas={mallas} selected={chosenMalla} allLabel="Todas las mallas" onSelect={chooseMalla} /> : null}
           <form onSubmit={submit}>
@@ -193,7 +196,7 @@ export default function CoordinationReviewsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={5}>No hay sílabos por revisar</TableEmpty> : null}
+                {data.syllabi.data.length === 0 ? <TableEmpty colSpan={5}>Ningún sílabo coincide con la búsqueda</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

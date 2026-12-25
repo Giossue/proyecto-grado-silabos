@@ -60,7 +60,7 @@ describe("Configuración › Notificaciones", () => {
     renderWithProviders(<EmailPreferencesPage />)
     await flush()
 
-    expect(document.body.textContent).toContain("Su rol no recibe avisos por correo")
+    expect(document.body.textContent).toContain("No hay avisos por correo para su rol")
     expect(saveButton()).toBeUndefined()
   })
 })

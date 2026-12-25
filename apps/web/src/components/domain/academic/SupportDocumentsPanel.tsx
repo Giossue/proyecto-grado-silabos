@@ -29,7 +29,7 @@ export function SupportDocumentsPanel({ careerId = null }: { careerId?: string |
 
   if (!query.data) return loadError ? <LoadErrorState message={loadError} onRetry={() => void query.refetch()} /> : <SupportDocumentsLoadingSkeleton />
   const { data: entries, career } = query.data
-  if (entries.length === 0) return <EmptyState title="Administración no ha definido los documentos requeridos" />
+  if (entries.length === 0) return <EmptyState title="No hay documentos requeridos" description="Los define Administración" />
 
   return (
     <Card data-tour="support-documents" className="gap-0 px-(--card-spacing) py-2">

@@ -5,6 +5,7 @@ import { useRef, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { reactivateCareerTeacher, removeCareerTeacher, resendCareerTeacherInvitation, type TeacherAssignments } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { CareerTeacherEditDialog } from "@/components/domain/academic/CareerTeacherEditDialog"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
@@ -108,6 +109,8 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
     }
   }
 
+  if (data.careerTeachers.length === 0) return <EmptyState title="No hay docentes registrados" description={data.canCreateTeacher ? "Cree el primero con «Crear docente»" : undefined} />
+
   return (
     <div className="flex flex-col gap-4">
       <ClientFilterBar
@@ -150,7 +153,7 @@ export function TeacherAssignmentsPanel({ data, onChanged }: { data: TeacherAssi
         </TableHeader>
         <TableBody>
           {!pagination.items.length ? (
-            <TableEmpty colSpan={3}>{filter.active ? "Ningún docente coincide con la búsqueda" : "No existen docentes en esta carrera"}</TableEmpty>
+            <TableEmpty colSpan={3}>Ningún docente coincide con la búsqueda</TableEmpty>
           ) : (
             pagination.items.map((item) => (
               <TableRow

@@ -78,7 +78,7 @@ export function FacultyCards({ catalogs, onChanged }: FacultyCardsProps) {
   const viewing = faculties.find((faculty) => faculty.id === viewingId) ?? null
 
   if (faculties.length === 0) {
-    return <EmptyState title="No existen facultades registradas" />
+    return <EmptyState title="No hay facultades registradas" description="Cree la primera con «Crear facultad»" />
   }
 
   return (

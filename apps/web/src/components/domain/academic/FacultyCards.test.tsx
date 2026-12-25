@@ -141,6 +141,6 @@ describe("FacultyCards", () => {
   it("sin facultades lo dice", () => {
     renderWithProviders(<FacultyCards catalogs={{ ...catalogs, faculties: [], careers: [] }} onChanged={vi.fn()} />)
 
-    expect(document.body.textContent).toContain("No existen facultades registradas")
+    expect(document.body.textContent).toContain("No hay facultades registradas")
   })
 })

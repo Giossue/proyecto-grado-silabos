@@ -195,6 +195,6 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.getByRole("button", { name: "Agregar documento" })).toBeTruthy()
     expect(document.querySelector('[data-skeleton="support-document-types"]')).not.toBeNull()
     await flush()
-    expect(document.body.textContent).toContain("Sin documentos requeridos")
+    expect(document.body.textContent).toContain("No hay documentos requeridos")
   })
 })

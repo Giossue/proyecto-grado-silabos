@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import type { ScheduledSubjects, TeacherAssignments } from "@/api/career-academics"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { MallaToolbar, mallaLabel, openMallas } from "@/components/domain/academic/curriculum/MallaToolbar"
 import { ParallelBulkActions } from "@/components/domain/academic/ParallelBulkActions"
 import { ParallelCreationDialog } from "@/components/domain/academic/ParallelCreationDialog"
@@ -164,9 +165,21 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
 
   const parallelSelectLabel = (item: ScheduledRow, code: string): string => `Seleccionar el paralelo ${code} de ${item.label}`
 
+  if (offeredMallas.length === 0) return <EmptyState title="No hay mallas vigentes" description="Registre la malla de la carrera para programar sus materias" />
+
+  const mallaToolbar = <MallaToolbar className="max-sm:max-w-none" mallas={offeredMallas} selected={malla} allLabel="Todas las mallas" disabled={bulkBusy} onSelect={switchMalla} />
+  if (rows.length === 0) {
+    return (
+      <div className="flex flex-col gap-4">
+        {mallaToolbar}
+        <EmptyState title="No hay materias en la malla" />
+      </div>
+    )
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      {offeredMallas.length > 0 ? <MallaToolbar className="max-sm:max-w-none" mallas={offeredMallas} selected={malla} allLabel="Todas las mallas" disabled={bulkBusy} onSelect={switchMalla} /> : null}
+      {mallaToolbar}
       <ClientFilterBar
         filter={filter}
         inputId="scheduled-subjects-search"
@@ -225,7 +238,7 @@ export function ScheduledSubjectsTab({ data, mallas, assignments, teacherUsers, 
         </TableHeader>
         <TableBody>
           {!pagination.items.length ? (
-            <TableEmpty colSpan={5 + (selecting ? 1 : 0) + (namesMalla ? 1 : 0)}>{filter.active ? "No hay materias que coincidan con los filtros" : offeredMallas.length > 0 ? "No hay materias en la malla" : "La carrera no tiene mallas vigentes"}</TableEmpty>
+            <TableEmpty colSpan={5 + (selecting ? 1 : 0) + (namesMalla ? 1 : 0)}>Ninguna materia coincide con la búsqueda</TableEmpty>
           ) : (
             pagination.items.map((item) => (
               <TableRow

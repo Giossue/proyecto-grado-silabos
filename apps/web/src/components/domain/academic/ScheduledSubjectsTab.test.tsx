@@ -142,7 +142,7 @@ describe("ScheduledSubjectsTab", () => {
     expect(document.body.textContent).toContain("Cálculo")
 
     await choose(actor, "Ciclo", "3")
-    expect(document.body.textContent).toContain("No hay materias que coincidan con los filtros")
+    expect(document.body.textContent).toContain("Ninguna materia coincide con la búsqueda")
   })
 
   it("no tiene columna de acciones: un clic en la fila abre Paralelos y docentes", async () => {
@@ -402,6 +402,8 @@ describe("ScheduledSubjectsTab, mallas", () => {
     await chooseMalla(actor, "SW-8")
 
     expect(document.body.textContent).toContain("No hay materias en la malla")
+    expect(screen.queryByRole("table")).toBeNull()
+    expect(screen.getByRole("combobox", { name: "Malla" })).not.toBeNull()
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0)
   })
 
@@ -421,7 +423,7 @@ describe("ScheduledSubjectsTab, mallas", () => {
     mountTab({ ...data, scheduledSubjects: [] }, mallas)
 
     expect(screen.queryByRole("combobox", { name: "Malla" })).toBeNull()
-    expect(document.body.textContent).toContain("La carrera no tiene mallas vigentes")
+    expect(document.body.textContent).toContain("No hay mallas vigentes")
   })
 
   it("pulsar en la celda de la casilla, aunque sea fuera de ella, marca la materia y no abre el modal", async () => {

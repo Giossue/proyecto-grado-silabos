@@ -17,8 +17,6 @@ import { StepProgress } from "@/components/domain/StepProgress"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardHeader } from "@/components/ui/card"
-import { EmptyBox } from "@/components/ui/empty-box"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
@@ -44,8 +42,6 @@ type OptionBankPanelProps = {
 
 type TargetGroup = { title: string; targets: OptionTarget[] }
 
-const EMPTY_TITLE = "No hay grupos de opciones registrados"
-const EMPTY_TEXT = "Cree un grupo, registre sus opciones y seleccione los campos donde estarán disponibles."
 const NO_ENTRIES: BankEntry[] = []
 const NO_TARGETS: OptionTarget[] = []
 const SHORT_LABEL = 60
@@ -650,23 +646,7 @@ export function OptionBankPanel({ careerId, lockReason, addOpen, onAddOpenChange
       ) : !loaded ? (
         <OptionBankSkeleton actions={editable} />
       ) : entries.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyMedia>
-              <EmptyBox />
-            </EmptyMedia>
-            <EmptyTitle>{EMPTY_TITLE}</EmptyTitle>
-            <EmptyDescription>{EMPTY_TEXT}</EmptyDescription>
-          </EmptyHeader>
-          {editable ? (
-            <EmptyContent>
-              <Button type="button" variant={dialogOpen ? "outline" : "default"} onClick={() => setAddOpen(true)}>
-                <Plus data-icon="inline-start" aria-hidden="true" />
-                Nuevo grupo
-              </Button>
-            </EmptyContent>
-          ) : null}
-        </Empty>
+        <EmptyState title="No hay grupos de opciones registrados" description={editable ? "Cree el primero con «Nuevo grupo»" : undefined} />
       ) : (
         <div className="flex flex-col gap-4">
           {lostGroups > 0 ? (

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
@@ -157,80 +158,86 @@ export default function AdminProcessesPage() {
       {loaded ? (
         <div className="flex flex-col gap-4">
           {featured ? <h2 className="text-lg font-semibold">{onlyEarlier ? "Periodos anteriores" : "Otros periodos"}</h2> : null}
-          <ClientFilterBar
-            filter={filter}
-            inputId="processes-search"
-            label="Buscar periodo"
-            placeholder="Buscar por periodo"
-            sort={sort}
-            applied={appliedFilter(filter.values.estado, STATE_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
-            filters={
-              <Field>
-                <FieldLabel htmlFor="processes-search-state" className="sr-only">
-                  Estado
-                </FieldLabel>
-                <Select value={filter.values.estado} onValueChange={(value) => filter.setValue("estado", value)}>
-                  <SelectTrigger id="processes-search-state">
-                    <SelectValue placeholder="Todos los estados" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      <SelectItem value="all">Todos los estados</SelectItem>
-                      {(featured ? STATE_OPTIONS.filter((option) => option.value !== "en_curso" && option.value !== "pausado") : STATE_OPTIONS).map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
-              </Field>
-            }
-          />
+          {listed.length === 0 ? (
+            featured ? <EmptyState title="No hay periodos anteriores" /> : <EmptyState title="No hay periodos académicos registrados" description="Cree el primero con «Nuevo periodo académico»" />
+          ) : (
+            <>
+              <ClientFilterBar
+                filter={filter}
+                inputId="processes-search"
+                label="Buscar periodo"
+                placeholder="Buscar por periodo"
+                sort={sort}
+                applied={appliedFilter(filter.values.estado, STATE_OPTIONS, () => filter.setValue("estado", "all"), "Estado")}
+                filters={
+                  <Field>
+                    <FieldLabel htmlFor="processes-search-state" className="sr-only">
+                      Estado
+                    </FieldLabel>
+                    <Select value={filter.values.estado} onValueChange={(value) => filter.setValue("estado", value)}>
+                      <SelectTrigger id="processes-search-state">
+                        <SelectValue placeholder="Todos los estados" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          <SelectItem value="all">Todos los estados</SelectItem>
+                          {(featured ? STATE_OPTIONS.filter((option) => option.value !== "en_curso" && option.value !== "pausado") : STATE_OPTIONS).map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              {option.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                }
+              />
 
-          <Table label="Periodos académicos">
-            <TableHeader>
-              <TableRow>
-                <SortableHead sort={sort} column="period">Periodo</SortableHead>
-                <SortableHead sort={sort} column="drafting">Elaboración de sílabos</SortableHead>
-                <SortableHead sort={sort} column="state">Estado</SortableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {page.length === 0 ? (
-                <TableEmpty colSpan={3}>{filter.active ? "Ningún periodo coincide con los filtros" : featured ? "No hay periodos anteriores" : "No hay periodos registrados. Cree el primero con «Nuevo periodo académico»"}</TableEmpty>
-              ) : (
-                page.map((row) => (
-                  <TableRow
-                    key={row.id}
-                    className={clickableRowClass}
-                    onClick={(event) => activateRow(event.nativeEvent, () => select(row))}
-                  >
-                    <TableCell>
-                      <button type="button" className={rowButtonClass} aria-haspopup="dialog" aria-label={row.code} onClick={() => select(row)}>
-                        <time dateTime={row.starts_on}>{formatDate(row.starts_on)}</time> → <time dateTime={row.ends_on}>{formatDate(row.ends_on)}</time>
-                      </button>
-                      <TableCardLine>
-                        <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />
-                      </TableCardLine>
-                    </TableCell>
-                    {row.process ? (
-                      <TableCell>
-                        <time dateTime={row.process.starts_at}>{formatDate(row.process.starts_at)}</time> → <time dateTime={row.process.due_at}>{formatDate(row.process.due_at)}</time>
-                      </TableCell>
-                    ) : (
-                      <TableCell className="text-muted-foreground">—</TableCell>
-                    )}
-                    <TableCell data-card-hide="true">
-                      <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />
-                    </TableCell>
+              <Table label="Periodos académicos">
+                <TableHeader>
+                  <TableRow>
+                    <SortableHead sort={sort} column="period">Periodo</SortableHead>
+                    <SortableHead sort={sort} column="drafting">Elaboración de sílabos</SortableHead>
+                    <SortableHead sort={sort} column="state">Estado</SortableHead>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-          <SortStatus sort={sort} />
-          <TablePagination meta={meta} label="Paginación de periodos académicos" onPageChange={setPage} />
+                </TableHeader>
+                <TableBody>
+                  {page.length === 0 ? (
+                    <TableEmpty colSpan={3}>Ningún periodo coincide con la búsqueda</TableEmpty>
+                  ) : (
+                    page.map((row) => (
+                      <TableRow
+                        key={row.id}
+                        className={clickableRowClass}
+                        onClick={(event) => activateRow(event.nativeEvent, () => select(row))}
+                      >
+                        <TableCell>
+                          <button type="button" className={rowButtonClass} aria-haspopup="dialog" aria-label={row.code} onClick={() => select(row)}>
+                            <time dateTime={row.starts_on}>{formatDate(row.starts_on)}</time> → <time dateTime={row.ends_on}>{formatDate(row.ends_on)}</time>
+                          </button>
+                          <TableCardLine>
+                            <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />
+                          </TableCardLine>
+                        </TableCell>
+                        {row.process ? (
+                          <TableCell>
+                            <time dateTime={row.process.starts_at}>{formatDate(row.process.starts_at)}</time> → <time dateTime={row.process.due_at}>{formatDate(row.process.due_at)}</time>
+                          </TableCell>
+                        ) : (
+                          <TableCell className="text-muted-foreground">—</TableCell>
+                        )}
+                        <TableCell data-card-hide="true">
+                          <StatusBadge label={stateLabel(row)} tone={stateTone(row)} />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+              <SortStatus sort={sort} />
+              <TablePagination meta={meta} label="Paginación de periodos académicos" onPageChange={setPage} />
+            </>
+          )}
         </div>
       ) : null}
       {current ? (

@@ -65,6 +65,22 @@ describe("CoordinationReviewsPage", () => {
     unmount()
   })
 
+  it("sin sílabos por revisar no quedan buscador, mallas ni tabla; al buscar sin resultados, sí", async () => {
+    const empty = { ...reviews, syllabi: { ...reviews.syllabi, data: [], total: 0, from: null, to: null } }
+    vi.mocked(getReviews).mockResolvedValue(empty)
+    const all = mountPage()
+    await flush()
+    expect(all.container.textContent).toBe("No hay sílabos por revisar")
+    all.unmount()
+
+    navigation.reset("/coordinacion/revision/cola?q=nada")
+    const searched = mountPage()
+    await flush()
+    expect(searched.container.querySelector("tbody")!.textContent).toBe("Ningún sílabo coincide con la búsqueda")
+    expect(searched.container.querySelector<HTMLInputElement>("#review-search")!.value).toBe("nada")
+    searched.unmount()
+  })
+
   it("Coordinación ya no abre el proceso de sílabos: no hay botón para abrirlo", async () => {
     vi.mocked(getDashboard).mockResolvedValue(summary(null))
     const { container, unmount } = mountPage()

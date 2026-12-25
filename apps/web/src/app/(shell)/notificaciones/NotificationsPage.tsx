@@ -114,7 +114,7 @@ export default function NotificationsPage() {
       {loading && !result ? (
         <LoadingSkeleton variant="notifications" rows={Math.min(5, pendingCount ?? 5) || 1} />
       ) : result && result.notifications.data.length === 0 ? (
-        <EmptyState data-tour="notifications-list" title="No existen notificaciones" />
+        <EmptyState data-tour="notifications-list" title={status === "unread" ? "No hay notificaciones sin leer en este periodo" : "No hay notificaciones en este periodo"} />
       ) : result ? (
         <RefreshingList busy={query.isPlaceholderData}>
           <Card data-tour="notifications-list">

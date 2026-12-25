@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
 import type { LibraryReviewItem } from "@/api/library"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -51,6 +52,8 @@ const SORT_COLUMNS = {
 /** Lo que hizo Biblioteca en esta revisión, que no es el estado del sílabo. */
 const STATE_OPTIONS = LIBRARY_LIST_STATES.map((value) => ({ value, label: libraryOutcomeLabel(value) }))
 
+const isFiltered = ({ q, state, faculty }: Filters): boolean => q !== "" || state !== "all" || faculty !== "all"
+
 const approvedId = (item: LibraryReviewItem): string | null => (item.syllabus_state === "aprobado" ? item.syllabus_id : null)
 
 export default function LibraryReviewsPage() {
@@ -77,7 +80,8 @@ export default function LibraryReviewsPage() {
   const loading = query.isFetching
   const facultyRejected = query.error instanceof ApiError && query.error.status === 422 && applied.filters.faculty !== "all"
   const error = facultyRejected ? null : queryErrorMessage(query, "No se pudieron cargar las revisiones de biblioteca")
-  const filtersActive = filters.q !== "" || filters.state !== "all" || filters.faculty !== "all"
+  const filtersActive = isFiltered(filters)
+  const nothing = data?.reviews.total === 0 && !query.isPlaceholderData && !isFiltered(applied.filters) && !filtersActive
   const periods = [...new Set((data?.reviews.data ?? []).map((item) => item.period))]
   const title = periods.length === 1 ? `Revisiones de biblioteca - Periodo ${periods[0]}` : "Revisiones de biblioteca"
 
@@ -145,7 +149,8 @@ export default function LibraryReviewsPage() {
       ) : loading && !data ? (
         <LoadingSkeleton columns={5} filters selection badges={[5]} cardLines={2} cardFields={1} />
       ) : null}
-      {data ? (
+      {nothing ? <EmptyState title="No hay sílabos por revisar" /> : null}
+      {data && !nothing ? (
         <div className="flex flex-col gap-4">
           <form onSubmit={submit}>
             <FilterToolbar
@@ -264,7 +269,7 @@ export default function LibraryReviewsPage() {
                     </TableCell>
                   </TableRow>
                 ))}
-                {data.reviews.data.length === 0 ? <TableEmpty colSpan={selection.active ? 6 : 5}>No hay sílabos por revisar</TableEmpty> : null}
+                {data.reviews.data.length === 0 ? <TableEmpty colSpan={selection.active ? 6 : 5}>Ningún sílabo coincide con la búsqueda</TableEmpty> : null}
               </TableBody>
             </Table>
           </RefreshingList>

@@ -176,14 +176,12 @@ describe("Banco de opciones", () => {
     expect(document.body.textContent).toContain("Ningún grupo coincide con la búsqueda")
   })
 
-  it("sin grupos invita a crear el primero con su botón", async () => {
+  it("sin grupos lo dice y señala el botón de arriba, sin repetirlo", async () => {
     vi.mocked(getOptionBank).mockResolvedValue({ entries: [], targets: TARGETS, subjects: SUBJECTS })
     await mount()
 
-    expect(document.body.textContent).toContain("No hay grupos de opciones registrados")
-    await press(button("Nuevo grupo"))
-    expect(panelOpen()).toBe(true)
-    expect(heading()).toBe("Nuevo grupo")
+    expect(document.body.textContent).toContain("No hay grupos de opciones registradosCree el primero con «Nuevo grupo»")
+    expect(document.querySelector('[data-slot="empty"] button')).toBeNull()
   })
 
   it("crea un grupo en una ventana de tres pasos: contenido, dónde aparece y para qué materias", async () => {

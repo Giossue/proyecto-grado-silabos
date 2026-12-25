@@ -74,7 +74,7 @@ describe("gasto del asistente", () => {
       [{ previous_usd: 1.068 }, { balance: null }, ["50 % menos que en los 30 días anteriores", "Dato no disponible"]],
       [{ previous_usd: null }, { balance: { provider: "DeepSeek", amount: 1, currency: "USD", days: 5 } }, ["Sin gasto en los 30 días anteriores", "Duración estimada: 5 días. Se recomienda recargar"]],
       [{ range: "todo", previous_usd: null }, { balance: { provider: "DeepSeek", amount: 900, currency: "USD", days: 4000 } }, ["Desde el 25 nov 2026", "Duración estimada: más de un año"]],
-      [{ uses: [], series: [], totals: { chats: 0, questions: 0, teachers: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Sin gasto para estimar su duración", "Sin preguntas registradas", "Sin documentos registrados", "Sin gasto registrado"]],
+      [{ uses: [], series: [], totals: { chats: 0, questions: 0, teachers: 0, cost_usd: 0, question_usd: null } }, { balance: { provider: "DeepSeek", amount: 9, currency: "USD", days: null } }, ["Sin gasto para estimar su duración", "Sin preguntas registradas", "Sin documentos registrados", "No hay gasto registrado"]],
     ]
     for (const [given, balance, texts] of cases) {
       vi.mocked(getAssistantSpendingSummary).mockResolvedValue(summary(given))
@@ -83,6 +83,18 @@ describe("gasto del asistente", () => {
       for (const text of texts) expect(container.textContent).toContain(text)
       unmount()
     }
+  })
+
+  it("sin ningún gasto quedan el resumen y una sola caja, sin gráficas ni tabla", async () => {
+    const nothing = await getAssistantSpending()
+    vi.mocked(getAssistantSpending).mockResolvedValue({ ...nothing, spending: { ...nothing.spending, data: [], total: 0, from: null, to: null } })
+    vi.mocked(getAssistantSpendingSummary).mockResolvedValue(summary({ uses: [], series: [] }))
+    const { container } = await mountPage()
+
+    expect(tiles(container)).not.toHaveLength(0)
+    expect(container.querySelectorAll('[data-slot="empty"]')).toHaveLength(1)
+    expect(container.textContent).toContain("No hay gasto en estas fechas")
+    expect(container.querySelector("table, [data-tour=spending-chart], [data-tour=spending-uses]")).toBeNull()
   })
 
   it("la gráfica dice de qué color es cada uso y, para quien no la ve, cuánto se gastó cada día", async () => {

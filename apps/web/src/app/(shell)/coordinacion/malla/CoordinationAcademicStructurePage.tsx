@@ -1,7 +1,8 @@
 "use client"
 
+import { EmptyState } from "@/components/domain/EmptyState"
 import { PauseBlockZone } from "@/components/domain/PauseBlockZone"
-import { ArrowLeft, Pencil, PencilLine, Save, Undo2, UserPlus } from "lucide-react"
+import { ArrowLeft, Pencil, PencilLine, Plus, Save, Undo2, UserPlus } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { useEffect, useEffectEvent, useRef, useState } from "react"
@@ -23,8 +24,6 @@ import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { EmptyBox } from "@/components/ui/empty-box"
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty"
 import { Spinner } from "@/components/ui/spinner"
 import { paths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
@@ -261,6 +260,12 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
       switcher={adminCareer && !editingCurriculum ? <AdminCareerSwitcher careerCode={adminCareer.code} current={mode} /> : undefined}
       actions={
         !ready ? null : <>
+          {mode === "curriculum" && withoutMallas ? (
+            <Button onClick={() => setCreateMallaOpen(true)}>
+              <Plus data-icon="inline-start" aria-hidden="true" />
+              Nueva malla
+            </Button>
+          ) : null}
           {mode === "curriculum" && editingCurriculum && selectedMalla ? (
             <Button variant="outline" data-tour="curriculum-data" onClick={() => setEditMallaOpen(true)}>
               <PencilLine data-icon="inline-start" aria-hidden="true" />
@@ -317,18 +322,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
       {ready ? (
         <>
           {mode === "curriculum" && withoutMallas ? (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia>
-                  <EmptyBox />
-                </EmptyMedia>
-                <EmptyTitle>La carrera no tiene mallas</EmptyTitle>
-                <EmptyDescription>Cree la primera malla para registrar sus materias</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button onClick={() => setCreateMallaOpen(true)}>Nueva malla</Button>
-              </EmptyContent>
-            </Empty>
+            <EmptyState title="No hay mallas registradas" description="Cree la primera con «Nueva malla»" />
           ) : null}
           {mode === "curriculum" && curriculum && mallas && selectedMalla ? (
             <div data-malla-row className={cn(PAGE_COLUMN, "-mb-3 flex flex-col items-start gap-3")}>

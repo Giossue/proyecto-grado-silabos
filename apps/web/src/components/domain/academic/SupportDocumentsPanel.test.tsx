@@ -322,7 +322,7 @@ describe("Documentos de apoyo de la carrera", () => {
 
     resolve(career([]))
     await flush()
-    expect(document.body.textContent).toContain("Administración no ha definido los documentos requeridos")
+    expect(document.body.textContent).toContain("No hay documentos requeridos")
   })
 
   it("si la lista no carga, deja intentarlo otra vez", async () => {

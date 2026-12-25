@@ -6,6 +6,7 @@ import { useMemo, type ReactNode } from "react"
 import type { AssistantReadDocument, AssistantThread } from "@/api/assistantUsage"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { TableCardLine } from "@/components/domain/TableCardLine"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -76,6 +77,8 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const decimals = costDecimalsOf(teachers)
 
+  if (threads.length === 0) return <EmptyState title="No hay uso registrado" />
+
   return (
     <div className="flex flex-col gap-4">
       <Toolbar id="career-teachers" label="Buscar docente" filter={filter} periods={periodsOf(threads)} sort={sort} />
@@ -110,7 +113,7 @@ export function TeachersTable({ code, threads }: { code: string; threads: Assist
               </TableRow>
             )
           })}
-          {items.length === 0 ? <TableEmpty colSpan={5}>{filter.active ? "Ningún docente coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={5}>Ningún docente coincide con la búsqueda</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de los docentes" onPageChange={setPage} />
@@ -138,6 +141,8 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
   const sort = useTableSort(filter.items, severalPeriods ? SUBJECT_COLUMNS : withoutPeriod)
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const decimals = costDecimalsOf(threads)
+
+  if (threads.length === 0) return <EmptyState title="No hay uso registrado" />
 
   return (
     <div className="flex flex-col gap-4">
@@ -179,7 +184,7 @@ export function SubjectsTable({ code, threads }: { code: string; threads: Assist
               </TableRow>
             )
           })}
-          {items.length === 0 ? <TableEmpty colSpan={severalPeriods ? 7 : 6}>{filter.active ? "Ninguna materia coincide con los filtros" : "Sin uso registrado"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={severalPeriods ? 7 : 6}>Ninguna materia coincide con la búsqueda</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de las materias" onPageChange={setPage} />
@@ -203,6 +208,8 @@ export function DocumentsTable({ documents }: { documents: AssistantReadDocument
   const sort = useTableSort(filter.items, DOCUMENT_COLUMNS)
   const { items, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   const decimals = costDecimalsOf(documents)
+
+  if (documents.length === 0) return <EmptyState title="No hay documentos procesados" />
 
   return (
     <div className="flex flex-col gap-4">
@@ -229,7 +236,7 @@ export function DocumentsTable({ documents }: { documents: AssistantReadDocument
               <MoneyCell usd={row.cost_usd} decimals={decimals} />
             </TableRow>
           ))}
-          {items.length === 0 ? <TableEmpty colSpan={4}>{filter.active ? "Ningún documento coincide con los filtros" : "Sin documentos procesados"}</TableEmpty> : null}
+          {items.length === 0 ? <TableEmpty colSpan={4}>Ningún documento coincide con la búsqueda</TableEmpty> : null}
         </TableBody>
       </Table>
       <TablePagination meta={meta} label="Paginación de los documentos" onPageChange={setPage} />

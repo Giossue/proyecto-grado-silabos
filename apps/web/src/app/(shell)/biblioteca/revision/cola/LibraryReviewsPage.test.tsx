@@ -69,6 +69,18 @@ describe("LibraryReviewsPage", () => {
     localStorage.clear()
   })
 
+  it("sin sílabos por revisar solo lo dice; con un filtro puesto deja quitarlo", async () => {
+    const empty = { ...page(), reviews: { ...page().reviews, data: [], total: 0, from: null, to: null } }
+    vi.mocked(getLibraryReviews).mockResolvedValue(empty)
+    const filtered = await mountPage()
+    expect(filtered.container.querySelector("tbody")!.textContent).toBe("Ningún sílabo coincide con la búsqueda")
+    fireEvent.click(screen.getByRole("button", { name: "Quitar filtros" }))
+    await flush()
+
+    expect(filtered.container.textContent).toContain("No hay sílabos por revisar")
+    expect(filtered.container.querySelector("form, table")).toBeNull()
+  })
+
   it("no pone tarjetas de indicadores encima de la tabla", async () => {
     vi.mocked(getLibraryReviews).mockResolvedValue(page())
     const { container } = await mountPage()

@@ -82,7 +82,7 @@ describe("Notificaciones", () => {
     renderWithProviders(<NotificationsPage />)
     await flush()
 
-    expect(screen.getByText("No existen notificaciones")).toBeInTheDocument()
+    expect(screen.getByText("No hay notificaciones sin leer en este periodo")).toBeInTheDocument()
   })
 
   it("si la sesión venció, vuelve a ingresar", async () => {

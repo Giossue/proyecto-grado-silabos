@@ -54,6 +54,8 @@ export function TablePagination({ meta, label = "Paginación de la tabla", onPag
     showListStart(root.current)
   }, [meta.current_page])
 
+  if (meta.total === 0) return null
+
   return (
     <div ref={root} className="-mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
       <p className="text-pagination text-muted-foreground" aria-live="polite">

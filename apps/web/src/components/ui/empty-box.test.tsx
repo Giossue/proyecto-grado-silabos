@@ -27,4 +27,25 @@ describe("caja de los listados vacíos", () => {
     expect(box(render(<EmptyState title="Sin datos" />).container)).not.toBeNull()
     expect(box(render(<EmptyState icon={FileText} title="Aún no está listo" />).container)).toBeNull()
   })
+
+  it("la frase se ve igual en una tabla y en una tarjeta", () => {
+    const title = (container: HTMLElement) => container.querySelector('[data-slot="empty-title"]')!.className
+    const table = render(
+      <Table label="Prueba">
+        <TableBody>
+          <TableEmpty>No hay datos</TableEmpty>
+        </TableBody>
+      </Table>,
+    )
+    expect(title(table.container)).toBe(title(render(<EmptyState title="No hay datos" />).container))
+  })
+
+  it("ninguna pantalla dibuja la suya ni usa otra redacción", () => {
+    const sources = Object.entries(import.meta.glob<string>("/src/{app,components}/**/*.tsx", { query: "?raw", import: "default", eager: true })).filter(([path]) => !path.includes(".test."))
+    const drawn = sources.filter(([path, code]) => !path.startsWith("/src/components/ui/") && /@\/components\/ui\/empty(-box|-message)?"/.test(code)).map(([path]) => path)
+    expect(drawn.sort()).toEqual(["/src/components/domain/EmptyState.tsx", "/src/components/domain/ai/TeacherAssistant.tsx"])
+    const texts = sources.flatMap(([, code]) => [...code.matchAll(/<EmptyState[^>]*?title="([^"]+)"|<TableEmpty[^>]*>([^<{]+)</g)].map((found) => (found[1] ?? found[2])!))
+    expect(texts.length).toBeGreaterThan(30)
+    expect(texts.filter((text) => !/^(No hay |Ning[uú]na? .+ coincide con la búsqueda$|La carrera está inactiva$|El PDF aún no está listo$)/.test(text))).toEqual([])
+  })
 })

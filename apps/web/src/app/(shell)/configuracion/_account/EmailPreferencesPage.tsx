@@ -55,7 +55,7 @@ export default function EmailPreferencesPage() {
         <div data-tour="email-notices" className="flex flex-col gap-6">
           {saveError ? <FeedbackAlert message={saveError} /> : null}
           {options.length === 0 ? (
-            <EmptyState title="Su rol no recibe avisos por correo" />
+            <EmptyState title="No hay avisos por correo para su rol" />
           ) : (
             <SettingsSection id="email-notices-section" title="Notificaciones">
               {all.map((option) => (

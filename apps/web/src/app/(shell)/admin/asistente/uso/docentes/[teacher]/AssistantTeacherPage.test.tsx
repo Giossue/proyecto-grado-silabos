@@ -112,7 +112,7 @@ describe("lo que un docente preguntó al asistente", () => {
   it("quien no lo ha usado lo dice, y quien no existe muestra 404", async () => {
     vi.mocked(getAssistantTeacher).mockResolvedValue({ teacher: { id: "t1", name: "Rosa Quintanilla" }, threads: [] })
     const { container, unmount } = await mountPage()
-    expect(container.textContent).toContain("Sin uso registrado")
+    expect(container.textContent).toContain("No hay uso registrado")
     expect(getAssistantConversation).not.toHaveBeenCalled()
     unmount()
 

@@ -110,6 +110,6 @@ describe("CatalogSection", () => {
   it("sin carreras lo dice", () => {
     renderCards({ ...catalogs, careers: [] })
 
-    expect(document.body.textContent).toContain("No existen carreras registradas")
+    expect(document.body.textContent).toContain("No hay carreras registradas")
   })
 })

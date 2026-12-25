@@ -61,10 +61,8 @@ describe("CoordinationTrackingPage", () => {
     const { container, unmount } = mountPage()
     await flush()
 
-    expect(container.textContent).toContain("No hay un proceso de sílabos abierto en su carrera")
-    expect(container.querySelector("#convocation-syllabi-search-none")).not.toBeNull()
-    expect(container.querySelector("#convocation-syllabi-search-state-none")).not.toBeNull()
-    expect(container.querySelector("table")).not.toBeNull()
+    expect(container.textContent).toContain("No hay un proceso de sílabos abierto")
+    expect(container.querySelector("table, input[type=search]")).toBeNull()
     expect(getConvocation).not.toHaveBeenCalled()
     unmount()
   })

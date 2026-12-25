@@ -1,5 +1,6 @@
 import Link from "next/link"
 import type { ReactNode } from "react"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { rowLinkClass } from "@/lib/rowActivation"
 import { decimalsFor, formatIn } from "./spendingDisplay"
@@ -18,7 +19,7 @@ export function SpendingBars({ title, bars, action, empty, footer, swatches = fa
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-4">
-        {bars.length === 0 ? <p className="py-6 text-center text-sm text-muted-foreground">{empty}</p> : null}
+        {bars.length === 0 ? <EmptyState bare title={empty} /> : null}
         <ol className="flex flex-col gap-4" aria-label={title}>
           {bars.map(({ key, name, usd, color, note, href }) => (
             <li key={key} className="flex flex-col gap-1.5">

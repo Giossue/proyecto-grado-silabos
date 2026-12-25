@@ -29,7 +29,7 @@ const PREPARING_POLL_MS = 3000
 export function DocumentPdf({ queryKey, load, title, missing, loading, keep = true, fileName, viewer }: DocumentPdfProps) {
   const pdf = useQuery({ queryKey, queryFn: load, staleTime: Infinity, gcTime: keep ? undefined : 0, refetchOnWindowFocus: false, retry: false, refetchInterval: (query) => (isPreparing(query.state.error) ? PREPARING_POLL_MS : false) })
 
-  if (pdf.isError && isMissing(pdf.error)) return missing ?? <EmptyState title="Sin documento" />
+  if (pdf.isError && isMissing(pdf.error)) return missing ?? <EmptyState title="No hay documento" />
   if (pdf.isError && isPreparing(pdf.error)) {
     return (
       <div role="status" aria-live="polite" className="relative">

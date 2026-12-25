@@ -120,7 +120,7 @@ export function LibraryCatalogSearch({ disabled = false, onPick }: { disabled?: 
                 </TableHeader>
                 <TableBody>
                   {results.length === 0 ? (
-                    <TableEmpty colSpan={9}>No hay resultados</TableEmpty>
+                    <TableEmpty colSpan={9}>Ningún libro coincide con la búsqueda</TableEmpty>
                   ) : (
                     results.map((book) => (
                       <TableRow key={book.id}>

@@ -131,7 +131,7 @@ export default function AdminSupportDocumentsPage() {
           <SupportDocumentTypesSkeleton />
         )
       ) : types.length === 0 ? (
-        <EmptyState title="Sin documentos requeridos" />
+        <EmptyState title="No hay documentos requeridos" description="Agregue el primero con «Agregar documento»" />
       ) : (
         <Card data-tour="support-document-types" className="gap-0 px-(--card-spacing) py-2">
           <ul aria-label="Documentos requeridos" className="@container divide-y">

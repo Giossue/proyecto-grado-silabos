@@ -84,11 +84,13 @@ export function HistoryPeriods({ path, periods, error, onRetry }: HistoryPeriods
             ))}
           </div>
         </div>
+      ) : periods.length === 0 ? (
+        <EmptyState title="No hay sílabos de periodos anteriores" />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar filter={filter} inputId="history-periods-search" label="Buscar periodo" placeholder="Buscar periodo" />
           {filter.items.length === 0 ? (
-            <EmptyState title={filter.active ? "Ningún periodo coincide con la búsqueda" : "No hay sílabos de periodos anteriores"} />
+            <EmptyState title="Ningún periodo coincide con la búsqueda" />
           ) : (
             <ul data-tour="history-periods" aria-label="Periodos anteriores" className={GRID}>
               {filter.items.map((period) => (

@@ -4,6 +4,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { CATALOG_STATUS_OPTIONS, CatalogStatusFilter, statusMatches } from "@/components/domain/academic/CatalogStatusFilter"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { SortableHead, SortStatus } from "@/components/domain/TableSort"
@@ -60,6 +61,8 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
   const page = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
   useEffect(() => forgetCareerOrigin(), [])
 
+  if (items.length === 0) return <EmptyState title="No hay carreras registradas" description="Cree la primera con «Crear carrera»" />
+
   return (
     <div className="flex flex-col gap-4">
       <ClientFilterBar
@@ -108,7 +111,7 @@ export function CatalogSection({ catalogs }: CatalogSectionProps) {
         </TableHeader>
         <TableBody>
           {page.items.length === 0 ? (
-            <TableEmpty colSpan={3}>{filter.active ? "Ninguna carrera coincide con la búsqueda" : "No existen carreras registradas"}</TableEmpty>
+            <TableEmpty colSpan={3}>Ninguna carrera coincide con la búsqueda</TableEmpty>
           ) : (
             page.items.map((item) => (
               <TableRow key={item.id} className={clickableRowClass} onClick={(event) => activateRow(event.nativeEvent, () => router.push(careerHref(item.career)))}>
