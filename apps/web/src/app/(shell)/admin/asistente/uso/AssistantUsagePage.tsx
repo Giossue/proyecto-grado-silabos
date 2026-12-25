@@ -69,7 +69,7 @@ export default function AssistantUsagePage() {
   return (
     <PageFrame
       title="Uso por carrera"
-      size="wide"
+      size="medium"
       loading={!data && !error}
       actions={
         data && (data.periods.length > 1 || period !== "") ? (

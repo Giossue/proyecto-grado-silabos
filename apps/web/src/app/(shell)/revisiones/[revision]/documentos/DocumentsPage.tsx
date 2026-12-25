@@ -114,7 +114,7 @@ export default function DocumentsPage() {
     <PageFrame
       title="PDF del sílabo"
       description={data ? `${data.syllabus.subject} · ${data.syllabus.period}` : ""}
-      size="narrow"
+      size="standard"
       loading={firstLoad}
       actionsSkeleton={firstLoad ? ["w-22", "w-39"] : []}
       eyebrow={

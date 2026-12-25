@@ -72,7 +72,7 @@ export function AdminCareerStructurePending({ mode, careerCode, error, onRetry }
   return (
     <PageFrame
       title={pageTitles[mode]}
-      size={column ? "full" : "wide"}
+      size={column ? "full" : "standard"}
       headerClass={column}
       loading={!error}
       actionsSkeleton={error ? [] : actionSkeletons[mode]}
@@ -243,7 +243,7 @@ export function CoordinationAcademicStructurePage({ mode, adminCareer = null }: 
   return (
     <PageFrame
       title={title}
-      size={needsBoard ? "full" : "wide"}
+      size={needsBoard ? "full" : "standard"}
       headerClass={needsBoard ? PAGE_COLUMN : undefined}
       loading={!ready && !loadError}
       actionsSkeleton={!ready && !loadError ? actionSkeletons[mode] : []}

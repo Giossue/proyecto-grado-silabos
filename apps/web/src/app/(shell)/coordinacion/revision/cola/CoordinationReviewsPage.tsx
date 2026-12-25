@@ -120,7 +120,7 @@ export default function CoordinationReviewsPage() {
   return (
     <PageFrame
       title={periods.length === 1 ? `Cola de revisión - Periodo ${periods[0]}` : "Cola de revisión"}
-      size="wide"
+      size="medium"
       loading={!data && !error}
     >
       {error ? (

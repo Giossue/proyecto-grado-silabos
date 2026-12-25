@@ -125,7 +125,7 @@ export default function AdminProcessesPage() {
   return (
     <PageFrame
       title="Periodos académicos"
-      size="wide"
+      size="standard"
       loading={!loaded && !error}
       actionsSkeleton={loading && !loaded && (noProcess || deadline?.state === "closed") ? ["w-61"] : []}
       actions={

@@ -61,7 +61,7 @@ export default function AdminEmailNoticesPage() {
   }, [notificationsChanged, digestTime, emails])
 
   return (
-    <PageFrame title="Avisos por correo" size="wide">
+    <PageFrame title="Avisos por correo" size="standard">
       {loadError ? (
         <LoadErrorState message={loadError} onRetry={load} />
       ) : !settings ? (

@@ -23,7 +23,7 @@ const BANK_TITLE = "Banco de opciones"
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerProjectPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={BANK_TITLE} size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-35.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="project" />}>
+    <PageFrame title={BANK_TITLE} size="standard" loading={!error} actionsSkeleton={error ? [] : ["w-35.5"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="project" />}>
       {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <OptionBankSkeleton />}
     </PageFrame>
   )
@@ -65,7 +65,7 @@ export default function CoordinationCareerProjectPage({ adminCareer = null }: { 
       title={title}
       eyebrow={careerId ? <AdminCareerBackLink /> : null}
       switcher={adminCareer ? <AdminCareerSwitcher careerCode={adminCareer.code} current="project" /> : undefined}
-      size="wide"
+      size="standard"
       loading={loading}
       actionsSkeleton={loading && !closed ? ["w-35.5"] : []}
       actions={

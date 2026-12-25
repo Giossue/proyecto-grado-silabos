@@ -17,7 +17,7 @@ const PAGE_TITLE = "Documentos de apoyo"
 /** Administration's screen while the career of the address is being found. */
 export function AdminCareerDocumentsPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title={PAGE_TITLE} size="wide" loading={!error} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="documents" />}>
+    <PageFrame title={PAGE_TITLE} size="standard" loading={!error} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="documents" />}>
       {error ? <LoadErrorState message={error} onRetry={onRetry} /> : <SupportDocumentsLoadingSkeleton />}
     </PageFrame>
   )
@@ -38,7 +38,7 @@ export default function CoordinationSupportDocumentsPage({ adminCareer = null }:
       title={adminCareer ? `${PAGE_TITLE} de ${adminCareer.name}` : PAGE_TITLE}
       eyebrow={adminCareer ? <AdminCareerBackLink /> : null}
       switcher={adminCareer ? <AdminCareerSwitcher careerCode={adminCareer.code} current="documents" /> : undefined}
-      size="wide"
+      size="standard"
     >
       <SupportDocumentsPanel careerId={careerId} />
     </PageFrame>

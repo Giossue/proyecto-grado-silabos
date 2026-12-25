@@ -12,7 +12,8 @@ type PageFrameProps = {
   titleHidden?: boolean
   /** Una línea, o varias (cada una en su renglón). Una línea puede llevar un chip u otro elemento. */
   description?: ReactNode | ReactNode[]
-  size?: "full" | "document" | "wide" | "narrow"
+  /** Los tres anchos del sistema: `standard`, `medium` (listas de cinco columnas o más) y `large` (documento, tarjetas). `full` es solo para los lienzos de edición. */
+  size?: "standard" | "medium" | "large" | "full"
   headerClass?: string
   loading?: boolean
   actionsSkeleton?: string[]
@@ -28,10 +29,10 @@ type PageFrameProps = {
 }
 
 const widthClasses = {
+  standard: "mx-auto w-full max-w-6xl",
+  medium: "mx-auto w-full max-w-7xl",
+  large: "mx-auto w-full max-w-396",
   full: "",
-  document: "mx-auto w-full max-w-396",
-  wide: "mx-auto w-full max-w-6xl",
-  narrow: "mx-auto w-full max-w-4xl",
 } as const
 
 const countActions = (nodes: ReactNode): number =>
@@ -46,7 +47,7 @@ export function PageFrame({
   title,
   titleHidden = false,
   description,
-  size = "full",
+  size = "standard",
   headerClass,
   loading = false,
   actionsSkeleton = [],

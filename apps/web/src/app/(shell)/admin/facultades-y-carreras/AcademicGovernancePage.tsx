@@ -53,7 +53,7 @@ export default function AcademicGovernancePage({ view }: { view: GovernanceView 
     <>
       <PageFrame
         title={title}
-        size="wide"
+        size="standard"
         loading={!data && !error}
         actionsSkeleton={loading && !data ? (careers ? ["w-(--control-height)", "w-36"] : ["w-38"]) : []}
         actions={

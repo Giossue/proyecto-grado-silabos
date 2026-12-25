@@ -19,7 +19,7 @@ export function SettingsLayout({ notices = true, children }: { notices?: boolean
     <PageFrame
       title="Configuración"
       description={notices ? "Administre su cuenta, su seguridad y sus avisos" : "Administre su cuenta y su seguridad"}
-      size="wide"
+      size="standard"
       eyebrow={<Button type="button" variant="link" className="h-auto px-0" onClick={goBack}><ArrowLeft aria-hidden="true" />Volver</Button>}
     >
       <div className="flex min-w-0 flex-col gap-4" data-settings-sections="">{children}</div>

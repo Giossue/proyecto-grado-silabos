@@ -223,7 +223,7 @@ export default function CoordinationReviewDetailPage() {
     return (
       <>
         <PageFrame
-          size="document"
+          size="large"
           title={data.syllabus.subject}
           description={stateAndHistoryLines({
             status: !data.revision.is_current ? null : data.syllabus.estado_visible,
@@ -434,7 +434,7 @@ export default function CoordinationReviewDetailPage() {
 
   if (loadError) {
     return (
-      <PageFrame title="Revisión del sílabo" size="document" eyebrow={backLink}>
+      <PageFrame title="Revisión del sílabo" size="large" eyebrow={backLink}>
         {closedBanner}
         <LoadErrorState message={loadError} onRetry={load} />
       </PageFrame>
@@ -444,7 +444,7 @@ export default function CoordinationReviewDetailPage() {
   if (loading) {
     const readOnly = deadline?.state === "closed" || origin === "history"
     return (
-      <PageFrame title="" description={["", ""]} loading actionsSkeleton={readOnly ? ["w-30.5"] : ["w-48", "w-44"]} size="document" eyebrow={backLink}>
+      <PageFrame title="" description={["", ""]} loading actionsSkeleton={readOnly ? ["w-30.5"] : ["w-48", "w-44"]} size="large" eyebrow={backLink}>
         <PreviewLoading />
       </PageFrame>
     )

@@ -83,7 +83,7 @@ export default function AssistantSpendingPage() {
   return (
     <PageFrame
       title="Gasto del asistente"
-      size="wide"
+      size="medium"
       loading={!ready && !error}
       actions={
         <RangeTabs value={range} onChange={(next) => change({ range: next })} />

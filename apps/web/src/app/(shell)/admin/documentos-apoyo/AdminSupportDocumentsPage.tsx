@@ -116,7 +116,7 @@ export default function AdminSupportDocumentsPage() {
   return (
     <PageFrame
       title="Documentos de apoyo"
-      size="wide"
+      size="standard"
       actions={
         <Button type="button" onClick={() => edit(null)}>
           <Plus data-icon="inline-start" aria-hidden="true" />

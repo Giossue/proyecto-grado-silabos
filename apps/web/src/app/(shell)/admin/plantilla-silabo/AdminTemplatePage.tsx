@@ -205,11 +205,11 @@ export default function AdminTemplatePage() {
   return (
     <>
       {loading && editRequested ? (
-        <PageFrame title="Plantilla de sílabo" size="wide" headerClass="hidden" className="max-w-none">
+        <PageFrame title="Plantilla de sílabo" size="full" headerClass="hidden">
           <TemplateBuilderLoadingSkeleton document={editsDocument} />
         </PageFrame>
       ) : loading ? (
-        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "document" : "wide"} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading eyebrow={teacherView || formatView ? backLink : undefined} actionsSkeleton={teacherView ? ["w-42.5"] : formatView ? ["w-44.5"] : []}>
+        <PageFrame title={pageTitle(teacherView, formatView)} size={teacherView || formatView ? "large" : "standard"} headerClass={teacherView || formatView ? undefined : HOME_HEADER} description={teacherView ? teacherDescription : undefined} loading eyebrow={teacherView || formatView ? backLink : undefined} actionsSkeleton={teacherView ? ["w-42.5"] : formatView ? ["w-44.5"] : []}>
           {formatView ? (
             <div className="flex flex-col gap-3">
               <Skeleton className="h-(--control-height) w-56" data-skeleton="template-example-modes" />
@@ -218,16 +218,15 @@ export default function AdminTemplatePage() {
           ) : teacherView ? <LoadingSkeleton variant="syllabus" /> : <TemplateHomeSkeleton />}
         </PageFrame>
       ) : loadError ? (
-        <PageFrame title="Plantilla de sílabo">
+        <PageFrame title="Plantilla de sílabo" size="standard">
           <LoadErrorState message={loadError} onRetry={retry} />
         </PageFrame>
       ) : template ? (
         <PageFrame
           title={editing ? "Plantilla de sílabo" : pageTitle(teacherView, formatView)}
-          size={(teacherView || formatView) && !editing ? "document" : "wide"}
+          size={editing ? "full" : teacherView || formatView ? "large" : "standard"}
           description={teacherView && !editing ? teacherDescription : undefined}
           headerClass={editing ? "hidden" : teacherView || formatView ? undefined : HOME_HEADER}
-          className={editing ? "max-w-none" : undefined}
           actions={
             previewing || formatView ? (
               <Button type="button" variant="outline" disabled={Boolean(payload?.processLock)} data-template-edit onClick={() => open(previewing ? "formulario" : "documento")}>

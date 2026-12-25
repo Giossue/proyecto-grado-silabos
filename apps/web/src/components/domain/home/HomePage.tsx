@@ -7,7 +7,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 
 export default function HomePage() {
   return (
-    <PageFrame title="Inicio" titleHidden size="document">
+    <PageFrame title="Inicio" titleHidden size="large">
       <HomeWelcome />
       <div className="@container">
         <div className="grid items-start gap-6 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)]">

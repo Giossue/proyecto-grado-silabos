@@ -889,7 +889,7 @@ export default function TeacherSyllabusDetailPage() {
         description={syllabus ? stateAndHistoryLines({ status: syllabus.estado_visible, events: syllabus.timeline }) : previewHint ? ["", ""] : [""]}
         loading={loading}
         actionsSkeleton={loading && !previewHint ? [...assistantSkeleton, "w-(--control-height) lg:w-34", "w-(--control-height)"] : []}
-        size="document"
+        size="large"
         eyebrow={
           <Button type="button" variant="link" className="h-auto px-0" onClick={() => void leave(() => goBack(router, fromHistory ? paths.teacher.history : paths.teacher.syllabi))}>
             <ArrowLeft aria-hidden="true" />

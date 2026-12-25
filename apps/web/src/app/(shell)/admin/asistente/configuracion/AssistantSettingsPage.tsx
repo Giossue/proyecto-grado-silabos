@@ -25,7 +25,7 @@ export default function AssistantSettingsPage() {
   const settings = query.data
 
   return (
-    <PageFrame title="Configuración del asistente" size="wide">
+    <PageFrame title="Configuración del asistente" size="standard">
       {settings ? (
         <TeacherAssistantSettings saved={teacherAssistantFrom(settings)} providersReady={settings.teacher_assistant.provider?.available ?? []} />
       ) : error ? (

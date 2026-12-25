@@ -61,7 +61,7 @@ export function HistoryPeriods({ path, periods, error, onRetry }: HistoryPeriods
   const address = (period: HistoryPeriod): string => `${path}?${new URLSearchParams({ period: period.id })}`
 
   return (
-    <PageFrame title="Historial" size="wide" loading={!periods && !error}>
+    <PageFrame title="Historial" size="standard" loading={!periods && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
       ) : !periods ? (
@@ -143,7 +143,7 @@ export function HistoryPeriodFrame({ title, back, loading, children }: HistoryPe
   return (
     <PageFrame
       title={title ?? "Historial"}
-      size="wide"
+      size="standard"
       loading={loading}
       eyebrow={
         <Button type="button" variant="link" className="h-auto px-0" onClick={() => goBack(router, back.href)}>

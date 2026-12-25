@@ -150,7 +150,7 @@ export default function AssistantTeacherPage() {
   return (
     <PageFrame
       title={data?.teacher.name ?? "Docente"}
-      size="wide"
+      size="medium"
       loading={!data && !error}
       eyebrow={
         <Button asChild variant="link" className="h-auto px-0">

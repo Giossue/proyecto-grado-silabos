@@ -141,7 +141,7 @@ export default function LibraryReviewsPage() {
   return (
     <PageFrame
       title={title}
-      size="wide"
+      size="medium"
       loading={firstLoad}
     >
       {error ? (

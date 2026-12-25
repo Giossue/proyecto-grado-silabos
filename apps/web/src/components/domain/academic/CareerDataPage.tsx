@@ -138,7 +138,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
   return (
     <PageFrame
       title={`Datos de ${career.name}`}
-      size="wide"
+      size="standard"
       eyebrow={<AdminCareerBackLink />}
       switcher={<AdminCareerSwitcher careerCode={career.code} current="data" />}
       actions={
@@ -271,7 +271,7 @@ function DataRow({ label, htmlFor, children }: { label: ReactNode; htmlFor?: str
 
 export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: string; error: string | null; onRetry: () => void }) {
   return (
-    <PageFrame title="Datos de la carrera" size="wide" loading={!error} actionsSkeleton={error ? [] : ["w-31", "w-33"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="data" />}>
+    <PageFrame title="Datos de la carrera" size="standard" loading={!error} actionsSkeleton={error ? [] : ["w-31", "w-33"]} eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={careerCode} current="data" />}>
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
       ) : (
@@ -291,7 +291,7 @@ export function CareerDataPending({ careerCode, error, onRetry }: { careerCode: 
 
 export function InactiveCareerNotice({ career, work }: { career: AdminCareerRecord; work: Exclude<AdminCareerScreen, "data"> }) {
   return (
-    <PageFrame title={`${WORK_TITLES[work]} de ${career.name}`} size="wide" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={career.code} current={work} />}>
+    <PageFrame title={`${WORK_TITLES[work]} de ${career.name}`} size="standard" eyebrow={<AdminCareerBackLink />} switcher={<AdminCareerSwitcher careerCode={career.code} current={work} />}>
       <EmptyState icon={PowerOff} title="La carrera está inactiva" description="Reactívela en «Datos» para administrar su malla, sus materias, sus docentes y su proyecto">
         <Button asChild>
           <Link href={paths.admin.careerData(career.code)}>

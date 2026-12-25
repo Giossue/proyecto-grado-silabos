@@ -83,7 +83,7 @@ export default function NotificationsPage() {
   return (
     <PageFrame
       title="Notificaciones"
-      size="wide"
+      size="standard"
       loading={firstLoad}
       actionsSkeleton={firstLoad && pendingCount ? ["w-61"] : []}
       tools={

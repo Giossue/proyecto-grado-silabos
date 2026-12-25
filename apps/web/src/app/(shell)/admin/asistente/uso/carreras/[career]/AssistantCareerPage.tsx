@@ -48,7 +48,7 @@ function CareerFrame({ code, view, title, loading, actions, children }: FramePro
   return (
     <PageFrame
       title={title}
-      size="wide"
+      size="medium"
       loading={loading}
       actions={actions}
       eyebrow={

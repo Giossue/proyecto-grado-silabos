@@ -20,7 +20,7 @@ export default function CoordinationTrackingPage() {
   }, [summary])
 
   return (
-    <PageFrame title="Seguimiento" size="wide" loading={!summary && !error}>
+    <PageFrame title="Seguimiento" size="medium" loading={!summary && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void summaryQuery.refetch()} />
       ) : !summary ? (

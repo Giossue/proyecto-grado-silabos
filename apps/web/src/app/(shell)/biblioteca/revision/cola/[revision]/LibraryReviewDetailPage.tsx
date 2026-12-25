@@ -201,7 +201,7 @@ export default function LibraryReviewDetailPage() {
       <PageFrame
         title={review.subject}
         description={stateAndHistoryLines({ status: stateLabel, events: review.timeline })}
-        size="document"
+        size="large"
         eyebrow={backLink}
         actions={
           <>
@@ -400,7 +400,7 @@ export default function LibraryReviewDetailPage() {
 
   if (loadError) {
     return (
-      <PageFrame title="Revisión de bibliografía" size="document" eyebrow={backLink}>
+      <PageFrame title="Revisión de bibliografía" size="large" eyebrow={backLink}>
         <LoadErrorState message={loadError} onRetry={load} />
       </PageFrame>
     )
@@ -409,7 +409,7 @@ export default function LibraryReviewDetailPage() {
   if (loading) {
     const readOnly = deadline?.state === "closed" || fromHistory
     return (
-      <PageFrame title="" description={["", ""]} loading actionsSkeleton={readOnly ? ["w-30.5"] : ["w-26", "w-48", "w-47"]} size="document" eyebrow={backLink}>
+      <PageFrame title="" description={["", ""]} loading actionsSkeleton={readOnly ? ["w-30.5"] : ["w-26", "w-48", "w-47"]} size="large" eyebrow={backLink}>
         {readOnly ? <PreviewLoading /> : <LoadingSkeleton variant="review" />}
       </PageFrame>
     )

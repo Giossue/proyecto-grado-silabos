@@ -85,7 +85,7 @@ export default function WorkspacePage() {
 
   if (session) {
     return (
-      <PageFrame title={`Bienvenido, ${session.user.name}`} size="wide">
+      <PageFrame title={`Bienvenido, ${session.user.name}`} size="standard">
         {actionError ? <FeedbackAlert message={actionError} /> : null}
 
         {session.available_roles.length === 0 ? (
