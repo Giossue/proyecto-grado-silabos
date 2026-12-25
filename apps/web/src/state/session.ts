@@ -37,10 +37,10 @@ const replace = (session: Session | null): void => {
 }
 
 /** Al salir no queda en memoria nada de esa persona para quien entre después en la misma pestaña. */
-const clear = (): void => {
+const clear = ({ keepActivity = false }: { keepActivity?: boolean } = {}): void => {
   getQueryClient().removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== sessionKeys.current[0] })
   replace(null)
-  forgetActivity()
+  if (!keepActivity) forgetActivity()
   void forgetEditorDocuments()
 }
 

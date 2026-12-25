@@ -1,15 +1,19 @@
 import { act, fireEvent, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { ApiError } from "@/api/client"
 import { getSession, logout, type Session } from "@/api/session"
 import { SessionExpiryDialog } from "@/components/SessionExpiryDialog"
 import { clearIntendedRoute, consumeIntendedRoute } from "@/lib/intended-route"
 import { registerPendingWork } from "@/lib/pendingWork"
 import { unattended } from "@/lib/sessionActivity"
+import { unsavedAnswers } from "@/lib/unsavedAnswers"
 import { sessionState } from "@/state/session"
 import { navigation } from "@/test/nextNavigation"
 import { renderWithProviders } from "@/test/render"
 
 vi.mock("next/navigation", async () => import("@/test/nextNavigation"))
+const { reloadPage } = vi.hoisted(() => ({ reloadPage: vi.fn() }))
+vi.mock("@/lib/pageReload", () => ({ reloadPage, navigateTo: vi.fn() }))
 vi.mock("@/api/session", () => ({ getSession: vi.fn(), logout: vi.fn() }))
 
 const MINUTE = 60_000
@@ -25,6 +29,7 @@ describe("SessionExpiryDialog", () => {
   beforeEach(() => {
     vi.useFakeTimers()
     id = `s${(entries += 1)}`
+    reloadPage.mockClear()
     vi.mocked(logout).mockReset().mockResolvedValue(undefined)
     vi.mocked(getSession).mockReset().mockResolvedValue(session(120))
     window.localStorage.clear()
@@ -50,7 +55,7 @@ describe("SessionExpiryDialog", () => {
 
   it("quien usa el sistema no recibe el aviso, tampoco si trabaja en otra pestaña", async () => {
     await pass(100 * MINUTE)
-    fireEvent.keyDown(window, { key: "a" })
+    fireEvent.keyDown(document, { key: "a" })
     await pass(100 * MINUTE)
     expect(warning()).toBeNull()
     window.localStorage.setItem("silabos:ultima-actividad", JSON.stringify({ session: id, at: Date.now() }))
@@ -60,7 +65,7 @@ describe("SessionExpiryDialog", () => {
 
   it("«Extender sesión» la renueva en el servidor y vuelve a contar desde cero", async () => {
     await pass(116 * MINUTE)
-    fireEvent.pointerMove(window)
+    fireEvent.pointerMove(document)
     expect(warning()).not.toBeNull()
     fireEvent.click(screen.getByRole("button", { name: "Extender sesión" }))
     await pass(0)
@@ -143,5 +148,79 @@ describe("SessionExpiryDialog", () => {
     expect(logout).toHaveBeenCalledTimes(1)
     expect(navigation.fullPath).toBe("/ingresar")
     expect(consumeIntendedRoute()).toBeNull()
+  })
+
+  it("si el servidor no pudo cerrarla, lo dice y no aparenta que salió", async () => {
+    vi.mocked(logout).mockRejectedValueOnce(new ApiError("x", 502))
+    await pass(116 * MINUTE)
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }))
+    await pass(0)
+    expect(warning()!.textContent).toContain("La sesión sigue abierta")
+    expect(sessionState.current.value).not.toBeNull()
+    expect(navigation.fullPath).toBe("/docente/mis-silabos")
+
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }))
+    await pass(0)
+    expect(navigation.fullPath).toBe("/ingresar")
+  })
+
+  it("si ya estaba cerrada en el servidor, sale igual", async () => {
+    vi.mocked(logout).mockRejectedValueOnce(new ApiError("x", 401))
+    await pass(116 * MINUTE)
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }))
+    await pass(0)
+    expect(navigation.fullPath).toBe("/ingresar")
+  })
+
+  it("al cerrarse sola sin conexión sale de la pantalla y deja dicho que el tiempo se acabó", async () => {
+    vi.mocked(logout).mockRejectedValue(new TypeError("sin red"))
+    await pass(121 * MINUTE)
+    expect(sessionState.current.value).toBeNull()
+    expect(navigation.fullPath).toBe("/ingresar?error=sesion_inactiva")
+    expect(unattended()).toBe(true)
+  })
+
+  it("si quedan respuestas sin guardar avisa antes, y al confirmar las borra del equipo", async () => {
+    const own = unsavedAnswers("u1", "s1")
+    own.keep("objetivo", { label: "Objetivo", answer: "Texto", base: "null", sent: 0 })
+    await pass(116 * MINUTE)
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }))
+    await pass(0)
+    expect(logout).not.toHaveBeenCalled()
+    expect(warning()!.textContent).toContain("Si cierra sesión en este equipo, las perderá")
+    fireEvent.click(screen.getByRole("button", { name: "Cerrar sesión" }))
+    await pass(0)
+    expect(logout).toHaveBeenCalledTimes(1)
+    expect(own.all()).toEqual({})
+  })
+
+  it("al cerrarse sola conserva las respuestas sin guardar", async () => {
+    const own = unsavedAnswers("u1", "s1")
+    own.keep("objetivo", { label: "Objetivo", answer: "Texto", base: "null", sent: 0 })
+    await pass(121 * MINUTE)
+    expect(logout).toHaveBeenCalledTimes(1)
+    expect(Object.keys(own.all())).toEqual(["objetivo"])
+  })
+
+  it("trabajar dentro de un marco, como el editor de Word o un PDF, cuenta como actividad", async () => {
+    const frame = document.body.appendChild(document.createElement("iframe"))
+    const inner = frame.contentDocument!.body.appendChild(frame.contentDocument!.createElement("iframe"))
+    await pass(100 * MINUTE)
+    fireEvent.keyDown(frame.contentDocument!, { key: "a" })
+    await pass(100 * MINUTE)
+    expect(warning()).toBeNull()
+    fireEvent.pointerMove(inner.contentDocument!)
+    await pass(100 * MINUTE)
+    expect(warning()).toBeNull()
+    frame.remove()
+  })
+
+  it("una pestaña olvidada no cierra la sesión de quien ingresó después: se actualiza", async () => {
+    await pass(60 * MINUTE)
+    window.localStorage.setItem("silabos:ultima-actividad", JSON.stringify({ session: "de-otra-persona", at: Date.now() }))
+    await pass(100 * MINUTE)
+    expect(reloadPage).toHaveBeenCalledTimes(1)
+    expect(logout).not.toHaveBeenCalled()
+    expect(JSON.parse(window.localStorage.getItem("silabos:ultima-actividad")!).session).toBe("de-otra-persona")
   })
 })

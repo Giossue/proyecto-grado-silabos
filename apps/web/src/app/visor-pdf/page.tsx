@@ -2,10 +2,12 @@
 
 import { useQuery } from "@tanstack/react-query"
 import { useSearchParams } from "next/navigation"
-import { Suspense } from "react"
+import { Suspense, useEffect } from "react"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { PdfJsViewer } from "@/components/domain/PdfJsViewer"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
+import { paths } from "@/lib/routes"
+import { onSessionEnd, recordSharedActivity, watchActivity } from "@/lib/sessionActivity"
 
 const GONE = "El documento ya no está disponible. Ciérrelo y ábralo otra vez"
 
@@ -27,7 +29,25 @@ function PdfViewer() {
   return <PdfJsViewer pdf={file.data} title="Documento" loading={<PreviewLoading />} className="h-dvh" />
 }
 
+/** La ventana del PDF cuenta como actividad de la sesión, y se cierra cuando la sesión termina. */
+const useSessionWindow = (): void => {
+  useEffect(() => {
+    const activity = watchActivity(recordSharedActivity)
+    const timer = window.setInterval(activity.scan, 1000)
+    const forget = onSessionEnd(() => {
+      window.close()
+      window.location.replace(paths.login)
+    })
+    return () => {
+      window.clearInterval(timer)
+      activity.stop()
+      forget()
+    }
+  }, [])
+}
+
 export default function PdfViewerPage() {
+  useSessionWindow()
   return (
     <Suspense fallback={<PreviewLoading />}>
       <PdfViewer />

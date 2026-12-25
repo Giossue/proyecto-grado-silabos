@@ -1,6 +1,7 @@
 const KEY = "silabos:ultima-actividad"
 const RECORD_EVERY_MS = 5_000
 const UNATTENDED_MS = 60_000
+const EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"] as const
 
 export const IDLE_NOTICE = "sesion_inactiva"
 export const WARNING_MS = 5 * 60_000
@@ -32,6 +33,63 @@ export const recordActivity = (session: string, now = Date.now(), force = false)
     window.localStorage.setItem(KEY, JSON.stringify(own))
   } catch {
     return
+  }
+}
+
+/** Una ventana sin sesión propia (el visor de PDF) cuenta para la que esté abierta en este navegador. */
+export const recordSharedActivity = (): void => {
+  const current = shared()
+  if (current !== null) recordActivity(current.session)
+}
+
+/** Otra persona ingresó después en este navegador: esta pestaña quedó de la sesión anterior. */
+export const supplanted = (session: string): boolean => {
+  const stored = shared()
+  return stored !== null && stored.session !== session && own?.session === session && stored.at > own.at
+}
+
+/** Avisa en este navegador que la sesión terminó o cambió en otra ventana. */
+export const onSessionEnd = (ended: () => void): (() => void) => {
+  const watched = shared()?.session ?? null
+  const changed = (event: StorageEvent): void => {
+    if (event.key === KEY && watched !== null && shared()?.session !== watched) ended()
+  }
+  window.addEventListener("storage", changed)
+  return () => window.removeEventListener("storage", changed)
+}
+
+const framesIn = (page: Document): Document[] =>
+  [...page.querySelectorAll("iframe")].flatMap((frame) => {
+    try {
+      return frame.contentDocument ? [frame.contentDocument, ...framesIn(frame.contentDocument)] : []
+    } catch {
+      return []
+    }
+  })
+
+/**
+ * Escucha el teclado, el ratón y la pantalla, también dentro de los marcos propios (el editor de Word y el visor de PDF),
+ * que no se lo cuentan a la página. `scan` busca los marcos nuevos.
+ */
+export const watchActivity = (onActivity: () => void): { scan: () => void; stop: () => void } => {
+  const watched = new Set<Document>()
+  const listen = (target: Document): void => {
+    if (watched.has(target)) return
+    watched.add(target)
+    for (const event of EVENTS) target.addEventListener(event, onActivity, { passive: true, capture: true })
+  }
+  const scan = (): void => {
+    const present = new Set([document, ...framesIn(document)])
+    for (const page of watched) if (!present.has(page)) watched.delete(page)
+    present.forEach(listen)
+  }
+  scan()
+  return {
+    scan,
+    stop: () => {
+      for (const page of watched) for (const event of EVENTS) page.removeEventListener(event, onActivity, { capture: true })
+      watched.clear()
+    },
   }
 }
 
