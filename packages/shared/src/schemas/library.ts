@@ -83,11 +83,12 @@ export type LibraryCommentValues = z.input<typeof libraryCommentFormSchema>
 export const REVIEW_STATES = ["pendiente", "atendido"]
 export const REVIEW_OUTCOMES = ["firmado", "devuelto", "reemplazado"]
 
-export function libraryReviewFiltersSchema(exists: (table: "facultades" | "periodos_academicos") => (value: unknown) => Promise<boolean>) {
+export function libraryReviewFiltersSchema(exists: (table: "facultades" | "carreras" | "periodos_academicos") => (value: unknown) => Promise<boolean>) {
   return z.object({
     state: nullableField("estado", [is.string(), is.oneOf([...REVIEW_STATES, ...REVIEW_OUTCOMES])]),
     q: nullableField("búsqueda", [is.string(), is.max(120)]),
     faculty: nullableField("facultad", [is.uuid(), is.existing(exists("facultades"))]),
+    career: nullableField("carrera", [is.uuid(), is.existing(exists("carreras"))]),
     period: nullableField("período", [is.uuid(), is.existing(exists("periodos_academicos"))]),
     mine: nullableField("solo mis revisiones", [is.boolean()]),
     ...sortFields(LIBRARY_SORTS),

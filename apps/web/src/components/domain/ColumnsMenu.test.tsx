@@ -106,6 +106,33 @@ describe("ColumnsMenu", () => {
     expect(heads()).toEqual(["Materia"])
   })
 
+  it("una lista partida en varias tablas con los mismos encabezados se oculta entera; otra tabla distinta no", async () => {
+    const table = (heads: string[]) => (
+      <table>
+        <thead>
+          <tr>
+            {heads.map((head) => (
+              <th key={head}>{head}</th>
+            ))}
+          </tr>
+        </thead>
+      </table>
+    )
+    render(
+      <main>
+        <ColumnsMenu />
+        {table(["Materia", "Ciclo"])}
+        <section>{table(["Materia", "Ciclo"])}</section>
+        {table(["Libro", "Autor"])}
+      </main>,
+    )
+    const user = userEvent.setup()
+    await open(user)
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Ciclo" }))
+
+    expect(heads()).toEqual(["Materia", "Materia", "Libro", "Autor"])
+  })
+
   it("no se guarda: al volver a montar, todas las columnas se ven", async () => {
     const first = mount()
     const user = userEvent.setup()

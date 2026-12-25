@@ -46,6 +46,8 @@ export type HistoryRow = {
   approvedAt: string | null
 }
 
+export type CoordinationPeriod = { id: string; code: string; starts_on: string; ends_on: string; syllabi_count: number }
+
 export type RevisionRecord = { id: string; syllabusId: string; number: number; snapshot: unknown }
 
 export type SyllabusSummary = { id: string; subject: string; code: string; period: string; revisions: { id: string; number: number; submittedAt: string }[] }
@@ -55,7 +57,7 @@ export interface CoordinationReviewRepository {
   teacherNames(syllabusIds: string[]): Promise<Map<string, string[]>>
   historyPage(filters: HistoryFilters, page: number, perPage: number, sort?: ListSort<CoordinationHistorySort>): Promise<{ total: number; items: HistoryRow[] }>
   historyApproved(filters: HistoryFilters): Promise<ApprovedSyllabi>
-  historyPeriods(careerId: string): Promise<{ id: string; code: string; syllabi_count: number }[]>
+  historyPeriods(careerId: string): Promise<CoordinationPeriod[]>
   periodExists(id: string): Promise<boolean>
   revision(id: string): Promise<RevisionRecord | null>
   syllabus(id: string, userId: string): Promise<SyllabusFacts | null>

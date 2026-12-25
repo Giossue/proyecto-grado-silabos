@@ -37,6 +37,7 @@ const pastRow = (overrides: Partial<PastSyllabusRow> = {}): PastSyllabusRow => (
   career: "Software",
   subject: "Álgebra",
   period: "2025-2",
+  periodStartsOn: "2025-10-01",
   periodEndsOn: "2026-03-01",
   state: "aprobado",
   visibleStatus: "aprobado",
@@ -187,7 +188,7 @@ describe("GET /api/v1/teacher/history", () => {
     expect(status).toBe(200)
     expect(pastCalls).toEqual([golden.userId])
     expect(syllabi.map((item) => item.id)).toEqual(["s4", "s3", "s2", "s1"])
-    expect(syllabi[1]).toEqual({ id: "s3", period: "2025-2", subject: "Redes", parallels: ["A"], career: "Software", state: "borrador", estado_visible: "borrador" })
+    expect(syllabi[1]).toEqual({ id: "s3", period: "2025-2", period_starts_on: "2025-10-01", period_ends_on: "2026-03-01", subject: "Redes", parallels: ["A"], career: "Software", state: "borrador", estado_visible: "borrador" })
     expect(syllabi[3]).toMatchObject({ period: "2025-1", career: "Enfermería", state: "aprobado" })
   })
 

@@ -23,7 +23,10 @@ const item = (overrides: Partial<Item>): Item => ({
 
 const history = (): HistoryPayload => ({
   filters: { q: null, period: null },
-  periods: [{ id: "p2", code: "2025-2026", syllabi_count: 2 }, { id: "p1", code: "2024-2025", syllabi_count: 1 }],
+  periods: [
+    { id: "p2", code: "2025-2026", starts_on: "2025-09-01", ends_on: "2026-02-20", syllabi_count: 2 },
+    { id: "p1", code: "2024-2025", starts_on: "2024-09-02", ends_on: "2025-02-21", syllabi_count: 1 },
+  ],
   syllabi: {
     data: [
       item({}),
@@ -50,7 +53,7 @@ describe("CoordinationHistoryPage", () => {
     const { container } = await mountPage()
 
     expect(getCoordinationHistory).toHaveBeenCalledWith({ q: "", period: "all", page: 1 })
-    expect([...container.querySelectorAll("li")].map((card) => card.textContent)).toEqual(["2025-20262 sílabos", "2024-20251 sílabo"])
+    expect([...container.querySelectorAll("li")].map((card) => card.textContent)).toEqual(["2025-20261 sept 2025 – 20 feb 20262 sílabos", "2024-20252 sept 2024 – 21 feb 20251 sílabo"])
     expect(container.querySelector("table")).toBeNull()
     expect(screen.getByRole("link", { name: "2024-2025" }).getAttribute("href")).toBe("/coordinacion/revision/historial?period=p1")
     fireEvent.click(screen.getByText("1 sílabo"))

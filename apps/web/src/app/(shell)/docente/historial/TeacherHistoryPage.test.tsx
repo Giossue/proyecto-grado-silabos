@@ -9,14 +9,14 @@ vi.mock("next/navigation", () => import("@/test/nextNavigation"))
 vi.mock("@/api/syllabi", () => ({ getTeacherHistory: vi.fn() }))
 
 const syllabus = (overrides: Partial<HistorySyllabus> = {}): HistorySyllabus => ({
-  id: "s1", period: "ENERO-MAYO 2026", subject: "Redes", parallels: ["B"], career: "Software", state: "aprobado", estado_visible: "aprobado", ...overrides,
+  id: "s1", period: "ENERO-MAYO 2026", period_starts_on: "2026-01-12", period_ends_on: "2026-05-29", subject: "Redes", parallels: ["B"], career: "Software", state: "aprobado", estado_visible: "aprobado", ...overrides,
 })
 
 const SYLLABI = [
   syllabus(),
   syllabus({ id: "s2", subject: "Álgebra", parallels: ["A"], state: "borrador", estado_visible: "borrador" }),
   syllabus({ id: "s3", subject: "Bioquímica", career: "Enfermería" }),
-  syllabus({ id: "s4", period: "AGOSTO-DICIEMBRE 2025", subject: "Cálculo I" }),
+  syllabus({ id: "s4", period: "AGOSTO-DICIEMBRE 2025", period_starts_on: "2025-08-04", period_ends_on: "2025-12-19", subject: "Cálculo I" }),
 ]
 const PERIOD = "/docente/historial?period=ENERO-MAYO+2026"
 
@@ -37,32 +37,41 @@ describe("TeacherHistoryPage", () => {
     const { container } = await mountPage()
 
     expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["ENERO-MAYO 2026", "AGOSTO-DICIEMBRE 2025"])
-    expect([...container.querySelectorAll("li")].map((card) => card.textContent)).toEqual(["ENERO-MAYO 20263 sílabos", "AGOSTO-DICIEMBRE 20251 sílabo"])
+    expect([...container.querySelectorAll("li")].map((card) => card.textContent)).toEqual(["ENERO-MAYO 202612 ene 2026 – 29 may 20263 sílabos · 2 carreras", "AGOSTO-DICIEMBRE 20254 ago 2025 – 19 dic 20251 sílabo · Software"])
     expect(container.querySelector("table")).toBeNull()
     fireEvent.click(screen.getByText("3 sílabos"))
     expect(navigation.push).toHaveBeenCalledWith(PERIOD)
   })
 
-  it("dentro de un período lista solo sus sílabos, sin la columna de docente, y abre el de la fila", async () => {
+  it("dentro de un período separa sus sílabos por carrera, sin las columnas de carrera y docente, y abre el de la fila", async () => {
     navigation.reset(PERIOD)
     const { container } = await mountPage()
 
     expect(container.querySelector("h1")!.textContent).toBe("Período ENERO-MAYO 2026")
-    expect([...container.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Carrera", "Estado"])
-    expect(subjects(container)).toEqual(["Redes", "Álgebra", "Bioquímica"])
+    expect([...container.querySelectorAll("h2")].map((title) => title.textContent)).toEqual(["Enfermería", "Software"])
+    for (const table of container.querySelectorAll("table")) expect([...table.querySelectorAll("thead th")].map((head) => head.textContent)).toEqual(["Asignatura", "Paralelo", "Estado"])
+    expect(subjects(container)).toEqual(["Bioquímica", "Redes", "Álgebra"])
     fireEvent.click(container.querySelector("tbody tr")!)
-    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos/s1")
+    expect(navigation.push).toHaveBeenCalledWith("/docente/mis-silabos/s3")
   })
 
-  it("busca por asignatura, respeta la carrera de la dirección y vuelve a los períodos", async () => {
-    navigation.reset(`${PERIOD}&career=Software`)
+  it("con una sola carrera no repite su nombre en un título: va bajo el del período", async () => {
+    navigation.reset("/docente/historial?period=AGOSTO-DICIEMBRE+2025")
     const { container } = await mountPage()
-    expect(subjects(container)).toEqual(["Redes", "Álgebra"])
+
+    expect(container.querySelectorAll("table")).toHaveLength(1)
+    expect(container.querySelectorAll("h2")).toHaveLength(0)
+    expect(container.querySelector("header")!.textContent).toContain("Software")
+  })
+
+  it("busca por asignatura y vuelve a los períodos", async () => {
+    navigation.reset(PERIOD)
+    const { container } = await mountPage()
 
     fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "algebra" } })
     expect(subjects(container)).toEqual(["Álgebra"])
     fireEvent.change(container.querySelector('input[type="search"]')!, { target: { value: "nada" } })
-    expect(container.textContent).toContain("Ningún sílabo coincide con los filtros")
+    expect(container.textContent).toContain("Ningún sílabo coincide con la búsqueda")
     fireEvent.click(screen.getByRole("button", { name: "Volver a los períodos" }))
     expect(navigation.push).toHaveBeenCalledWith("/docente/historial")
   })
@@ -74,8 +83,9 @@ describe("TeacherHistoryPage", () => {
 
     expect(screen.getAllByRole("checkbox").map((box) => box.getAttribute("aria-label"))).toEqual([
       "Seleccionar los sílabos aprobados de esta página",
-      "Seleccionar Redes, paralelo B",
       "Seleccionar Bioquímica, paralelo B",
+      "Seleccionar los sílabos aprobados de esta página",
+      "Seleccionar Redes, paralelo B",
     ])
     expect(screen.getByRole("button", { name: "Descargar todos (2)" })).toBeTruthy()
   })

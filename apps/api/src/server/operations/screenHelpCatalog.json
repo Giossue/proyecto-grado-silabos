@@ -113,7 +113,7 @@
     },
     "/biblioteca/revision/historial": {
         "title": "Historial de biblioteca",
-        "content": "Sílabos de períodos anteriores, solo para consulta.\n\n• Pulse un período para consultar sus sílabos.\n• En «Filtros» puede elegir la facultad; «Solo mis revisiones» limita la lista a las suyas.\n• «Docente» indica quien envió el sílabo."
+        "content": "Sílabos de períodos anteriores, solo para consulta.\n\n• Pulse un período para ver sus carreras, agrupadas por facultad, y una carrera para consultar sus sílabos.\n• El buscador encuentra carreras, asignaturas y docentes de todo el período.\n• En «Filtros», «Solo mis revisiones» limita la lista a las suyas.\n• «Docente» indica quien envió el sílabo."
     },
     "/biblioteca/notificaciones": {
         "title": "Notificaciones",

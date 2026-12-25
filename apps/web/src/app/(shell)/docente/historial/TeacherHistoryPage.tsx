@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useMemo } from "react"
 import { ApiError } from "@/api/client"
 import type { HistorySyllabus } from "@/api/syllabi"
-import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ClientFilterBar } from "@/components/domain/ClientFilterBar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -16,9 +15,7 @@ import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syl
 import { rememberSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortStatus } from "@/components/domain/TableSort"
-import { Field, FieldLabel } from "@/components/ui/field"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { useClientFilter, type ClientFilterDefinition } from "@/composables/useClientFilter"
+import { useClientFilter } from "@/composables/useClientFilter"
 import { useClientPagination } from "@/composables/useClientPagination"
 import { useSelection } from "@/composables/useSelection"
 import { useTableSort, type SortColumns } from "@/composables/useTableSort"
@@ -31,30 +28,27 @@ const NO_SYLLABI: HistorySyllabus[] = []
 
 const searchable = (syllabus: HistorySyllabus): string[] => [syllabus.subject]
 
-const FILTERS: Record<string, ClientFilterDefinition<HistorySyllabus>> = {
-  career: { matches: (syllabus, value) => syllabus.career === value },
-}
-
 const SORT_COLUMNS = {
   subject: { label: "Asignatura", value: (syllabus: HistorySyllabus) => syllabus.subject },
   parallel: { label: "Paralelo", value: (syllabus: HistorySyllabus) => syllabus.parallels.join(", ") },
-  career: { label: "Carrera", value: (syllabus: HistorySyllabus) => syllabus.career },
   state: { label: "Estado", value: (syllabus: HistorySyllabus) => visibleStatusLabel(syllabus.estado_visible) },
 } satisfies SortColumns<HistorySyllabus>
 
+const careersOf = (syllabi: HistorySyllabus[]): string[] => [...new Set(syllabi.map((syllabus) => syllabus.career))]
+
 /** El código del período es único: sirve de identificador en la dirección. La API ya los envía del más reciente al más antiguo. */
-const periodsOf = (syllabi: HistorySyllabus[]): HistoryPeriod[] => {
-  const counts = new Map<string, number>()
-  for (const { period } of syllabi) counts.set(period, (counts.get(period) ?? 0) + 1)
-  return [...counts].map(([code, count]) => ({ id: code, code, syllabi_count: count }))
-}
+const periodsOf = (syllabi: HistorySyllabus[]): HistoryPeriod[] =>
+  [...new Set(syllabi.map((syllabus) => syllabus.period))].map((code) => {
+    const own = syllabi.filter((syllabus) => syllabus.period === code)
+    const careers = careersOf(own)
+    return { id: code, code, starts_on: own[0]!.period_starts_on, ends_on: own[0]!.period_ends_on, syllabi_count: own.length, detail: careers.length === 1 ? careers[0]! : `${careers.length} carreras` }
+  })
 
 const entryOf = (syllabus: HistorySyllabus): HistoryEntry => ({
   key: syllabus.id,
   href: paths.teacher.syllabus(syllabus.id),
   subject: syllabus.subject,
   parallels: syllabus.parallels,
-  career: syllabus.career,
   status: syllabus.estado_visible,
   approvedId: syllabus.state === "aprobado" ? syllabus.id : null,
 })
@@ -80,10 +74,11 @@ export default function TeacherHistoryPage() {
 function PeriodSyllabi({ period, syllabi, error, onRetry }: { period: string; syllabi: HistorySyllabus[] | null; error: string | null; onRetry: () => void }) {
   const router = useRouter()
   const all = useMemo(() => (syllabi ?? NO_SYLLABI).filter((syllabus) => syllabus.period === period), [syllabi, period])
-  const careers = [...new Set(all.map((syllabus) => syllabus.career))].map((name) => ({ value: name, label: name }))
-  const filter = useClientFilter(all, searchable, FILTERS, true)
+  const careers = careersOf(all).sort((left, right) => left.localeCompare(right, "es"))
+  const filter = useClientFilter(all, searchable, undefined, true)
   const sort = useTableSort(filter.items, SORT_COLUMNS)
-  const { items: page, meta, setPage } = useClientPagination(sort.items, 20, `${filter.criteria}|${sort.criteria}`, true)
+  const grouped = useMemo(() => sort.items.toSorted((left, right) => left.career.localeCompare(right.career, "es")), [sort.items])
+  const { items: page, meta, setPage } = useClientPagination(grouped, 20, `${filter.criteria}|${sort.criteria}`, true)
   const selection = useSelection()
   const approvedIds = filter.items.flatMap((syllabus) => entryOf(syllabus).approvedId ?? [])
   const unknown = syllabi !== null && all.length === 0
@@ -93,11 +88,16 @@ function PeriodSyllabi({ period, syllabi, error, onRetry }: { period: string; sy
   }, [unknown, router])
 
   return (
-    <HistoryPeriodFrame path={paths.teacher.history} code={syllabi === null ? null : period} loading={syllabi === null && error === null}>
+    <HistoryPeriodFrame
+      title={syllabi === null ? null : `Período ${period}`}
+      description={careers.length === 1 ? careers[0] : undefined}
+      back={{ href: paths.teacher.history, label: "Volver a los períodos" }}
+      loading={syllabi === null && error === null}
+    >
       {error ? (
         <LoadErrorState message={error} onRetry={onRetry} />
       ) : syllabi === null ? (
-        <LoadingSkeleton columns={4} filters="mobile" selection centered={[2]} badges={[4]} cardLines={3} />
+        <LoadingSkeleton columns={3} filters="mobile" selection centered={[2]} badges={[3]} cardLines={2} />
       ) : (
         <div className="flex flex-col gap-4">
           <ClientFilterBar
@@ -106,47 +106,28 @@ function PeriodSyllabi({ period, syllabi, error, onRetry }: { period: string; sy
             label="Buscar por asignatura"
             placeholder="Buscar por asignatura"
             sort={sort}
-            applied={appliedFilter(filter.values.career, careers, () => filter.setValue("career", "all"), "Carrera")}
             actions={approvedIds.length > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
-            filters={
-              careers.length < 2 ? undefined : (
-                <Field>
-                  <FieldLabel htmlFor="teacher-history-career" className="sr-only">
-                    Carrera
-                  </FieldLabel>
-                  <Select value={filter.values.career} onValueChange={(value) => filter.setValue("career", value)}>
-                    <SelectTrigger id="teacher-history-career">
-                      <SelectValue placeholder="Todas las carreras" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        <SelectItem value="all">Todas las carreras</SelectItem>
-                        {careers.map((career) => (
-                          <SelectItem key={career.value} value={career.value}>
-                            {career.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )
-            }
           />
           <SyllabusArchiveBar selection={selection} approved={{ total: approvedIds.length, ids: approvedIds }} />
           <SortStatus sort={sort} />
-          <SyllabusHistoryTable
-            without="teacher"
-            entries={page.map(entryOf)}
-            sort={sort}
-            selection={selection}
-            empty="Ningún sílabo coincide con los filtros"
-            onLink={(entry) => rememberSyllabusPreview(entry.key, true)}
-            onOpen={(entry) => {
-              rememberSyllabusPreview(entry.key, true)
-              router.push(entry.href)
-            }}
-          />
+          {(page.length === 0 ? [""] : careersOf(page)).map((career) => (
+            <section key={career} aria-label={career || undefined} className="flex flex-col gap-3">
+              {careers.length > 1 && career ? <h2 className="font-semibold">{career}</h2> : null}
+              <SyllabusHistoryTable
+                label={career ? `Sílabos de ${career}` : undefined}
+                without={["career", "teacher"]}
+                entries={page.filter((syllabus) => syllabus.career === career).map(entryOf)}
+                sort={sort}
+                selection={selection}
+                empty="Ningún sílabo coincide con la búsqueda"
+                onLink={(entry) => rememberSyllabusPreview(entry.key, true)}
+                onOpen={(entry) => {
+                  rememberSyllabusPreview(entry.key, true)
+                  router.push(entry.href)
+                }}
+              />
+            </section>
+          ))}
           <TablePagination meta={meta} label="Paginación del historial" onPageChange={setPage} />
         </div>
       )}

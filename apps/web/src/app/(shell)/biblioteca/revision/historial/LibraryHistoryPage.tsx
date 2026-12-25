@@ -6,32 +6,34 @@ import { useEffect, useState, type FormEvent } from "react"
 import { appliedFilter } from "@/components/domain/AppliedFilters"
 import { ApiError } from "@/api/client"
 import type { LibraryReviewItem } from "@/api/library"
+import { EmptyState } from "@/components/domain/EmptyState"
 import { FilterToolbar } from "@/components/domain/FilterToolbar"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
+import { RefreshingList } from "@/components/domain/RefreshingList"
 import { SelectionToggle } from "@/components/domain/SelectionToggle"
+import { HistoryCareers, HistoryCareersSkeleton, type HistoryCareer } from "@/components/domain/syllabus/HistoryCareers"
 import { HistoryPeriodFrame, HistoryPeriods } from "@/components/domain/syllabus/HistoryPeriods"
 import { NO_APPROVED, SyllabusArchiveBar } from "@/components/domain/syllabus/SyllabusArchiveBar"
 import { SyllabusHistoryTable, type HistoryEntry } from "@/components/domain/syllabus/SyllabusHistoryTable"
-import { RefreshingList } from "@/components/domain/RefreshingList"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { SortSelect, SortStatus } from "@/components/domain/TableSort"
 import { Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { normalizeSearch } from "@/composables/useClientFilter"
 import { useSelection } from "@/composables/useSelection"
-import { NO_SORT, useServerSort, type ServerSortColumns, type ServerSortState } from "@/composables/useServerSort"
+import { NO_SORT, useServerSort, type ServerSortColumns } from "@/composables/useServerSort"
 import { queryErrorMessage, sameKey } from "@/lib/queryClient"
-import { libraryHistoryQuery } from "@/queries/library"
-import { rememberLibraryFaculty, savedLibraryFaculty } from "@/lib/libraryFaculty"
 import { paths } from "@/lib/routes"
 import { queryOf, queryPage, queryText, syncFilters } from "@/lib/urlFilters"
+import { libraryHistoryQuery } from "@/queries/library"
 
-type Filters = { q: string; faculty: string; period: string; who: string; sort: string; dir: string }
+type Filters = { q: string; career: string; period: string; who: string; sort: string; dir: string }
 
 const WHO_OPTIONS = [{ value: "mine", label: "Solo mis revisiones" }]
 
-const NO_FILTERS: Filters = { q: "", faculty: "all", period: "all", who: "all", sort: "", dir: "" }
+const NO_FILTERS: Filters = { q: "", career: "", period: "", who: "all", sort: "", dir: "" }
 
 const SORT_COLUMNS = {
   subject: { label: "Asignatura" },
@@ -40,6 +42,12 @@ const SORT_COLUMNS = {
   teacher: { label: "Docente" },
   state: { label: "Estado" },
 } satisfies ServerSortColumns
+
+const LOAD_ERROR = "No se pudo cargar el historial de biblioteca"
+
+const address = (period: string, career = ""): string => `${paths.library.history}?${new URLSearchParams({ period, ...(career ? { career } : {}) })}`
+
+const careersText = (count: number): string => (count === 1 ? "1 carrera" : `${count} carreras`)
 
 const entryOf = (item: LibraryReviewItem): HistoryEntry => ({
   key: item.revision_id,
@@ -52,33 +60,36 @@ const entryOf = (item: LibraryReviewItem): HistoryEntry => ({
   approvedId: item.syllabus_state === "aprobado" ? item.syllabus_id : null,
 })
 
-export default function LibraryHistoryPage() {
-  const period = useSearchParams().get("period")
+const named = (careers: HistoryCareer[], search: string): HistoryCareer[] => {
+  const term = normalizeSearch(search.trim())
+  return careers.filter(({ name, faculty }) => normalizeSearch(`${name} ${faculty ?? ""}`).includes(term))
+}
 
-  return period ? <PeriodSyllabi key={period} period={period} /> : <Periods />
+export default function LibraryHistoryPage() {
+  const params = useSearchParams()
+  const period = params.get("period")
+  const career = params.get("career") ?? ""
+
+  return period ? <PeriodSyllabi key={`${period}/${career}`} period={period} career={career} /> : <Periods />
 }
 
 function Periods() {
   const query = useQuery(libraryHistoryQuery(1, NO_FILTERS))
+  const periods = query.data?.periods.map((period) => ({ ...period, detail: careersText(period.careers_count) })) ?? null
 
-  return <HistoryPeriods path={paths.library.history} periods={query.data?.periods ?? null} error={queryErrorMessage(query, "No se pudo cargar el historial de biblioteca")} onRetry={() => void query.refetch()} />
+  return <HistoryPeriods path={paths.library.history} periods={periods} error={queryErrorMessage(query, LOAD_ERROR)} onRetry={() => void query.refetch()} />
 }
 
-function PeriodSyllabi({ period }: { period: string }) {
+/**
+ * Un período: sus carreras por facultad y, al elegir una, la tabla. Con una sola carrera sale la tabla de una vez, y al
+ * buscar salen juntos los sílabos de todas.
+ */
+function PeriodSyllabi({ period, career }: { period: string; career: string }) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [initial] = useState(() => {
     const query = queryOf(searchParams)
-    return {
-      filters: {
-        q: queryText(query.q),
-        faculty: queryText(query.faculty) || savedLibraryFaculty() || "all",
-        period,
-        who: query.mine === "1" ? "mine" : "all",
-        ...NO_SORT,
-      },
-      page: queryPage(query.page),
-    }
+    return { filters: { q: queryText(query.q), career, period, who: query.mine === "1" ? "mine" : "all", ...NO_SORT }, page: queryPage(query.page) }
   })
   const [filters, setFilters] = useState<Filters>(initial.filters)
   const [applied, setApplied] = useState(initial)
@@ -86,28 +97,24 @@ function PeriodSyllabi({ period }: { period: string }) {
   const data = query.data ?? null
   const selection = useSelection()
   const approved = data?.approved ?? NO_APPROVED
-  const loading = query.isFetching
-  const rejected = query.error instanceof ApiError && query.error.status === 422 ? query.error : null
-  const facultyRejected = rejected !== null && applied.filters.faculty !== "all"
-  const periodRejected = rejected !== null && !facultyRejected
-  const error = rejected !== null ? null : queryErrorMessage(query, "No se pudo cargar el historial de biblioteca")
-  const filtersActive = filters.q !== "" || filters.faculty !== "all" || filters.who !== "all"
-
-  if (facultyRejected) {
-    const reset = { ...applied.filters, faculty: "all" }
-    setFilters(reset)
-    setApplied({ page: applied.page, filters: reset })
-  }
+  const rejected = query.error instanceof ApiError && query.error.status === 422
+  const error = rejected ? null : queryErrorMessage(query, LOAD_ERROR)
+  const filtersActive = filters.q !== "" || filters.who !== "all"
+  const info = data?.periods.find(({ id }) => id === period)
+  const several = (info?.careers_count ?? 0) > 1
+  const chosen = data?.careers.find(({ id }) => id === career)?.name
+  const searched = applied.filters.q.trim()
+  const browsing = career === "" && several && searched === ""
+  const found = career === "" && several && searched !== "" ? named(data?.careers ?? [], searched) : []
 
   useEffect(() => {
-    if (periodRejected) router.replace(paths.library.history)
-  }, [periodRejected, router])
+    if (rejected) router.replace(paths.library.history)
+  }, [rejected, router])
 
   useEffect(() => {
     if (query.isPlaceholderData || !query.data) return
     const current = applied.filters
-    rememberLibraryFaculty(current.faculty)
-    syncFilters(router, { q: current.q, faculty: current.faculty, period: current.period, mine: current.who === "mine" ? "1" : "" }, applied.page)
+    syncFilters(router, { q: current.q, period: current.period, career: current.career, mine: current.who === "mine" ? "1" : "" }, applied.page)
   }, [applied, query.data, query.isPlaceholderData, router])
 
   const load = (page = 1, current: Filters = filters): Promise<void> => {
@@ -122,19 +129,7 @@ function PeriodSyllabi({ period }: { period: string }) {
     void load()
   }
 
-  const clearFilters = (): void => {
-    const cleared = { ...NO_FILTERS, period, sort: filters.sort, dir: filters.dir }
-    setFilters(cleared)
-    void load(1, cleared)
-  }
-
-  const removeFilter = (key: keyof Filters): void => {
-    const next = { ...filters, [key]: "all" }
-    setFilters(next)
-    void load(1, next)
-  }
-
-  const applySort = (next: ServerSortState): void => {
+  const change = (next: Partial<Filters>): void => {
     const current = { ...filters, ...next }
     setFilters(current)
     void load(1, current)
@@ -144,39 +139,43 @@ function PeriodSyllabi({ period }: { period: string }) {
     columns: SORT_COLUMNS,
     value: filters,
     total: data?.reviews.total,
-    onSort: applySort,
+    onSort: change,
     onChoose: (next) => setFilters((current) => ({ ...current, ...next })),
   })
 
+  const placeholder = career !== "" || !several ? "Buscar por asignatura o docente" : "Buscar carrera, asignatura o docente"
+  const codeTitle = info ? `Período ${info.code}` : null
+
   return (
-    <HistoryPeriodFrame path={paths.library.history} code={data?.periods.find(({ id }) => id === period)?.code ?? null} loading={!data && !error}>
+    <HistoryPeriodFrame
+      title={career === "" ? codeTitle : (chosen ?? codeTitle)}
+      description={career !== "" ? (chosen && codeTitle ? codeTitle : undefined) : several ? undefined : data?.careers[0]?.name}
+      back={career !== "" && several ? { href: address(period), label: "Volver a las carreras" } : { href: paths.library.history, label: "Volver a los períodos" }}
+      loading={!data && !error}
+    >
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
-      ) : loading && !data ? (
-        <LoadingSkeleton columns={5} filters selection centered={[2]} badges={[5]} cardLines={3} />
-      ) : null}
-      {data ? (
+      ) : !data ? (
+        career === "" ? <HistoryCareersSkeleton /> : <LoadingSkeleton columns={4} filters selection centered={[2]} badges={[4]} cardLines={3} />
+      ) : (
         <div className="flex flex-col gap-4">
           <form onSubmit={submit}>
             <FilterToolbar
               active={filtersActive}
-              onClear={clearFilters}
-              actions={approved.total > 0 || selection.active ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
-              applied={[
-                ...appliedFilter(filters.who, WHO_OPTIONS, () => removeFilter("who"), "Revisados por"),
-                ...appliedFilter(filters.faculty, (data.faculties ?? []).map((faculty) => ({ value: faculty.id, label: faculty.name })), () => removeFilter("faculty"), "Facultad"),
-              ]}
+              onClear={() => change({ q: "", who: "all" })}
+              actions={!browsing && (approved.total > 0 || selection.active) ? <SelectionToggle active={selection.active} onChange={selection.setActive} /> : null}
+              applied={appliedFilter(filters.who, WHO_OPTIONS, () => change({ who: "all" }), "Revisados por")}
               search={
                 <Field>
                   <FieldLabel htmlFor="library-history-search" className="sr-only">
-                    Buscar por asignatura, carrera o docente
+                    {placeholder}
                   </FieldLabel>
                   <Input
                     id="library-history-search"
                     value={filters.q}
                     type="search"
                     maxLength={120}
-                    placeholder="Buscar por asignatura, carrera o docente"
+                    placeholder={placeholder}
                     onChange={(event) => setFilters((current) => ({ ...current, q: event.target.value }))}
                   />
                 </Field>
@@ -203,45 +202,35 @@ function PeriodSyllabi({ period }: { period: string }) {
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field>
-                    <FieldLabel htmlFor="library-history-faculty" className="sr-only">
-                      Facultad
-                    </FieldLabel>
-                    <Select value={filters.faculty} name="faculty" onValueChange={(faculty) => setFilters((current) => ({ ...current, faculty }))}>
-                      <SelectTrigger id="library-history-faculty">
-                        <SelectValue placeholder="Todas las facultades" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectGroup>
-                          <SelectItem value="all">Todas las facultades</SelectItem>
-                          {(data.faculties ?? []).map((faculty) => (
-                            <SelectItem key={faculty.id} value={faculty.id}>
-                              {faculty.name}
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <SortSelect sort={sort} inputId="library-history-sort" />
+                  {browsing ? null : <SortSelect sort={sort} inputId="library-history-sort" />}
                 </>
               }
             />
           </form>
-          <SyllabusArchiveBar selection={selection} approved={approved} />
-          <SortStatus sort={sort} />
-          <RefreshingList busy={query.isPlaceholderData}>
-            <SyllabusHistoryTable
-              entries={data.reviews.data.map(entryOf)}
-              sort={sort}
-              selection={selection}
-              empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con los filtros" : "No hay sílabos en este período"}
-              onOpen={(entry) => router.push(entry.href)}
-            />
-          </RefreshingList>
-          <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
+          {browsing ? (
+            <RefreshingList busy={query.isPlaceholderData}>
+              {data.careers.length === 0 ? <EmptyState title="No hay sílabos revisados por usted en este período" /> : <HistoryCareers careers={data.careers} address={({ id }) => address(period, id)} />}
+            </RefreshingList>
+          ) : (
+            <>
+              {found.length === 0 ? null : <HistoryCareers careers={found} address={({ id }) => address(period, id)} />}
+              <SyllabusArchiveBar selection={selection} approved={approved} />
+              <SortStatus sort={sort} />
+              <RefreshingList busy={query.isPlaceholderData}>
+                <SyllabusHistoryTable
+                  without={career !== "" || !several ? ["career"] : []}
+                  entries={data.reviews.data.map(entryOf)}
+                  sort={sort}
+                  selection={selection}
+                  empty={filters.who === "mine" ? "No hay sílabos revisados por usted con estos filtros" : filtersActive ? "Ningún sílabo coincide con la búsqueda" : "No hay sílabos en este período"}
+                  onOpen={(entry) => router.push(entry.href)}
+                />
+              </RefreshingList>
+              <TablePagination meta={data.reviews} label="Paginación del historial de biblioteca" onPageChange={(page) => void load(page)} />
+            </>
+          )}
         </div>
-      ) : null}
+      )}
     </HistoryPeriodFrame>
   )
 }

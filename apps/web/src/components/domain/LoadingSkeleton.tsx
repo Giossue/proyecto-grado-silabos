@@ -9,7 +9,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 
-export type LoadingVariant = "table" | "academic-structure" | "notifications" | "cards" | "syllabus-cards" | "workspace" | "settings" | DocumentLoadingVariant
+export type LoadingVariant = "table" | "academic-structure" | "notifications" | "syllabus-cards" | "workspace" | "settings" | DocumentLoadingVariant
 
 export type LoadingSkeletonProps = Omit<TableLoadingSkeletonProps, "data-skeleton"> & {
   variant?: LoadingVariant
@@ -102,26 +102,6 @@ function LoadingBody({ variant = "table", mode, workspaceCount = 3, settingsSect
             </Card>
           ))}
         </div>
-      </div>
-    )
-  }
-
-  if (variant === "cards") {
-    return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {range(rows).map((card) => (
-          <Card key={card} className="min-w-0" data-skeleton="period-card">
-            <CardHeader>
-              <div className="flex h-5.5 items-center">
-                <Skeleton className="h-4 w-1/2" />
-              </div>
-              <div className="flex h-5 items-center justify-between gap-2">
-                <Skeleton className="h-3.5 w-1/3" />
-                <Skeleton className="size-4" />
-              </div>
-            </CardHeader>
-          </Card>
-        ))}
       </div>
     )
   }

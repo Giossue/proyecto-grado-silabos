@@ -76,6 +76,7 @@ function PeriodSyllabi({ period }: { period: string }) {
   const periodRejected = query.error instanceof ApiError && query.error.status === 422
   const error = periodRejected ? null : queryErrorMessage(query, "No se pudo cargar el historial")
   const filtersActive = filters.q !== ""
+  const code = data?.periods.find(({ id }) => id === period)?.code
 
   useEffect(() => {
     if (periodRejected) router.replace(paths.coordination.periodHistory)
@@ -112,7 +113,7 @@ function PeriodSyllabi({ period }: { period: string }) {
   })
 
   return (
-    <HistoryPeriodFrame path={paths.coordination.periodHistory} code={data?.periods.find(({ id }) => id === period)?.code ?? null} loading={!data && !error}>
+    <HistoryPeriodFrame title={code ? `Período ${code}` : null} back={{ href: paths.coordination.periodHistory, label: "Volver a los períodos" }} loading={!data && !error}>
       {error ? (
         <LoadErrorState message={error} onRetry={() => void load()} />
       ) : loading && !data ? (
@@ -147,7 +148,7 @@ function PeriodSyllabi({ period }: { period: string }) {
           <SortStatus sort={sort} />
           <RefreshingList busy={query.isPlaceholderData}>
             <SyllabusHistoryTable
-              without="career"
+              without={["career"]}
               entries={data.syllabi.data.map(entryOf)}
               sort={sort}
               selection={selection}

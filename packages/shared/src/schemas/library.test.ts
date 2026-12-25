@@ -41,9 +41,10 @@ describe("library listings", () => {
   it("validate filters and only query existence for well-formed identifiers", async () => {
     const asked: string[] = []
     const schema = libraryReviewFiltersSchema((table) => async () => (asked.push(table), false))
-    expect(await schemaErrors(schema, { state: "otro", faculty: "x", period: "01a1c5ba-2222-7000-8000-999999999999", mine: "sí" })).toEqual({
+    expect(await schemaErrors(schema, { state: "otro", faculty: "x", career: "x", period: "01a1c5ba-2222-7000-8000-999999999999", mine: "sí" })).toEqual({
       state: ["El valor seleccionado en estado no es válido."],
       faculty: ["El campo facultad debe ser un UUID válido."],
+      career: ["El campo carrera debe ser un UUID válido."],
       period: ["El valor seleccionado en período no es válido."],
       mine: ["El campo solo mis revisiones debe ser verdadero o falso."],
     })

@@ -17,6 +17,7 @@ export type ReviewFilters = {
   state: string | null
   search: string | null
   facultyId: string | null
+  careerId: string | null
   period: ReviewPeriod
   periodId: string | null
   handledBy: string | null
@@ -54,7 +55,8 @@ export interface LibraryReviewRepository {
   userNames(userIds: string[]): Promise<Map<string, string>>
   faculties(): Promise<{ id: string; name: string }[]>
   pastPeriods(): Promise<PastPeriod[]>
-  existing(table: "facultades" | "periodos_academicos", ids: string[]): Promise<number>
+  pastCareers(periodId: string, handledBy: string | null): Promise<PastCareer[]>
+  existing(table: FilterTable, ids: string[]): Promise<number>
 }
 
 export type LibraryReviewDeps = { bridge: BridgeDeps; reviews: LibraryReviewRepository }
@@ -65,7 +67,7 @@ const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 
 class QueryFailed extends Error {}
 
-export type FilterTable = "facultades" | "periodos_academicos"
+export type FilterTable = "facultades" | "carreras" | "periodos_academicos"
 
 export function existenceCheck(reviews: LibraryReviewRepository, invalid: () => Error) {
   return (table: FilterTable) => async (value: unknown) => {
@@ -100,7 +102,10 @@ function optionalString(value: PhpValue | undefined): string | null {
 }
 
 /** Un período anterior con sílabos, para las tarjetas del historial. */
-export type PastPeriod = { id: string; code: string; syllabi_count: number }
+export type PastPeriod = { id: string; code: string; starts_on: string; ends_on: string; syllabi_count: number; careers_count: number }
+
+/** Una carrera con sílabos en un período anterior. */
+export type PastCareer = { id: string; name: string; faculty: string | null; syllabi_count: number }
 
 export type ListingLinks = { path: string; query: QueryParams }
 
@@ -113,10 +118,11 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
   const q = optionalString(input.q)
   const search = q === null ? null : q.replace(PHP_TRIM, "")
   const facultyId = optionalString(input.faculty)
+  const careerId = optionalString(input.career)
   const { query } = links
   const currentPage = resolveCurrentPage(query.get("page") ?? null)
   const sort = listSortOf(LIBRARY_SORTS, input.sort, input.dir)
-  const filters = { state, search, facultyId, period, periodId, handledBy }
+  const filters = { state, search, facultyId, careerId, period, periodId, handledBy }
   const { total, items } = await reviews.page(filters, currentPage, PER_PAGE, sort)
   const syllabi = await reviews.summaries([...new Set(items.map((item) => item.syllabusId))])
   const names = await reviews.userNames([...new Set(items.flatMap((item) => (item.responsibleId === null ? [] : [item.responsibleId])))])
@@ -145,7 +151,7 @@ async function listing(reviews: LibraryReviewRepository, links: ListingLinks, in
     }
   })
   return {
-    filters: { q: search === null || search === "" || search === "0" ? null : search, state, faculty: facultyId, period: periodId, mine: handledBy !== null },
+    filters: { q: search === null || search === "" || search === "0" ? null : search, state, faculty: facultyId, career: careerId, period: periodId, mine: handledBy !== null },
     faculties: await reviews.faculties(),
     reviews: lengthAwarePaginator({ items: data, total, perPage: PER_PAGE, currentPage, path: links.path, query }),
     approved: await reviews.approved(filters),
@@ -158,8 +164,10 @@ export function reviewsListing(reviews: LibraryReviewRepository, links: ListingL
 
 export async function historyListing(reviews: LibraryReviewRepository, links: ListingLinks, session: AppSession, input: PhpArray) {
   const mine = input.mine === "1" || input.mine === 1 || input.mine === true
-  const result = await listing(reviews, links, input, "terminado", optionalString(input.period), mine ? session.user.id : null)
-  return { ...result, periods: await reviews.pastPeriods() }
+  const periodId = optionalString(input.period)
+  const handledBy = mine ? session.user.id : null
+  const result = await listing(reviews, links, input, "terminado", periodId, handledBy)
+  return { ...result, periods: await reviews.pastPeriods(), careers: periodId === null ? [] : await reviews.pastCareers(periodId, handledBy) }
 }
 
 export async function libraryReviews(request: Request, deps: LibraryReviewDeps): Promise<Response> {

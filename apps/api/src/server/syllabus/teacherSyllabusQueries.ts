@@ -94,6 +94,7 @@ function pastRow(row: SyllabusDetailRow): PastSyllabusRow {
     career: row.career,
     subject: row.subject,
     period: row.period,
+    periodStartsOn: row.period_starts_on ?? row.period_ends_on,
     periodEndsOn: row.period_ends_on,
     state: row.state,
     visibleStatus: row.visible_status,

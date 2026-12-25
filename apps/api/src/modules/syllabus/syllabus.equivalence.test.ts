@@ -251,7 +251,7 @@ function deps() {
         note("reviews.history", ...args)
         return { total: 1, items: [{ id: SYLLABUS, subject: "Redes", code: "RED-101", period: "2026-2027", parallel: "A", visibleStatus: "aprobado", revisionId: REVISION, author: "Ana Pérez", approvedAt: "2026-11-04T10:00:00+00:00" }] }
       },
-      historyPeriods: async () => [{ id: PERIOD, code: "2026-2027", syllabi_count: 1 }],
+      historyPeriods: async () => [{ id: PERIOD, code: "2026-2027", starts_on: "2026-09-01", ends_on: "2027-05-06", syllabi_count: 1 }],
       periodExists: async (id: string) => {
         note("reviews.periodExists", id)
         return id === PERIOD
@@ -309,6 +309,7 @@ function deps() {
           career: "Software",
           subject: `Asignatura ${index}`,
           period: `202${index}`,
+          periodStartsOn: `202${index}-03-01`,
           periodEndsOn: `202${index}-08-01`,
           state: "aprobado",
           visibleStatus: "aprobado",

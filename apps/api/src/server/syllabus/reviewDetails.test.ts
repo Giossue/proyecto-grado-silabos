@@ -69,6 +69,7 @@ const libraryReviews = (): LibraryReviewRepository => ({
   userNames: async () => new Map(),
   faculties: async () => [],
   pastPeriods: async () => [],
+  pastCareers: async () => [],
   existing: async () => 0,
 })
 

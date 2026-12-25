@@ -2,7 +2,7 @@ import { render } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 
-const variants = ["table", "academic-structure", "notifications", "cards", "syllabus-cards", "workspace", "syllabus", "review", "documents", "settings"] as const
+const variants = ["table", "academic-structure", "notifications", "syllabus-cards", "workspace", "syllabus", "review", "documents", "settings"] as const
 
 const all = (root: ParentNode, selector: string) => Array.from(root.querySelectorAll<HTMLElement>(selector))
 const one = (root: ParentNode, selector: string): HTMLElement => {

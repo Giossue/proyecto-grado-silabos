@@ -4,8 +4,9 @@ import type { LibrarySort, ListSort } from "@silabos/shared/schemas/listSort"
 import { Prisma } from "../../generated/prisma/client"
 import type { Db } from "../../prisma/db"
 import { accentMatches, isoText, uuidList } from "../../prisma/sql"
-import type { LibraryReviewRepository, PastPeriod, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
+import type { LibraryReviewRepository, PastCareer, PastPeriod, ReviewFilters, ReviewRow, SyllabusSummary } from "./reviews"
 import { approvedSyllabi } from "../syllabus/approvedSyllabi"
+import { careerLabelSql } from "../syllabus/syllabusSql"
 import { visibleStatusScalar } from "../syllabus/visibleStatus"
 
 export const OUTCOME_SQL = Prisma.raw(`CASE
@@ -88,6 +89,16 @@ export function libraryOrder(sort: ListSort<LibrarySort>, past = false): Prisma.
   return Prisma.sql`${SORT_KEYS[sort.column]} ${Prisma.raw(sort.direction)} nulls last, revision.enviado_en desc, envios_biblioteca.envio_biblioteca_id asc`
 }
 
+const PAST: ReviewFilters = { state: null, search: null, facultyId: null, careerId: null, period: "terminado", periodId: null, handledBy: null }
+
+/** Los sílabos que cuenta el historial, con su período, su carrera y su facultad. */
+const PAST_FROM = Prisma.sql`${LIBRARY_FROM}
+  inner join convocatorias_carreras as convocatoria_lista on convocatoria_lista.convocatoria_carrera_id = silabo.convocatoria_carrera_id
+  inner join carreras as carrera_lista on carrera_lista.carrera_id = convocatoria_lista.carrera_id
+  left join facultades as facultad_lista on facultad_lista.facultad_id = carrera_lista.facultad_id
+  inner join convocatorias_universidad as proceso_lista on proceso_lista.convocatoria_universidad_id = convocatoria_lista.convocatoria_universidad_id
+  inner join periodos_academicos as periodo_lista on periodo_lista.periodo_academico_id = proceso_lista.periodo_academico_id`
+
 async function currentProcessId(db: Db): Promise<string | null> {
   const [row] = await db.$queryRaw<{ id: string }[]>`select convocatoria_universidad_id::text as id from convocatorias_universidad
     order by fecha_inicio desc, convocatoria_universidad_id desc limit 1`
@@ -125,6 +136,10 @@ function conditions(filters: ReviewFilters, current: string | null): Prisma.Sql 
     where.push(Prisma.sql`exists (select 1 from convocatorias_carreras as convocatoria
       inner join carreras as carrera on carrera.carrera_id = convocatoria.carrera_id
       where convocatoria.convocatoria_carrera_id = silabo.convocatoria_carrera_id and carrera.facultad_id = ${filters.facultyId}::uuid)`)
+  }
+  if (filters.careerId !== null) {
+    where.push(Prisma.sql`exists (select 1 from convocatorias_carreras as convocatoria
+      where convocatoria.convocatoria_carrera_id = silabo.convocatoria_carrera_id and convocatoria.carrera_id = ${filters.careerId}::uuid)`)
   }
   const process =
     filters.period === "actual"
@@ -246,28 +261,31 @@ export function createLibraryReviewRepository(db: Db): LibraryReviewRepository {
       db.$queryRaw<{ id: string; name: string }[]>`select facultad_id::text as id, nombre_facultad as name from facultades
         where facultad_activa = true order by nombre_facultad asc`,
     async pastPeriods() {
-      const where = conditions({ state: null, search: null, facultyId: null, period: "terminado", periodId: null, handledBy: null }, await currentProcessId(db))
-      return db.$queryRaw<PastPeriod[]>`select periodo_lista.periodo_academico_id::text as id, periodo_lista.codigo_periodo_academico as code, count(*)::int as syllabi_count
-        ${LIBRARY_FROM}
-        inner join convocatorias_carreras as convocatoria_lista on convocatoria_lista.convocatoria_carrera_id = silabo.convocatoria_carrera_id
-        inner join convocatorias_universidad as proceso_lista on proceso_lista.convocatoria_universidad_id = convocatoria_lista.convocatoria_universidad_id
-        inner join periodos_academicos as periodo_lista on periodo_lista.periodo_academico_id = proceso_lista.periodo_academico_id
-        where ${where}
+      return db.$queryRaw<PastPeriod[]>`select periodo_lista.periodo_academico_id::text as id, periodo_lista.codigo_periodo_academico as code,
+          to_char(periodo_lista.fecha_inicio_periodo, 'YYYY-MM-DD') as starts_on, to_char(periodo_lista.fecha_fin_periodo, 'YYYY-MM-DD') as ends_on,
+          count(*)::int as syllabi_count, count(distinct carrera_lista.carrera_id)::int as careers_count
+        ${PAST_FROM}
+        where ${conditions(PAST, await currentProcessId(db))}
         group by periodo_lista.periodo_academico_id
         order by periodo_lista.fecha_fin_periodo desc`
     },
+    async pastCareers(periodId, handledBy) {
+      return db.$queryRaw<PastCareer[]>`select carrera_lista.carrera_id::text as id, ${careerLabelSql("carrera_lista")} as name, facultad_lista.nombre_facultad as faculty, count(*)::int as syllabi_count
+        ${PAST_FROM}
+        where ${conditions({ ...PAST, periodId, handledBy }, await currentProcessId(db))}
+        group by carrera_lista.carrera_id, facultad_lista.facultad_id
+        order by facultad_lista.nombre_facultad nulls last, carrera_lista.nombre_carrera, carrera_lista.carrera_id`
+    },
     async existing(table, ids) {
-      const [row] =
-        table === "facultades"
-          ? await db.$queryRaw<{ total: number }[]>`select count(*)::int as total from facultades where facultad_id = any(${ids}::uuid[])`
-          : await db.$queryRaw<{ total: number }[]>`select count(*)::int as total from periodos_academicos where periodo_academico_id = any(${ids}::uuid[])`
+      const key = { facultades: "facultad_id", carreras: "carrera_id", periodos_academicos: "periodo_academico_id" }[table]
+      const [row] = await db.$queryRaw<{ total: number }[]>`select count(*)::int as total from ${Prisma.raw(table)} where ${Prisma.raw(key)} = any(${ids}::uuid[])`
       return row?.total ?? 0
     },
   }
 }
 
 export async function libraryReviewCounts(db: Db): Promise<Record<string, number>> {
-  const filters: ReviewFilters = { state: null, search: null, facultyId: null, period: "actual", periodId: null, handledBy: null }
+  const filters: ReviewFilters = { ...PAST, period: "actual" }
   const where = conditions(filters, await currentProcessId(db))
   const totals = await db.$queryRaw<{ state: string; total: number }[]>`select estado as state, count(*)::int as total
     from (select ${STATE_SQL} as estado ${LIBRARY_FROM} where ${where}) as envios group by estado`

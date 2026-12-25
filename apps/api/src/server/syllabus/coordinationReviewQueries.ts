@@ -3,7 +3,7 @@ import { isoText, uuidList } from "../../prisma/sql"
 import type { CoordinationHistorySort, CoordinationReviewSort, ListSort } from "@silabos/shared/schemas/listSort"
 import { phpJsonDecode } from "../configuration/phpValues"
 import { approvedSyllabi } from "./approvedSyllabi"
-import type { CoordinationReviewRepository, HistoryFilters, HistoryRow, ReviewListRow } from "./coordinationReviews"
+import type { CoordinationPeriod, CoordinationReviewRepository, HistoryFilters, HistoryRow, ReviewListRow } from "./coordinationReviews"
 import { syllabusFacts } from "./draftFieldStore"
 import { careerIs, convocationWhere, IN_CURRENT_PERIOD, IN_PAST_PERIOD, PARALLEL_CODE, SUBJECT_CODE, SUBJECT_NAME, SYLLABUS_EXISTS } from "./syllabusSql"
 import { rowsOf, subjectSearch, syllabusDetails, type Executor } from "./teacherSyllabusQueries"
@@ -223,9 +223,10 @@ export function createCoordinationReviewRepository(executor: Executor): Coordina
       return { total, items }
     },
     historyPeriods: (careerId) =>
-      rowsOf<{ id: string; code: string; syllabi_count: number }>(
+      rowsOf<CoordinationPeriod>(
         executor,
-        Prisma.sql`select periodo.periodo_academico_id::text as id, periodo.codigo_periodo_academico as code, count(*)::int as syllabi_count
+        Prisma.sql`select periodo.periodo_academico_id::text as id, periodo.codigo_periodo_academico as code,
+          to_char(periodo.fecha_inicio_periodo, 'YYYY-MM-DD') as starts_on, to_char(periodo.fecha_fin_periodo, 'YYYY-MM-DD') as ends_on, count(*)::int as syllabi_count
         from "silabos"
         inner join convocatorias_carreras convocatoria on convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id
         inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id

@@ -219,6 +219,8 @@ export const submitTeacherSyllabus = (
 export type HistorySyllabus = {
   id: string;
   period: string;
+  period_starts_on: string;
+  period_ends_on: string;
   subject: string;
   parallels: string[];
   career: string;

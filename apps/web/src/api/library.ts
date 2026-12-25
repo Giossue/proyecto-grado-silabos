@@ -87,13 +87,16 @@ export const getLibraryReviews = (filters: { state?: string; q?: string; faculty
   return api<LibraryReviewsPage>(`/library/reviews${query.size ? `?${query}` : ''}`);
 };
 
-export type LibraryHistoryPage = LibraryReviewsPage & { periods: Array<{ id: string; code: string; syllabi_count: number }> };
+export type LibraryHistoryPage = LibraryReviewsPage & {
+  periods: Array<{ id: string; code: string; starts_on: string; ends_on: string; syllabi_count: number; careers_count: number }>;
+  /** Las carreras del período pedido; sin período, ninguna. */
+  careers: Array<{ id: string; name: string; faculty: string | null; syllabi_count: number }>;
+};
 
-export const getLibraryHistory = (filters: { state?: string; q?: string; faculty?: string; period?: string; mine?: boolean; sort?: string; dir?: string; page?: number } = {}) => {
+export const getLibraryHistory = (filters: { q?: string; career?: string; period?: string; mine?: boolean; sort?: string; dir?: string; page?: number } = {}) => {
   const query = new URLSearchParams();
-  if (filters.state && filters.state !== 'all') query.set('state', filters.state);
   if (filters.q) query.set('q', filters.q);
-  if (filters.faculty && filters.faculty !== 'all') query.set('faculty', filters.faculty);
+  if (filters.career) query.set('career', filters.career);
   if (filters.period && filters.period !== 'all') query.set('period', filters.period);
   if (filters.mine) query.set('mine', '1');
   if (filters.sort) query.set('sort', filters.sort);

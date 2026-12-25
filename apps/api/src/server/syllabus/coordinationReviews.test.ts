@@ -75,7 +75,7 @@ const repository = (): CoordinationReviewRepository => ({
     return { total: 1, ids: [PERIOD] }
   },
   async historyPeriods() {
-    return [{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }]
+    return [{ id: PERIOD, code: "2025-2026", starts_on: "2025-09-01", ends_on: "2026-05-06", syllabi_count: 1 }]
   },
   async periodExists(id) {
     return id.toLowerCase() === PERIOD
@@ -264,7 +264,7 @@ describe("GET /api/v1/coordination/history", () => {
     expect(approvedCalls).toEqual(historyCalls)
     const json = JSON.parse(text)
     expect(json.filters).toEqual({ q: "bases de dátos", period: PERIOD })
-    expect(json.periods).toEqual([{ id: PERIOD, code: "2025-2026", syllabi_count: 1 }])
+    expect(json.periods).toEqual([{ id: PERIOD, code: "2025-2026", starts_on: "2025-09-01", ends_on: "2026-05-06", syllabi_count: 1 }])
     expect(json.syllabi.data).toEqual([
       { id: SYLLABUS, revision_id: REVISION_1, period: "2024-2025", subject: "Bases de Datos", code: "SW-602", parallels: ["B"], estado_visible: "aprobado", author: "Ana", approved_at: "2025-02-01T10:00:00+00:00" },
     ])

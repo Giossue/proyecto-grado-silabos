@@ -10,12 +10,14 @@ const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(SESSION_
 const FACULTY = "f0000000-0000-4000-8000-000000000001"
 const OTHER_FACULTY = "f0000000-0000-4000-8000-000000000002"
 const PERIOD = "e0000000-0000-4000-8000-000000000001"
+const CAREER = "c0000000-0000-4000-8000-000000000001"
 const SYLLABUS = "50000000-0000-4000-8000-000000000001"
 const REVISION = "70000000-0000-4000-8000-000000000001"
 const LIBRARIAN = golden.userId
 
 let world: FakeWorld
 let approvedCalls: ReviewFilters[]
+let careerCalls: [string, string | null][]
 let pages: { filters: ReviewFilters; page: number; perPage: number }[]
 let rows: ReviewRow[]
 let summaries: Map<string, SyllabusSummary>
@@ -58,10 +60,14 @@ const repository = (): LibraryReviewRepository => ({
     ]
   },
   async pastPeriods() {
-    return [{ id: PERIOD, code: "2026-1", syllabi_count: 2 }]
+    return [{ id: PERIOD, code: "2026-1", starts_on: "2026-01-05", ends_on: "2026-05-29", syllabi_count: 2, careers_count: 1 }]
+  },
+  async pastCareers(periodId, handledBy) {
+    careerCalls.push([periodId, handledBy])
+    return [{ id: CAREER, name: "Software", faculty: "Facultad de Ingeniería", syllabi_count: 2 }]
   },
   async existing(table, ids) {
-    const known = table === "facultades" ? [FACULTY, OTHER_FACULTY] : [PERIOD]
+    const known = { facultades: [FACULTY, OTHER_FACULTY], carreras: [CAREER], periodos_academicos: [PERIOD] }[table]
     return ids.filter((id) => known.includes(id.toLowerCase())).length
   },
 })
@@ -83,6 +89,7 @@ beforeEach(() => {
     assignments: [makeAssignment({ role: "bibliotecario", careerId: null, careerLabel: null })],
   }
   pages = []
+  careerCalls = []
   approvedCalls = []
   rows = [row()]
   summaries = new Map([
@@ -107,10 +114,10 @@ describe("GET /api/v1/library/reviews", () => {
     expect(result.status).toBe(200)
     expect(approvedCalls).toEqual([pages[0].filters])
     expect(pages).toEqual([
-      { filters: { state: null, search: null, facultyId: null, period: "actual", periodId: null, handledBy: null }, page: 1, perPage: 20 },
+      { filters: { state: null, search: null, facultyId: null, careerId: null, period: "actual", periodId: null, handledBy: null }, page: 1, perPage: 20 },
     ])
     expect(result.text).toBe(
-      '{"filters":{"q":null,"state":null,"faculty":null,"period":null,"mine":false},' +
+      '{"filters":{"q":null,"state":null,"faculty":null,"career":null,"period":null,"mine":false},' +
         `"faculties":[{"id":"${OTHER_FACULTY}","name":"Facultad de Ciencias de la Salud"},{"id":"${FACULTY}","name":"Facultad de Ingeniería"}],` +
         '"reviews":{"current_page":1,"data":[{' +
         `"syllabus_id":"${SYLLABUS}","subject":"Cálculo","code":"MAT-101","faculty":"Facultad de Ingeniería","career":"Software · SW-1",` +
@@ -142,7 +149,7 @@ describe("GET /api/v1/library/reviews", () => {
 
   it("filters by faculty, state and text, keeping «0» as a search but not as the q filter", async () => {
     const result = await get(libraryReviews, `/api/v1/library/reviews?faculty=${FACULTY}&state=pendiente&q=%20%C3%81rbol%20`)
-    expect(result.json.filters).toEqual({ q: "Árbol", state: "pendiente", faculty: FACULTY, period: null, mine: false })
+    expect(result.json.filters).toEqual({ q: "Árbol", state: "pendiente", faculty: FACULTY, career: null, period: null, mine: false })
     expect(pages[0].filters).toMatchObject({ facultyId: FACULTY, state: "pendiente", search: "Árbol" })
     const zero = await get(libraryReviews, "/api/v1/library/reviews?q=0")
     expect((zero.json.filters as Record<string, unknown>).q).toBeNull()
@@ -186,14 +193,23 @@ describe("GET /api/v1/library/reviews", () => {
 describe("GET /api/v1/library/history", () => {
   it("lists past convocations with their periods, and only mine on request", async () => {
     const all = await get(libraryHistory, "/api/v1/library/history")
-    expect(Object.keys(all.json)).toEqual(["filters", "faculties", "reviews", "approved", "periods"])
-    expect(all.json.periods).toEqual([{ id: PERIOD, code: "2026-1", syllabi_count: 2 }])
-    expect(pages[0].filters).toEqual({ state: null, search: null, facultyId: null, period: "terminado", periodId: null, handledBy: null })
+    expect(Object.keys(all.json)).toEqual(["filters", "faculties", "reviews", "approved", "periods", "careers"])
+    expect(all.json.periods).toEqual([{ id: PERIOD, code: "2026-1", starts_on: "2026-01-05", ends_on: "2026-05-29", syllabi_count: 2, careers_count: 1 }])
+    expect(pages[0].filters).toEqual({ state: null, search: null, facultyId: null, careerId: null, period: "terminado", periodId: null, handledBy: null })
     const mine = await get(libraryHistory, `/api/v1/library/history?mine=1&period=${PERIOD}`)
-    expect(mine.json.filters).toEqual({ q: null, state: null, faculty: null, period: PERIOD, mine: true })
+    expect(mine.json.filters).toEqual({ q: null, state: null, faculty: null, career: null, period: PERIOD, mine: true })
     expect(pages[1].filters).toMatchObject({ period: "terminado", periodId: PERIOD, handledBy: LIBRARIAN })
     await get(libraryHistory, "/api/v1/library/history?mine=0")
     expect(pages[2].filters.handledBy).toBeNull()
+  })
+
+  it("lists the careers only of the chosen period, and filters by one of them", async () => {
+    expect((await get(libraryHistory, "/api/v1/library/history")).json.careers).toEqual([])
+    const chosen = await get(libraryHistory, `/api/v1/library/history?period=${PERIOD}&career=${CAREER}&mine=1`)
+    expect(chosen.json.careers).toEqual([{ id: CAREER, name: "Software", faculty: "Facultad de Ingeniería", syllabi_count: 2 }])
+    expect(careerCalls).toEqual([[PERIOD, LIBRARIAN]])
+    expect(pages[1].filters).toMatchObject({ careerId: CAREER, periodId: PERIOD })
+    expect((await get(libraryHistory, "/api/v1/library/history?career=c0000000-0000-4000-8000-000000000009")).json.errors).toEqual({ career: ["El valor seleccionado en carrera no es válido."] })
   })
 
   it("validates mine and period", async () => {
@@ -243,7 +259,7 @@ describe("ordering the library lists", () => {
     expect(status).toBe(200)
     expect(sorts).toEqual([{ column: "subject", direction: "desc" }])
     expect(sentBy(json)).toEqual(["Materia 05", "Materia 04", "Materia 03", "Materia 02", "Materia 01"])
-    expect(json.filters).toEqual({ q: null, state: null, faculty: null, period: null, mine: false })
+    expect(json.filters).toEqual({ q: null, state: null, faculty: null, career: null, period: null, mine: false })
   })
 
   it("sorts the history by the chosen column", async () => {
