@@ -54,7 +54,8 @@ let sent: Set<string>
 let locked: boolean
 let finalized: boolean
 let subjectSyllabi: { worked: number; unstarted: number }
-let lastTeachers: Map<string, string | null>
+let returning: number
+let writers: Map<string, string | null>
 let convocation: { id: string; state: string; processState: string } | null
 let sequence: number
 
@@ -164,10 +165,10 @@ function deps(): CareerWriteDeps {
           endTeacherAssignment: async (id) => {
             log.push(`unassign:${id}`)
             const ended = assignments.find((assignment) => assignment.id === id)
-            if (ended) lastTeachers.set(ended.parallelId, grants.find((grant) => grant.id === ended.roleId)?.userId ?? null)
+            if (ended) writers.set(ended.parallelId, grants.find((grant) => grant.id === ended.roleId)?.userId ?? null)
             assignments = assignments.filter((assignment) => assignment.id !== id)
           },
-          lastTeacherUser: async (parallelId) => lastTeachers.get(parallelId) ?? null,
+          syllabusWriter: async (parallelId) => writers.get(parallelId) ?? null,
           notifyTeacherReturned: async (parallelId, userId) => void log.push(`returned:${parallelId}:${userId}`),
           lockActiveSubject: async (id, careerId) => {
             const subject = subjects.get(id)
@@ -194,7 +195,9 @@ function deps(): CareerWriteDeps {
           },
           keepContent: async (confirmed, careerId, change) => {
             log.push(`keep:${confirmed}:${careerId}`)
-            return change()
+            const result = await change()
+            if (returning > 0 && !confirmed) throw new GenerationRejected({ purge_required: ["Volverán a borrador."], purge_count: [String(returning)] })
+            return result
           },
           subjectSyllabi: async () => subjectSyllabi,
           removeUnstarted: async (id) => void log.push(`remove-unstarted:${id}`),
@@ -254,7 +257,8 @@ beforeEach(() => {
   locked = false
   finalized = false
   subjectSyllabi = { worked: 0, unstarted: 0 }
-  lastTeachers = new Map()
+  returning = 0
+  writers = new Map()
   convocation = null
 })
 
@@ -360,14 +364,14 @@ describe("POST /api/v1/coordination/academic/asignacion_docente", () => {
 
   it("whoever comes back to a parallel left without a teacher finds the same syllabus, without being asked", async () => {
     started.add(PARALLEL)
-    lastTeachers.set(PARALLEL, TEACHER)
+    writers.set(PARALLEL, TEACHER)
     expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).text).toBe(ASSIGNED)
     expect(log).toEqual(["begin", `guard:false:${CAREER}:${SUBJECT}`, `assign:${TEACHER_ROLE}:${PARALLEL}`, `returned:${PARALLEL}:${TEACHER}`, "commit"])
   })
 
   it("another teacher in a parallel left without one starts over, and it asks first", async () => {
     started.add(PARALLEL)
-    lastTeachers.set(PARALLEL, golden.userId)
+    writers.set(PARALLEL, golden.userId)
     expect((await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL })).json?.errors).toEqual({ purge_required: [PURGE_STARTED], purge_count: ["1"] })
     await create("asignacion_docente", { user_id: TEACHER, parallel_id: PARALLEL, confirm_purge: true })
     expect(log).toContain(`restart:${PARALLEL}`)
@@ -467,6 +471,18 @@ describe("PATCH /api/v1/coordination/academic/asignatura/{record}", () => {
     expect(log.slice(-2)).toEqual([`remove-unstarted:${SUBJECT}`, "commit"])
     subjectSyllabi = { worked: 0, unstarted: 0 }
     expect((await update("asignatura", SUBJECT, body)).status).toBe(200)
+  })
+
+  it("asks once for everything a single save will do: what is removed and what goes back to draft", async () => {
+    const body = { ...subjectBody, code: "SW-B1-099", generates_syllabus: false }
+    subjectSyllabi = { worked: 0, unstarted: 1 }
+    returning = 2
+    expect((await update("asignatura", SUBJECT, body)).json?.errors).toEqual({
+      purge_required: ["Este cambio eliminará 1 sílabo sin iniciar de esta materia. El docente recibirá un aviso. Volverán a borrador."],
+      purge_count: ["3"],
+    })
+    expect(log.at(-1)).toBe("rollback")
+    expect((await update("asignatura", SUBJECT, { ...body, confirm_purge: true })).status).toBe(200)
   })
 
   it("turning syllabus generation back on creates the subject syllabi in the open process at once", async () => {

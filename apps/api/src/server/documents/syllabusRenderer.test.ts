@@ -55,7 +55,7 @@ describe("the document of a sent syllabus", () => {
     expect(text).toBe("Redes\nClase\nTaller\n")
     expect(asked).toEqual([ID])
     expect(converted).toEqual([bundle.docx.bytes])
-    expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF, reproducible: false })
+    expect(bundle.pdf).toEqual({ format: "pdf", mime: "application/pdf", extension: "pdf", bytes: PDF })
   })
 
   it("builds the ones that wait after another one fails", async () => {
@@ -152,8 +152,8 @@ describe("the document of a sent syllabus", () => {
 
 describe("bundle validation like DocumentBundleValidator", () => {
   const bundle = (docx: Buffer, pdf: Buffer = PDF): DocumentBundle => ({
-    docx: { format: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extension: "docx", bytes: docx, reproducible: true },
-    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf, reproducible: false },
+    docx: { format: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extension: "docx", bytes: docx },
+    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf },
   })
 
   it("accepts a DOCX with a PDF", async () => {

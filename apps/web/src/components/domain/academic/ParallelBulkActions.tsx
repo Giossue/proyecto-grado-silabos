@@ -177,11 +177,12 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
       onChanged("Los paralelos seleccionados ya tenían ese docente")
       return
     }
-    const started = userId === NO_TEACHER ? [] : targets.filter((parallel) => parallel.started_syllabus)
-    const purge = await purgeHandling(started.length, teacherMessage)
+    const loses = (parallel: Parallel): boolean =>
+      userId !== NO_TEACHER && parallel.started_syllabus === true && !(assignmentOf(parallel.id) === null && parallel.syllabus_writer_id === userId)
+    const purge = await purgeHandling(targets.filter(loses).length, teacherMessage)
     if (purge === null) return
     const closed = finalized()
-    const handling = (parallel: Parallel): PurgeHandling => (purge === "confirmed" && (closed || parallel.started_syllabus) ? "confirmed" : "unconfirmed")
+    const handling = (parallel: Parallel): PurgeHandling => (purge === "confirmed" && (closed || loses(parallel)) ? "confirmed" : "unconfirmed")
     await run(
       targets.map((parallel) => async () => {
         const current = assignmentOf(parallel.id)

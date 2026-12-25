@@ -21,6 +21,9 @@ export type PublicSignature = {
   career: string
 }
 
+/** Lo que decía el documento al firmarse; lo de hoy solo si esa versión no lo guardó. */
+const signed = (path: string[], current: Prisma.Sql): Prisma.Sql => Prisma.sql`coalesce(revision.contenido_enviado #>> ${["academic_context", ...path]}::text[], ${current})`
+
 const CODE_FORMAT = /^[0-9a-f]{20}$/
 
 export async function publicSignature(db: Db, code: string): Promise<PublicSignature | null> {
@@ -31,8 +34,10 @@ export async function publicSignature(db: Db, code: string): Promise<PublicSigna
         case when firmante.cedula_usuario is null then null else substr(firmante.cedula_usuario, 1, 2) || repeat('*', greatest(length(firmante.cedula_usuario) - 4, 0)) || right(firmante.cedula_usuario, 2) end as holder_identification,
         firma.entidad_emisora as issuer,
         firma.numero_certificado as serial, ${iso8601(Prisma.raw("firma.firmado_en"))} as signed_at, ${iso8601(Prisma.raw("firma.certificado_valido_hasta"))} as certificate_valid_until,
-        ${SUBJECT_NAME} as subject, ${SUBJECT_CODE} as subject_code, ${PARALLEL_CODE} as parallel, periodo.codigo_periodo_academico as period, carrera.nombre_carrera as career
-      from firmas_silabo firma left join usuarios firmante on firmante.usuario_id = firma.usuario_id inner join silabos on silabos.silabo_id = firma.silabo_id ${SYLLABUS_JOINS}
+        ${signed(["subject", "name"], SUBJECT_NAME)} as subject, ${signed(["subject", "code"], SUBJECT_CODE)} as subject_code, ${signed(["parallel", "code"], PARALLEL_CODE)} as parallel,
+        periodo.codigo_periodo_academico as period, ${signed(["career", "name"], Prisma.sql`carrera.nombre_carrera`)} as career
+      from firmas_silabo firma left join usuarios firmante on firmante.usuario_id = firma.usuario_id inner join revisiones_silabo revision on revision.revision_silabo_id = firma.revision_silabo_id
+        inner join silabos on silabos.silabo_id = firma.silabo_id ${SYLLABUS_JOINS}
       where firma.codigo_verificacion = ${code} limit 1`,
   )
   return row ?? null

@@ -157,16 +157,7 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
       await progress.restartForParallel(parallelId, previousTeacher)
     },
     notifyTeacherReturned: (parallelId, userId) => progress.notifyTeacherReturned(parallelId, userId),
-    async lastTeacherUser(parallelId) {
-      const row = await first<{ id: string }>(
-        db,
-        Prisma.sql`select asignacion_rol.usuario_id::text as id from asignaciones_paralelo
-          inner join asignaciones_rol asignacion_rol on asignacion_rol.asignacion_rol_id = asignaciones_paralelo.asignacion_rol_id
-          where asignaciones_paralelo.paralelo_id = ${parallelId}::uuid and asignaciones_paralelo.asignacion_paralelo_activa = false
-          order by asignaciones_paralelo.actualizado_en desc, asignaciones_paralelo.asignado_en desc limit 1`,
-      )
-      return row?.id ?? null
-    },
+    syllabusWriter: (parallelId) => progress.writerOf(parallelId),
     lockCurrentConvocation: (careerId) =>
       first(
         db,

@@ -13,7 +13,7 @@ import { CLOSED_DOCUMENT, finalizeEndedProcesses, type ClosingDeps, type Closing
 import { lockProcessState, processRepositoryOn, processTx } from "./processQueries"
 import { withAfterCommit } from "../queue/afterCommit"
 import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
-import { careerLabelSql } from "./syllabusSql"
+import { careerLabelSql, WRITER } from "./syllabusSql"
 import { rowsOf } from "./teacherSyllabusQueries"
 
 const PROCESS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_universidad proceso where proceso.convocatoria_universidad_id = convocatorias_carreras.convocatoria_universidad_id)`
@@ -56,7 +56,8 @@ function closingTx(executor: Db): ClosingTx {
           docente_cierre_id = coalesce(
             case when silabos.estado_silabo in ('en_revision', 'aprobado') then (select revision.enviado_por from revisiones_silabo revision
               where revision.silabo_id = silabos.silabo_id order by revision.numero_revision desc limit 1) end,
-            (select docente.usuario_id from docentes_vigentes_silabo docente where docente.silabo_id = silabos.silabo_id limit 1)),
+            (select docente.usuario_id from docentes_vigentes_silabo docente where docente.silabo_id = silabos.silabo_id limit 1),
+            case when silabos.iniciado_en is not null then ${WRITER} end),
           datos_academicos_silabo = (case jsonb_typeof(silabos.datos_academicos_silabo) when 'object' then silabos.datos_academicos_silabo else '{}'::jsonb end)
             || jsonb_build_object('closing', jsonb_build_object('career', ${careerLabelSql("carrera")}, 'faculty', facultad.nombre_facultad))
         from convocatorias_carreras convocatoria inner join carreras carrera on carrera.carrera_id = convocatoria.carrera_id

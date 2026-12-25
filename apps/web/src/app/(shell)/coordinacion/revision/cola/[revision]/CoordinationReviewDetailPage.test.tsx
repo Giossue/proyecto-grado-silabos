@@ -588,12 +588,13 @@ describe("CoordinationReviewDetailPage", () => {
     await waitFor(() => expect(headerButton("Más")).toBeUndefined())
   })
 
-  it("al cancelar no llama a la API ni sale de la revisión", async () => {
-    vi.mocked(getReview).mockResolvedValue({ ...detail(), may_return_to_draft: true })
+  it("con el plazo vencido, avisa que el docente necesitará una prórroga; al cancelar no llama a la API ni sale", async () => {
+    vi.mocked(getReview).mockResolvedValue({ ...detail(), may_return_to_draft: true, deadline_passed: true })
     await mountPage()
     await openMore()
     await chooseReturn()
 
+    expect(returnDialog()!.textContent).toContain("El plazo de entrega ya venció: no podrá editarlo hasta que Administración lo prorrogue")
     fireEvent.click(returnDialogButton("Cancelar"))
     await flush()
 

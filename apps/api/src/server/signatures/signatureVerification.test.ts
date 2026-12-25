@@ -21,4 +21,13 @@ describe("publicSignature", () => {
 
     expect(await publicSignature(dbReturning([row]), "408a0a40cba349c690b4")).toEqual(row)
   })
+
+  it("responde con lo que decía el documento al firmarse, aunque después cambien la letra o los nombres", async () => {
+    const db = dbReturning([])
+    await publicSignature(db, "408a0a40cba349c690b4")
+    const query = db.$queryRaw.mock.calls[0]![0] as { text: string; values: unknown[] }
+    expect(query.text.replace(/\s+/g, " ")).toContain("inner join revisiones_silabo revision on revision.revision_silabo_id = firma.revision_silabo_id")
+    expect(query.text.match(/coalesce\(revision\.contenido_enviado #>> \$\d+::text\[\]/g)).toHaveLength(4)
+    expect(query.values).toEqual(expect.arrayContaining([["academic_context", "parallel", "code"], ["academic_context", "subject", "name"], ["academic_context", "subject", "code"], ["academic_context", "career", "name"]]))
+  })
 })

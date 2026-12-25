@@ -8,6 +8,7 @@ import { writableForm } from "../configuration/formTemplate"
 import { Missing } from "../http/failures"
 import { MODELS } from "../http/models"
 import { HAS_WORK, InProgressWork, SYLLABUS_ALIVE } from "./inProgressWork"
+import { WRITER } from "./syllabusSql"
 import { RETURNED_STATES, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn } from "./teacherAnswersStore"
 import { convocationsIn, currentWordDocument, impactsOf, impactSummary, impactSyllabi, systemDataOn, type DraftImpact, type SyllabusImpact } from "./templateImpact"
@@ -20,7 +21,7 @@ export type ReopenPlan = {
   subjects: string[]
   teachers: { parallelId: string; previous: string | null }[]
   parallels: string[]
-  counts: { to_draft: number; restarted: number }
+  counts: { to_draft: number; restarted: number; removed: number }
 }
 
 export type TemplateChange = { changedAt: string; key: string }
@@ -198,7 +199,7 @@ export class ReopenCatchUp {
         this.executor,
         Prisma.sql`select (select ${HAS_WORK} from silabos where silabos.silabo_id = ${syllabus.id}::uuid) as worked, paralelo.codigo_paralelo as parallel_code, paralelo.jornada_paralelo as parallel_shift, paralelo.asignatura_id::text as subject_id,
             (asignatura.asignatura_activa and asignatura.genera_silabo_asignatura) as generates,
-            (select silabos.docente_cierre_id::text from silabos where silabos.silabo_id = ${syllabus.id}::uuid) as closing_teacher_id
+            (select coalesce(silabos.docente_cierre_id, ${WRITER})::text from silabos where silabos.silabo_id = ${syllabus.id}::uuid) as closing_teacher_id
           from paralelos paralelo inner join asignaturas asignatura on asignatura.asignatura_id = paralelo.asignatura_id
           where paralelo.paralelo_id = ${syllabus.parallelId}::uuid limit 1`,
       )
@@ -233,8 +234,8 @@ export class ReopenCatchUp {
   }
 
   private async teacherChanged(syllabus: PlannedSyllabus, assignment: ActiveAssignment | undefined, finalized: boolean): Promise<boolean> {
-    if (assignment === undefined || !finalized || !assignment.assignedAfterClose || syllabus.state === "aprobado") return false
-    if (["en_revision", "correccion_solicitada"].includes(syllabus.state)) {
+    if (assignment === undefined || !finalized || !assignment.assignedAfterClose) return false
+    if (["en_revision", "correccion_solicitada", "aprobado"].includes(syllabus.state)) {
       const [revision] = await rowsOf<{ author: string | null }>(
         this.executor,
         Prisma.sql`select enviado_por::text as author from revisiones_silabo where silabo_id = ${syllabus.id}::uuid
@@ -258,14 +259,15 @@ export class ReopenCatchUp {
     const parallels = syllabi.filter(
       (syllabus) => differs(syllabus.context, "parallel.code", syllabus.parallelCode) || differs(syllabus.context, "parallel.shift", syllabus.parallelShift),
     )
-    const remaining = syllabi.filter((syllabus) => !subjects.includes(syllabus) && !teachers.includes(syllabus))
+    const restarted = teachers.filter((syllabus) => syllabus.state !== "aprobado")
+    const remaining = syllabi.filter((syllabus) => !subjects.includes(syllabus) && !restarted.includes(syllabus))
     const changed = await this.work.returningToDraft(remaining)
     const toDraft = remaining.filter((syllabus) => changed.includes(syllabus.id) || (parallels.includes(syllabus) && RETURNED_STATES.includes(syllabus.state)))
     return {
       subjects: unique(subjects.map((syllabus) => syllabus.subjectId)),
       teachers: teachers.map((syllabus) => ({ parallelId: syllabus.parallelId, previous: syllabus.closingTeacherId })),
       parallels: unique(parallels.map((syllabus) => syllabus.parallelId)),
-      counts: { to_draft: toDraft.length, restarted: teachers.length },
+      counts: { to_draft: toDraft.length, restarted: restarted.length, removed: subjects.length },
     }
   }
 

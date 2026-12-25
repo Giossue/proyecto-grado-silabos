@@ -28,7 +28,7 @@ export type DocumentRenderInput = {
 }
 
 export type LogoSource = (source: "institution" | "faculty", facultyId: string | null) => Promise<{ bytes: Buffer; key: string } | null>
-export type RenderedDocument = { format: string; mime: string; extension: string; bytes: Buffer; reproducible: boolean }
+export type RenderedDocument = { format: string; mime: string; extension: string; bytes: Buffer }
 export type DocumentBundle = { docx: RenderedDocument; pdf: RenderedDocument }
 export type WordTemplate = { id: string; sha256: string }
 export type WordTemplateFile = { bytes: Buffer; sha256: string }
@@ -130,8 +130,8 @@ export async function renderSyllabusDocuments(input: DocumentRenderInput, logos:
   const docx = await filledTemplate(input.snapshot, logos, templates, input.images)
   const pdf = await convert(docx, input.generatedAt)
   return {
-    docx: { format: "docx", mime: DOCX_MIME, extension: "docx", bytes: docx, reproducible: true },
-    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf, reproducible: false },
+    docx: { format: "docx", mime: DOCX_MIME, extension: "docx", bytes: docx },
+    pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf },
   }
 }
 

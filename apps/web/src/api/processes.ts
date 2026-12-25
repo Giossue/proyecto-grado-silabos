@@ -58,7 +58,7 @@ export type DeadlineExtensionPayload = {
   confirmar_cambios?: boolean;
 };
 
-export type PendingChangeCounts = { to_draft: number; restarted: number };
+export type PendingChangeCounts = { to_draft: number; restarted: number; removed: number };
 
 export const extendProcessDeadline = (processId: string, payload: DeadlineExtensionPayload) =>
   api<{ message: string }>(`/admin/processes/${processId}/deadline`, { method: 'POST', body: JSON.stringify(payload) });

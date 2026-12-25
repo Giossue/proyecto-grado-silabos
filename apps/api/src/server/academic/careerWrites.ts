@@ -6,7 +6,7 @@ import { forbidden, apiJson, validationError } from "../http/responses"
 import { phpIsNumeric } from "@silabos/shared/schemas/php"
 import { mallaTargetSchema, PARALLEL_CODE_MESSAGE, PARALLEL_CODE_PATTERN, parallelSchema, parallelsSchema, parallelTeacherSchema, subjectSchema, teacherAssignmentSchema } from "@silabos/shared/schemas/academic"
 import { validateSchema } from "../http/schemaValidation"
-import { GenerationRejected, removalRequired, requestBoolean } from "../syllabus/inProgressWorkHelpers"
+import { GenerationRejected, joinedQuestions, removalRequired, requestBoolean } from "../syllabus/inProgressWorkHelpers"
 import { Missing, Rejected, settle } from "../syllabus/reviewDecisions"
 import { phpIntCast } from "./governanceWrites"
 import { CAREER_PAUSE_LOCK_REASON } from "./structure"
@@ -52,8 +52,8 @@ export interface CareerWriteTx {
   parallelHasActiveTeacher(parallelId: string): Promise<boolean>
   insertTeacherAssignment(roleId: string, parallelId: string): Promise<string>
   restartForParallel(parallelId: string, previousTeacher: string | null): Promise<void>
-  /** Quien tuvo el paralelo por última vez, si hoy está sin docente. */
-  lastTeacherUser(parallelId: string): Promise<string | null>
+  /** Quien escribió el sílabo en curso del paralelo, aunque hoy esté sin docente. */
+  syllabusWriter(parallelId: string): Promise<string | null>
   notifyTeacherReturned(parallelId: string, userId: string): Promise<void>
   lockCurrentConvocation(careerId: string): Promise<CareerConvocation | null>
   generateParallelSyllabus(convocationId: string, parallelId: string): Promise<void>
@@ -220,7 +220,7 @@ function openConvocation(convocation: CareerConvocation | null): string | null {
 }
 
 async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallelId: string, userId: string, confirmed: boolean, convocationId: string | null, previousTeacher: string | null = null): Promise<void> {
-  const returns = previousTeacher === null && (await tx.lastTeacherUser(parallelId)) === userId
+  const returns = previousTeacher === null && (await tx.syllabusWriter(parallelId)) === userId
   if (!returns && !confirmed && (await tx.parallelsWithStartedSyllabus([parallelId])).length > 0) {
     throw new Rejected(validationError({ purge_required: [PURGE_STARTED], purge_count: ["1"] }))
   }
@@ -320,11 +320,9 @@ export async function updateCareerRecord(request: Request, entity: string, recor
       const toggles = "generates_syllabus" in input && (await tx.subjectGeneratesSyllabus(recordId)) !== requestBoolean(input.generates_syllabus)
       const turnsOff = toggles && !requestBoolean(input.generates_syllabus)
       const reactivatedIn = toggles && !turnsOff ? openConvocation(await tx.lockCurrentConvocation(careerId)) : null
-      if (turnsOff) {
-        const { worked, unstarted } = await tx.subjectSyllabi(recordId)
-        if (worked > 0) throw invalid("generates_syllabus", keepsSyllabus(worked))
-        if (unstarted > 0 && !confirmed) throw new GenerationRejected(removalRequired(unstarted))
-      }
+      const { worked, unstarted } = turnsOff ? await tx.subjectSyllabi(recordId) : { worked: 0, unstarted: 0 }
+      if (worked > 0) throw invalid("generates_syllabus", keepsSyllabus(worked))
+      const removal = unstarted > 0 && !confirmed ? removalRequired(unstarted) : null
       const change = async () => {
         const subject = await tx.lockSubject(recordId, careerId)
         if (subject === null) throw new Missing(MODELS.subject)
@@ -337,7 +335,10 @@ export async function updateCareerRecord(request: Request, entity: string, recor
         await tx.updateSubject(subject.id, Object.fromEntries(dirty.map((column) => [column, attributes[column] as PhpValue])))
         if (turnsOff) await tx.removeUnstarted(subject.id)
       }
-      await tx.keepContent(confirmed, careerId, change)
+      await tx.keepContent(confirmed, careerId, change).catch((error: unknown) => {
+        throw removal !== null && error instanceof GenerationRejected ? new GenerationRejected(joinedQuestions(removal, error.errors)) : error
+      })
+      if (removal !== null) throw new GenerationRejected(removal)
       if (reactivatedIn !== null) await tx.generateSubjectSyllabi(reactivatedIn, recordId)
     })
     return apiJson({ message: "Registro académico actualizado." })

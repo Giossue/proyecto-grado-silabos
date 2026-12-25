@@ -82,6 +82,12 @@ export function careerIs(column: Prisma.Sql, careerId: string | null): Prisma.Sq
   return careerId === null ? Prisma.sql`${column} is null` : Prisma.sql`${column} = ${careerId}::uuid`
 }
 
+/** Quien escribió lo que el sílabo tiene hoy: quien llevaba el paralelo la última vez que se guardó. */
+export const WRITER = Prisma.sql`(select rol_escritor.usuario_id from asignaciones_paralelo asignacion_escritor
+  inner join asignaciones_rol rol_escritor on rol_escritor.asignacion_rol_id = asignacion_escritor.asignacion_rol_id
+  where asignacion_escritor.paralelo_id = silabos.paralelo_id and asignacion_escritor.asignado_en <= coalesce(silabos.guardado_en, now())
+  order by asignacion_escritor.asignado_en desc limit 1)`
+
 export function convocationWhere(condition: Prisma.Sql): Prisma.Sql {
   return Prisma.sql`exists (select 1 from convocatorias_carreras convocatoria_filtro
     where convocatoria_filtro.convocatoria_carrera_id = silabos.convocatoria_carrera_id and ${condition}

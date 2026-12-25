@@ -255,6 +255,27 @@ describe("ParallelBulkActions", () => {
     ])
   })
 
+  it("al volver el mismo docente a un paralelo sin docente no pregunta, porque recupera su sílabo", async () => {
+    const actor = userEvent.setup()
+    mountBar({
+      parallelIds: ["p1", "p2"],
+      items: [
+        item("s1", [
+          { id: "p1", code: "A", shift: "matutina", started_syllabus: true, syllabus_writer_id: TEACHER_ID },
+          { id: "p2", code: "B", shift: "matutina", started_syllabus: true, syllabus_writer_id: "otra-persona" },
+        ]),
+      ],
+      shiftOptions: [],
+      teacherUsers: [{ id: TEACHER_ID, name: "Docente Uno", email: "a@b.c" }],
+      assignments: [],
+    })
+
+    api.createCareerRecord.mockResolvedValue({ message: "ok" })
+    await chooseFromSubmenu(actor, "Asignar docente", "Docente Uno")
+    expect(purge.askPurge.mock.calls.map(([message]) => message)).toEqual([expect.stringContaining("El sílabo de 1 paralelo seleccionado ya tiene trabajo del docente")])
+    expect(api.createCareerRecord.mock.calls.map((call) => call[2])).toEqual(["unconfirmed", "confirmed"])
+  })
+
   it("si cancela al asignar docente donde el sílabo ya tiene trabajo, no cambia nada", async () => {
     purge.askPurge.mockResolvedValueOnce(false)
     const actor = userEvent.setup()

@@ -1,6 +1,6 @@
 import type { TemplateDraftImpact } from "@/api/template"
 
-export type PendingCounts = { to_draft: number; restarted: number }
+export type PendingCounts = { to_draft: number; restarted: number; removed: number }
 
 const syllabi = (count: number): string => (count === 1 ? "1 sílabo" : `${count} sílabos`)
 
@@ -15,8 +15,9 @@ export const impactLines = ({ lose, back_to_draft, keep }: TemplateDraftImpact):
     line(keep, "sigue igual", "siguen igual"),
   ])
 
-export const pendingLines = ({ to_draft, restarted }: PendingCounts): string[] =>
+export const pendingLines = ({ to_draft, restarted, removed }: PendingCounts): string[] =>
   present([
     line(to_draft, "vuelve a borrador y conserva su contenido", "vuelven a borrador y conservan su contenido"),
     line(restarted, "empieza de cero porque cambió su docente", "empiezan de cero porque cambió su docente"),
+    line(removed, "sin iniciar se elimina porque su materia ya no genera sílabo", "sin iniciar se eliminan porque su materia ya no genera sílabo"),
   ])

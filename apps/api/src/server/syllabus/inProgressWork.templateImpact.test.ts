@@ -35,16 +35,16 @@ describe("al aplicar un cambio del formulario a un sílabo", () => {
 
     expect(statements.map(({ text }) => text.split(" where ")[0])).toEqual([
       "update silabos set respuestas_silabo = $1::jsonb",
-      "update silabos set estado_silabo = $1, version_borrador = $2, guardado_en = to_timestamp($3)",
+      "update silabos set estado_silabo = $1, version_borrador = $2",
     ])
     expect(statements[0]!.values).toEqual([JSON.stringify({ tema: "Redes" }), SYLLABUS])
-    expect(statements[1]!.values).toEqual([state, 4, NOW, SYLLABUS])
+    expect(statements[1]!.values).toEqual([state, 4, SYLLABUS])
   })
 
   it.each(["en_revision", "aprobado"])("uno «%s» afectado vuelve a borrador con una versión más, conserva su historial y solo pierde los avisos que ya no son ciertos", async (state) => {
     const statements = await applied(state, { ...trimmed, backToDraft: true })
 
-    expect(statements.find(({ text }) => text.startsWith("update silabos set estado_silabo"))!.values).toEqual(["borrador", 4, NOW, SYLLABUS])
+    expect(statements.find(({ text }) => text.startsWith("update silabos set estado_silabo"))!.values).toEqual(["borrador", 4, SYLLABUS])
     const others = statements.filter(({ text }) => !text.startsWith("update silabos"))
     expect(others.map(({ text }) => text.split(" where ")[0])).toEqual([
       "SET LOCAL app.reinicio_institucional = 'on'",

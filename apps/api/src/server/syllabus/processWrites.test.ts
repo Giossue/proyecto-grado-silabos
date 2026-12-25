@@ -33,7 +33,7 @@ let otherInProgress: boolean
 let plan: ReopenPlan
 let templatePlan: TemplatePlan
 let templateFailure: Error | null
-const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], parallels: [], counts: { to_draft: 0, restarted: 0 } }
+const NO_PLAN: ReopenPlan = { subjects: [], teachers: [], parallels: [], counts: { to_draft: 0, restarted: 0, removed: 0 } }
 const AFFECTED: DraftImpact = { affected: true, counted: true, in_progress: 6, keep: 3, lose: 2, back_to_draft: 1, careers: [{ name: "Software", in_progress: 6, keep: 3, lose: 2, back_to_draft: 1 }] }
 const CHANGE: TemplateChange = { changedAt: "2026-11-23 16:10:54.932237+00", key: "2026-11-23T16:10:54.932237Z" }
 let log: string[]
@@ -407,7 +407,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
 
     it("asks to confirm a template change after closing with its summary and reports the pending changes too", async () => {
       templateChange = CHANGE
-      plan = { ...NO_PLAN, counts: { to_draft: 2, restarted: 1 } }
+      plan = { ...NO_PLAN, counts: { to_draft: 2, restarted: 1, removed: 0 } }
       const response = await extend({ due_at: "2026-12-20" })
       expect(response.status).toBe(422)
       expect(response.text).toBe(
@@ -416,7 +416,7 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
             "La plantilla cambió después de finalizar. Confirme para aplicarla a los sílabos afectados: pierden las respuestas que el formulario nuevo ya no acepta y los enviados o aprobados vuelven a borrador con su historial.",
           code: "plantilla_cambiada",
           impact: AFFECTED,
-          pending_counts: { to_draft: 2, restarted: 1 },
+          pending_counts: { to_draft: 2, restarted: 1, removed: 0 },
         }),
       )
       expect(log).toContain(`template-impact:${CONVOCATION}`)
@@ -425,15 +425,15 @@ describe("POST /api/v1/admin/processes/{process}/deadline", () => {
 
     it("asks to confirm the pending changes once the template change is confirmed", async () => {
       templateChange = CHANGE
-      plan = { ...NO_PLAN, counts: { to_draft: 0, restarted: 3 } }
+      plan = { ...NO_PLAN, counts: { to_draft: 0, restarted: 3, removed: 1 } }
       const response = await extend({ due_at: "2026-12-20", confirmar_rehacer: true })
       expect(response.status).toBe(422)
       expect(response.text).toBe(
         JSON.stringify({
           message:
-            "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador o empezarán de cero.",
+            "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador, empezarán de cero o se eliminarán sin haberse iniciado.",
           code: "cambios_pendientes",
-          counts: { to_draft: 0, restarted: 3 },
+          counts: { to_draft: 0, restarted: 3, removed: 1 },
         }),
       )
       const confirmed = await extend({ due_at: "2026-12-20", confirmar_rehacer: true, confirmar_cambios: "1" })

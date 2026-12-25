@@ -396,7 +396,10 @@ export default function CoordinationReviewDetailPage() {
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>¿Devolver a borrador?</DialogTitle>
-                <DialogDescription>El sílabo dejará de estar aprobado. El docente conserva lo que escribió y deberá enviarlo y firmarlo de nuevo</DialogDescription>
+                <DialogDescription>
+                  El sílabo dejará de estar aprobado. El docente conserva lo que escribió y deberá enviarlo y firmarlo de nuevo
+                  {data.deadline_passed ? ". El plazo de entrega ya venció: no podrá editarlo hasta que Administración lo prorrogue" : null}
+                </DialogDescription>
               </DialogHeader>
               <DialogFooter>
                 <DialogClose asChild>

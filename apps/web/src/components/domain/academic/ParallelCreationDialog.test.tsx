@@ -397,9 +397,9 @@ describe("ParallelCreationDialog", () => {
       expect(onChanged).not.toHaveBeenCalled()
     })
 
-    it("si el código ya se guardó y se cancela solo el docente, avisa lo guardado para refrescar la fila", async () => {
-      api.updateParallel.mockResolvedValue({ message: "Paralelo actualizado." })
-      api.replaceParallelTeacher.mockImplementation(askingPurge("Asignado."))
+    it("primero cambia el docente y después el código; si se cancela el código, avisa lo guardado para refrescar la fila", async () => {
+      api.replaceParallelTeacher.mockResolvedValue({ message: "Asignado." })
+      api.updateParallel.mockImplementation(askingPurge("Paralelo actualizado."))
       renderWithProviders(<><ParallelCreationDialog {...base} teacherUsers={[{ id: "teacher-new", name: "MARÍA PÉREZ", email: "maria@example.test" }]} assignments={[{ id: "assignment-1", parallel_id: "p-a", user_id: "teacher-current", user_name: "DOCENTE ACTUAL", active: true, editable: true }]} /><PurgeConfirmDialog /></>)
       await flush()
       fireEvent.click(button("Editar paralelo A")!)
@@ -415,14 +415,15 @@ describe("ParallelCreationDialog", () => {
       await flush()
 
       expect(api.updateParallel).toHaveBeenCalledWith("p-a", { code: "C", shift: "matutina" })
-      expect(onChanged.mock.calls).toEqual([["Paralelo actualizado."]])
+      expect(api.replaceParallelTeacher.mock.invocationCallOrder[0]).toBeLessThan(api.updateParallel.mock.invocationCallOrder[0]!)
+      expect(onChanged.mock.calls).toEqual([["Asignado."]])
       expect(button("Docente del paralelo A")).toBeNull()
       expect(document.body.textContent).not.toContain("No se pudo")
     })
 
-    it("si el código ya se guardó y falla el cambio de docente, refresca la fila y muestra el error", async () => {
-      api.updateParallel.mockResolvedValue({ message: "Paralelo actualizado." })
-      api.replaceParallelTeacher.mockRejectedValue(new ApiError("El docente ya tiene este paralelo", 422))
+    it("si el docente ya cambió y falla el código, refresca la fila y muestra el error", async () => {
+      api.replaceParallelTeacher.mockResolvedValue({ message: "Asignado." })
+      api.updateParallel.mockRejectedValue(new ApiError("Ya existe el paralelo C", 422))
       renderWithProviders(<ParallelCreationDialog {...base} teacherUsers={[{ id: "teacher-new", name: "MARÍA PÉREZ", email: "maria@example.test" }]} assignments={[{ id: "assignment-1", parallel_id: "p-a", user_id: "teacher-current", user_name: "DOCENTE ACTUAL", active: true, editable: true }]} />)
       await flush()
       fireEvent.click(button("Editar paralelo A")!)
@@ -437,8 +438,8 @@ describe("ParallelCreationDialog", () => {
 
       expect(api.updateParallel).toHaveBeenCalledWith("p-a", { code: "C", shift: "matutina" })
       expect(api.replaceParallelTeacher).toHaveBeenCalledWith("p-a", "teacher-new")
-      expect(onChanged.mock.calls).toEqual([["Paralelo actualizado."]])
-      expect(document.body.querySelector('[data-slot="alert-description"]')?.textContent).toBe("El docente ya tiene este paralelo")
+      expect(onChanged.mock.calls).toEqual([["Asignado."]])
+      expect(document.body.querySelector('[data-slot="alert-description"]')?.textContent).toBe("Ya existe el paralelo C")
       expect(button("Docente del paralelo A")?.textContent).toContain("MARÍA PÉREZ")
     })
 

@@ -43,7 +43,6 @@ let renders: DocumentRenderInput[]
 let approval: { approver: string; at: number } | null
 let facts: { coordination: { reviewer: string; at: number } | null; verification: { verifier: string; at: number } | null }
 let signatures: SignatureRecord[]
-let ids: number
 let pdf: Buffer
 let stillApproved: boolean
 
@@ -75,13 +74,13 @@ function deps(): ExportJobDeps {
       approval: async () => approval,
       signedFacts: async () => facts,
       signatures: async () => signatures,
-      findObject: async (disk, path) => {
-        const object = objects.find((item) => item.disk === disk && item.path === path)
+      storedObject: async (id) => {
+        const object = objects.find((item) => item.id === id)
         return object ? objectRow(object) : null
       },
-      firstOrCreateObject: async (row) => {
-        const existing = objects.find((item) => item.disk === row.disk && item.path === row.path)
-        if (existing) return objectRow(existing)
+      pathTaken: async (disk, path) => objects.some((item) => item.disk === disk && item.path === path),
+      createObject: async (row) => {
+        if (objects.some((item) => item.id === row.id || (item.disk === row.disk && item.path === row.path))) throw new Error("duplicate key value violates unique constraint")
         objects.push(row)
         return objectRow(row)
       },
@@ -110,13 +109,12 @@ function deps(): ExportJobDeps {
     render: async (input): Promise<DocumentBundle> => {
       renders.push(input)
       return {
-        docx: { format: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extension: "docx", bytes: await validDocx(), reproducible: true },
-        pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf, reproducible: false },
+        docx: { format: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", extension: "docx", bytes: await validDocx() },
+        pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf },
       }
     },
     writeObject: async (_disk, path, bytes) => void files.set(path, bytes),
     now: () => NOW,
-    newId: () => `0b000000-0000-4000-8000-${String(++ids).padStart(12, "0")}`,
   }
 }
 
@@ -137,7 +135,6 @@ beforeEach(() => {
   approval = { approver: "María José Pérez López", at: NOW - 600 }
   facts = { coordination: { reviewer: "María José Pérez López", at: NOW - 600 }, verification: { verifier: "Rosa Elena Yánez Campos", at: NOW - 86_400 } }
   signatures = []
-  ids = 0
   pdf = PDF
   stillApproved = true
 })
@@ -156,7 +153,7 @@ describe("GenerateSyllabusExportJob", () => {
     expect(files.get(PATH)).toEqual(PDF)
     expect(objects).toEqual([
       {
-        id: "0b000000-0000-4000-8000-000000000001",
+        id: ARTIFACT,
         disk: "private",
         path: PATH,
         name: "silabo-revision-3.pdf",
@@ -168,7 +165,7 @@ describe("GenerateSyllabusExportJob", () => {
         storedAt: NOW,
       },
     ])
-    expect(artifacts.get(ARTIFACT)).toEqual({ state: "completado", objectId: "0b000000-0000-4000-8000-000000000001", completedAt: NOW })
+    expect(artifacts.get(ARTIFACT)).toEqual({ state: "completado", objectId: ARTIFACT, completedAt: NOW })
     expect(notices.notifications).toEqual([expect.objectContaining({ userId: TEACHER, type: "silabo.aprobado", title: "Sílabo aprobado", message: "Biología. Ya puede descargar el PDF.", resourceType: "artefacto_exportacion", resourceId: ARTIFACT })])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
@@ -229,16 +226,15 @@ describe("GenerateSyllabusExportJob", () => {
     expect(objects).toEqual([])
   })
 
-  it("refuses an existing private object that does not match a reproducible document", async () => {
-    objects.push({ id: "old", disk: "private", path: PATH, name: "silabo-revision-3.pdf", mime: "application/pdf", size: 1, fingerprint: "0", classification: "syllabus_export", ownerId: TEACHER, storedAt: 0 })
-    const reproducible = deps()
-    const render = reproducible.render
-    reproducible.render = async (input) => {
-      const bundle = await render(input)
-      return { ...bundle, pdf: { ...bundle.pdf, reproducible: true } }
-    }
-    await expect(generateSyllabusExport(ARTIFACT, reproducible)).rejects.toThrow("El objeto privado existente no coincide con la exportación esperada.")
-    expect(files.size).toBe(0)
+  it("never takes the PDF of another syllabus, even with the same letter and the same revision number", async () => {
+    objects.push({ id: "of-another-syllabus", disk: "private", path: PATH, name: "silabo-revision-3.pdf", mime: "application/pdf", size: 1, fingerprint: "0", classification: "syllabus_export", ownerId: TEACHER, storedAt: 0 })
+    await generateSyllabusExport(ARTIFACT, deps())
+    expect(artifacts.get(ARTIFACT)).toMatchObject({ state: "completado", objectId: ARTIFACT })
+    expect(objects.map((object) => [object.id, object.path])).toEqual([
+      ["of-another-syllabus", PATH],
+      [ARTIFACT, PATH.replace(".pdf", "-2.pdf")],
+    ])
+    expect(files.has(PATH)).toBe(false)
   })
 
   it("keeps the official PDF of an earlier approval as history: a new approval of the same syllabus is saved as -2, and the syllabus previews are removed", async () => {

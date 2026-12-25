@@ -12,7 +12,6 @@ export const EXPORT_DISK = "private"
 export const NOT_APPROVED = "Solo una revisión aprobada puede generar documentos."
 export const FOREIGN_REVISION = "La revisión no pertenece al expediente solicitado."
 export const NO_LONGER_APPROVED = "La revisión dejó de estar aprobada."
-export const OBJECT_MISMATCH = "El objeto privado existente no coincide con la exportación esperada."
 
 export class ExportForbidden extends Error {}
 export class ExportRejected extends Error {
@@ -89,8 +88,9 @@ export interface ExportJobStore {
   approval(revisionId: string): Promise<{ approver: string; at: number } | null>
   signedFacts(syllabusId: string, revision: { id: string; number: number }): Promise<Pick<SignedFacts, "coordination" | "verification" | "delivery">>
   signatures(syllabusId: string, revisionId?: string): Promise<SignatureRecord[]>
-  findObject(disk: string, path: string): Promise<StoredObjectRow | null>
-  firstOrCreateObject(row: NewStoredObject): Promise<StoredObjectRow>
+  storedObject(id: string): Promise<StoredObjectRow | null>
+  pathTaken(disk: string, path: string): Promise<boolean>
+  createObject(row: NewStoredObject): Promise<StoredObjectRow>
 }
 
 export type ExportJobDeps = {
@@ -100,30 +100,25 @@ export type ExportJobDeps = {
   writeObject(disk: string, path: string, bytes: Buffer): Promise<void>
   removePreviews?(folder: string): Promise<void>
   now: () => number
-  newId: () => string
-}
-
-function assertObjectMatches(object: StoredObjectRow, document: RenderedDocument): void {
-  if (object.mime !== document.mime || object.size !== document.bytes.length || object.fingerprint !== fingerprint(document)) throw new Error(OBJECT_MISMATCH)
 }
 
 function ownerOf(subject: ExportSubject): PreviewOwner {
   return previewOwnerOf(subject.snapshot.academic_context) ?? { period: subject.period, faculty: "", career: subject.career, subject: subject.subject, parallel: subject.parallel }
 }
 
+/**
+ * El PDF lleva el identificador de su exportación: así un reintento encuentra el que ya guardó y nunca toma el de otro sílabo.
+ * La ruta es la del sílabo; si otro la ocupa (una aprobación anterior o un paralelo que tuvo antes esa letra), sigue con -2, -3…
+ */
 async function persistObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument): Promise<StoredObjectRow> {
+  const kept = await deps.store.storedObject(subject.artifactId)
+  if (kept !== null) return kept
   const base = `silabos/${syllabusFile(ownerOf(subject))}`
-  const name = `silabo-revision-${subject.revision.number}.${document.extension}`
-  for (let copy = 1; ; copy++) {
-    const path = `${base}${copy === 1 ? "" : `-${copy}`}.pdf`
-    const existing = await deps.store.findObject(EXPORT_DISK, path)
-    if (existing === null || existing.name === name) return storeObject(deps, subject, document, path, existing)
-  }
-}
-
-async function storeObject(deps: ExportJobDeps, subject: ExportSubject, document: RenderedDocument, path: string, existing: StoredObjectRow | null): Promise<StoredObjectRow> {
-  const row: NewStoredObject = {
-    id: deps.newId(),
+  let path = `${base}.pdf`
+  for (let copy = 2; await deps.store.pathTaken(EXPORT_DISK, path); copy++) path = `${base}-${copy}.pdf`
+  await deps.writeObject(EXPORT_DISK, path, document.bytes)
+  return deps.store.createObject({
+    id: subject.artifactId,
     disk: EXPORT_DISK,
     path,
     name: `silabo-revision-${subject.revision.number}.${document.extension}`,
@@ -133,13 +128,7 @@ async function storeObject(deps: ExportJobDeps, subject: ExportSubject, document
     classification: "syllabus_export",
     ownerId: subject.requestedBy,
     storedAt: deps.now(),
-  }
-  if (existing !== null && !document.reproducible) return existing
-  if (existing !== null) assertObjectMatches(existing, document)
-  await deps.writeObject(EXPORT_DISK, path, document.bytes)
-  const object = await deps.store.firstOrCreateObject(row)
-  assertObjectMatches(object, document)
-  return object
+  })
 }
 
 /** El QR de cada firma ya hecha, en el lugar de su variable del Word; lo usan el PDF definitivo y las vistas previas. */

@@ -13,7 +13,7 @@ import { recipientsOn } from "../notifications/queries"
 import { notificationDate, storeInternalNotifications, type NotificationScope } from "../notifications/store"
 import { assignedManyNotice, assignedNotice, backToDraftNotice, parallelNotice, removedNotice, type ParallelChange } from "../notifications/workflowMessages"
 import { dataGet } from "./identificationCard"
-import { openCurriculum } from "./syllabusSql"
+import { openCurriculum, WRITER } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, RETURNED_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
 import { answersTxOn, type AnswersTx } from "./teacherAnswersStore"
 import type { SyllabusImpact } from "./templateImpact"
@@ -22,7 +22,7 @@ import { rowsOf, type Executor } from "./teacherSyllabusQueries"
 export const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
   and exists (select 1 from convocatorias_universidad vivo_proceso where vivo_proceso.convocatoria_universidad_id = vivo.convocatoria_universidad_id))`
 
-type ParallelRow = { id: string; subject_id: string; code: string; shift: string | null; subject: string; modality: string | null; teachers: number; inherited_modality?: boolean }
+type ParallelRow = { id: string; subject_id: string; code: string; shift: string | null; subject: string; modality: string | null; teachers: number; inherited_modality?: boolean; generates?: boolean }
 
 export const CONFIRMATION_FIELD = "confirm_purge"
 export const BACK_TO_DRAFT_EVENT = "silabo.devuelto_borrador"
@@ -33,8 +33,8 @@ const SILENT_PATHS = ["subject.position", "curriculum.id", "curriculum.name", "c
 const CURRENT_PATHS = [...DOCUMENT_PATHS, ...SILENT_PATHS, ...CAREER_PATHS, "career.faculty_id", "parallel.id", "parallel.code", "parallel.shift"]
 /** Lo que pedían o anunciaban estos avisos deja de ser cierto cuando el sílabo vuelve a borrador. */
 const SETTLED_EVENTS = ["silabo.enviado", "silabo.reenviado_coordinacion", "coordinacion.aprobado", "silabo.pendiente_firma"]
-/** Abrir el sílabo no cuenta como trabajo; haber escrito algo, sí. */
-export const HAS_WORK = Prisma.sql`(silabos.estado_silabo <> 'sin_iniciar' or silabos.respuestas_silabo <> '{}'::jsonb)`
+/** Abrirlo no cuenta como trabajo, aunque traiga lo del periodo anterior: en cuanto el docente escribe algo pasa a «Borrador». */
+export const HAS_WORK = Prisma.sql`silabos.estado_silabo <> 'sin_iniciar'`
 /** Lo que se borra al cambiar el docente: un sílabo aprobado se conserva. */
 export const LOST_WITH_TEACHER = Prisma.sql`(silabos.estado_silabo <> 'aprobado' and ${HAS_WORK})`
 const RETURNABLE = Prisma.sql`silabos.estado_silabo in (${Prisma.join(RETURNED_STATES)})`
@@ -286,6 +286,14 @@ export class InProgressWork {
     }
   }
 
+  async writerOf(parallelId: string): Promise<string | null> {
+    const [row] = await rowsOf<{ id: string | null }>(
+      this.executor,
+      Prisma.sql`select ${WRITER}::text as id from silabos where ${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid limit 1`,
+    )
+    return row?.id ?? null
+  }
+
   /** El docente nuevo empieza de cero. Un sílabo aprobado no se toca: sigue valiendo para el paralelo. */
   async restartForParallel(parallelId: string, previousTeacher: string | null = null): Promise<number> {
     const syllabi = await this.ofParallel(parallelId, { lock: true })
@@ -293,8 +301,9 @@ export class InProgressWork {
     const restarted = syllabi.filter((syllabus) => syllabus.state !== "aprobado")
     if (restarted.length > 0) await this.deleteAggregates(restarted.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
     for (const syllabus of restarted) {
-      const id = await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
       const parallel = await this.parallelById(syllabus.parallelId)
+      if (parallel?.generates === false) continue
+      const id = await this.generateForParallel(syllabus.convocationId, syllabus.parallelId)
       if (parallel !== null) await this.notifyAssigned(syllabus.convocationId, [{ id, parallel }], await this.convocationPeriod(syllabus.convocationId))
     }
     for (const syllabus of approved) await this.notifyParallel([syllabus], (await this.currentTeachers([syllabus.id])).get(syllabus.id) ?? [], "recibe_aprobado")
@@ -368,8 +377,8 @@ export class InProgressWork {
   async applyTemplateImpact(syllabus: WorkSyllabus, impact: SyllabusImpact): Promise<void> {
     if (!impact.affected) return
     await this.answers.saveAnswers(syllabus.id, impact.answers)
-    await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${impact.backToDraft ? "borrador" : syllabus.state}, version_borrador = ${syllabus.version + 1},
-      guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
+    await this.executor.$executeRaw(Prisma.sql`update silabos set estado_silabo = ${impact.backToDraft ? "borrador" : syllabus.state}, version_borrador = ${syllabus.version + 1}
+      where silabo_id = ${syllabus.id}::uuid`)
     if (impact.backToDraft) await this.forgetSettledNotices([syllabus.id])
   }
 
@@ -397,7 +406,8 @@ export class InProgressWork {
       this.executor,
       Prisma.sql`select paralelo.paralelo_id::text as id, paralelo.asignatura_id::text as subject_id, paralelo.codigo_paralelo as code, paralelo.jornada_paralelo as shift,
           asignatura.nombre_asignatura as subject,
-          coalesce(asignatura.modalidad_asignatura::text, malla.modalidad_malla::text) as modality, asignatura.modalidad_asignatura is null as inherited_modality, 0 as teachers
+          coalesce(asignatura.modalidad_asignatura::text, malla.modalidad_malla::text) as modality, asignatura.modalidad_asignatura is null as inherited_modality, 0 as teachers,
+          (asignatura.asignatura_activa and asignatura.genera_silabo_asignatura) as generates
         from paralelos paralelo
           inner join asignaturas asignatura on asignatura.asignatura_id = paralelo.asignatura_id
           inner join mallas malla on malla.malla_id = asignatura.malla_id
@@ -450,7 +460,7 @@ export class InProgressWork {
     await this.sendBackToDraft(pending.filter((item) => item.backToDraft), MALLA_CHANGED)
   }
 
-  /** Conservan sus respuestas y todo su historial: envíos, firmas, comentarios y PDF. */
+  /** Conservan sus respuestas y todo su historial: envíos, firmas, comentarios y PDF. `guardado_en` no cambia: dice cuándo escribió el docente. */
   private async sendBackToDraft(changes: SyllabusChange[], reason: string): Promise<void> {
     if (changes.length === 0) return
     const recipients = recipientsOn(this.executor)
@@ -458,7 +468,7 @@ export class InProgressWork {
     for (const change of changes) {
       const { syllabus, context } = change
       await this.executor.$executeRaw(Prisma.sql`update silabos set datos_academicos_silabo = ${JSON.stringify(phpShape(context))}::jsonb, estado_silabo = 'borrador',
-        version_borrador = ${syllabus.version + 1}, guardado_en = to_timestamp(${this.now()}) where silabo_id = ${syllabus.id}::uuid`)
+        version_borrador = ${syllabus.version + 1} where silabo_id = ${syllabus.id}::uuid`)
       for (const teacher of await recipients.teachersFor(syllabus.id)) returned.set(teacher, [...(returned.get(teacher) ?? []), change])
     }
     await this.forgetSettledNotices(changes.map(({ syllabus }) => syllabus.id))

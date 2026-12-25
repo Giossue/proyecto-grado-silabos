@@ -4,7 +4,7 @@ import { PrismaService } from "../../../prisma/prisma.service"
 import { uuidList } from "../../../prisma/sql"
 import { IN_PROGRESS, SYLLABUS_SCOPE, TOUCHED_SYLLABUS } from "../../../server/academic/academicSql"
 import { LOST_WITH_TEACHER } from "../../../server/syllabus/inProgressWork"
-import { mallaLabelSql, openCurriculum } from "../../../server/syllabus/syllabusSql"
+import { mallaLabelSql, openCurriculum, WRITER } from "../../../server/syllabus/syllabusSql"
 import type { CareerParallelRecord, ScheduledSubjectRecord, ScheduledSubjectsRepository } from "../../../server/academic/scheduledSubjects"
 
 type SubjectRow = { id: string; codigo: string; nombre: string; ciclo: number | null; activo: boolean; genera: boolean; modalidad: string | null; malla: string; codigo_malla: string }
@@ -37,8 +37,10 @@ export class ScheduledSubjectsPrismaRepository implements ScheduledSubjectsRepos
     return this.parallelIds(parallels, Prisma.sql`${IN_PROGRESS} and silabos.estado_silabo in ('en_revision', 'aprobado')`)
   }
 
-  parallelsWithStartedSyllabus(parallels: string[]): Promise<string[]> {
-    return this.parallelIds(parallels, Prisma.sql`${IN_PROGRESS} and ${LOST_WITH_TEACHER}`)
+  async startedSyllabi(parallels: string[]): Promise<{ id: string; writer: string | null }[]> {
+    if (parallels.length === 0) return []
+    return this.prisma.$queryRaw<{ id: string; writer: string | null }[]>`select silabos.paralelo_id::text as id, ${WRITER}::text as writer from silabos
+      where silabos.paralelo_id in (${uuidList(parallels)}) and ${IN_PROGRESS} and ${LOST_WITH_TEACHER} and ${SYLLABUS_SCOPE}`
   }
 
   async careerSubjects(careerId: string): Promise<ScheduledSubjectRecord[]> {

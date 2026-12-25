@@ -35,7 +35,8 @@ export interface ScheduledSubjectsRepository {
   parallelsWithSyllabus(parallelIds: string[]): Promise<string[]>
   parallelsWithSentSyllabus(parallelIds: string[]): Promise<string[]>
   /** Los que pierden trabajo si cambia su docente. */
-  parallelsWithStartedSyllabus(parallelIds: string[]): Promise<string[]>
+  /** Los que pierden trabajo si pasan a otro docente, con quien lo escribió. */
+  startedSyllabi(parallelIds: string[]): Promise<{ id: string; writer: string | null }[]>
   careerSubjects(careerId: string): Promise<ScheduledSubjectRecord[]>
 }
 
@@ -67,7 +68,7 @@ export async function scheduledSubjectsResponse(request: Request, career: Career
     const ids = parallels.map((parallel) => parallel.id)
     const withSyllabus = new Set(await deps.scheduled.parallelsWithSyllabus(ids))
     const sent = new Set(await deps.scheduled.parallelsWithSentSyllabus(ids))
-    const started = new Set(await deps.scheduled.parallelsWithStartedSyllabus(ids))
+    const started = new Map((await deps.scheduled.startedSyllabi(ids)).map(({ id, writer }) => [id, writer]))
     const subjects = await deps.scheduled.careerSubjects(career.id)
     const complete = await progressOf(
       deps.templates,
@@ -102,6 +103,7 @@ export async function scheduledSubjectsResponse(request: Request, career: Career
             deletable: !withSyllabus.has(parallel.id),
             sent_syllabus: sent.has(parallel.id),
             started_syllabus: started.has(parallel.id),
+            syllabus_writer_id: started.get(parallel.id) ?? null,
           })),
           editable: true,
         },

@@ -35,6 +35,15 @@ export function requestBoolean(value: unknown): boolean {
   return ["1", "true", "on", "yes"].includes(value.trim().toLowerCase())
 }
 
+/** Dos cosas que pasarán a la vez se preguntan juntas. */
+export function joinedQuestions(first: Record<string, string[]>, second: Record<string, string[]>): Record<string, string[]> {
+  return {
+    ...second,
+    purge_required: [[first.purge_required?.[0], second.purge_required?.[0]].filter(Boolean).join(" ")],
+    purge_count: [String(Number(first.purge_count?.[0] ?? 0) + Number(second.purge_count?.[0] ?? 0))],
+  }
+}
+
 export function removalRequired(count: number): Record<string, string[]> {
   return {
     purge_required: [

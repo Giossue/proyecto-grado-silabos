@@ -5,7 +5,6 @@ import type { PrismaService } from "../../prisma/prisma.service"
 import { epochText, fromEpoch, hasRows, iso8601 } from "../../prisma/sql"
 import { phpJsonDecode, record, type PhpRecord } from "../configuration/phpValues"
 import { storageWriter } from "../http/storageWriter"
-import { uuid7 } from "../http/uuid7"
 import { systemNow } from "../shared/clock"
 import { createLogoStore } from "../shared/logoStore"
 import { notificationScope, recipientsOn, type Mail } from "../notifications/queries"
@@ -111,13 +110,6 @@ function objectOf(row: ObjectRow): StoredObjectRow {
 }
 
 export function exportJobStoreOn(executor: Db): ExportJobStore {
-  const findObject = async (disk: string, relative: string) => {
-    const [row] = await rowsOf<ObjectRow>(
-      executor,
-      Prisma.sql`select ${OBJECT} from "archivos" where ("archivos"."disco" = ${disk} and "archivos"."ruta_archivo" = ${relative}) limit 1`,
-    )
-    return row ? objectOf(row) : null
-  }
   return {
     async subject(artifactId): Promise<ExportSubject | null> {
       const [row] = await rowsOf<{
@@ -174,17 +166,20 @@ export function exportJobStoreOn(executor: Db): ExportJobStore {
     },
     signedFacts: (syllabusId, revision) => signedFactsOf(executor, syllabusId, revision),
     signatures: (syllabusId, revisionId) => signaturesOf(executor, syllabusId, revisionId),
-    findObject,
-    async firstOrCreateObject(row) {
-      const existing = await findObject(row.disk, row.path)
-      if (existing !== null) return existing
+    async storedObject(id) {
+      const [row] = await rowsOf<ObjectRow>(executor, Prisma.sql`select ${OBJECT} from "archivos" where "archivos"."archivo_id" = ${id}::uuid limit 1`)
+      return row ? objectOf(row) : null
+    },
+    pathTaken: (disk, relative) =>
+      hasRows(rowsOf(executor, Prisma.sql`select "archivo_id" from "archivos" where ("archivos"."disco" = ${disk} and "archivos"."ruta_archivo" = ${relative}) limit 1`)),
+    async createObject(row) {
       const [created] = await rowsOf<ObjectRow>(
         executor,
         Prisma.sql`insert into "archivos" ("archivo_id", "disco", "ruta_archivo", "nombre_archivo", "tipo_archivo", "tamano_bytes", "hash_archivo", "categoria", "subido_por", "almacenado_en")
         values (${row.id}::uuid, ${row.disk}, ${row.path}, ${row.name}, ${row.mime}, ${row.size}, ${row.fingerprint}, ${row.classification}, ${row.ownerId}::uuid, ${fromEpoch(row.storedAt)})
-        on conflict ("disco", "ruta_archivo") do nothing returning ${OBJECT}`,
+        returning ${OBJECT}`,
       )
-      return created ? objectOf(created) : ((await findObject(row.disk, row.path)) as StoredObjectRow)
+      return objectOf(created!)
     },
   }
 }
@@ -257,7 +252,6 @@ export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, op
     writeObject: options.writeObject ?? writePrivateObject,
     removePreviews: (folder) => storageWriter().deleteDirectory(PDF_CACHE_DISK, folder),
     now,
-    newId: uuid7,
   }
 }
 

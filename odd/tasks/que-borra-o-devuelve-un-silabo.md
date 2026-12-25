@@ -38,7 +38,7 @@ Que un cambio de administración no borre trabajo ya hecho: menos casos que borr
 - [x] T4 (S10) — reapertura (`reopenCatchUp.ts`).
 - [x] T5 — pantallas, textos, ayuda, reglas y documento técnico.
 - [x] T6 — ensayo de cada caso y de lo que ve cada rol sobre una copia.
-- [ ] T7 — revisión independiente.
+- [x] T7 — revisión independiente y corrección de sus hallazgos (L6).
 
 ## Log
 
@@ -47,3 +47,4 @@ Que un cambio de administración no borre trabajo ya hecho: menos casos que borr
 - L3 (2026-12-25) — Al volver a borrador se borran los avisos que dejan de ser ciertos (por revisar, por firmar, PDF). La base prohíbe borrar avisos sin `app.reinicio_institucional`; se enciende solo para esa instrucción.
 - L4 (2026-12-25) — Si el PDF se termina de generar cuando el sílabo ya volvió a borrador, se guarda pero no avisa «Sílabo aprobado» (`stillApproved` en `syllabusExport.ts`).
 - L5 (2026-12-25) — Ensayo de lo que ve cada rol con un sílabo devuelto: sale de las colas de Coordinación y Biblioteca, el docente lo edita, cuenta como pendiente suyo y al reenviarlo crea la revisión 2. Uno con corrección pedida conserva sus comentarios aunque cambie la malla.
+- L6 (2026-12-25) — Revisión independiente de `118a0488`: un fallo grave y ocho menores, todos corregidos. (1) Un aprobado podía quedarse sin PDF si su paralelo tomaba la letra que otro dejó libre: el PDF ya no se busca por ruta y nombre, sino por su exportación. (2) «Vuelve el mismo docente» miraba quién tuvo el paralelo por última vez y no quién escribió el sílabo; ahora cuenta quien lo llevaba al último guardado, también al finalizar sin docente y al desactivar una carrera. (3) En la ventana del paralelo se cambia primero el docente y después la letra, para no borrar un aprobado. (4) Apagar «Genera sílabo» pregunta junto lo que se elimina y lo que vuelve a borrador. (5) Reabrir pregunta también por los que se eliminan sin iniciar. (6) La verificación de una firma responde con los datos del documento firmado. (7) La asignación en lote no pregunta cuando el docente recupera su sílabo. (8) «Devolver a borrador» avisa si el plazo venció. (9) `temp/sistema.md` ya no se contradice. Además: un sílabo «Sin iniciar» que solo trajo lo del periodo anterior no cuenta como contenido, y si la materia ya no genera sílabo el docente nuevo no recibe uno vacío.

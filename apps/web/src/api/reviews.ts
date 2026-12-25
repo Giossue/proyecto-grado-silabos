@@ -100,6 +100,8 @@ export type ReviewDetail = {
   decision_block?: string | null;
   /** Un sílabo aprobado se puede devolver a borrador mientras su proceso siga abierto. */
   may_return_to_draft: boolean;
+  /** El plazo de entrega ya venció: el docente no puede editar sin una prórroga. */
+  deadline_passed?: boolean;
 };
 export type ReviewTimelineEvent = {
   kind: "enviado" | "biblioteca_verifico" | "coordinacion_aprobo" | "correccion" | "devuelto_biblioteca" | "aprobado" | "docente_firmo";

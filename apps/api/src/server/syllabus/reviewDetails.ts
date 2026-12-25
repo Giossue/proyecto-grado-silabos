@@ -1,4 +1,5 @@
 import { reviewStage } from "@silabos/shared/lib/reviewStages"
+import { institutionToday } from "../shared/clock"
 import { HttpFailure } from "../http/failures"
 import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
@@ -57,6 +58,7 @@ export type ReviewDetailDeps = {
   libraryReviews: LibraryReviewRepository
   logos: LogoStore
   editableFields?: (syllabus: DetailSyllabus) => Promise<ReadonlySet<string>>
+  today?: () => string
 }
 
 export function defaultReviewDetailDeps(prisma: PrismaService): ReviewDetailDeps {
@@ -236,6 +238,7 @@ export async function coordinationReviewDetailFor(
       convocation_closed: !convocationAllowsDecisions(syllabus.convocationState),
       decision_block: block,
       may_return_to_draft: block === null && myStage === COORDINATION && syllabus.state === "aprobado",
+      deadline_passed: (deps.today ?? institutionToday)() > syllabus.dueOn,
     }
   })
 }

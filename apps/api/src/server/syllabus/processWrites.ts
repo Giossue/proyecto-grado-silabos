@@ -78,7 +78,7 @@ const TEMPLATE_APPLIED = "Confirme para aplicarla a los sílabos afectados: pier
 const PAUSE_TEMPLATE_CHANGED = `La plantilla cambió durante la pausa. ${TEMPLATE_APPLIED}`
 const CLOSED_TEMPLATE_CHANGED = `La plantilla cambió después de finalizar. ${TEMPLATE_APPLIED}`
 const PENDING_CHANGES =
-  "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador o empezarán de cero."
+  "Hubo cambios mientras el proceso de sílabos estuvo finalizado. Confirme para aplicarlos: hay sílabos que volverán a borrador, empezarán de cero o se eliminarán sin haberse iniciado."
 
 function reject(errors: Record<string, string[]>): never {
   throw new Rejected(validationError(errors))

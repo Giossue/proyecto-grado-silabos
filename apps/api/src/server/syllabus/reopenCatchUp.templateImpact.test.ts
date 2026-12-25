@@ -129,7 +129,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
       [AT_COORDINATION, { nivel: "3" }],
       [AT_LIBRARY, { nivel: "4" }],
     ])
-    expect(states.map(({ values }) => [values[3], values[0], values[1]])).toEqual([
+    expect(states.map(({ values }) => [values[2], values[0], values[1]])).toEqual([
       [DRAFT, "borrador", 6],
       [AT_COORDINATION, "borrador", 6],
       [AT_LIBRARY, "borrador", 6],
@@ -199,7 +199,7 @@ describe("aplicar un cambio del formulario al reanudar o al reabrir", () => {
     const saved = writes(statements).filter(({ text }) => text.includes("set respuestas_silabo"))
 
     expect(plan.summary).toMatchObject({ affected: true, in_progress: 4, keep: 2, lose: 0, back_to_draft: 2 })
-    expect(states.map(({ values }) => [values[3], values[0]])).toEqual([
+    expect(states.map(({ values }) => [values[2], values[0]])).toEqual([
       [APPROVED, "borrador"],
       [AT_LIBRARY, "borrador"],
     ])

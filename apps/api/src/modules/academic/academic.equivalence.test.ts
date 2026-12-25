@@ -181,7 +181,7 @@ const fakes = {
       careerParallels: async () => [{ id: PARALLEL, subjectId: SUBJECT, code: "A", shift: "matutina" }],
       parallelsWithSyllabus: async () => [],
       parallelsWithSentSyllabus: async () => [],
-      parallelsWithStartedSyllabus: async () => [],
+      startedSyllabi: async () => [],
       careerSubjects: async () => [{ id: SUBJECT, code: "SW-101", name: "Programación", cycle: 1, active: true, generatesSyllabus: true, modality: "presencial" }],
     },
   }),

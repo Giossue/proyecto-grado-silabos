@@ -201,7 +201,7 @@ describe("GET coordination/reviews/{revision}", () => {
     expect(status).toBe(200)
     expect(Object.keys(json!)).toEqual([
       "syllabus", "my_stage", "can_decide", "signing_statement", "signatures", "presentation", "revision", "history", "timeline",
-      "correction_request", "previous_comments", "decisions_allowed", "convocation_closed", "decision_block", "may_return_to_draft",
+      "correction_request", "previous_comments", "decisions_allowed", "convocation_closed", "decision_block", "may_return_to_draft", "deadline_passed",
     ])
     expect(json).toMatchObject({
       syllabus: { id: SYLLABUS, subject: "Biología", code: "C2", period: "2026-2", state: "en_revision", stage: "coordinacion", teachers: ["Ana Pérez", "Ana Pérez"] },

@@ -189,7 +189,7 @@ describe("DeadlineExtensionDialog", () => {
 
   it("si hay cambios pendientes, los muestra y reenvía con confirmar_cambios solo al confirmar", async () => {
     vi.mocked(extendProcessDeadline)
-      .mockRejectedValueOnce(new ApiError("Hubo cambios.", 422, {}, { code: "cambios_pendientes", counts: { to_draft: 2, restarted: 1 } }))
+      .mockRejectedValueOnce(new ApiError("Hubo cambios.", 422, {}, { code: "cambios_pendientes", counts: { to_draft: 2, restarted: 1, removed: 3 } }))
       .mockResolvedValueOnce({ message: "Plazo prorrogado y proceso reabierto." })
     const { unmount, onSaved } = mountDialog(process(0, "cerrado"))
     await flush()
@@ -198,6 +198,7 @@ describe("DeadlineExtensionDialog", () => {
 
     expect(document.body.textContent).toContain("2 sílabos vuelven a borrador y conservan su contenido")
     expect(document.body.textContent).toContain("1 sílabo empieza de cero porque cambió su docente")
+    expect(document.body.textContent).toContain("3 sílabos sin iniciar se eliminan porque su materia ya no genera sílabo")
     await act(async () => void fireEvent.click(confirmButton("Prorrogar y aplicar")))
     await flush()
     expect(extendProcessDeadline).toHaveBeenNthCalledWith(2, "process-1", { due_at: "2027-02-15", confirmar_cambios: true })
@@ -207,7 +208,7 @@ describe("DeadlineExtensionDialog", () => {
 
   it("si cambiaron la plantilla y otros datos, una sola confirmación manda las dos marcas", async () => {
     vi.mocked(extendProcessDeadline)
-      .mockRejectedValueOnce(new ApiError("La plantilla cambió.", 422, {}, { code: "plantilla_cambiada", impact: IMPACT, pending_counts: { to_draft: 0, restarted: 1 } }))
+      .mockRejectedValueOnce(new ApiError("La plantilla cambió.", 422, {}, { code: "plantilla_cambiada", impact: IMPACT, pending_counts: { to_draft: 0, restarted: 1, removed: 0 } }))
       .mockResolvedValueOnce({ message: "Plazo prorrogado y proceso reabierto." })
     const { unmount } = mountDialog(process(0, "cerrado"))
     await flush()
@@ -222,7 +223,7 @@ describe("DeadlineExtensionDialog", () => {
   })
 
   it("al cancelar la confirmación no prorroga", async () => {
-    vi.mocked(extendProcessDeadline).mockRejectedValueOnce(new ApiError("Hubo cambios.", 422, {}, { code: "cambios_pendientes", counts: { to_draft: 1, restarted: 0 } }))
+    vi.mocked(extendProcessDeadline).mockRejectedValueOnce(new ApiError("Hubo cambios.", 422, {}, { code: "cambios_pendientes", counts: { to_draft: 1, restarted: 0, removed: 0 } }))
     const { unmount, onSaved } = mountDialog(process(0, "cerrado"))
     await flush()
     await chooseDate("2027-02-15")

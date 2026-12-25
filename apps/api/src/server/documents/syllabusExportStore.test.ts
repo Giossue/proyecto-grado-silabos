@@ -48,9 +48,12 @@ describe("export job locks", () => {
     expect(await exportJobTxOn(fakeDb(() => []).db, () => undefined, 1767225600).stillApproved(ID)).toBe(false)
   })
 
-  it("creates a stored object once and falls back to the existing row on conflict", async () => {
-    const { db, queries } = fakeDb((query) => (query.text.includes("insert into") ? [] : queries.length > 2 ? [{ id: ID, mime: "application/pdf", size: 5n, fingerprint: "ab  " }] : []))
-    const created = await exportJobStoreOn(db).firstOrCreateObject({
+  it("stores the PDF under the id of its export, and looks for it by that id", async () => {
+    const { db, queries } = fakeDb((query) => (query.text.includes("insert into") ? [{ id: ID, mime: "application/pdf", size: 5n, fingerprint: "ab  " }] : []))
+    const store = exportJobStoreOn(db)
+    expect(await store.storedObject(ID)).toBeNull()
+    expect(await store.pathTaken("private", "exports/a.pdf")).toBe(false)
+    const created = await store.createObject({
       id: ID,
       disk: "private",
       path: "exports/a.pdf",
@@ -63,8 +66,9 @@ describe("export job locks", () => {
       storedAt: 1767225600,
     })
     expect(created).toEqual({ id: ID, mime: "application/pdf", size: 5, fingerprint: "ab" })
-    expect(compact(queries[1])).toMatch(/on conflict \("disco", "ruta_archivo"\) do nothing returning /)
-    expect(queries).toHaveLength(3)
+    expect(compact(queries[0])).toMatch(/where "archivos"\."archivo_id" = \$1::uuid limit 1$/)
+    expect(compact(queries[2])).toMatch(/^insert into "archivos" .* returning /)
+    expect(compact(queries[2])).not.toContain("on conflict")
   })
 })
 

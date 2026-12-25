@@ -133,18 +133,21 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
       setRowError("Elija el paralelo y la jornada")
       return
     }
+    // Primero el docente: un sílabo aprobado se conserva al cambiarlo, y solo después la letra o la jornada lo devuelven a borrador.
+    const steps: (() => Promise<{ message: string }>)[] = [
+      ...(teacherEditable(id) && editTeacher !== teacherOf(id) ? [() => replaceTeacher(id, editTeacher)] : []),
+      ...(editable && (editCode !== parallel.code || editShift !== (parallel.shift || defaultShift)) ? [() => updateParallel(id, { code: editCode, shift: editShift })] : []),
+    ]
     await runRowAction(async () => {
       let saved: { message: string } | null = null
-      if (editable && (editCode !== parallel.code || editShift !== (parallel.shift || defaultShift))) {
-        saved = await updateParallel(id, { code: editCode, shift: editShift })
-      }
-      if (teacherEditable(id) && editTeacher !== teacherOf(id)) {
-        const parallelSaved = saved
-        saved = await replaceTeacher(id, editTeacher).catch((reason: unknown) => {
-          if (parallelSaved && isPurgeCancelled(reason)) return parallelSaved
-          if (parallelSaved) onChanged?.(parallelSaved.message)
+      for (const step of steps) {
+        try {
+          saved = await step()
+        } catch (reason) {
+          if (saved && isPurgeCancelled(reason)) return saved
+          if (saved) onChanged?.(saved.message)
           throw reason
-        })
+        }
       }
 
       return saved ?? { message: "Sin cambios" }

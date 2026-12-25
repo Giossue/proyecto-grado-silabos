@@ -55,7 +55,7 @@ const deps = (): ScheduledSubjectsDeps => ({
     careerParallels: async (id) => (id === CAREER ? parallels : []),
     parallelsWithSyllabus: async (ids) => marks.syllabus.filter((id) => ids.includes(id)),
     parallelsWithSentSyllabus: async (ids) => marks.sent.filter((id) => ids.includes(id)),
-    parallelsWithStartedSyllabus: async (ids) => marks.started.filter((id) => ids.includes(id)),
+    startedSyllabi: async (ids) => marks.started.filter((id) => ids.includes(id)).map((id) => ({ id, writer: id === "p-r" ? null : "u-ana" })),
     careerSubjects: async (id) => (id === CAREER ? subjects : []),
   },
 })
@@ -109,10 +109,10 @@ describe("GET /api/v1/coordination/academic/scheduled-subjects", () => {
       `{"career":{"id":"${CAREER}","name":"Software","lock_reason":"Proceso de sílabos en pausa","lock":{"scope":"convocation","period":"2026-1","delivery_on":"2026-08-14"},"profile_lock_reason":null},` +
         `"scheduledSubjects":[` +
         `{"subject_id":"${ALGORITHMS}","label":"Algoritmos · SW-B1-001","subject_code":"SW-B1-001","subject_name":"Algoritmos","subject_cycle":1,"profile_complete":true,"generates_syllabus":true,"modality_name":"Presencial","malla_name":"Malla SW-9","parallels":[` +
-        `{"id":"p-a","code":"A","shift":"matutina","editable":true,"deletable":false,"sent_syllabus":true,"started_syllabus":true},` +
-        `{"id":"p-b","code":"B","shift":"nocturna","editable":true,"deletable":true,"sent_syllabus":false,"started_syllabus":false}],"editable":true},` +
+        `{"id":"p-a","code":"A","shift":"matutina","editable":true,"deletable":false,"sent_syllabus":true,"started_syllabus":true,"syllabus_writer_id":"u-ana"},` +
+        `{"id":"p-b","code":"B","shift":"nocturna","editable":true,"deletable":true,"sent_syllabus":false,"started_syllabus":false,"syllabus_writer_id":null}],"editable":true},` +
         `{"subject_id":"${RETIRED_WITH_PARALLEL}","label":"Retirada con paralelo · SW-B1-003","subject_code":"SW-B1-003","subject_name":"Retirada con paralelo","subject_cycle":null,"profile_complete":true,"generates_syllabus":false,"modality_name":null,"malla_name":"Malla SW-9","parallels":[` +
-        `{"id":"p-r","code":"C","shift":"vespertina","editable":true,"deletable":true,"sent_syllabus":false,"started_syllabus":true}],"editable":true},` +
+        `{"id":"p-r","code":"C","shift":"vespertina","editable":true,"deletable":true,"sent_syllabus":false,"started_syllabus":true,"syllabus_writer_id":null}],"editable":true},` +
         `{"subject_id":"${NETWORKS}","label":"Redes · SW-B2-004","subject_code":"SW-B2-004","subject_name":"Redes","subject_cycle":2,"profile_complete":true,"generates_syllabus":true,"modality_name":"Presencial","malla_name":"Malla SW-8","parallels":[],"editable":true}],` +
         `"options":{"faculties":[],"careers":[],"periods":[],"modalityOptions":${MODALITIES},"shiftOptions":${SHIFTS},"currentCurricula":[],` +
         `"activeSubjects":[` +
