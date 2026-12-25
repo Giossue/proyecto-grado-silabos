@@ -31,6 +31,11 @@ const notifyRoleRequired = (): void => {
   window.dispatchEvent(new CustomEvent('silabos:role-required'));
 };
 
+/** El rol en uso pudo cambiar en otra pantalla: se comprueba antes de dar el permiso por perdido. */
+const notifyForbidden = (): void => {
+  window.dispatchEvent(new CustomEvent('silabos:forbidden'));
+};
+
 const sendApiRequest = (path: string, init: RequestInit): Promise<Response> => {
   const isFormData = init.body instanceof FormData;
 
@@ -63,6 +68,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   };
 
   if (response.status === 409 && payload.message === ROLE_REQUIRED_MESSAGE) notifyRoleRequired();
+  if (response.status === 403) notifyForbidden();
 
   if (!response.ok) {
     throw new ApiError(payload.message ?? 'No se pudo completar la solicitud', response.status, payload.errors, payload);

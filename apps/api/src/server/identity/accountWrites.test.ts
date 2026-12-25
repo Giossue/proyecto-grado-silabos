@@ -361,7 +361,7 @@ describe("DELETE /api/v1/admin/users/{user}/roles/{assignment}", () => {
   const remove = (test: ReturnType<typeof harness>, id: string, assignment: string) =>
     removeManagedUserRole(jsonRequest(`/api/v1/admin/users/${id}/roles/${assignment}`, "DELETE", undefined), id, assignment, test.deps)
 
-  it("removes one role, its parallels and the sessions, keeping the history", async () => {
+  it("removes one role and its parallels, keeping the history and the open sessions", async () => {
     const test = seeded()
     test.identity.grants.push(grant({ id: "01a1c5bc-1111-7000-8000-0000000000b1", userId: COORDINATOR, role: "docente", careerId: OTHER_CAREER }))
     test.identity.parallels.push({ id: "p-9", grantId: "01a1c5bc-1111-7000-8000-0000000000b1", active: true })
@@ -369,7 +369,7 @@ describe("DELETE /api/v1/admin/users/{user}/roles/{assignment}", () => {
     expect(await response.text()).toBe('{"message":"Rol retirado."}')
     expect(test.identity.grants.find((row) => row.id === "01a1c5bc-1111-7000-8000-0000000000b1")?.active).toBe(false)
     expect(test.identity.parallels.map((row) => [row.id, row.active])).toEqual([["p-9", false]])
-    expect(test.identity.sessions.some((row) => row.userId === COORDINATOR)).toBe(false)
+    expect(test.identity.sessions.some((row) => row.userId === COORDINATOR)).toBe(true)
   })
 
   it("lets the administrator drop another own role without losing the session, never the administrator role", async () => {

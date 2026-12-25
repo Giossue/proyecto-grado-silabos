@@ -213,7 +213,6 @@ export async function removeUserRole(ctx: ActionContext, target: { id: string },
     for (const id of await ctx.tx.lockActiveParallelAssignments(assignment.id)) await ctx.tx.endParallelAssignment(id)
   }
   await ctx.tx.setGrantActive(assignment.id, false)
-  if (!own) await ctx.tx.deleteSessions(target.id)
 }
 
 export async function deleteManagedUser(ctx: ActionContext, target: { id: string }): Promise<void> {
