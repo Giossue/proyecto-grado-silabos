@@ -51,6 +51,7 @@ function deps(): GovernanceWriteDeps {
     now: () => NOW,
     activeFacultyExists: async (id) => faculties.get(id)?.active === true,
     facultyExists: async (id) => faculties.has(id),
+    facultyNameTaken: async (name, except) => [...faculties.values()].some((faculty) => faculty.name.toLowerCase() === name.trim().toLowerCase() && faculty.id !== except),
     careerCodeTaken: async (code, except) => [...careers.values()].some((career) => career.code === code && career.id !== except),
     deletions: { bridge: fakeDeps(world), store: { careerActive: async () => true, transaction: async () => Promise.reject(new Error("unused")) } },
     files: { storage, newObjectId: () => "01a2aaaa-0000-7000-8000-00000000f11e" },
@@ -192,6 +193,16 @@ describe("faculties with their logo", () => {
     )
     expect(response.status).toBe(201)
     expect(createdFaculties).toEqual([{ name: "Facultad de Salud" }])
+  })
+
+  it("rejects a second faculty with the same name, also when another one is renamed, but keeps its own", async () => {
+    const [own, other] = [faculties.get(FACULTY)!, faculties.get(OTHER_FACULTY)!]
+    const taken = { nombre: ["Ya existe una facultad con ese nombre."] }
+    const response = await sendForm("POST", "/api/v1/admin/academic/facultad", { nombre: ` ${own.name.toUpperCase()} ` }, { name: "logo.png", content: logo("ga-300x300.png") }, (request) => createGovernanceRecord(request, "facultad", deps()))
+    expect((JSON.parse(response.text) as { errors: unknown }).errors).toEqual(taken)
+    expect((await update("facultad", FACULTY, { nombre: other.name })).json?.errors).toEqual(taken)
+    expect(log).toEqual([])
+    expect((await update("facultad", FACULTY, { nombre: own.name })).status).toBe(200)
   })
 
   it("replaces the logo of a faculty sent as POST with _method=PATCH", async () => {

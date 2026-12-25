@@ -40,9 +40,9 @@ const purge = () => nullableField("confirmación de borrado", [is.boolean()])
 
 export const statusSchema = z.object({ active: requiredField("activo", [is.boolean()]) })
 
-export function facultySchema({ updating }: { updating: boolean }) {
+export function facultySchema({ nameAvailable, updating }: { nameAvailable?: Exists; updating: boolean }) {
   return z.object({
-    nombre: requiredField("nombre", [is.string(), is.max(NAME_MAX)]),
+    nombre: requiredField("nombre", [is.string(), is.max(NAME_MAX), ...(nameAvailable ? [is.unique(nameAvailable, "Ya existe una facultad con ese nombre.")] : [])]),
     ...(updating ? { confirm_purge: purge() } : {}),
   })
 }

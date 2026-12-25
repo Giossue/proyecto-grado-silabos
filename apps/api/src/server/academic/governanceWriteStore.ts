@@ -164,6 +164,9 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
   }
 }
 
+/** Un nombre sin tildes, mayúsculas ni espacios a los lados: la misma expresión del índice facultades_nombre_facultad_unica. */
+const comparableName = (name: Prisma.Sql): Prisma.Sql => Prisma.sql`lower(translate(btrim(${name}), 'áéíóúüñÁÉÍÓÚÜÑ', 'aeiouunAEIOUUN'))`
+
 export function createGovernanceWriteDeps(prisma: PrismaService, options: WriteOptions = {}): Omit<GovernanceWriteDeps, "bridge" | "deletions"> {
   const now = options.now ?? systemNow
   return {
@@ -176,6 +179,12 @@ export function createGovernanceWriteDeps(prisma: PrismaService, options: WriteO
         prisma,
         Prisma.sql`select carreras.carrera_id from carreras where lower(carreras.codigo_carrera) = lower(${code})
           ${except === null ? Prisma.empty : Prisma.sql`and carreras.carrera_id::text <> ${except}`} limit 1`,
+      ),
+    facultyNameTaken: (name, except) =>
+      found(
+        prisma,
+        Prisma.sql`select facultades.facultad_id from facultades where ${comparableName(Prisma.sql`facultades.nombre_facultad`)} = ${comparableName(Prisma.sql`${name}::text`)}
+          ${except === null ? Prisma.empty : Prisma.sql`and facultades.facultad_id::text <> ${except}`} limit 1`,
       ),
     transaction: (work) => inTransactionAfterCommit(prisma, (tx, afterCommit) => work(governanceWriteTx(tx, afterCommit, now(), options))),
   }

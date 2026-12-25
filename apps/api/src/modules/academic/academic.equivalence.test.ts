@@ -150,6 +150,7 @@ const fakes = {
     activeFacultyExists: async () => true,
     facultyExists: async () => true,
     careerCodeTaken: async () => false,
+    facultyNameTaken: async () => false,
     transaction: rejectTransaction,
     deletions: fakes.deletions(),
   }),

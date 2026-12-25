@@ -60,6 +60,7 @@ export type GovernanceWriteDeps = {
   activeFacultyExists(id: string): Promise<boolean>
   facultyExists(id: string): Promise<boolean>
   careerCodeTaken(code: string, except: string | null): Promise<boolean>
+  facultyNameTaken(name: string, except: string | null): Promise<boolean>
   transaction<T>(work: (tx: GovernanceWriteTx) => Promise<T>): Promise<T>
   files?: GovernanceFiles
   maxPostSize?: number
@@ -213,7 +214,7 @@ export async function createGovernanceRecord(request: Request, entity: string, d
   let errors: Record<string, string[]>
   try {
     if (entity === "facultad") {
-      errors = (await validateSchema(facultySchema({ updating: false }), input)).errors ?? {}
+      errors = (await validateSchema(facultySchema({ nameAvailable: async (value) => !(await deps.facultyNameTaken(String(value), null)), updating: false }), input)).errors ?? {}
       const logo = logoErrors(logoOf(body), "logotipo", true)
       if (logo.length > 0) errors.logo = logo
     } else if (entity === "carrera") {
@@ -276,7 +277,7 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
   let errors: Record<string, string[]>
   try {
     if (entity === "facultad") {
-      errors = (await validateSchema(facultySchema({ updating: true }), input)).errors ?? {}
+      errors = (await validateSchema(facultySchema({ nameAvailable: async (value) => !(await deps.facultyNameTaken(String(value), recordId)), updating: true }), input)).errors ?? {}
       const value = logoOf(body)
       const logoProblems = logoErrors(value, "logotipo", false)
       if (logoProblems.length > 0) {

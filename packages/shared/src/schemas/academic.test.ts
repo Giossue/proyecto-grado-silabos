@@ -18,6 +18,10 @@ describe("academic schemas", () => {
     expect(await schemaErrors(requirementSchema({ subjectId: UUID, hasSubject: true }), { subject_id: UUID, requirement_id: "01a1c5ba-2222-7000-8000-111111111111" })).toEqual({})
   })
 
+  it("validate a faculty with its unique name", async () => {
+    expect(await schemaErrors(facultySchema({ nameAvailable: async () => false, updating: false }), { nombre: "Ciencias" })).toEqual({ nombre: ["Ya existe una facultad con ese nombre."] })
+  })
+
   it("validate a career with its unique code", async () => {
     const schema = careerSchema({ facultyExists: async () => true, codeAvailable: async () => false, updating: false })
     expect(await schemaErrors(schema, { faculty_id: UUID, code: "ADM", nombre: "Administración" })).toEqual({
