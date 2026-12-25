@@ -7,7 +7,7 @@ export type NotificationEmailConfig = { enabled: boolean; events: string[] }
 // People get one daily summary (dailyDigest) instead of an email per event. NOTIFICATION_EMAIL_EVENTS can still turn single events on.
 export const DEFAULT_EMAIL_EVENTS: string[] = []
 
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 function phpBool(value: string | null | undefined, fallback: boolean): boolean {
   if (value === undefined) return fallback

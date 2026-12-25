@@ -47,7 +47,7 @@ export type InternalNotice = {
 
 function email(scope: NotificationScope, recipient: NotificationRecipient, eventType: string, title: string, message: string): void {
   if (!scope.email.enabled || !scope.email.events.includes(eventType) || !recipient.verified || !wantsEmail(recipient.preferences, eventType)) return
-  const url = `${scope.frontendUrl.replace(/\/+$/, "")}/`
+  const url = `${scope.frontendUrl.replace(/(?<!\/)\/+$/, "")}/`
   scope.afterCommit(() => scope.mail({ mailable: "workflow", to: recipient.email, data: { name: recipient.name, title, body: message, url } }))
 }
 

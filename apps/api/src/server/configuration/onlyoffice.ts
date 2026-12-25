@@ -9,7 +9,7 @@ type Env = Record<string, string | undefined>
 const HEADER = encoded({ alg: "HS256", typ: "JWT" })
 
 export function onlyofficeSettings(env: Env = process.env): OnlyofficeSettings {
-  return { secret: env.ONLYOFFICE_JWT_SECRET ?? "", documentUrl: (env.ONLYOFFICE_DOCUMENT_URL || "http://localhost:8000").replace(/\/+$/, "") }
+  return { secret: env.ONLYOFFICE_JWT_SECRET ?? "", documentUrl: (env.ONLYOFFICE_DOCUMENT_URL || "http://localhost:8000").replace(/(?<!\/)\/+$/, "") }
 }
 
 function encoded(value: unknown): string {

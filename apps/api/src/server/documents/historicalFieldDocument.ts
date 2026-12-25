@@ -69,7 +69,7 @@ export function wordDisplay(value: unknown): string {
 function cardNumber(value: string): string {
   const trimmed = phpTrim(value)
   if (!phpIsNumeric(trimmed) || !trimmed.includes(".")) return trimmed
-  return trimmed.replace(/0+$/, "").replace(/\.$/, "")
+  return trimmed.replace(/(?<!0)0+$/, "").replace(/\.$/, "")
 }
 
 function cardCell(text: string, span: number, rows: number, style: string, bold: boolean, small: boolean, center: boolean): Cell {

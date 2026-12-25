@@ -85,7 +85,7 @@ export async function runDailyDigest(deps: DigestDeps): Promise<number> {
       await deps.mail({
         mailable: "daily",
         to: person.email,
-        data: { name: person.name, lines: summaryLines(notices, syllabi), buttonLabel: "Abrir el sistema", url: `${deps.frontendUrl.replace(/\/+$/, "")}/` },
+        data: { name: person.name, lines: summaryLines(notices, syllabi), buttonLabel: "Abrir el sistema", url: `${deps.frontendUrl.replace(/(?<!\/)\/+$/, "")}/` },
       })
     } catch (error) {
       await deps.release(key)

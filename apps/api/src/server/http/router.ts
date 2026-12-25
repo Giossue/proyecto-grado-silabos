@@ -54,7 +54,7 @@ function rawUrlDecode(path: string): string | null {
 }
 
 export function routesMatching(pathname: string): ApiRoute[] {
-  const decoded = rawUrlDecode(pathname.replace(/\/+$/, "") || "/")
+  const decoded = rawUrlDecode(pathname.replace(/(?<!\/)\/+$/, "") || "/")
   if (decoded === null) return []
   return COMPILED.filter(({ regex }) => regex.test(decoded)).map(({ route }) => route)
 }
@@ -64,7 +64,7 @@ export function routeAllows(request: Request): boolean {
 }
 
 export function routePath(request: Request): string {
-  const trimmed = new URL(request.url).pathname.replace(/^\/+|\/+$/g, "")
+  const trimmed = new URL(request.url).pathname.replace(/^\/+|(?<!\/)\/+$/g, "")
   return trimmed === "" ? "/" : trimmed
 }
 

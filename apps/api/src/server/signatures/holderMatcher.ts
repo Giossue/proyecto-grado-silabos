@@ -14,7 +14,7 @@ export function ascii(name: string): string {
 
 function words(name: string): string[] {
   const clean = ascii(name).toUpperCase().replace(/[^A-Z \t\n\v\f\r]/g, " ")
-  const parts = clean.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "").split(/[ \t\n\v\f\r]+/)
+  const parts = clean.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "").split(/[ \t\n\v\f\r]+/)
   return [...new Set(parts.filter((word) => word !== ""))]
 }
 

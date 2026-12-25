@@ -162,7 +162,7 @@ function nesting(value: unknown): number {
 }
 
 function decodedArguments(raw: string): PhpRecord | null {
-  if (raw.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "") === "") return {}
+  if (raw.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "") === "") return {}
   let decoded: unknown
   try {
     decoded = phpJsonDecode(raw)
@@ -175,7 +175,7 @@ function decodedArguments(raw: string): PhpRecord | null {
 }
 
 function phpTrim(value: string): string {
-  return value.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+  return value.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
 }
 
 function failure(status: number, body: string): AiProviderError {

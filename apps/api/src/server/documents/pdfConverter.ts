@@ -12,7 +12,7 @@ const DEFAULT_CONCURRENCY = 2
 export function converterSettings(env: Env = process.env): ConverterSettings {
   const timeout = Number.parseInt(env.COLLABORA_TIMEOUT ?? "90", 10)
   const concurrency = Number(env.COLLABORA_CONCURRENCY ?? DEFAULT_CONCURRENCY)
-  return { url: (env.COLLABORA_URL ?? "").replace(/\/+$/, ""), timeoutSeconds: Number.isNaN(timeout) ? 0 : timeout, concurrency: Number.isInteger(concurrency) && concurrency > 0 ? concurrency : DEFAULT_CONCURRENCY }
+  return { url: (env.COLLABORA_URL ?? "").replace(/(?<!\/)\/+$/, ""), timeoutSeconds: Number.isNaN(timeout) ? 0 : timeout, concurrency: Number.isInteger(concurrency) && concurrency > 0 ? concurrency : DEFAULT_CONCURRENCY }
 }
 
 export function converterEnabled(settings: ConverterSettings): boolean {

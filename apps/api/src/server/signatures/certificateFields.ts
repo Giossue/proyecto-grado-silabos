@@ -79,7 +79,7 @@ export function secondsOf(date: Date): number {
 }
 
 export function phpTrim(value: string): string {
-  return value.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+  return value.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
 }
 
 export function mbSubstr(value: string, length: number): string {

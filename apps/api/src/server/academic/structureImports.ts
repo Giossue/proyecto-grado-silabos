@@ -122,7 +122,7 @@ function modalityLookup(): PhpMap<string> {
 }
 
 export function unitFromText(text: string): string | null {
-  const lower = text.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "").toLowerCase()
+  const lower = text.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "").toLowerCase()
   if (lower === "") return null
   if (lower in CURRICULAR_UNITS) return lower
   const plain = lower.replace(/[áéíóú]/g, (character) => ({ á: "a", é: "e", í: "i", ó: "o", ú: "u" })[character] ?? character)
@@ -135,7 +135,7 @@ export function unitFromText(text: string): string | null {
 function codes(value: string): string[] {
   return value
     .split(/[,;\n]+/)
-    .map((code) => code.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, ""))
+    .map((code) => code.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, ""))
     .filter((code) => code !== "")
 }
 
@@ -188,8 +188,8 @@ async function checkCareers(rows: ImportRow[], deps: StructureImportDeps): Promi
     const values = row.values
     const errors: string[] = []
     const facultyId = faculties.get(importKey(values.facultad)) ?? null
-    const code = values.codigo.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
-    const name = values.nombre.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+    const code = values.codigo.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
+    const name = values.nombre.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
     const codeKey = importKey(code)
     if (facultyId === null) errors.push("La facultad no existe o está inactiva.")
     if (code === "" || phpLength(code) > 80) errors.push("El código es obligatorio y admite hasta 80 caracteres.")
@@ -255,20 +255,20 @@ async function checkCurriculum(rows: ImportRow[], malla: ImportMalla, deps: Stru
   for (const row of rows) {
     const values = row.values
     const errors: string[] = []
-    const code = values.codigo.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+    const code = values.codigo.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
     const codeKey = importKey(code)
     if (code === "" || phpLength(code) > 80) errors.push("El código es obligatorio y admite hasta 80 caracteres.")
     else if (!CODE_PATTERN.test(code)) errors.push(CODE_FORMAT_MESSAGE)
     else if (existing.has(codeKey)) errors.push("La malla ya tiene una materia con este código.")
     else if (seen.has(codeKey)) errors.push(`El código se repite en la fila ${seen.get(codeKey)}.`)
     if (!seen.has(codeKey)) seen.set(codeKey, row.line)
-    const name = values.nombre.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+    const name = values.nombre.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
     if (name === "" || phpLength(name) > 180) errors.push("El nombre es obligatorio y admite hasta 180 caracteres.")
-    const cycle = values.ciclo.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+    const cycle = values.ciclo.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
     if (!ctypeDigit(cycle) || phpIntValue(cycle) < 1 || phpIntValue(cycle) > malla.cycleCount) errors.push(`El ciclo debe estar entre 1 y ${malla.cycleCount}.`)
     const unit = unitFromText(values.unidad)
     if (unit === null) errors.push("La unidad de organización no es válida.")
-    const modalityText = values.modalidad.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+    const modalityText = values.modalidad.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
     const modality = modalityText === "" ? null : (modalities.get(importKey(values.modalidad)) ?? null)
     if (modalityText !== "" && modality === null) errors.push("La modalidad no es válida.")
     const syllabusKey = importKey(values.genera_silabo)
@@ -280,7 +280,7 @@ async function checkCurriculum(rows: ImportRow[], malla: ImportMalla, deps: Stru
       ["aa", "Horas AA"],
       ["creditos", "Créditos"],
     ]) {
-      const value = values[key].replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "").replace(/,/g, ".")
+      const value = values[key].replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "").replace(/,/g, ".")
       if (!phpIsNumeric(value) || phpAddZero(value) < 0) errors.push(`${label} debe ser un número mayor o igual a 0.`)
       numbers[key] = phpIsNumeric(value) ? phpAddZero(value) : 0
     }

@@ -67,7 +67,7 @@ export interface CoordinationReviewRepository {
 export type CoordinationReviewDeps = { bridge: BridgeDeps; reviews: CoordinationReviewRepository }
 
 const PER_PAGE = 20
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 export function defaultCoordinationReviewDeps(prisma: PrismaService): CoordinationReviewDeps {
   return { bridge: defaultBridgeDeps(), reviews: createCoordinationReviewRepository(prisma) }

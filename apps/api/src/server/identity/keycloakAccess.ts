@@ -13,7 +13,7 @@ export type InstitutionalAccess = {
 // carrera. Administración asigna Administrador o Bibliotecario, y el coordinador agrega a los docentes a su carrera.
 const STAFF_GROUPS = new Set(["d_titulares", "d_contratados", "d_nivelacion", "administrativos"])
 
-const groupKey = (group: string) => group.trim().replace(/^\/+|\/+$/g, "").toLowerCase()
+const groupKey = (group: string) => group.trim().replace(/^\/+|(?<!\/)\/+$/g, "").toLowerCase()
 
 export function isUebStaff(groups: string[]): boolean {
   return groups.some((group) => STAFF_GROUPS.has(groupKey(group)))

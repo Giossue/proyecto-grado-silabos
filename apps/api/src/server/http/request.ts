@@ -1,4 +1,4 @@
-const TRIMMED = /^[\s﻿​‎]+|[\s﻿​‎]+$/gu
+const TRIMMED = /^[\s﻿​‎]+|(?<![\s﻿​‎])[\s﻿​‎]+$/gu
 
 export function trimInput(value: string): string {
   return value.replace(TRIMMED, "")
@@ -27,7 +27,7 @@ export function requestRoot(request: Request): string {
 }
 
 export function requestUrl(request: Request): string {
-  return `${requestRoot(request)}${new URL(request.url).pathname.replace(/\/+$/, "")}`
+  return `${requestRoot(request)}${new URL(request.url).pathname.replace(/(?<!\/)\/+$/, "")}`
 }
 
 export function expectsJson(request: Request): boolean {

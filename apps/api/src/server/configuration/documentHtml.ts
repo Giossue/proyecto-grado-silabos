@@ -249,7 +249,7 @@ function flushInline(blocks: PhpRecord[], buffer: PhpRecord[]): PhpRecord[] {
   const last = buffer[buffer.length - 1]
   let pending = buffer
   if (last && last.type === "text" && typeof last.text === "string") {
-    const text = last.text.replace(/\n+$/, "")
+    const text = last.text.replace(/(?<!\n)\n+$/, "")
     pending = text === "" ? buffer.slice(0, -1) : [...buffer.slice(0, -1), { ...last, text }]
   }
   if (pending.length > 0) blocks.push({ type: "paragraph", content: pending })

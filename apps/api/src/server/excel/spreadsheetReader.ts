@@ -27,7 +27,7 @@ type Cell = { empty: boolean; text: string }
 
 const EMPTY: Cell = { empty: true, text: "" }
 const OPAQUE: Cell = { empty: false, text: "" }
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 const BUILTIN_DATE_FORMATS: Record<number, string> = {
   14: "m/d/yyyy",
   15: "d-mmm-yy",
@@ -115,7 +115,7 @@ export function phpFloatString(value: number): string {
   const [mantissa, exponentText] = value.toExponential(13).split("e")
   const exponent = Number(exponentText)
   const negative = mantissa.startsWith("-")
-  const digits = mantissa.replace("-", "").replace(".", "").replace(/0+$/, "") || "0"
+  const digits = mantissa.replace("-", "").replace(".", "").replace(/(?<!0)0+$/, "") || "0"
   const sign = negative ? "-" : ""
   if (exponent < -4 || exponent >= 14) {
     const rest = digits.slice(1) || "0"
@@ -367,7 +367,7 @@ function firstSheet(bytes: Buffer, entries: ZipEntry[], links: Element[]): Docum
 }
 
 export function normalizeHeader(value: string): string {
-  return ascii(value).toLowerCase().replace(/^[\s﻿​‎]+|[\s﻿​‎]+$/gu, "")
+  return ascii(value).toLowerCase().replace(/^[\s﻿​‎]+|(?<![\s﻿​‎])[\s﻿​‎]+$/gu, "")
 }
 
 function headerMap(cells: string[], columns: ImportColumns, optional: string[]): Map<string, number | null> {

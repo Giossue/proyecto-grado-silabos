@@ -33,7 +33,7 @@ function slug(title: string): string {
     .toLowerCase()
     .replace(/[^_A-Za-z0-9\s]+/g, "")
     .replace(/[_\s]+/g, "_")
-    .replace(/^_+|_+$/g, "")
+    .replace(/^_+|(?<!_)_+$/g, "")
 }
 
 export function tableKey(name: string, fallback: string, used: unknown[]): string {

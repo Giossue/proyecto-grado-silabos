@@ -107,7 +107,7 @@ export async function issueInvitation(ctx: ActionContext, target: Account): Prom
   const grant = await ctx.tx.invitationRole(user.id)
   const roleName = grant === null ? "Usuario" : ROLE_LABELS[grant.role]
   const careerName = grant?.careerLabel ?? null
-  const activationUrl = `${ctx.services.frontendUrl().replace(/\/+$/, "")}/activar-cuenta?token=${encodeURIComponent(token)}`
+  const activationUrl = `${ctx.services.frontendUrl().replace(/(?<!\/)\/+$/, "")}/activar-cuenta?token=${encodeURIComponent(token)}`
   const mail: QueuedMail = { mailable: "activation", to: user.email, data: { name: user.name, roleName, activationUrl, careerName } }
   ctx.afterCommit(() => ctx.services.queueMail(mail))
 }
@@ -233,7 +233,7 @@ function isUniqueViolation(error: unknown): boolean {
 
 export async function createCareerTeacher(ctx: ActionContext, data: { name: string; email: string }, careerId: string): Promise<{ created: boolean; attached: boolean }> {
   const { tx } = ctx
-  const email = data.email.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "").toLowerCase()
+  const email = data.email.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "").toLowerCase()
   let user = await tx.lockAccountByEmail(email)
   let created = false
   if (user === null) {

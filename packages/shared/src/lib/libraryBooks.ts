@@ -1,3 +1,4 @@
+import { trimEnds } from "./trimEnds"
 import { LIBRARY_COMMENT_REASONS, OTHER_REASON } from "../schemas/library"
 import { RESPONSE_NODE, TABLE_KIND } from "./responseKinds"
 import { isTable, printedCopies, tableAnswered } from "./responseTable"
@@ -55,7 +56,7 @@ export function bookReasons(codes: readonly string[], other: string | null): str
   const reasons = Object.keys(LIBRARY_COMMENT_REASONS)
     .filter((code) => code !== OTHER_REASON && codes.includes(code))
     .map((code) => lowerFirst(LIBRARY_COMMENT_REASONS[code]!))
-  const written = withoutSemicolons((other ?? "").trim()).replace(/[. ]+$/, "")
+  const written = trimEnds(withoutSemicolons((other ?? "").trim()), ". ", { start: false })
   if (codes.includes(OTHER_REASON) && written) reasons.push(lowerFirst(written))
   return spanishList(reasons)
 }

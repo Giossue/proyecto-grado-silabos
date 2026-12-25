@@ -1,3 +1,4 @@
+import { trimEnds } from "./trimEnds"
 import { formQuestions, type FormQuestion, type TemplateForm } from "../schemas/templateForm"
 import type { TemplateAnswers } from "./templateAnswers"
 
@@ -22,10 +23,12 @@ const TYPO_WORD_LENGTH = 5
 const withoutAccents = (text: string): string => text.normalize("NFD").replace(/[\u0300\u0301\u0308]/gu, "").normalize("NFC").toLowerCase()
 
 /** Solo se quitan signos que no dicen nada en los bordes de cada palabra: «> 50» y «< 50», «A+» y «A-» o «1.5» y «15» siguen siendo distintos. */
+const LOOSE_SIGNS = ".,;:¡!¿?\"'«»“”‘’()[]"
+
 const wordsOf = (text: string): string[] =>
   withoutAccents(text)
     .split(/\s+/u)
-    .map((word) => word.replace(/^[.,;:¡!¿?"'«»“”‘’()[\]]+|[.,;:¡!¿?"'«»“”‘’()[\]]+$/gu, ""))
+    .map((word) => trimEnds(word, LOOSE_SIGNS))
     .filter(Boolean)
 
 const sameWords = (left: string, right: string): boolean => {

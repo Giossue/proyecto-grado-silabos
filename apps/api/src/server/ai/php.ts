@@ -75,7 +75,7 @@ export function strLimit(value: string, limit = 100, end = "..."): string {
     width += next
     result += character
   }
-  return result.replace(/[ \t\n\r\0\x0B]+$/, "") + end
+  return result.replace(/(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/, "") + end
 }
 
 const LETTERS: Record<string, string> = {

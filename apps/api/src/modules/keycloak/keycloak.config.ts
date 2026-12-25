@@ -42,7 +42,7 @@ export function keycloakSettings(env: Environment = process.env): KeycloakSettin
   if (!enabled.data) return { enabled: false }
   const parsed = keycloakEnvironment.safeParse(blankAsMissing(env))
   if (!parsed.success) throw new Error(`Invalid Keycloak configuration: ${[...new Set(parsed.error.issues.map((issue) => issue.path.join(".")))].join(", ")}.`)
-  const web = frontendUrl(env).replace(/\/+$/, "")
+  const web = frontendUrl(env).replace(/(?<!\/)\/+$/, "")
   const loginUrl = `${web}/ingresar`
   return {
     enabled: true,

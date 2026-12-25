@@ -11,7 +11,7 @@ import { collapseNameColumns, fullName, ROLE_ADMINISTRATOR, ROLE_COORDINATOR, RO
 import { createCareerTeacher, RESEND, removeCareerTeacher, resendActivation, type Account } from "./accounts"
 import { bindAccount, blank, perform, stringOf, type IdentityWriteDeps } from "./accountWrites"
 
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 function teacherCareer(session: AppSession, deps: IdentityWriteDeps, requestedCareerId: string | null): Promise<string | Response> {
   return resolveCareerScope(session, requestedCareerId, activeCareerId((careerId) => deps.accounts.activeCareer(careerId)))

@@ -60,7 +60,7 @@ export type TeacherSyllabusDeps = { bridge: BridgeDeps; syllabi: TeacherSyllabus
 const PER_PAGE = 20
 const names = new Intl.Collator("es", { numeric: true, sensitivity: "base" })
 const FILTER_STATES = [...SYLLABUS_STATES, ...SYLLABUS_VISIBLE_STATUSES]
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 export function defaultTeacherSyllabusDeps(prisma: PrismaService): TeacherSyllabusDeps {
   return { bridge: defaultBridgeDeps(), syllabi: createTeacherSyllabusRepository(prisma), versions: versionQueriesOn(prisma) }

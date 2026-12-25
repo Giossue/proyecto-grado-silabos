@@ -1,3 +1,4 @@
+import { trimEnds } from "../lib/trimEnds"
 import { z } from "zod"
 import { isValidCedula } from "../lib/cedula"
 import { emailField, type UniqueCheck } from "./account"
@@ -9,12 +10,11 @@ export const NAME_MAX_LENGTH = 90
 export const ROLE_CODES = ["administrador", "coordinador", "docente", "bibliotecario"] as const
 export const INSTITUTIONAL_ROLES: readonly string[] = ["administrador", "bibliotecario"]
 
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
 const PCRE_SPACES = /[\t\n\v\f\r \x85\xa0\u{1680}\u{2000}-\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}]+/gu
 const NAME_PART = /^[\p{L}\p{M}]+(?:[ '’-][\p{L}\p{M}]+)*$/u
 
 export function collapseName(value: string): string {
-  return value.replace(PHP_TRIM, "").replace(PCRE_SPACES, " ")
+  return trimEnds(value, " \t\n\r\0\x0B").replace(PCRE_SPACES, " ")
 }
 
 export function isValidNamePart(value: string): boolean {

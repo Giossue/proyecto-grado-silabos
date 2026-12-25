@@ -115,7 +115,7 @@ function phpIntCast(value: string): number {
 
 function dirname(path: string): string {
   if (!path.includes("/")) return "."
-  const trimmed = path.replace(/\/+$/, "")
+  const trimmed = path.replace(/(?<!\/)\/+$/, "")
   const index = trimmed.lastIndexOf("/")
   if (index < 0) return "."
   if (index === 0) return "/"
@@ -123,7 +123,7 @@ function dirname(path: string): string {
 }
 
 function basename(path: string): string {
-  const trimmed = path.replace(/\/+$/, "")
+  const trimmed = path.replace(/(?<!\/)\/+$/, "")
   return trimmed.slice(trimmed.lastIndexOf("/") + 1)
 }
 
@@ -315,7 +315,7 @@ function richText(element: Element | null, main: string): string {
 }
 
 function numericString(value: string): string {
-  const trimmed = value.replace(/^[ \t\n\r\v\f]+|[ \t\n\r\v\f]+$/g, "")
+  const trimmed = value.replace(/^[ \t\n\r\v\f]+|(?<![ \t\n\r\v\f])[ \t\n\r\v\f]+$/g, "")
   if (/^[+-]?\d+$/.test(trimmed)) {
     const big = BigInt(trimmed)
     if (big <= BigInt("9223372036854775807") && big >= BigInt("-9223372036854775808")) return big.toString()

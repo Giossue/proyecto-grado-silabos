@@ -62,7 +62,7 @@ export type LibraryReviewDeps = { bridge: BridgeDeps; reviews: LibraryReviewRepo
 
 const PER_PAGE = 20
 const UUID = /^[\da-fA-F]{8}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{4}-[\da-fA-F]{12}$/
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 class QueryFailed extends Error {}
 

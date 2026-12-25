@@ -52,7 +52,7 @@ export class SharedStrings {
     let body = ""
     for (const text of this.indexes.keys()) {
       const escaped = ooxmlText(text)
-      const space = escaped !== escaped.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "") ? ' xml:space="preserve"' : ""
+      const space = escaped !== escaped.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "") ? ' xml:space="preserve"' : ""
       body += `<si><t${space}>${xmlText(escaped)}</t></si>`
     }
     return `${XML_HEADER}<sst xmlns="${MAIN}" uniqueCount="${this.indexes.size}">${body}</sst>`

@@ -93,12 +93,12 @@ function rejectRevision(message: string): never {
 }
 
 function phpTrim(value: string): string {
-  return value.replace(/^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g, "")
+  return value.replace(/^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g, "")
 }
 
 export function commentText(codes: string[], other: string | null, bookLines: string[] = []): string {
   const parts = [...bookLines, ...codes.filter((code) => code !== OTHER).map((code) => LIBRARY_COMMENT_REASONS[code])]
-  if (codes.includes(OTHER)) parts.push(phpTrim(other ?? "").replace(/[. ]+$/, ""))
+  if (codes.includes(OTHER)) parts.push(phpTrim(other ?? "").replace(/(?<![. ])[. ]+$/, ""))
   return `${parts.join("; ")}.`
 }
 

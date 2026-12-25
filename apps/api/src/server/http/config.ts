@@ -6,7 +6,7 @@ export function strSlug(title: string): string {
     .replace(/@/g, "-at-")
     .replace(/[^-\p{L}\p{N}\s]+/gu, "")
     .replace(/[-\s]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-+|(?<!-)-+$/g, "")
     .toLowerCase()
 }
 

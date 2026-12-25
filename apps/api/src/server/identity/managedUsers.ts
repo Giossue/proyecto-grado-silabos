@@ -39,7 +39,7 @@ export const ROLE_NAMES: [string, string][] = [
 const PER_PAGE = 20
 const STATUSES = ["active", "pending", "inactive"]
 const ROLE_CODES = ROLE_NAMES.map(([code]) => code)
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 const roleName = (code: string) => ROLE_NAMES.find(([role]) => role === code)?.[1] ?? code
 const stringOrNull = (value: PhpValue | undefined) => (typeof value === "string" ? value : null)

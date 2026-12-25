@@ -135,7 +135,7 @@ export function mbStrlen(value: string): number {
 }
 
 export function phpTrim(value: string): string {
-  return value.replace(/^[ \t\n\r\0\v]+|[ \t\n\r\0\v]+$/g, "")
+  return value.replace(/^[ \t\n\r\0\v]+|(?<![ \t\n\r\0\v])[ \t\n\r\0\v]+$/g, "")
 }
 
 const OBJECT = Symbol("php-object")

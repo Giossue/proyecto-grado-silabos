@@ -23,7 +23,7 @@ const fileName = (value: string): string =>
     .replace(/[\\/:*?"<>|\p{Cc}]+/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/[. ]+$/, "") || "Sin nombre"
+    .replace(/(?<![. ])[. ]+$/, "") || "Sin nombre"
 
 export function archiveNames(syllabi: Pick<ArchivedSyllabus, "subject" | "parallel" | "career" | "period">[]): string[] {
   const severalPeriods = new Set(syllabi.map((item) => item.period)).size > 1

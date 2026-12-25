@@ -8,7 +8,7 @@ export function strSlug(title: string): string {
     .toLowerCase()
     .replace(/[^-\p{L}\p{N}\s]+/gu, "")
     .replace(/[-\s]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-+|(?<!-)-+$/g, "")
 }
 
 const STAMP_PARTS = ["year", "month", "day", "hour", "minute", "second"] as const

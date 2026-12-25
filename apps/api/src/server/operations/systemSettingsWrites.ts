@@ -31,7 +31,7 @@ function filled(value: PhpValue | undefined): boolean {
 }
 
 function sectionValues(section: string, input: PhpArray): SettingRow[] {
-  const url = (name: string) => (filled(input[name]) ? phpString(input[name]).replace(/\/+$/, "") : null)
+  const url = (name: string) => (filled(input[name]) ? phpString(input[name]).replace(/(?<!\/)\/+$/, "") : null)
   if (section === "notificaciones") {
     return [
       { field: "notifications.emails", value: phpBoolean(input.emails) },

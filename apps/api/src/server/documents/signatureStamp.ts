@@ -10,7 +10,7 @@ const ROW_HEIGHT = QR_SIZE + 22
 const DATE = new Intl.DateTimeFormat("es-EC", { dateStyle: "long", timeStyle: "short", timeZone: "America/Guayaquil" })
 
 export function verificationUrl(baseUrl: string, code: string): string {
-  return `${baseUrl.replace(/\/+$/, "")}/verificar/firma/${code}`
+  return `${baseUrl.replace(/(?<!\/)\/+$/, "")}/verificar/firma/${code}`
 }
 
 function printable(font: PDFFont, text: string): string {

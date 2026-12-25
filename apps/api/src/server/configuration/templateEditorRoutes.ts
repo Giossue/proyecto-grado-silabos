@@ -67,7 +67,7 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
       region: "es-ES",
       user: { id: session.user.id, name: profile?.name ?? "" },
       customization: { unit: "cm", compactHeader: true, autosave: false, comments: false, feedback: false, help: false, uiTheme: "theme-ueb" },
-      plugins: { autostart: [FIELDS_PLUGIN], pluginsData: [`${frontendUrl().replace(/\/+$/, "")}/onlyoffice-campos/config.json`] },
+      plugins: { autostart: [FIELDS_PLUGIN], pluginsData: [`${frontendUrl().replace(/(?<!\/)\/+$/, "")}/onlyoffice-campos/config.json`] },
     },
   }
   const response = apiJson({ script: EDITOR_SCRIPT, configuracion: { ...configuracion, token: signJwt(configuracion, secret) } })

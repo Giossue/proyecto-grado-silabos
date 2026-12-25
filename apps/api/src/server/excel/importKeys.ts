@@ -7,7 +7,7 @@ const INTEGER_KEY = /^(0|-?[1-9]\d*)$/
 
 export function importKey(value: string): string {
   const text = ascii(value.replace(UNICODE_SPACES, " ")).toLowerCase()
-  return text.replace(/^[\s﻿​‎]+|[\s﻿​‎]+$/gu, "").replace(/(\s|ㅤ|ᅠ)+/gu, " ")
+  return text.replace(/^[\s﻿​‎]+|(?<![\s﻿​‎])[\s﻿​‎]+$/gu, "").replace(/(\s|ㅤ|ᅠ)+/gu, " ")
 }
 
 export function phpKey(key: string): PhpKey {

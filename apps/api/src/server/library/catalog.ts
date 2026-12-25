@@ -59,7 +59,7 @@ const NOT_REACHABLE = "El catálogo de la biblioteca no está disponible."
 const FAILED = "No fue posible consultar el catálogo de la biblioteca."
 const ERROR_STATUS = "El catálogo de la biblioteca respondió con un error."
 const UNREADABLE = "El catálogo de la biblioteca devolvió una respuesta que no se pudo leer."
-const PHP_TRIM = /^[ \t\n\r\0\x0B]+|[ \t\n\r\0\x0B]+$/g
+const PHP_TRIM = /^[ \t\n\r\0\x0B]+|(?<![ \t\n\r\0\x0B])[ \t\n\r\0\x0B]+$/g
 
 export function pageMeta(page: CatalogPage) {
   const from = page.books.length === 0 ? null : (page.page - 1) * page.perPage + 1
@@ -81,7 +81,7 @@ function clean(value: string): string {
   return value
     .replace(/\s+/gu, " ")
     .replace(PHP_TRIM, "")
-    .replace(/^[ \t/:;,.]+|[ \t/:;,.]+$/g, "")
+    .replace(/^[ \t/:;,.]+|(?<![ \t/:;,.])[ \t/:;,.]+$/g, "")
 }
 
 function document(xml: string): Document | null {
@@ -293,7 +293,7 @@ class KohaPublicCatalog implements BibliographicCatalog {
   }
 
   private url(path: string): string | null {
-    const base = this.settings.baseUrl.replace(/\/+$/, "")
+    const base = this.settings.baseUrl.replace(/(?<!\/)\/+$/, "")
     return base === "" ? null : `${base}${path}`
   }
 

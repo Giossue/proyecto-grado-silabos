@@ -66,7 +66,7 @@ export function templatePresentationOf(definition: TemplateDefinition, logos: { 
 export function identificationNumber(value: string): string {
   const trimmed = value.trim()
   if (!/^[ \t\n\r\v\f]*[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?[ \t\n\r\v\f]*$/.test(trimmed) || !trimmed.includes(".")) return trimmed
-  return trimmed.replace(/0+$/, "").replace(/\.+$/, "")
+  return trimmed.replace(/(?<!0)0+$/, "").replace(/\.+$/, "")
 }
 
 function variableValue(variable: PhpRecord, raw: unknown): string {
