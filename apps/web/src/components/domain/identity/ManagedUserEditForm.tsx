@@ -158,13 +158,11 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, o
           {user.roles.length > 1 ? (
             <Field>
               <FieldLabel>Roles vigentes</FieldLabel>
-              <ul className="flex flex-col gap-2">
+              <ul className="divide-y rounded-md border text-sm">
                 {user.roles.map((role) => (
-                  <li key={role.id} className="flex items-center justify-between gap-2 text-sm">
-                    <span>
-                      {role.name}
-                      {role.career_name ? <span className="text-muted-foreground"> · {role.career_name}</span> : null}
-                    </span>
+                  <li key={role.id} className="flex min-h-12 items-center gap-4 px-3 py-2">
+                    <span className="shrink-0 font-semibold">{role.name}</span>
+                    <span className="ml-auto min-w-0 text-right wrap-break-word text-muted-foreground">{role.career_name ?? "Todas las carreras"}</span>
                     {own && role.code === "administrador" ? null : (
                       <Button
                         type="button"
