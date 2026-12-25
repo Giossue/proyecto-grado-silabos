@@ -148,7 +148,7 @@ function fakeTx(world: FakeIdentity): AccountTx {
     lockAdministrators: async () => undefined,
     isEffectiveAdministrator: async (userId) => effective(userId).some((row) => row.role === "administrador"),
     otherActiveAdministratorExists: async (userId) =>
-      world.grants.some((row) => row.active && row.userId !== userId && row.role === "administrador" && find(row.userId)?.active),
+      world.grants.some((row) => row.active && row.userId !== userId && row.role === "administrador" && find(row.userId)?.active && find(row.userId)?.verified),
     syllabiInProgress: async (userId) => world.inProgress[userId] ?? [],
     hasActiveInvitation: async (userId, now) => activeInvitation(world, userId, now),
     async invalidateInvitations(userId, now) {

@@ -140,7 +140,7 @@ export function accountTx(db: Db): AccountTx {
       hasRows(
         rows(
           db,
-          Prisma.sql`select "asignacion_rol_id" from "asignaciones_rol" where (${ACTIVE_GRANT} and "asignaciones_rol"."usuario_id" <> ${userId} and "asignaciones_rol"."rol" = ${"administrador"} and exists (select "usuario_id" from "usuarios" where ("asignaciones_rol"."usuario_id" = "usuarios"."usuario_id" and "usuarios"."usuario_activo" = ${true}))) limit ${1}`,
+          Prisma.sql`select "asignacion_rol_id" from "asignaciones_rol" where (${ACTIVE_GRANT} and "asignaciones_rol"."usuario_id" <> ${userId} and "asignaciones_rol"."rol" = ${"administrador"} and exists (select "usuario_id" from "usuarios" where ("asignaciones_rol"."usuario_id" = "usuarios"."usuario_id" and "usuarios"."usuario_activo" = ${true} and "usuarios"."correo_verificado_en" is not null))) limit ${1}`,
         ),
       ),
     async syllabiInProgress(userId) {

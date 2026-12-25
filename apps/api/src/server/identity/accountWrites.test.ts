@@ -419,6 +419,18 @@ describe("DELETE /api/v1/admin/users/{user}/roles/{assignment}", () => {
     expect(activeRoles(test, TEACHER)).toContain("administrador")
   })
 
+  it("does not count an invited administrator who never activated the account", async () => {
+    const test = seeded()
+    const invited = "01a1c5bc-1111-7000-8000-00000000000d"
+    test.identity.accounts.push(account({ id: invited, verified: false }))
+    test.identity.grants.push(grant({ id: "01a1c5bc-1111-7000-8000-0000000000d1", userId: invited, role: "administrador", careerId: null }))
+    test.identity.grants.push(grant({ id: "01a1c5bc-1111-7000-8000-0000000000d2", userId: TEACHER, role: "administrador", careerId: null }))
+    test.identity.grants.find((row) => row.id === ACTOR_ROLE)!.active = false
+    const response = await update(test, TEACHER, { ...identityOf(TEACHER, test), active: false })
+    test.identity.grants.find((row) => row.id === ACTOR_ROLE)!.active = true
+    expect((await response.json()).errors).toEqual({ active: ["Es la única cuenta de administración activa. Nombre otra antes de desactivarla."] })
+  })
+
   it("refuses the only role, a role of another account and a non administrator", async () => {
     const test = seeded()
     expect((await (await remove(test, COORDINATOR, COORDINATOR_ROLE)).json()).errors).toEqual({
