@@ -59,15 +59,15 @@ export function templateFormTxOn(db: Db): TemplateFormTx {
       await db.$executeRaw`update plantilla_silabo set documento_archivo_id = ${objectId}::uuid where plantilla_id = ${templateId}::uuid`
     },
     async deleteUnusedDocuments(keepId) {
-      // Las fechas evitan abrir el contenido de cada envío: un Word solo pudo usarse después de guardarse.
+      // Un Word solo pudo usarse después de guardarse: el «case» mira primero la fecha y no abre el contenido de los sílabos más antiguos.
       return db.$queryRaw<StoredTemplateDocument[]>`delete from archivos where categoria = 'documento_plantilla' and archivo_id <> ${keepId}::uuid
-          and not exists (select 1 from revisiones_silabo revision where revision.enviado_en >= archivos.almacenado_en - interval '1 day'
-            and revision.contenido_enviado -> 'word_document' ->> 'id' = archivos.archivo_id::text)
+          and not exists (select 1 from revisiones_silabo revision
+            where case when revision.enviado_en >= archivos.almacenado_en - interval '1 day' then revision.contenido_enviado -> 'word_document' ->> 'id' = archivos.archivo_id::text end)
           and not exists (select 1 from silabos
               inner join convocatorias_carreras convocatoria on convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id
               inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
-            where coalesce(proceso.finalizada_en, now()) >= archivos.almacenado_en - interval '1 day'
-              and silabos.datos_academicos_silabo -> 'closed_document' -> 'word_document' ->> 'id' = archivos.archivo_id::text)
+            where case when coalesce(proceso.finalizada_en, now()) >= archivos.almacenado_en - interval '1 day'
+              then silabos.datos_academicos_silabo -> 'closed_document' -> 'word_document' ->> 'id' = archivos.archivo_id::text end)
         returning archivo_id::text as id, disco as disk, ruta_archivo as path`
     },
   }

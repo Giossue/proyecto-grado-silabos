@@ -130,10 +130,11 @@ describe("closing transaction statements", () => {
     expect(cleared[0]).toMatch(/pausado_en = null, finalizada_en = clock_timestamp\(\)/)
   })
 
-  it("locks the convocations, where new parallels wait, and then the open syllabi", async () => {
+  it("locks the template, so its Word is not deleted meanwhile, the convocations, where new parallels wait, and then the open syllabi", async () => {
     const statements = await closing((tx) => tx.lockOpenSyllabi(PROCESS))
-    expect(statements[0]).toMatch(/from convocatorias_carreras where convocatoria_universidad_id = \$1::uuid order by convocatoria_carrera_id asc for update$/)
-    expect(statements[1]).toMatch(/for update of silabos$/)
+    expect(statements[0]).toBe("select plantilla_id from plantilla_silabo for share")
+    expect(statements[1]).toMatch(/from convocatorias_carreras where convocatoria_universidad_id = \$1::uuid order by convocatoria_carrera_id asc for update$/)
+    expect(statements[2]).toMatch(/for update of silabos$/)
   })
 
   it("keeps in each syllabus who sent it, or else its teacher, and the names of its career and faculty", async () => {

@@ -89,7 +89,7 @@ describe("template form store", () => {
       { sql: "update plantilla_silabo set documento_archivo_id = ?::uuid where plantilla_id = ?::uuid", values: [OBJECT_ID, TEMPLATE_ID] },
       {
         sql: expect.stringMatching(
-          /^delete from archivos where categoria = 'documento_plantilla' and archivo_id <> \?::uuid and not exists \(select 1 from revisiones_silabo .*contenido_enviado -> 'word_document' ->> 'id' = archivos\.archivo_id::text\) and not exists \(select 1 from silabos .*-> 'closed_document' -> 'word_document' ->> 'id' = archivos\.archivo_id::text\) returning archivo_id::text as id, disco as disk, ruta_archivo as path$/,
+          /^delete from archivos where categoria = 'documento_plantilla' and archivo_id <> \?::uuid and not exists \(select 1 from revisiones_silabo .*contenido_enviado -> 'word_document' ->> 'id' = archivos\.archivo_id::text end\) and not exists \(select 1 from silabos .*-> 'closed_document' -> 'word_document' ->> 'id' = archivos\.archivo_id::text end\) returning archivo_id::text as id, disco as disk, ruta_archivo as path$/,
         ) as unknown as string,
         values: [OBJECT_ID],
       },

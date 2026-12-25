@@ -27,6 +27,8 @@ function closingTx(executor: Db): ClosingTx {
         where convocatorias_universidad.convocatoria_universidad_id = ${id}::uuid`
     },
     async lockOpenSyllabi(processId) {
+      // Quien guarda un Word espera a que terminen las copias: así ve cuáles lo usan y no lo borra.
+      await executor.$queryRaw(Prisma.sql`select plantilla_id from plantilla_silabo for share`)
       await executor.$queryRaw(Prisma.sql`select convocatoria_carrera_id::text as id from convocatorias_carreras
         where convocatoria_universidad_id = ${processId}::uuid order by convocatoria_carrera_id asc for update`)
       const rows = await rowsOf<{ id: string; context: string | null }>(
