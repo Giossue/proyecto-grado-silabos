@@ -65,7 +65,7 @@ describe("SetupChecklist", () => {
   })
 
   it("es un botón de la barra superior con punto rojo mientras hay pasos pendientes, como Notificaciones", async () => {
-    localStorage.setItem("setup-checklist-seen:undefined:undefined", "1")
+    localStorage.setItem("silabos:lista-vista", JSON.stringify(["undefined:undefined"]))
     const view = await mount()
     expect(button()?.getAttribute("aria-label")).toBe("Antes de empezar: hay pasos sin completar")
     expect(dot()).not.toBeNull()
@@ -104,7 +104,7 @@ describe("SetupChecklist", () => {
   })
 
   it("con pasos pendientes, pedir abrirla despliega la lista", async () => {
-    localStorage.setItem("setup-checklist-seen:undefined:undefined", "1")
+    localStorage.setItem("silabos:lista-vista", JSON.stringify(["undefined:undefined"]))
     const info = vi.spyOn(toast, "info")
     const view = await mount()
     const panel = () => document.querySelector<HTMLElement>(".setup-checklist .driver-checklist-panel")

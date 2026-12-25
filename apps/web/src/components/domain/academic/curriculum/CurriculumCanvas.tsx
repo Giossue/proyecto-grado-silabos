@@ -52,7 +52,7 @@ type CurriculumCanvasProps = Pick<CurriculumBuilderProps, "curriculum" | "fixedF
 
 type DragPreview = { subjectId: string; cycle: number; index: number }
 
-const ZOOM_STORAGE_KEY = "curriculum-zoom"
+const ZOOM_STORAGE_KEY = "silabos:malla-zoom"
 
 const storedZoom = (): ZoomChoice => {
   if (typeof window === "undefined") return "fit"

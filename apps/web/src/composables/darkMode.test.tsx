@@ -20,16 +20,16 @@ describe("tema oscuro a elección", () => {
 
     await user.click(screen.getByRole("button", { name: "Tema visual: Claro. Cambiar a Oscuro" }))
     expect(document.documentElement).toHaveClass("dark")
-    expect(localStorage.getItem("appearance")).toBe("dark")
-    expect(document.cookie).toContain("appearance=dark")
+    expect(localStorage.getItem("silabos:tema")).toBe("dark")
+    expect(document.cookie).not.toContain("appearance")
 
     await user.click(screen.getByRole("button", { name: "Tema visual: Oscuro. Cambiar a Claro" }))
     expect(document.documentElement).not.toHaveClass("dark")
-    expect(localStorage.getItem("appearance")).toBe("light")
+    expect(localStorage.getItem("silabos:tema")).toBe("light")
   })
 
   it("quien eligió el oscuro lo tiene antes de pintar y al iniciar", () => {
-    localStorage.setItem("appearance", "dark")
+    localStorage.setItem("silabos:tema", "dark")
     new Function(preferencesScript)()
     expect(document.documentElement).toHaveClass("dark")
 

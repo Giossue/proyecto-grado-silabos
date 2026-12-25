@@ -364,7 +364,7 @@ describe("AppSidebarLayout", () => {
     await user.click(option)
 
     expect(document.documentElement.classList.contains("dark")).toBe(true)
-    expect(localStorage.getItem("appearance")).toBe("dark")
+    expect(localStorage.getItem("silabos:tema")).toBe("dark")
   })
 
   it("oculta el sidebar pero deja el encabezado global durante la edición de malla", async () => {

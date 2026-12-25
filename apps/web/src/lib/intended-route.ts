@@ -1,6 +1,6 @@
 import { paths, routeRegistry } from '@/lib/routes';
 
-const STORAGE_KEY = 'silabos.intended-route';
+const STORAGE_KEY = 'silabos:ruta-pendiente';
 
 const publicPaths: Set<string> = new Set([
   paths.login,

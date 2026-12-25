@@ -53,7 +53,7 @@ describe("SessionExpiryDialog", () => {
     fireEvent.keyDown(window, { key: "a" })
     await pass(100 * MINUTE)
     expect(warning()).toBeNull()
-    window.localStorage.setItem("silabos.last-activity", JSON.stringify({ session: id, at: Date.now() }))
+    window.localStorage.setItem("silabos:ultima-actividad", JSON.stringify({ session: id, at: Date.now() }))
     await pass(100 * MINUTE)
     expect(warning()).toBeNull()
   })

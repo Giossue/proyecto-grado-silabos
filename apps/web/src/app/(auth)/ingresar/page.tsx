@@ -15,6 +15,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { AuthSplitLayout } from "@/layouts/auth/AuthSplitLayout"
 import { consumeIntendedRoute } from "@/lib/intended-route"
 import { paths, roleEntry } from "@/lib/routes"
+import { forgetEditorDocuments } from "@/lib/editorDocuments"
 import { IDLE_NOTICE } from "@/lib/sessionActivity"
 import { applyApiErrors, errorMessages, serverMessage, useSchemaForm } from "@/lib/forms"
 import { toast } from "@/lib/toast"
@@ -37,6 +38,8 @@ export default function LoginPage() {
   const [keycloak, setKeycloak] = useState(false)
   const form = useSchemaForm(loginSchema, { defaultValues: { email: "", password: "" } })
   const { errors, isSubmitting: processing } = form.formState
+
+  useEffect(() => void forgetEditorDocuments(), [])
 
   useEffect(() => {
     if (status) toast.success(status)

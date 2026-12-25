@@ -12,16 +12,17 @@ import { useCurrentFullPath } from "@/composables/useCurrentUrl"
 import { setupRoutes } from "@/lib/setupRoutes"
 import { toast } from "@/lib/toast"
 import { deadlineState } from "@/state/deadline"
+import { checklistSeen, rememberChecklist } from "@/lib/seenChecklists"
 import { sessionState, useSession } from "@/state/session"
 import { setupChecklistState, useSetupChecklist } from "@/state/setupChecklist"
 import "driver.js/dist/checklist.css"
 
 const plain = (text: string): string => text.replace(/\.$/, "")
 
-const seenKey = (): string => {
+const viewer = (): string => {
   const session = sessionState.current.value
 
-  return `setup-checklist-seen:${session?.user?.id}:${session?.active_role?.id}`
+  return `${session?.user?.id}:${session?.active_role?.id}`
 }
 
 /** Header button for the setup checklist; a red dot marks pending steps, like unread notifications. */
@@ -69,8 +70,8 @@ export function SetupChecklist() {
       })),
     })
     panel.current.show()
-    const firstTime = pending && !localStorage.getItem(seenKey())
-    if (firstTime) localStorage.setItem(seenKey(), "1")
+    const firstTime = pending && !checklistSeen(viewer())
+    if (firstTime) rememberChecklist(viewer())
     if (firstTime || wasOpen) panel.current.open()
     document.querySelector(".setup-checklist .driver-checklist-close-btn")?.setAttribute("aria-label", "Cerrar la lista")
     for (const mark of document.querySelectorAll(".setup-checklist .driver-checklist-sr-only")) {

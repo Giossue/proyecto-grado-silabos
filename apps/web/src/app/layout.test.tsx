@@ -41,10 +41,10 @@ describe("el tema antes de pintar la pantalla", () => {
   })
 
   it("respeta el tema que la persona eligió", () => {
-    localStorage.setItem("appearance", "dark")
+    localStorage.setItem("silabos:tema", "dark")
     expect(runBeforePaint()).toBe(true)
 
-    localStorage.setItem("appearance", "light")
+    localStorage.setItem("silabos:tema", "light")
     expect(runBeforePaint()).toBe(false)
   })
 })

@@ -413,7 +413,7 @@ describe("CurriculumCanvas", () => {
     await flush()
     expect(parseFloat(board().style.width)).toBeCloseTo(fullWidth / 2, 0)
     expect(buttonNamed("Ajustar la malla al ancho disponible")).toHaveAttribute("aria-pressed", "false")
-    expect(localStorage.getItem("curriculum-zoom")).toBe("0.5")
+    expect(localStorage.getItem("silabos:malla-zoom")).toBe("0.5")
     view.unmount()
 
     renderWithProviders(<Canvas {...baseProps({ editing: false, subjects: [subject("a", 0)] })} />)

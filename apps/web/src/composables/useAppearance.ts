@@ -25,19 +25,9 @@ export function updateTheme(value: Appearance): void {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', BROWSER_BAR[value]);
 }
 
-const setCookie = (name: string, value: string, days = 365) => {
-    if (typeof document === 'undefined') {
-        return;
-    }
-
-    const maxAge = days * 24 * 60 * 60;
-
-    document.cookie = `${name}=${value};path=/;max-age=${maxAge};SameSite=Lax`;
-};
-
 const savedAppearance = (): Appearance | null => {
     try {
-        const stored = localStorage.getItem('appearance');
+        const stored = localStorage.getItem('silabos:tema');
 
         return isAppearance(stored) ? stored : null;
     } catch {
@@ -67,9 +57,7 @@ export function initializeTheme(): void {
 export function updateAppearance(value: Appearance): void {
     appearance.value = value;
 
-    localStorage.setItem('appearance', value);
-
-    setCookie('appearance', value);
+    localStorage.setItem('silabos:tema', value);
 
     updateTheme(value);
 }

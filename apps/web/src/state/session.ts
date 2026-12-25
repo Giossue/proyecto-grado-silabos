@@ -1,3 +1,5 @@
+import { forgetEditorDocuments } from "@/lib/editorDocuments"
+import { forgetActivity } from "@/lib/sessionActivity"
 import { ApiError } from "@/api/client"
 import { getSession, type Session } from "@/api/session"
 import { queryOptions } from "@tanstack/react-query"
@@ -38,6 +40,8 @@ const replace = (session: Session | null): void => {
 const clear = (): void => {
   getQueryClient().removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== sessionKeys.current[0] })
   replace(null)
+  forgetActivity()
+  void forgetEditorDocuments()
 }
 
 export const sessionState = {

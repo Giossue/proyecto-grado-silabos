@@ -63,7 +63,7 @@ type OfficeThemes = { map: () => Record<string, { src?: unknown } | undefined>; 
 const LIGHT_THEME = "theme-ueb"
 const DARK_THEME = "theme-ueb-dark"
 const NEUTRAL_THEME = "theme-classic-light"
-const CHOICE_KEY = "silabos-tema-editor"
+const CHOICE_KEY = "silabos:tema-editor"
 
 const officeThemes = (frame: HTMLIFrameElement | null): OfficeThemes | null => {
   const frameWindow = frame?.contentWindow as { Common?: { UI?: { Themes?: OfficeThemes } } } | null | undefined

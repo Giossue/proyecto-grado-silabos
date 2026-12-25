@@ -1,4 +1,4 @@
-const KEY = "silabos.last-activity"
+const KEY = "silabos:ultima-actividad"
 const RECORD_EVERY_MS = 5_000
 const UNATTENDED_MS = 60_000
 
@@ -30,6 +30,15 @@ export const recordActivity = (session: string, now = Date.now(), force = false)
   own = { session, at: now }
   try {
     window.localStorage.setItem(KEY, JSON.stringify(own))
+  } catch {
+    return
+  }
+}
+
+export const forgetActivity = (): void => {
+  own = null
+  try {
+    window.localStorage.removeItem(KEY)
   } catch {
     return
   }

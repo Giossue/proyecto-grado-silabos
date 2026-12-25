@@ -48,7 +48,7 @@ describe('tema visual', () => {
         initializeTheme();
 
         expect(document.documentElement.classList.contains('dark')).toBe(false);
-        expect(localStorage.getItem('appearance')).toBeNull();
+        expect(localStorage.getItem('silabos:tema')).toBeNull();
     });
 
     it('no cambia cuando cambia el tema del sistema', async () => {
@@ -75,7 +75,7 @@ describe('tema visual', () => {
 
     it('conserva el oscuro que la persona eligió', async () => {
         mockSystemScheme(false);
-        localStorage.setItem('appearance', 'dark');
+        localStorage.setItem('silabos:tema', 'dark');
         const { initializeTheme } = await load();
 
         initializeTheme();
@@ -85,7 +85,7 @@ describe('tema visual', () => {
 
     it('una elección guardada manda sobre el sistema', async () => {
         mockSystemScheme(true);
-        localStorage.setItem('appearance', 'light');
+        localStorage.setItem('silabos:tema', 'light');
         const { initializeTheme, updateAppearance } = await load();
 
         initializeTheme();
@@ -94,6 +94,6 @@ describe('tema visual', () => {
         updateAppearance('dark');
         changeSystemScheme(false);
         expect(document.documentElement.classList.contains('dark')).toBe(true);
-        expect(localStorage.getItem('appearance')).toBe('dark');
+        expect(localStorage.getItem('silabos:tema')).toBe('dark');
     });
 });

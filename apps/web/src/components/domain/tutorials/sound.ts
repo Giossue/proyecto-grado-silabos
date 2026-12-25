@@ -14,7 +14,7 @@ export type Soundboard = {
   close: () => void
 }
 
-const MUTED_KEY = "tutoriales-sin-sonido"
+const MUTED_KEY = "silabos:tutoriales-sin-sonido"
 
 export const readMuted = (): boolean => {
   try {

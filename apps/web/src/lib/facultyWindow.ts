@@ -1,4 +1,4 @@
-const KEY = "carrera-desde-facultad"
+const KEY = "silabos:carrera-desde-facultad"
 
 type Origin = { faculty: string; reopen: boolean }
 
