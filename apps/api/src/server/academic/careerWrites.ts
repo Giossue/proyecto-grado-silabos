@@ -51,7 +51,7 @@ export interface CareerWriteTx {
   eligibleTeacherRole(userId: string, careerId: string): Promise<string | null>
   parallelHasActiveTeacher(parallelId: string): Promise<boolean>
   insertTeacherAssignment(roleId: string, parallelId: string): Promise<string>
-  restartForParallel(parallelId: string): Promise<void>
+  restartForParallel(parallelId: string, previousTeacher: string | null): Promise<void>
   lockCurrentConvocation(careerId: string): Promise<CareerConvocation | null>
   generateParallelSyllabus(convocationId: string, parallelId: string): Promise<void>
   generateSubjectSyllabi(convocationId: string, subjectId: string): Promise<void>
@@ -214,7 +214,7 @@ function openConvocation(convocation: CareerConvocation | null): string | null {
   return convocation !== null && convocation.state === "en_curso" && convocation.processState === "en_curso" ? convocation.id : null
 }
 
-async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallelId: string, userId: string, confirmed: boolean, convocationId: string | null): Promise<void> {
+async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallelId: string, userId: string, confirmed: boolean, convocationId: string | null, previousTeacher: string | null = null): Promise<void> {
   if (!confirmed && (await tx.parallelsWithStartedSyllabus([parallelId])).length > 0) {
     throw new Rejected(validationError({ purge_required: [PURGE_STARTED], purge_count: ["1"] }))
   }
@@ -228,7 +228,7 @@ async function assignTeacher(tx: CareerWriteTx, context: CareerContext, parallel
       const roleId = await teacherRole(tx, userId, context.careerId)
       if (await tx.parallelHasActiveTeacher(parallel.id)) throw invalid("user_id", "El paralelo ya tiene un docente asignado.")
       await tx.insertTeacherAssignment(roleId, parallel.id)
-      await tx.restartForParallel(parallel.id)
+      await tx.restartForParallel(parallel.id, previousTeacher)
       if (convocationId !== null) await tx.generateParallelSyllabus(convocationId, parallel.id)
     },
     subjects,
@@ -420,7 +420,8 @@ export async function replaceParallelTeacher(request: Request, parallelId: strin
       const convocationId = openConvocation(await tx.lockCurrentConvocation(context.careerId))
       const parallel = await tx.lockParallel(parallelId, context.careerId)
       if (parallel === null) throw new Missing(MODELS.parallel)
-      if ((await tx.activeTeacherUser(parallel.id)) === input.user_id) {
+      const previousTeacher = await tx.activeTeacherUser(parallel.id)
+      if (previousTeacher === input.user_id) {
         unchanged = true
         return
       }
@@ -430,7 +431,7 @@ export async function replaceParallelTeacher(request: Request, parallelId: strin
         if (assignment === null) throw new Missing(MODELS.teacherAssignment, current)
         await tx.deleteTeacherAssignment(assignment)
       }
-      await assignTeacher(tx, context, parallel.id, input.user_id as string, confirmed, convocationId)
+      await assignTeacher(tx, context, parallel.id, input.user_id as string, confirmed, convocationId, previousTeacher)
     })
     return apiJson({ message: unchanged ? "El paralelo ya tenía ese docente." : "Docente del paralelo cambiado." })
   })

@@ -11,7 +11,7 @@ import { loadSubjectContext } from "../configuration/subjectProfilePreview"
 import { isPhpArray, isRecord, phpEquals, phpIdentical, phpJsonDecode, phpShape, record, type PhpRecord } from "../configuration/phpValues"
 import { recipientsOn } from "../notifications/queries"
 import { notificationDate, scheduleWorkflowNotification, storeInternalNotifications, type NotificationScope } from "../notifications/store"
-import { assignedManyNotice, assignedNotice, backToDraftNotice, removedNotice, restartedNotice } from "../notifications/workflowMessages"
+import { assignedManyNotice, assignedNotice, backToDraftNotice, releasedNotice, removedNotice, restartedNotice } from "../notifications/workflowMessages"
 import { dataGet } from "./identificationCard"
 import { openCurriculum } from "./syllabusSql"
 import { CAREER_PATHS, DOCUMENT_PATHS, GenerationRejected, purgeRequired, SENT_STATES, type GenerateOptions, type WorkScope, type WorkSyllabus } from "./inProgressWorkHelpers"
@@ -284,7 +284,28 @@ export class InProgressWork {
     return new Set(rows.map((row) => row.id))
   }
 
-  async restartForParallel(parallelId: string): Promise<number> {
+  /** Le avisa a quien deja un paralelo cuyo sílabo sigue en curso; se llama antes de quitar la asignación. */
+  async notifyTeacherLeaving(assignmentId: string): Promise<void> {
+    const [left] = await rowsOf<{ parallel_id: string; user_id: string }>(
+      this.executor,
+      Prisma.sql`select asignacion.paralelo_id::text as parallel_id, rol.usuario_id::text as user_id from asignaciones_paralelo asignacion
+        inner join asignaciones_rol rol on rol.asignacion_rol_id = asignacion.asignacion_rol_id
+        where asignacion.asignacion_paralelo_id = ${assignmentId}::uuid and asignacion.asignacion_paralelo_activa = true limit 1`,
+    )
+    if (!left) return
+    await this.notifyReleased(await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${left.parallel_id}::uuid`), left.user_id, false)
+  }
+
+  private async notifyReleased(syllabi: WorkSyllabus[], teacher: string, replaced: boolean): Promise<void> {
+    for (const syllabus of syllabi) {
+      const parallel = await this.parallelById(syllabus.parallelId)
+      if (parallel === null) continue
+      const { careerId, periodId } = await this.convocationPeriod(syllabus.convocationId)
+      await this.notifyRestarted(releasedNotice(parallel.subject, parallel.code, replaced), [teacher], "carrera", careerId, periodId)
+    }
+  }
+
+  async restartForParallel(parallelId: string, previousTeacher: string | null = null): Promise<number> {
     const syllabi = await this.syllabi(Prisma.sql`${inProgressFilter()} and silabos.paralelo_id = ${parallelId}::uuid`, { lock: true })
     if (syllabi.length === 0) return 0
     await this.deleteAggregates(syllabi.map((syllabus) => syllabus.id), { state: "reiniciado", reason: "cambió el docente del paralelo" })
@@ -293,6 +314,7 @@ export class InProgressWork {
       const parallel = await this.parallelById(syllabus.parallelId)
       if (parallel !== null) await this.notifyAssigned(syllabus.convocationId, [{ id, parallel }], await this.convocationPeriod(syllabus.convocationId))
     }
+    if (previousTeacher !== null) await this.notifyReleased(syllabi, previousTeacher, true)
     return syllabi.length
   }
 

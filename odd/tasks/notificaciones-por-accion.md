@@ -15,11 +15,12 @@ Menos títulos distintos en las notificaciones, avisos que antes no llegaban a n
 | Sílabo por firmar | Docente | falta su firma final |
 | Sílabo aprobado | Docente | terminó todo el proceso |
 | Sílabo por revisar | Coordinación, Biblioteca | un sílabo espera su revisión |
-| Proceso de sílabos | Docente, Coordinación, Biblioteca | se reanuda o elimina el proceso; al docente, también si se amplía el plazo o se elimina un sílabo suyo |
+| Proceso de sílabos | Docente, Coordinación, Biblioteca | se reanuda o elimina el proceso; al docente, también si se amplía el plazo, se elimina un sílabo suyo o deja un paralelo |
 | PDF no generado | Administración | falla la generación del PDF |
 
 - S4 — Resumen diario: un solo correo con «Tiene N notificaciones nuevas sin leer.» y «Tiene N sílabos pendientes.»; sale solo la línea que aplica. También se envía si solo hay notificaciones nuevas. Invitación y contraseña no cambian.
 - S5 (supuesto) — «Nuevas» son las recibidas desde el último resumen que salió. Así una notificación que nadie abre no repite el correo cada día, y ninguna se pierde si se cambia la hora o un día no se envía.
+- S7 — Aviso al docente que deja un paralelo, aprobado con «Sí agregalo» (2026-12-25): perdía su borrador sin enterarse.
 - S6 (supuesto) — Las notificaciones ya guardadas conservan su título.
 
 ## Tasks
@@ -36,3 +37,4 @@ Menos títulos distintos en las notificaciones, avisos que antes no llegaban a n
 - L3 (2026-12-25) — Una revisión independiente encontró, y se corrigió: avisos que quedaban sin efecto al volver un sílabo a borrador, al eliminar el proceso o un paralelo (se borran con ellos); el correo contaba avisos de otros periodos que el sistema no muestra (ahora usan el mismo criterio, `currentNotice`); el resumen podía saltarse avisos si cambiaba la hora; los sílabos creados al reanudar o reabrir no se anunciaban; varios sílabos asignados a la vez van en un solo aviso; el aviso de reanudación es uno por docente y solo si tiene sílabos sin aprobar.
 - L4 (2026-12-25) — El ensayo sobre la copia mostró que la base impide borrar notificaciones sin `app.reinicio_institucional`: se activa solo para ese borrado.
 - L5 (2026-12-25) — Queda como estaba: al reabrir un proceso en el que cambiaron a la vez la plantilla y el docente, el docente nuevo recibe dos avisos del mismo sílabo; el último es el correcto.
+- L6 (2026-12-25) — S7 hecho: «El paralelo pasó a otro docente; se eliminó su sílabo.» al cambiarlo (también si el cambio se aplica al reabrir) y «El paralelo ya no está a su cargo.» si queda sin docente. Sin sílabo en curso no se avisa.

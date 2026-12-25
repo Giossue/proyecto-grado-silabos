@@ -140,7 +140,7 @@ describe("reopening when the teacher of a parallel changed", () => {
   }
 
   it("restarts the draft only when it belonged to someone else, whatever their e-mail is now", async () => {
-    expect(await changed("otro")).toEqual([PARALLEL])
+    expect(await changed("otro")).toEqual([{ parallelId: PARALLEL, previous: "otro" }])
     expect(await changed("actual")).toEqual([])
     expect(await changed("otro", false)).toEqual([])
   })
@@ -447,6 +447,44 @@ describe("a teacher receives syllabi with the process open", () => {
     expect(await received((work) => work.restartForParallel(PARALLEL), { [SYLLABUS]: LUIS })).toEqual([
       { userId: LUIS, type: "silabo.asignado", title: "Sílabo por elaborar", message: "Cálculo, paralelo A. La entrega vence el 19 de febrero de 2027.", resourceType: "silabo", resourceId: SYLLABUS },
     ])
+  })
+})
+
+describe("the teacher who leaves a parallel", () => {
+  const ANA = "0195e7a0-0000-7000-8000-0000000000a1"
+
+  async function told(run: (work: InProgressWork) => Promise<unknown>, syllabi: unknown[] = [syllabusRow]) {
+    const world = notificationWorld({ users: [recipient(ANA)], emailEvents: [] })
+    const { db } = recordingDb((text) => {
+      if (text.startsWith("select silabos.silabo_id::text as id, silabos.convocatoria_carrera_id")) return syllabi
+      if (text.startsWith("select asignacion.paralelo_id::text as parallel_id, rol.usuario_id")) return [{ parallel_id: PARALLEL, user_id: ANA }]
+      if (text.startsWith("select paralelo.paralelo_id::text as id")) return [{ id: PARALLEL, code: "A", subject: "Cálculo", subject_id: "m", modality: "presencial", teachers: 1 }]
+      if (text.startsWith("select convocatoria.carrera_id::text as career_id, proceso")) return [{ career_id: CAREER, period_id: PERIOD, due_at: "1800000000" }]
+      return []
+    })
+    await fakeNotificationTransaction(world, 1_800_000_000, async (scope) => {
+      const work = new InProgressWork(db, () => {}, scope)
+      vi.spyOn(work, "generateForParallel").mockResolvedValue(REVISION)
+      await run(work)
+    })
+    return world.notifications.map(({ userId, title, message, resourceType, resourceId }) => ({ userId, title, message, resourceType, resourceId }))
+  }
+
+  it("learns that someone else has it and that the syllabus was deleted", async () => {
+    expect(await told((work) => work.restartForParallel(PARALLEL, ANA))).toEqual([
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo pasó a otro docente; se eliminó su sílabo.", resourceType: "carrera", resourceId: CAREER },
+    ])
+  })
+
+  it("learns that it is no longer theirs when it is left without a teacher", async () => {
+    expect(await told((work) => work.notifyTeacherLeaving(REVISION))).toEqual([
+      { userId: ANA, title: "Proceso de sílabos", message: "Cálculo, paralelo A. El paralelo ya no está a su cargo.", resourceType: "carrera", resourceId: CAREER },
+    ])
+  })
+
+  it("is not told anything while the parallel has no syllabus in progress", async () => {
+    expect(await told((work) => work.restartForParallel(PARALLEL, ANA), [])).toEqual([])
+    expect(await told((work) => work.notifyTeacherLeaving(REVISION), [])).toEqual([])
   })
 })
 

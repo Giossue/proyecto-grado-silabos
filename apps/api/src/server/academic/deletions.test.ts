@@ -42,6 +42,9 @@ const store = (): AcademicDeletionStore => ({
         locks.push(`asignacion_docente:${id}:${careerId}`)
         return assignments.get(id)?.careerId === careerId ? { id } : null
       },
+      async notifyTeacherLeaving(id) {
+        staged.push({ op: "aviso al docente", id })
+      },
       async deleteTeacherAssignment(id) {
         staged.push({ op: "delete asignaciones_paralelo", id })
       },
@@ -173,7 +176,7 @@ describe("DELETE /api/v1/coordination/academic/{entity}/{record}", () => {
     })
     expect(locks).toEqual([`asignacion_docente:${ASSIGNMENT}:${CAREER}`])
     expect(committed).toEqual([
-      { op: "delete asignaciones_paralelo", id: ASSIGNMENT },
+      { op: "aviso al docente", id: ASSIGNMENT }, { op: "delete asignaciones_paralelo", id: ASSIGNMENT },
     ])
   })
 
@@ -276,6 +279,7 @@ describe("deletions through /api/v1/admin/careers/{career}/academic", () => {
     expect(committed).toEqual([
       { op: "delete silabos", parallel: OTHER_PARALLEL, count: 0, reason: "Administración eliminó el paralelo" },
       { op: "delete paralelos", id: OTHER_PARALLEL },
+      { op: "aviso al docente", id: OTHER_ASSIGNMENT },
       { op: "delete asignaciones_paralelo", id: OTHER_ASSIGNMENT },
     ])
   })

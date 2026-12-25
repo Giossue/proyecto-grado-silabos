@@ -99,6 +99,7 @@ const deletionTx: DeletionTx = {
   periodHasProcess: async () => false,
   deletePeriod: async (id) => void log(`deletePeriod:${id}`),
   lockTeacherAssignment: async () => null,
+  notifyTeacherLeaving: async (id) => void log(`notifyTeacherLeaving:${id}`),
   deleteTeacherAssignment: async (id) => void log(`deleteTeacherAssignment:${id}`),
   lockParallel: async (id) => (id === PARALLEL ? { id, code: "A" } : null),
   deleteParallelAssignments: async () => undefined,

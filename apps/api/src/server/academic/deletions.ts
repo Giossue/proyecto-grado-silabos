@@ -16,6 +16,7 @@ export interface DeletionTx {
   periodHasProcess(id: string): Promise<boolean>
   deletePeriod(id: string): Promise<void>
   lockTeacherAssignment(id: string, careerId: string): Promise<{ id: string } | null>
+  notifyTeacherLeaving(assignmentId: string): Promise<void>
   deleteTeacherAssignment(id: string): Promise<void>
   lockParallel(id: string, careerId: string): Promise<{ id: string; code: string } | null>
   deleteParallelAssignments(id: string): Promise<void>
@@ -48,7 +49,7 @@ async function exists(runner: Runner, query: Prisma.Sql): Promise<boolean> {
   return (await first<{ found: boolean }>(runner, Prisma.sql`select exists (${query}) as found`))?.found === true
 }
 
-export function deletionTx(tx: Runner): DeletionTx {
+export function deletionTx(tx: Runner): Omit<DeletionTx, "notifyTeacherLeaving"> {
   return {
     lockPeriod: (id) =>
       first(tx, Prisma.sql`select periodo_academico_id::text as id, codigo_periodo_academico as code
@@ -149,6 +150,7 @@ export async function deleteCareerRecord(
     async (tx) => {
       const assignment = await tx.lockTeacherAssignment(recordId, context.careerId)
       if (assignment === null) throw new Missing(MODELS.teacherAssignment, recordId)
+      await tx.notifyTeacherLeaving(assignment.id)
       await tx.deleteTeacherAssignment(assignment.id)
     },
     "Registro académico eliminado.",

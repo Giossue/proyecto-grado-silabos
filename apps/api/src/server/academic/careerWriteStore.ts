@@ -153,8 +153,8 @@ export function careerWriteTx(db: Db, afterCommit: AfterCommit, now: number, opt
         values (${id}::uuid, ${roleId}::uuid, ${parallelId}::uuid, true, ${fromEpoch(now)})`
       return id
     },
-    async restartForParallel(parallelId) {
-      await progress.restartForParallel(parallelId)
+    async restartForParallel(parallelId, previousTeacher) {
+      await progress.restartForParallel(parallelId, previousTeacher)
     },
     lockCurrentConvocation: (careerId) =>
       first(

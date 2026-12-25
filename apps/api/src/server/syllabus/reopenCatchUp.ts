@@ -20,7 +20,7 @@ const RESTARTED_WHEN_PARALLEL_CHANGES = ["en_revision", "aprobado"]
 export type ReopenPlan = {
   period: boolean
   subjects: string[]
-  teachers: string[]
+  teachers: { parallelId: string; previous: string | null }[]
   parallels: string[]
   handovers: string[]
   counts: { to_draft: number; restarted: number; to_coordination: number }
@@ -298,7 +298,7 @@ export class ReopenCatchUp {
     return {
       period,
       subjects: unique(subjects.map((syllabus) => syllabus.subjectId)),
-      teachers: unique(teachers.map((syllabus) => syllabus.parallelId)),
+      teachers: teachers.map((syllabus) => ({ parallelId: syllabus.parallelId, previous: syllabus.closingTeacherId })),
       parallels: unique(parallels.map((syllabus) => syllabus.parallelId)),
       handovers,
       counts: {
@@ -312,7 +312,7 @@ export class ReopenCatchUp {
   async apply(plan: ReopenPlan, convocationIds: string[], periodId: string): Promise<void> {
     if (plan.period) await this.work.regenerate({ periodId }, "cambió el periodo académico", true)
     if (plan.subjects.length > 0) await this.work.regenerate({ subjectIds: plan.subjects }, "la materia dejó de generar sílabo", true)
-    for (const parallelId of plan.teachers) await this.work.restartForParallel(parallelId)
+    for (const { parallelId, previous } of plan.teachers) await this.work.restartForParallel(parallelId, previous)
     for (const parallelId of plan.parallels) await this.work.restartSentForParallel(parallelId)
     const careers =
       convocationIds.length === 0

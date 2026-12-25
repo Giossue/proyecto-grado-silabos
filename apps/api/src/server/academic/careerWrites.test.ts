@@ -150,7 +150,7 @@ function deps(): CareerWriteDeps {
             assignments.push({ id, parallelId, roleId })
             return id
           },
-          restartForParallel: async (id) => void log.push(`restart:${id}`),
+          restartForParallel: async (id, previous) => void log.push(previous === null ? `restart:${id}` : `restart:${id}:${previous}`),
           lockCurrentConvocation: async (careerId) => (careerId === CAREER ? convocation : null),
           generateParallelSyllabus: async (convocationId, parallelId) => void log.push(`generate:${convocationId}:${parallelId}`),
           generateSubjectSyllabi: async (convocationId, subjectId) => void log.push(`generate-subject:${convocationId}:${subjectId}`),
@@ -650,6 +650,14 @@ describe("PUT /api/v1/coordination/academic/parallels/{parallel}/teacher", () =>
       `restart:${PARALLEL}`,
       "commit",
     ])
+  })
+
+  it("says who had it, so that person is told", async () => {
+    const previous = "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c4aa"
+    grants.push({ id: "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c4ab", userId: previous, careerId: CAREER, role: "docente", active: true, eligible: true })
+    assignments = [{ id: CURRENT_ASSIGNMENT, parallelId: PARALLEL, roleId: "01a1c5bc-7ca2-72f3-9e6b-f76c0f49c4ab" }]
+    await replaceTeacher(PARALLEL, { user_id: TEACHER })
+    expect(log).toContain(`restart:${PARALLEL}:${previous}`)
   })
 
   it("choosing the teacher it already has changes nothing, not even a started syllabus", async () => {

@@ -48,6 +48,10 @@ export function removedNotice(subjects: string[], count: number, reason: string)
   return [PROCESS_TITLE, `Se ${count === 1 ? "eliminó el sílabo" : "eliminaron los sílabos"} de ${subjectNames(subjects)} porque ${reason}.`]
 }
 
+export function releasedNotice(subject: string, parallel: string, replaced: boolean): [string, string] {
+  return [PROCESS_TITLE, `${subject}, paralelo ${parallel}. ${replaced ? "El paralelo pasó a otro docente; se eliminó su sílabo." : "El paralelo ya no está a su cargo."}`]
+}
+
 export function assignedNotice(subject: string, parallel: string, dueOn: string): [string, string] {
   return [toElaborate(1), `${subject}, paralelo ${parallel}. La entrega vence el ${dueOn}.`]
 }
