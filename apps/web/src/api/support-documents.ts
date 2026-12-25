@@ -44,7 +44,7 @@ export const deleteSupportDocument = (filePath: string) => api<{ message: string
 export const getSupportDocumentTypes = () => api<SupportDocumentTypes>(TYPES);
 
 export const createSupportDocumentType = (input: SupportDocumentTypeInput) =>
-  api<{ message: string }>(TYPES, { method: 'POST', body: JSON.stringify(input) });
+  api<{ message: string; type: { id: string } }>(TYPES, { method: 'POST', body: JSON.stringify(input) });
 
 export const updateSupportDocumentType = (id: string, input: SupportDocumentTypeInput) =>
   api<{ message: string }>(`${TYPES}/${id}`, { method: 'PUT', body: JSON.stringify(input) });

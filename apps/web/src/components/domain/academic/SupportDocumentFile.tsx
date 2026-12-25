@@ -19,9 +19,10 @@ import { highlightBoxClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { cn, withoutFinalPeriod } from "@/lib/utils"
 
-const MAX_BYTES = 5 * 1024 * 1024
+export const SUPPORT_FILE_MAX_BYTES = 5 * 1024 * 1024
+export const SUPPORT_FILE_HINT = "PDF de hasta 5 MB"
 
-const failureOf = (reason: unknown, fallback: string): string =>
+export const supportFileFailure = (reason: unknown, fallback: string): string =>
   withoutFinalPeriod(reason instanceof ApiError ? (Object.values(reason.errors)[0]?.[0] ?? reason.message) : fallback)
 
 type SupportDocumentFileProps = {
@@ -78,7 +79,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
       toast.success(withoutFinalPeriod(message))
     } catch (reason) {
       keepFocusOn(DROPZONE)
-      setError(failureOf(reason, "No se pudo subir el documento"))
+      setError(supportFileFailure(reason, "No se pudo subir el documento"))
     } finally {
       setSending(null)
     }
@@ -94,7 +95,7 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
       setAsking(false)
       toast.success(withoutFinalPeriod(message))
     } catch (reason) {
-      setRemoveError(failureOf(reason, "No se pudo eliminar el documento"))
+      setRemoveError(supportFileFailure(reason, "No se pudo eliminar el documento"))
     } finally {
       setRemoving(false)
     }
@@ -192,11 +193,11 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
             onValidationError={setError}
             inputId={inputId}
             name={name}
-            maxBytes={MAX_BYTES}
+            maxBytes={SUPPORT_FILE_MAX_BYTES}
             disabled={sending !== null}
             invalid={Boolean(error)}
             state={sending ? "uploading" : "idle"}
-            hint="PDF de hasta 5 MB"
+            hint={SUPPORT_FILE_HINT}
           />
           {error ? <FieldError role="alert" errors={[error]} /> : null}
           {replacing && sending === null ? (

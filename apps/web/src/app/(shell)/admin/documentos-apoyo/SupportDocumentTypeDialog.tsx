@@ -2,10 +2,12 @@
 
 import { ListX, Save } from "lucide-react"
 import { useQueryClient } from "@tanstack/react-query"
-import type { FormEvent } from "react"
-import { createSupportDocumentType, updateSupportDocumentType, type SupportDocumentType } from "@/api/support-documents"
+import { useState, type FormEvent } from "react"
+import { createSupportDocumentType, institutionalFilePath, updateSupportDocumentType, uploadSupportDocument, type SupportDocumentType, type SupportDocumentTypeInput } from "@/api/support-documents"
+import { SUPPORT_FILE_HINT, SUPPORT_FILE_MAX_BYTES, supportFileFailure } from "@/components/domain/academic/SupportDocumentFile"
 import { DialogActions } from "@/components/domain/DialogActions"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
+import { FileDropzone } from "@/components/domain/FileDropzone"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { Field, FieldError, FieldGroup, FieldLabel, FieldTitle } from "@/components/ui/field"
@@ -28,6 +30,9 @@ type TypeFormProps = { type: SupportDocumentType | null; close: () => void; onRe
 
 function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const queryClient = useQueryClient()
+  const [file, setFile] = useState<File | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [savedId, setSavedId] = useState(type?.id ?? null)
   const form = useSchemaForm(supportDocumentTypeSchema(), {
     defaultValues: { name: type?.name ?? "", hint: type?.hint ?? "", institutional: type?.institutional ?? false },
   })
@@ -37,13 +42,40 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const hintError = fieldMessage(errors, "hint")
   const ownerError = fieldMessage(errors, "institutional")
   const failure = serverMessage(errors)
+  const asksFile = institutional === true && !type?.document
+  const processing = form.formState.isSubmitting
+
+  const refresh = async (): Promise<void> => {
+    await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
+    void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() })
+  }
+
+  const store = async (input: SupportDocumentTypeInput): Promise<{ id: string; message: string }> => {
+    if (savedId !== null) return { id: savedId, message: (await updateSupportDocumentType(savedId, input)).message }
+    const { message, type: created } = await createSupportDocumentType(input)
+    setSavedId(created.id)
+    return { id: created.id, message }
+  }
+
+  const upload = async (id: string): Promise<boolean> => {
+    if (!asksFile || file === null) return true
+    setFileError(null)
+    try {
+      await uploadSupportDocument(institutionalFilePath(id), file)
+      return true
+    } catch (reason) {
+      setFileError(`Los datos se guardaron, pero el PDF no se subió. ${supportFileFailure(reason, "Inténtelo de nuevo")}`)
+      return false
+    }
+  }
 
   const save = form.handleSubmit(async (values) => {
     const input = { name: values.name ?? "", hint: values.hint ?? "", institutional: values.institutional === true }
     try {
-      const { message } = await (type === null ? createSupportDocumentType(input) : updateSupportDocumentType(type.id, input))
-      await queryClient.invalidateQueries({ queryKey: supportDocumentKeys.all })
-      void queryClient.invalidateQueries({ queryKey: notificationKeys.pending() })
+      const { id, message } = await store(input)
+      const uploaded = await upload(id)
+      await refresh()
+      if (!uploaded) return
       close()
       toast.success(withoutFinalPeriod(message))
     } catch (reason) {
@@ -110,11 +142,28 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
           </Tabs>
           {ownerError ? <FieldError errors={[ownerError]} /> : null}
         </Field>
+        {asksFile ? (
+          <Field data-invalid={Boolean(fileError)}>
+            <FieldLabel htmlFor="support-type-file">Archivo PDF (opcional)</FieldLabel>
+            <FileDropzone
+              value={file}
+              onValueChange={setFile}
+              onValidationError={setFileError}
+              inputId="support-type-file"
+              maxBytes={SUPPORT_FILE_MAX_BYTES}
+              disabled={processing}
+              invalid={Boolean(fileError)}
+              state={processing ? "uploading" : "idle"}
+              hint={SUPPORT_FILE_HINT}
+            />
+            {fileError ? <FieldError role="alert" errors={[fileError]} /> : null}
+          </Field>
+        ) : null}
         <FormDialogActions
           label="Guardar"
           icon={Save}
           close={close}
-          processing={form.formState.isSubmitting}
+          processing={processing}
           secondary={type ? <DialogActions actions={[{ key: "remove", label: "Quitar de la lista", icon: ListX, destructive: true }]} onSelect={() => onRemove(type)} /> : undefined}
         />
       </FieldGroup>

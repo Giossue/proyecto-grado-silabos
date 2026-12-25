@@ -104,7 +104,7 @@ describe("Documentos de apoyo de Administración", () => {
   })
 
   it("agrega un documento con su nombre, su indicación y quién lo sube, sin preguntar si es obligatorio", async () => {
-    vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado." })
+    vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado.", type: { id: "t9" } })
     await mount()
     fireEvent.click(screen.getByRole("button", { name: "Agregar documento" }))
     expect(screen.queryByRole("button", { name: "Quitar de la lista" })).toBeNull()
@@ -124,6 +124,63 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(getSupportDocumentTypes).toHaveBeenCalledTimes(2)
     expect(toast.success).toHaveBeenCalledWith("Documento agregado")
+  })
+
+  const STORED = { id: "d9", title: "Reglamento", file_name: "reglamento.pdf", size: 1024, stage: "en_cola", uploaded_at: "2026-11-02T15:00:00Z" } as const
+  const PDF = new File(["%PDF"], "reglamento.pdf", { type: "application/pdf" })
+  const addInstitutional = async (): Promise<void> => {
+    await mount()
+    fireEvent.click(screen.getByRole("button", { name: "Agregar documento" }))
+    write("name", "Modelo educativo")
+    write("hint", "El vigente de la universidad")
+    expect(field("file")).toBeNull()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
+    fireEvent.change(field("file"), { target: { files: [PDF] } })
+  }
+
+  it("si lo sube Administración, el PDF se elige en la misma ventana y se sube al guardar", async () => {
+    vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado.", type: { id: "t9" } })
+    vi.mocked(uploadSupportDocument).mockResolvedValue({ message: "Documento subido.", document: STORED })
+    await addInstitutional()
+    expect(uploadSupportDocument).not.toHaveBeenCalled()
+    await save()
+
+    expect(uploadSupportDocument).toHaveBeenCalledWith("/admin/support-document-types/t9/document", PDF)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("si vuelve a elegir Coordinación, el PDF elegido no se sube", async () => {
+    vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado.", type: { id: "t9" } })
+    await addInstitutional()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coordinación" }))
+    expect(field("file")).toBeNull()
+    await save()
+
+    expect(createSupportDocumentType).toHaveBeenCalledWith(expect.objectContaining({ institutional: false }))
+    expect(uploadSupportDocument).not.toHaveBeenCalled()
+  })
+
+  it("si el PDF no se sube, lo dice sin cerrar, y al reintentar no agrega el documento dos veces", async () => {
+    vi.mocked(createSupportDocumentType).mockResolvedValue({ message: "Documento agregado.", type: { id: "t9" } })
+    vi.mocked(updateSupportDocumentType).mockResolvedValue({ message: "Documento actualizado." })
+    vi.mocked(uploadSupportDocument).mockRejectedValueOnce(new ApiError("x", 422, { file: ["El PDF está dañado."] })).mockResolvedValue({ message: "Documento subido.", document: STORED })
+    await addInstitutional()
+    await save()
+    expect(screen.getByRole("dialog").textContent).toContain("Los datos se guardaron, pero el PDF no se subió. El PDF está dañado")
+    expect(toast.success).not.toHaveBeenCalled()
+
+    await save()
+    expect(createSupportDocumentType).toHaveBeenCalledTimes(1)
+    expect(updateSupportDocumentType).toHaveBeenCalledWith("t9", expect.objectContaining({ name: "Modelo educativo" }))
+    expect(uploadSupportDocument).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("al editar uno institucional que ya tiene archivo no vuelve a pedirlo", async () => {
+    vi.mocked(getSupportDocumentTypes).mockResolvedValue({ data: [{ ...RULES, document: STORED }], careers: 12 })
+    await mount()
+    edit("Reglamento")
+    expect(field("file")).toBeNull()
   })
 
   it("al editar trae lo guardado, y si ya hay archivos explica por qué no cambia quién lo sube", async () => {
