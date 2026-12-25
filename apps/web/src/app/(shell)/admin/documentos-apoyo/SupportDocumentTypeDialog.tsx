@@ -42,7 +42,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
   const hintError = fieldMessage(errors, "hint")
   const ownerError = fieldMessage(errors, "institutional")
   const failure = serverMessage(errors)
-  const asksFile = institutional === true && !type?.document
+  const asksFile = institutional === true && !type?.document && !type?.files
   const processing = form.formState.isSubmitting
 
   const refresh = async (): Promise<void> => {
@@ -69,7 +69,14 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
     }
   }
 
+  const missesFile = (): boolean => {
+    if (!asksFile || file !== null) return false
+    setFileError((current) => current ?? "El archivo PDF es obligatorio")
+    return true
+  }
+
   const save = form.handleSubmit(async (values) => {
+    if (missesFile()) return
     const input = { name: values.name ?? "", hint: values.hint ?? "", institutional: values.institutional === true }
     try {
       const { id, message } = await store(input)
@@ -81,7 +88,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
     } catch (reason) {
       applyApiErrors(form.setError, reason, { fallback: "No se pudo guardar el documento" })
     }
-  })
+  }, () => void missesFile())
 
   return (
     <form data-testid="support-document-type-form" onSubmit={(event: FormEvent) => void save(event)} noValidate>
@@ -129,6 +136,7 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
             value={institutional ? "institucion" : "carrera"}
             onValueChange={(value) => {
               form.setValue("institutional", value === "institucion")
+              setFileError(null)
               form.clearErrors("institutional")
             }}
           >
@@ -144,12 +152,15 @@ function TypeForm({ type, close, onRemove }: TypeFormProps) {
         </Field>
         {asksFile ? (
           <Field data-invalid={Boolean(fileError)}>
-            <FieldLabel htmlFor="support-type-file">Archivo PDF (opcional)</FieldLabel>
+            <FieldLabel htmlFor="support-type-file" required>
+              Archivo PDF
+            </FieldLabel>
             <FileDropzone
               value={file}
               onValueChange={setFile}
               onValidationError={setFileError}
               inputId="support-type-file"
+              required
               maxBytes={SUPPORT_FILE_MAX_BYTES}
               disabled={processing}
               invalid={Boolean(fileError)}

@@ -118,9 +118,10 @@ describe("Documentos de apoyo de Administración", () => {
     expect(screen.getByRole("tab", { name: "Coordinación" }).getAttribute("aria-selected")).toBe("true")
     fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
     expect(screen.queryByRole("switch")).toBeNull()
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Coordinación" }))
     await save()
 
-    expect(createSupportDocumentType).toHaveBeenCalledWith({ name: "TIC y TAC", hint: "Las herramientas de cada materia", institutional: true })
+    expect(createSupportDocumentType).toHaveBeenCalledWith({ name: "TIC y TAC", hint: "Las herramientas de cada materia", institutional: false })
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(getSupportDocumentTypes).toHaveBeenCalledTimes(2)
     expect(toast.success).toHaveBeenCalledWith("Documento agregado")
@@ -147,6 +148,23 @@ describe("Documentos de apoyo de Administración", () => {
 
     expect(uploadSupportDocument).toHaveBeenCalledWith("/admin/support-document-types/t9/document", PDF)
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("si lo sube Administración, el PDF es obligatorio y su falta sale junto a las demás", async () => {
+    await mount()
+    fireEvent.click(screen.getByRole("button", { name: "Agregar documento" }))
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Administración" }))
+    expect(screen.getByRole("dialog").textContent).not.toContain("opcional")
+    await save()
+    expect([field("name"), field("hint"), field("file")].map((input) => input.getAttribute("aria-invalid"))).toEqual(["true", "true", "true"])
+    expect(screen.getByRole("dialog").textContent).toContain("El archivo PDF es obligatorio")
+
+    write("name", "Modelo educativo")
+    write("hint", "El vigente")
+    await save()
+    expect(createSupportDocumentType).not.toHaveBeenCalled()
+    fireEvent.change(field("file"), { target: { files: [PDF] } })
+    expect(screen.getByRole("dialog").textContent).not.toContain("El archivo PDF es obligatorio")
   })
 
   it("si vuelve a elegir Coordinación, el PDF elegido no se sube", async () => {
