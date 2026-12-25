@@ -84,6 +84,14 @@ describe("the fields of the Word document", () => {
     expect(xml).toContain(`<w:ind w:left="720" w:hanging="360"/>`)
   })
 
+  it("keep the indent of the sheet in the lists and the tables of an answer", async () => {
+    const list: PhpRecord = { type: "bulletList", content: [{ type: "listItem", content: [...said("Uno"), { type: "bulletList", content: [{ type: "listItem", content: said("Dentro") }] }] }] }
+    const xml = await bodyOf(p(field("formulario:a"), `<w:ind w:left="709" w:firstLine="200"/>`), { a: [...said("Antes"), list, table([cell("Dos"), cell("Tres")])] })
+    expect([...xml.matchAll(/<w:ind [^>]*>/g)].map(([found]) => found)).toEqual([`<w:ind w:left="709" w:firstLine="200"/>`, `<w:ind w:left="1069" w:hanging="360"/>`, `<w:ind w:left="1429" w:hanging="360"/>`])
+    expect(xml).toContain(`<w:tblW w:w="9291" w:type="dxa"/><w:tblInd w:w="709" w:type="dxa"/>`)
+    expect([...xml.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map(([, width]) => Number(width))).toEqual([4646, 4646])
+  })
+
   it("stay out of the other content controls", async () => {
     const other = `<w:sdt><w:sdtPr><w:tag w:val="otro"/></w:sdtPr><w:sdtContent>${run("Igual")}</w:sdtContent></w:sdt>`
     expect(await bodyOf(p(other))).toBe(p(other))

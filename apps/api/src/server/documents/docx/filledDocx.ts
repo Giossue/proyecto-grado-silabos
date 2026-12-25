@@ -145,6 +145,12 @@ function paragraphProperties({ doc, paragraph }: Scope): Element {
   return paragraph === null ? word(doc, "pPr") : drop(copiedElement(paragraph, doc), ["sectPr"])
 }
 
+function indentOf({ paragraph }: Scope): number {
+  const indent = paragraph === null ? null : wordChild(paragraph, "ind")
+  const left = indent === null ? 0 : Number(indent.getAttributeNS(WORD, "left") || indent.getAttributeNS(WORD, "start"))
+  return left > 0 ? left : 0
+}
+
 function textParagraph(scope: Scope, node: PhpRecord, style: Style): Element {
   const properties = paragraphProperties(scope)
   const alignment = ALIGNMENTS[String(attrsOf(node).textAlign)]
@@ -157,7 +163,7 @@ function listParagraphs(scope: Scope, node: PhpRecord, style: Style, depth = 1):
     nodes(item.content).flatMap((child, position) => {
       if (child.type === "bulletList" || child.type === "orderedList") return listParagraphs(scope, child, style, depth + 1)
       const properties = drop(paragraphProperties(scope), ["numPr"])
-      const left = INDENT * depth
+      const left = indentOf(scope) + INDENT * depth
       put(properties, PARAGRAPH_ORDER, word(scope.doc, "tabs", {}, [word(scope.doc, "tab", { val: "left", pos: left })]))
       put(properties, PARAGRAPH_ORDER, word(scope.doc, "ind", position === 0 ? { left, hanging: INDENT } : { left }))
       const marker = position === 0 ? [...textRuns(scope, node.type === "bulletList" ? "•" : `${index + 1}.`, style), word(scope.doc, "r", {}, [word(scope.doc, "tab")])] : []
@@ -214,7 +220,9 @@ function cellElement(scope: Scope, cell: PhpRecord | null, width: number, span: 
 function tableElement(scope: Scope, node: PhpRecord): Element {
   const { doc } = scope
   const rows = nodes(node.content)
-  const widths = columnWidths(rows, scope.width)
+  const indent = indentOf(scope)
+  const available = scope.width - indent
+  const widths = columnWidths(rows, available)
   const inside: Scope = { ...scope, run: scope.run === null ? null : drop(copiedElement(scope.run, scope.doc), ["b", "bCs", "i", "iCs", "u", "color", "highlight", "shd"]) }
   const merged = new Map<number, { rows: number; span: number; cell: PhpRecord }>()
   const lines = rows.map((row) => {
@@ -236,7 +244,7 @@ function tableElement(scope: Scope, node: PhpRecord): Element {
     return word(doc, "tr", {}, [word(doc, "trPr", {}, [word(doc, "cantSplit")]), ...cells])
   })
   const properties = word(doc, "tblPr", {}, [
-    word(doc, "tblW", { w: 5000, type: "pct" }),
+    ...(indent > 0 ? [word(doc, "tblW", { w: available, type: "dxa" }), word(doc, "tblInd", { w: indent, type: "dxa" })] : [word(doc, "tblW", { w: 5000, type: "pct" })]),
     word(doc, "tblBorders", {}, BORDERS.map((side) => word(doc, side, { val: "single", sz: 4, space: 0, color: "auto" }))),
     word(doc, "tblLayout", { type: "fixed" }),
     word(doc, "tblCellMar", {}, ["left", "right"].map((side) => word(doc, side, { w: 70, type: "dxa" }))),
