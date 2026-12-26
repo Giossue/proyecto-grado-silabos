@@ -29,6 +29,15 @@ export function exportRequestTxOn(executor: Db, afterCommit: AfterCommit, dispat
       )
       return row ?? null
     },
+    async reusableArtifact(revisionId, since) {
+      const [row] = await rowsOf<{ id: string; state: string; requestedBy: string }>(
+        executor,
+        Prisma.sql`select exportacion_silabo_id::text as id, estado_exportacion as state, solicitado_por::text as "requestedBy" from exportaciones_silabo
+          where revision_silabo_id = ${revisionId}::uuid and (estado_exportacion = ${"completado"} or (estado_exportacion <> ${"fallido"} and solicitado_en > to_timestamp(${since})))
+          order by (estado_exportacion = ${"completado"}) desc, solicitado_en desc limit 1`,
+      )
+      return row ?? null
+    },
     async lockSyllabus(syllabusId) {
       return hasRows(
         rowsOf(executor, Prisma.sql`select "silabo_id" from "silabos" where ("silabos"."silabo_id" = ${syllabusId}::uuid and ${SYLLABUS_EXISTS}) limit 1 for update of "silabos"`),

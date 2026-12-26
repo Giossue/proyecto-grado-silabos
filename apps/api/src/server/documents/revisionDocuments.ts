@@ -189,7 +189,7 @@ export async function requestRevisionDocumentsFor(request: Request, session: App
   return settleRequest(original, deps, async () => {
     const artifact =
       (await existingExport({ existingArtifact: deps.existing }, revision.id, key, actor.id)) ??
-      (await deps.transaction((tx) => requestExport(tx, { revisionId: revision.id, syllabusId: revision.syllabusId, key, actor, now: deps.now(), newId: deps.newId })))
+      (await deps.transaction((tx) => requestExport(tx, { revisionId: revision.id, syllabusId: revision.syllabusId, key, actor, now: deps.now(), newId: deps.newId, reuse: true })))
     return apiJson({ message: artifact.state === COMPLETED ? "El PDF ya estaba disponible." : "El PDF se está generando.", artifact_id: artifact.id }, 202)
   })
 }

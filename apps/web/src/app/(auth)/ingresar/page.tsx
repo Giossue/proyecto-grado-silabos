@@ -22,6 +22,9 @@ import { toast } from "@/lib/toast"
 import { loginSchema, type LoginValues } from "@silabos/shared/schemas/auth"
 import { sessionState } from "@/state/session"
 
+/** Solo estos avisos llegan por la dirección: cualquier otro texto lo habría escrito un tercero. */
+const WELCOME_NOTICES = new Set(["Cuenta activada. Ya puede iniciar sesión.", "Contraseña restablecida. Ya puede iniciar sesión."])
+
 const LOGIN_NOTICES = new Map([
   [IDLE_NOTICE, "Su sesión se cerró por inactividad. Ingrese de nuevo."],
   ["keycloak_sin_cuenta", "Su cuenta institucional no tiene acceso al sistema. Solicítelo a Administración."],
@@ -42,7 +45,7 @@ export default function LoginPage() {
   useEffect(() => void forgetEditorDocuments(), [])
 
   useEffect(() => {
-    if (status) toast.success(status)
+    if (status && WELCOME_NOTICES.has(status)) toast.success(status)
   }, [status])
 
   useEffect(() => {

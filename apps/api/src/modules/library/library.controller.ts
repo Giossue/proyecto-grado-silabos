@@ -78,7 +78,7 @@ export class LibraryController {
   }
 
   @Get("reviews/:revision/pdf")
-  @Authenticated({ verified: true, activeRole: "required", preload: LibraryDecisionPreloader })
+  @Authenticated({ verified: true, activeRole: "required", rateLimit: { name: "throttle:pdf", maxAttempts: 30, decaySeconds: 60 }, preload: LibraryDecisionPreloader })
   @Roles(ROLE_LIBRARIAN)
   @ApiParam(REVISION)
   @ApiProduces("application/pdf")

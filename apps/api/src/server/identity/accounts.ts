@@ -192,6 +192,7 @@ export async function updateManagedUserProfile(ctx: ActionContext, target: { id:
     )
   }
   await ctx.tx.updateIdentity(locked.id, name, email)
+  if (email !== locked.email) await revokeSessions(ctx, locked.id)
   const updated = { ...locked, name, email }
   if (locked.email !== email && !locked.verified) await resendActivation(ctx, updated, "correo_corregido")
   return updated

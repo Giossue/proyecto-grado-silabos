@@ -25,6 +25,8 @@ export type ExportActor = { id: string }
 
 export interface ExportRequestTx {
   existingArtifact(revisionId: string, key: string): Promise<ExportArtifactRow | null>
+  /** La exportación de la revisión que ya está lista o en camino, con cualquier clave. */
+  reusableArtifact?(revisionId: string, since: number): Promise<ExportArtifactRow | null>
   lockSyllabus(syllabusId: string): Promise<boolean>
   lockRevision(revisionId: string): Promise<{ syllabusId: string; number: number } | null>
   approved(revisionId: string): Promise<boolean>
@@ -32,7 +34,9 @@ export interface ExportRequestTx {
   dispatchExport(artifactId: string): void
 }
 
-export type ExportRequest = { revisionId: string; syllabusId: string; key: string; actor: ExportActor; now: number; newId: () => string }
+export type ExportRequest = { revisionId: string; syllabusId: string; key: string; actor: ExportActor; now: number; newId: () => string; reuse?: boolean }
+
+const WAITING_SECONDS = 1800
 
 export async function existingExport(lookup: Pick<ExportRequestTx, "existingArtifact">, revisionId: string, key: string, actorId: string): Promise<ExportArtifactRow | null> {
   const artifact = await lookup.existingArtifact(revisionId, key)
@@ -47,6 +51,8 @@ export async function requestExport(tx: ExportRequestTx, request: ExportRequest)
   if (revision.syllabusId !== request.syllabusId) throw new ExportRejected({ revision: [FOREIGN_REVISION] })
   const existing = await existingExport(tx, request.revisionId, request.key, request.actor.id)
   if (existing !== null) return existing
+  const ready = request.reuse ? await tx.reusableArtifact?.(request.revisionId, request.now - WAITING_SECONDS) : null
+  if (ready) return ready
   if (!(await tx.approved(request.revisionId))) throw new ExportRejected({ revision: [NOT_APPROVED] })
   const id = request.newId()
   await tx.insertArtifact({ id, revisionId: request.revisionId, key: request.key, requestedBy: request.actor.id, requestedAt: request.now })

@@ -124,8 +124,12 @@ function certificatesOf(signedData: pkijs.SignedData): pkijs.Certificate[] {
   return (signedData.certificates ?? []).filter((item): item is pkijs.Certificate => item instanceof pkijs.Certificate)
 }
 
+/** Una firma normal trae un firmante y dos o tres certificados; con muchos cruzados, buscar la cadena no terminaría. */
+const MAX_SIGNERS = 3
+const MAX_CERTIFICATES = 10
+
 async function signerCertificates(signedData: pkijs.SignedData, content: Buffer): Promise<pkijs.Certificate[] | null> {
-  if (signedData.signerInfos.length === 0) return null
+  if (signedData.signerInfos.length === 0 || signedData.signerInfos.length > MAX_SIGNERS || (signedData.certificates ?? []).length > MAX_CERTIFICATES) return null
   const signers: pkijs.Certificate[] = []
   for (let index = 0; index < signedData.signerInfos.length; index++) {
     try {
@@ -278,6 +282,19 @@ async function issuerOf(signer: pkijs.Certificate, candidates: pkijs.Certificate
   return null
 }
 
+/** Los certificados que vienen en la firma y descienden de una entidad de confianza: los demás podrían ser imitaciones. */
+async function descendants(others: pkijs.Certificate[], listed: pkijs.Certificate[]): Promise<pkijs.Certificate[]> {
+  const proven: pkijs.Certificate[] = []
+  let pending = others
+  while (pending.length > 0) {
+    const left: pkijs.Certificate[] = []
+    for (const candidate of pending) ((await issuerOf(candidate, [...listed, ...proven])) === null ? left : proven).push(candidate)
+    if (left.length === pending.length) break
+    pending = left
+  }
+  return proven
+}
+
 async function assertNotRevoked(signer: pkijs.Certificate, others: pkijs.Certificate[], settings: SignatureSettings): Promise<void> {
   const mode = settings.revocation ?? "off"
   if (mode === "off") return
@@ -285,7 +302,7 @@ async function assertNotRevoked(signer: pkijs.Certificate, others: pkijs.Certifi
   if (fingerprint && createHash("sha256").update(Buffer.from(signer.toSchema().toBER())).digest("hex") === fingerprint) return
   const bundle = settings.trustedBundle
   const listed = bundle && (await fileExists(bundle)) ? ((await readFile(bundle, "latin1")).match(PEM_CERTIFICATE) ?? []).map(parsePem).filter((item): item is pkijs.Certificate => item !== null) : []
-  const issuer = (await issuerOf(signer, others)) ?? (await issuerOf(signer, listed))
+  const issuer = (await issuerOf(signer, listed)) ?? (await issuerOf(signer, listed.length === 0 ? others : await descendants(others, listed)))
   const status = issuer === null ? "unknown" : await certificateRevocation(signer, issuer, settings.revocationFetcher ?? fetchRevocationData, settings.now())
   if (status === "revoked") fail("El certificado fue revocado por su entidad certificadora.")
   if (status === "unknown" && mode === "required") fail("No se pudo comprobar si el certificado fue revocado. Intente de nuevo en unos minutos.")

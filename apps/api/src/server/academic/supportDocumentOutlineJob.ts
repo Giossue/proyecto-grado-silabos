@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib"
+import { pdfPageCount } from "../files/pdfPageCount"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { assistantDocumentReaderOn } from "../ai/assistantProvider"
 import { storageWriter } from "../http/storageWriter"
@@ -16,7 +16,7 @@ export function defaultSupportDocumentOutlineDeps(prisma: PrismaService): Suppor
     reader: () => assistantDocumentReaderOn(prisma),
     instructions: () => assistantInstructionsOn(prisma),
     file: (disk, path) => storageWriter().get(disk, path),
-    pageCount: async (pdf) => (await PDFDocument.load(pdf, { ignoreEncryption: true, updateMetadata: false })).getPageCount(),
+    pageCount: pdfPageCount,
     now: Date.now,
     warn: (message, context) => console.warn(message, context),
   }

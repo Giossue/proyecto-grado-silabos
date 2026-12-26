@@ -11,7 +11,7 @@ async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, new WebResponseExpressAdapter(), { bodyParser: false })
   useSecurityHeaders(app)
   configureApi(app)
-  setupSwagger(app)
+  if (process.env.APP_ENV !== "production") setupSwagger(app)
   app.enableShutdownHooks()
   await app.init()
   useJsonNotFound(app)

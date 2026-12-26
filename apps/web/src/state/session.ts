@@ -1,4 +1,5 @@
 import { forgetEditorDocuments } from "@/lib/editorDocuments"
+import { purgeQuestion } from "@/state/shellDialogs"
 import { forgetActivity } from "@/lib/sessionActivity"
 import { ApiError } from "@/api/client"
 import { getSession, type Session } from "@/api/session"
@@ -40,6 +41,7 @@ const replace = (session: Session | null): void => {
 const clear = ({ keepActivity = false }: { keepActivity?: boolean } = {}): void => {
   getQueryClient().removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== sessionKeys.current[0] })
   replace(null)
+  purgeQuestion.value = null
   if (!keepActivity) forgetActivity()
   void forgetEditorDocuments()
 }

@@ -74,7 +74,7 @@ export class TeacherController {
   }
 
   @Get("syllabi/:syllabus/pdf")
-  @Authenticated({ ...ACTIVE_ROLE, preload: SyllabusDetailPreloader })
+  @Authenticated({ ...ACTIVE_ROLE, rateLimit: { name: "throttle:pdf", maxAttempts: 30, decaySeconds: 60 }, preload: SyllabusDetailPreloader })
   @ApiParam({ name: "syllabus", format: "uuid" })
   @ApiProduces("application/pdf")
   @ApiOkResponse({ description: "PDF del sílabo: el documento de Word de la plantilla con lo que lleva escrito el docente o, si ya se envió, con lo enviado." })
