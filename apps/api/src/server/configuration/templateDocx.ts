@@ -14,7 +14,7 @@ export const NOT_A_DOCX = "El documento debe ser un archivo de Word (.docx)."
 
 export const WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 export const BODY = "word/document.xml"
-const OTHER_SPANISH = /(<w:lang\b[^>]*?\bw:val=")es(?:-(?!ES")[\w-]*)?"/g
+const OTHER_SPANISH = /(<w:lang\b[^<>]*?\bw:val=")es(?:-(?!ES")[\w-]*)?"/g
 const NOTICE_SIZE = "18"
 const ICON_ROOM = "\u00a0".repeat(4)
 const MARGIN = /^word\/(header|footer)(\d*)\.xml$/
@@ -121,6 +121,24 @@ async function partFields(zip: JSZip, part: string): Promise<DocxField[]> {
   return controlsOf(xml)
     .map(fieldOf)
     .filter((field): field is DocxField => field !== null)
+}
+
+const LINKED_CONTENT = /\/(?:image|oleObject|frame|subDocument)$/
+
+export const LINKED_FILES = "El documento usa imágenes u objetos vinculados desde otra ubicación. Insértelos en el documento y vuelva a guardarlo."
+
+export async function assertNoLinkedContent(bytes: Uint8Array): Promise<void> {
+  const zip = await JSZip.loadAsync(bytes).catch(() => null)
+  if (zip === null) throw notADocx()
+  for (const entry of Object.values(zip.files)) {
+    if (entry.dir || !entry.name.endsWith(".rels")) continue
+    const xml = xmlOf(await entry.async("string"))
+    if (xml === null) throw notADocx()
+    const linked = elementsOf(xml, "Relationship", "http://schemas.openxmlformats.org/package/2006/relationships").some(
+      (relation) => relation.getAttribute("TargetMode") === "External" && LINKED_CONTENT.test(relation.getAttribute("Type") ?? ""),
+    )
+    if (linked) throw new HttpFailure(validationError({ documento: [LINKED_FILES] }))
+  }
 }
 
 export async function docxFields(bytes: Uint8Array): Promise<DocxField[]> {

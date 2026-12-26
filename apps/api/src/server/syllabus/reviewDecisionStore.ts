@@ -6,6 +6,7 @@ import { systemNow } from "../shared/clock"
 import { notificationScope, recipientsOn, type Mail, type WriteOptions } from "../notifications/queries"
 import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
 import type { ReviewDecisionDeps, ReviewDecisionTx } from "./reviewDecisions"
+import type { Reviewer } from "./policy"
 import { reviewDetailStoreOn } from "./reviewDetailQueries"
 import { InProgressWork } from "./inProgressWork"
 import { rowsOf } from "./teacherSyllabusQueries"
@@ -17,6 +18,17 @@ const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo pa
 const SYLLABUS_ALIVE = Prisma.sql`exists (select 1 from convocatorias_carreras vivo where vivo.convocatoria_carrera_id = silabos.convocatoria_carrera_id
   and exists (select 1 from convocatorias_universidad vivo_proceso where vivo_proceso.convocatoria_universidad_id = vivo.convocatoria_universidad_id))`
 const REVISION_ALIVE = Prisma.sql`exists (select 1 from silabos where silabos.silabo_id = revisiones_silabo.silabo_id and ${SYLLABUS_ALIVE})`
+
+const ROLE_REMOVED = "Su rol ya no está activo. Vuelva a ingresar."
+
+async function stillReviewer(executor: Db, reviewer: NonNullable<Reviewer>): Promise<boolean> {
+  const rows = await rowsOf<{ id: string }>(
+    executor,
+    Prisma.sql`select asignacion.asignacion_rol_id::text as id from asignaciones_rol asignacion inner join usuarios on usuarios.usuario_id = asignacion.usuario_id
+      where asignacion.asignacion_rol_id = ${reviewer.id}::uuid and asignacion.asignacion_rol_activa and usuarios.usuario_activo`,
+  )
+  return rows.length > 0
+}
 
 export async function lockedDecisionBlock(executor: Db, syllabusId: string, lock = true): Promise<string | null> {
   const [convocation] = await rowsOf<{ id: string; process_id: string }>(
@@ -51,7 +63,7 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
   return {
     notifications,
     teachersFor: (syllabusId) => recipients.teachersFor(syllabusId),
-    lockedDecisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId),
+    lockedDecisionBlock: async (syllabusId, reviewer) => (await lockedDecisionBlock(executor, syllabusId)) ?? (reviewer && !(await stillReviewer(executor, reviewer)) ? ROLE_REMOVED : null),
     decisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId, false),
     async returnToDraft(syllabusId) {
       await work.returnSyllabusToDraft(syllabusId)

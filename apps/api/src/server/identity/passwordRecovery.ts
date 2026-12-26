@@ -1,5 +1,5 @@
 import { accountActivationSchema, passwordResetSchema, recoveryLinkSchema } from "@silabos/shared/schemas/auth"
-import { passwordStrength, storedPassword } from "./passwordPolicy"
+import { passwordStrength } from "./passwordPolicy"
 import { createHash, createHmac } from "node:crypto"
 import { setTimeout as sleep } from "node:timers/promises"
 import { controllerJson, fromController } from "../auth/controllerResponse"
@@ -103,8 +103,7 @@ async function resetOutcome(request: Request, deps: RecoveryDeps): Promise<Respo
     const matches = await deps.verifyHash(stringOf(input.token), record.token)
     if (matches === null) return "failed"
     if (!matches) return "invalid"
-    const hash = await storedPassword(stringOf(input.password), deps.hashPassword)
-    if (hash === null) return "failed"
+    const hash = await deps.hashPassword(stringOf(input.password))
     await deps.store.direct(async (store) => {
       await store.setPassword(user.id, hash)
       await store.deleteSessions(user.id)
@@ -136,8 +135,7 @@ async function activationOutcome(request: Request, deps: RecoveryDeps): Promise<
   try {
     // Calcular la contraseña ocupa al servidor: antes se mira que el enlace sirva.
     await deps.store.transaction(usable)
-    const hash = await storedPassword(stringOf(input.password), deps.hashPassword)
-    if (hash === null) return gate.decorate(fromController(serverError()))
+    const hash = await deps.hashPassword(stringOf(input.password))
     await deps.store.transaction(async (store) => {
       const invitation = await usable(store)
       const user = await store.lockUser(invitation.userId)

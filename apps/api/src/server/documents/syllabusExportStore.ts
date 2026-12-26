@@ -54,7 +54,7 @@ export function exportRequestTxOn(executor: Db, afterCommit: AfterCommit, dispat
       return row ? { syllabusId: row.syllabusId, number: Number(row.number) } : null
     },
     async approved(revisionId) {
-      return hasRows(rowsOf(executor, Prisma.sql`select aprobaciones_silabo.aprobacion_id from aprobaciones_silabo join revisiones_silabo on revisiones_silabo.revision_silabo_id = aprobaciones_silabo.revision_silabo_id join silabos on silabos.silabo_id = revisiones_silabo.silabo_id where aprobaciones_silabo.revision_silabo_id = ${revisionId}::uuid and (not revisiones_silabo.firma_docente_final or silabos.estado_silabo = 'aprobado') limit 1`))
+      return hasRows(rowsOf(executor, Prisma.sql`select aprobaciones_silabo.aprobacion_id from aprobaciones_silabo join revisiones_silabo on revisiones_silabo.revision_silabo_id = aprobaciones_silabo.revision_silabo_id join silabos on silabos.silabo_id = revisiones_silabo.silabo_id where aprobaciones_silabo.revision_silabo_id = ${revisionId}::uuid and (not revisiones_silabo.firma_docente_final or (silabos.estado_silabo = 'aprobado' and not exists (select 1 from revisiones_silabo posterior where posterior.silabo_id = revisiones_silabo.silabo_id and posterior.numero_revision > revisiones_silabo.numero_revision))) limit 1`))
     },
     async insertArtifact(row) {
       await executor.$executeRaw`insert into "exportaciones_silabo" ("exportacion_silabo_id", "revision_silabo_id", "clave_solicitud", "estado_exportacion", "solicitado_por", "solicitado_en")

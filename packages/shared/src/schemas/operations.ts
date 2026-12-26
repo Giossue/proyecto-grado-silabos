@@ -75,11 +75,17 @@ function teacherAssistantSettingsSchema({ provider, model }: { provider?: unknow
   })
 }
 
+function catalogAddressFailures(value: unknown): string[] {
+  if (typeof value !== "string" || !URL.canParse(value)) return []
+  const { username, password, search, hash } = new URL(value)
+  return username || password || search || hash ? ["Escriba solo la dirección del catálogo, sin usuario, «?» ni «#»."] : []
+}
+
 export function librarySettingsSchema({ driver, passwordMatches }: { driver: unknown; passwordMatches: boolean }) {
   return z.object({
     current_password: currentPassword(passwordMatches),
     driver: requiredField("driver", [is.oneOf(["disabled", "koha"])]),
-    base_url: nullableField("base url", [is.string(), is.max(255), is.url(["http", "https"])], {
+    base_url: nullableField("base url", [is.string(), is.max(255), is.url(["http", "https"]), is.refined((value) => catalogAddressFailures(value))], {
       required: driverIs(driver, "koha"),
       requiredMessage: "Escriba la dirección del catálogo Koha.",
     }),

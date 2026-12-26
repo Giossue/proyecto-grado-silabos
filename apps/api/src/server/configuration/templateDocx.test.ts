@@ -2,7 +2,7 @@
 import JSZip from "jszip"
 import { describe, expect, it } from "vitest"
 import { HttpFailure } from "../http/failures"
-import { docxFields, inSpanishOfSpain, withFieldsShown, withNotices, withoutFields, withoutIconRoom, withoutNotices } from "./templateDocx"
+import { assertNoLinkedContent, docxFields, inSpanishOfSpain, withFieldsShown, withNotices, withoutFields, withoutIconRoom, withoutNotices } from "./templateDocx"
 
 const WORD = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"`
 const attribute = (value: string) => value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
@@ -73,6 +73,17 @@ describe("docxFields", () => {
     expect(await rejection(Buffer.from("no soy un docx"))).toEqual(NOT_A_DOCX)
     expect(await rejection(await docx({ "word/otro.xml": body() }))).toEqual(NOT_A_DOCX)
     expect(await rejection(await docx({ "word/document.xml": "<w:document" }))).toEqual(NOT_A_DOCX)
+  })
+})
+
+describe("assertNoLinkedContent", () => {
+  const relations = (type: string, mode: string) =>
+    docx({ "word/document.xml": body(), "word/_rels/document.xml.rels": `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="x"${mode}/></Relationships>` })
+
+  it("rejects images and objects linked from elsewhere and keeps links and embedded images", async () => {
+    for (const type of ["image", "oleObject", "frame", "subDocument"]) await expect(assertNoLinkedContent(await relations(type, ' TargetMode="External"'))).rejects.toBeInstanceOf(HttpFailure)
+    await expect(assertNoLinkedContent(await relations("hyperlink", ' TargetMode="External"'))).resolves.toBeUndefined()
+    await expect(assertNoLinkedContent(await relations("image", ""))).resolves.toBeUndefined()
   })
 })
 

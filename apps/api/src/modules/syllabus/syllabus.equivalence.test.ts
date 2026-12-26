@@ -542,6 +542,15 @@ async function expectSame(...calls: Call[]): Promise<Answer[]> {
   return after
 }
 
+const withoutLimit = (answer: Answer): Answer => ({ ...answer, headers: { ...answer.headers, "x-ratelimit-limit": null, "x-ratelimit-remaining": null } })
+
+async function expectSameLimited(...calls: Call[]): Promise<Answer[]> {
+  const { legacy: before, nest: after } = await both(...calls)
+  expect(after.map(withoutLimit)).toEqual(before.map(withoutLimit))
+  expect(after.map((answer) => answer.headers["x-ratelimit-limit"])).toEqual(calls.map(() => "20"))
+  return after
+}
+
 const asCoordinator = () => ({ world: world(COORDINATOR) })
 
 beforeAll(async () => {
@@ -783,7 +792,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
     })
 
     it("signs the same canonical statement and answers conflicts, deadlines and validation the same way", async () => {
-      const answers = await expectSame(
+      const answers = await expectSameLimited(
         { method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/signing-statement`, body: { version_bloqueo: 3 } },
         { method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/signing-statement`, body: { version_bloqueo: 2 } },
         { method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/signing-statement`, body: {} },
@@ -793,7 +802,7 @@ describe("the syllabus flow served by Nest answers exactly like the route handle
       expect(statuses(answers)).toEqual([200, 409, 422, 422, 404])
       expect(JSON.parse(text(answers[0])).statement).toMatch(/[0-9a-f]{64}/)
       scenario = () => ({ facts: facts({ dueOn: "2026-11-01" }), signed: true })
-      expect(statuses(await expectSame({ method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/signing-statement`, body: { version_bloqueo: 3 } }))).toEqual([422])
+      expect(statuses(await expectSameLimited({ method: "POST", path: `/api/v1/teacher/syllabi/${SYLLABUS}/signing-statement`, body: { version_bloqueo: 3 } }))).toEqual([422])
     })
 
     it("serves support documents and refuses the catalog search to another role the same way", async () => {

@@ -15,7 +15,7 @@ import { uuid7 } from "../http/uuid7"
 import { SignatureRejected, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
-import { decisionBlock, hasRole, mayReview, ROLE_LIBRARIAN } from "../syllabus/policy"
+import { decisionBlock, hasRole, mayReview, ROLE_LIBRARIAN, type Reviewer } from "../syllabus/policy"
 import { signingDateError } from "../syllabus/signingDate"
 import { calendarDate } from "../syllabus/snapshotDocuments"
 import { blockedDecision, Missing, Rejected, settle, type DecisionRevision, type DecisionSyllabus } from "../syllabus/reviewDecisions"
@@ -32,7 +32,7 @@ export interface LibraryDecisionTx extends SignatureTx {
   teachersFor(syllabusId: string): Promise<string[]>
   approvalId(revisionId: string): Promise<string | null>
   markApproved(syllabusId: string, version: number): Promise<void>
-  lockedDecisionBlock(syllabusId: string): Promise<string | null>
+  lockedDecisionBlock(syllabusId: string, reviewer?: Reviewer): Promise<string | null>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   lockSubmission(revisionId: string): Promise<LockedLibrarySubmission | null>
   latestRevisionId(syllabusId: string): Promise<string | null>
@@ -159,7 +159,7 @@ export async function verifyBoundRevision(original: Request, session: AppSession
     const settings = deps.settings()
     const actor = { id: session.user.id, name: (await deps.store.userName(session.user.id)) ?? "" }
     const message = await deps.transaction(async (tx) => {
-      const block = await tx.lockedDecisionBlock(revision.syllabusId)
+      const block = await tx.lockedDecisionBlock(revision.syllabusId, session.activeRole)
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       const submission = await tx.lockSubmission(revision.id)
@@ -220,7 +220,7 @@ export async function commentBoundRevision(original: Request, session: AppSessio
   const justification = comments.length > 0 ? correctionCommentsText(comments) : commentText(list(input.reasons ?? []) as string[], typeof input.other === "string" ? input.other : null)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
-      const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)
+      const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId, session.activeRole)
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id) rejectRevision("La revisión dejó de estar disponible para solicitar corrección.")

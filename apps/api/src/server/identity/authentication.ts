@@ -101,6 +101,7 @@ export async function login(request: Request, deps: AuthenticationDeps): Promise
     await deps.verifyPassword(password, await deps.dummyHash())
     return refuse()
   }
+  const before = await deps.bridge.store.findUser(credential.id)
   let signedIn: Awaited<ReturnType<typeof signInEmail>>
   try {
     signedIn = await signInEmail(deps, email, password, request)
@@ -112,6 +113,10 @@ export async function login(request: Request, deps: AuthenticationDeps): Promise
   const cookies = signedIn.headers.getSetCookie()
   const resolved = "token" in signedIn.response && typeof signedIn.response.token === "string" ? await deps.bridge.sessions.find(signedIn.response.token) : null
   if (resolved === null) throw new Error("The new session was not stored.")
+  if ((await deps.bridge.store.findUser(resolved.userId))?.passwordHash !== before?.passwordHash) {
+    await deps.bridge.sessions.revokeUser(resolved.userId)
+    return refuse()
+  }
   return withSetCookies(gate.decorate(await answerFor(resolved, deps)), cookies)
 }
 

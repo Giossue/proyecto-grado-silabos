@@ -180,7 +180,7 @@ export class TeacherController {
   }
 
   @Post("syllabi/:syllabus/signing-statement")
-  @Authenticated({ ...ACTIVE_ROLE, preload: SubmissionPreloader })
+  @Authenticated({ ...ACTIVE_ROLE, rateLimit: { name: "throttle:envio", maxAttempts: 20, decaySeconds: 60 }, preload: SubmissionPreloader })
   @ApiParam({ name: "syllabus", format: "uuid" })
   @ApiBody({ type: LockVersionDto })
   @ApiOkResponse({ description: "Texto que firma el docente con el SHA-256 de la revisión aprobada." })
@@ -192,7 +192,7 @@ export class TeacherController {
   }
 
   @Post("syllabi/:syllabus/submit")
-  @Authenticated({ ...ACTIVE_ROLE, preload: SubmissionPreloader })
+  @Authenticated({ ...ACTIVE_ROLE, rateLimit: { name: "throttle:envio", maxAttempts: 20, decaySeconds: 60 }, preload: SubmissionPreloader })
   @ApiParam({ name: "syllabus", format: "uuid" })
   @ApiBody({ type: SubmissionDto })
   @ApiOkResponse({ description: "Envía el sílabo sin firma a revisión o firma y finaliza la revisión aprobada." })

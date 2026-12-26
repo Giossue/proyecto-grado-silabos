@@ -42,6 +42,19 @@ describe("lockedDecisionBlock", () => {
   })
 })
 
+describe("the reviewer's role while deciding", () => {
+  const decide = (active: boolean) => {
+    const rows = decisionRows("en_curso")
+    const { db } = fakeDb((query) => (query.text.includes("from asignaciones_rol") ? (active ? [{ id: PROCESS }] : []) : rows(query)))
+    return reviewDecisionTx(db, () => undefined, 0).lockedDecisionBlock(SYLLABUS, { id: PROCESS })
+  }
+
+  it("blocks the decision when the role was removed meanwhile", async () => {
+    expect(await decide(true)).toBeNull()
+    expect(await decide(false)).toBe("Su rol ya no está activo. Vuelva a ingresar.")
+  })
+})
+
 describe("reviewDecisionTx locks", () => {
   it("locks only the syllabus row and only the revision row", async () => {
     const { db, queries } = fakeDb((query) =>

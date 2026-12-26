@@ -94,6 +94,18 @@ describe("POST /api/v1/authentication/login", () => {
     expect(world.db.session).toHaveLength(0)
   })
 
+  it("refuses the sign-in when the password changed meanwhile and leaves no session", async () => {
+    let reads = 0
+    const store = { ...world.deps.store, findUser: async (id: string) => {
+      const user = await world.deps.store.findUser(id)
+      return user && { ...user, passwordHash: `hash-${reads++}` }
+    } }
+    const response = await login(post("/api/v1/authentication/login", { email: EMAIL, password: PASSWORD }), deps({ bridge: { ...world.deps, store } }))
+    expect(response.status).toBe(422)
+    expect(response.headers.getSetCookie()).toEqual([])
+    expect(world.db.session).toEqual([])
+  })
+
   it("validates with the Spanish messages of the login request", async () => {
     const response = await login(post("/api/v1/authentication/login", { email: "no-es-correo", password: "" }), deps())
     expect(response.status).toBe(422)

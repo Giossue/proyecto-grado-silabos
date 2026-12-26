@@ -22,6 +22,8 @@ export const OPTION_TARGET_UNKNOWN = "Uno de los campos marcados ya no está en 
 export const OPTION_CYCLE_UNKNOWN = "Uno de los ciclos ya no está en la malla. Vuelva a elegirlos."
 export const OPTION_SUBJECT_UNKNOWN = "Una de las materias ya no está en la malla. Vuelva a elegirlas."
 
+const MAX_ENTRIES = 500
+
 export type OptionBankInput = { name: string | null; options: string[]; targets: string[]; cycles: number[]; subjects: string[] }
 
 export interface OptionBankStore {
@@ -145,6 +147,7 @@ export async function storeOptionBankEntry(request: Request, deps: OptionBankDep
   if (locked !== null) return locked
   const input = await validated(await requestInput(request), deps.templates, () => deps.store.subjects(scope.careerId))
   if (input instanceof Response) return input
+  if ((await deps.store.forCareer(scope.careerId)).length >= MAX_ENTRIES) return validationError({ options: [`La carrera ya tiene ${MAX_ENTRIES} grupos de opciones. Elimine alguno para agregar otro.`] })
   return settle(original, deps, async () => {
     const entry = await deps.store.insert((deps.newId ?? randomUUID)(), scope.careerId, input)
     return apiJson({ message: "Opciones agregadas.", entry: presented(entry) })

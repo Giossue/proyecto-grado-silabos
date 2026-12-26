@@ -75,6 +75,8 @@ describe("systemSettingsSchema", () => {
       current_password: ["La contraseña actual no es correcta."],
       base_url: ["El campo base url debe ser una URL válida."],
     })
+    for (const base_url of ["https://u:p@koha.test", "https://koha.test/?a=1", "https://koha.test/#x"])
+      expect(await schemaErrors(systemSettingsSchema("biblioteca", { driver: "koha" }, true), { current_password: "x", driver: "koha", base_url })).toHaveProperty("base_url")
     expect(await schemaErrors(systemSettingsSchema("biblioteca", { driver: "koha" }, true), { driver: "koha" })).toEqual({
       current_password: ["Escriba su contraseña actual para guardar."],
       base_url: ["Escriba la dirección del catálogo Koha."],

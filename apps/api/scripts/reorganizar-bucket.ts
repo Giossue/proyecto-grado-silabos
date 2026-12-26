@@ -41,7 +41,9 @@ async function main(prisma: PrismaService): Promise<void> {
     if (body === null) {
       if ((await bucket.head(move.to)) === null) throw new Error(`No existe ${move.from} ni ${move.to}.`)
     } else {
-      await bucket.put(move.to, body)
+      const occupied = await bucket.get(move.to)
+      if (occupied !== null && !Buffer.from(occupied).equals(Buffer.from(body))) throw new Error(`Ya existe otro archivo en ${move.to}.`)
+      if (occupied === null) await bucket.put(move.to, body)
     }
     await prisma.$transaction([
       prisma.$executeRaw`select set_config('app.reinicio_institucional', 'on', true)`,
@@ -49,8 +51,10 @@ async function main(prisma: PrismaService): Promise<void> {
     ])
     if (body !== null) await bucket.delete([move.from])
   }
-  if (plan.removedKeys.length > 0) await bucket.delete(plan.removedKeys)
-  console.info(JSON.stringify({ message: "listo", movidos: plan.moves.length, borrados: plan.removedKeys.length }))
+  const inUse = new Set((await prisma.$queryRaw<{ path: string }[]>`select ruta_archivo as path from archivos`).map((row) => row.path))
+  const removable = plan.removedKeys.filter((key) => !inUse.has(key))
+  if (removable.length > 0) await bucket.delete(removable)
+  console.info(JSON.stringify({ message: "listo", movidos: plan.moves.length, borrados: removable.length }))
 }
 
 const prisma = new PrismaService()

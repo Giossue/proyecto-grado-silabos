@@ -69,6 +69,7 @@ export function createPublicSyllabiStore(db: Db): PublicSyllabiStore {
         Prisma.sql`select revision.revision_silabo_id::text as id, ${SUBJECT_NAME} as subject, ${PARALLEL_CODE} as parallel from silabos ${SYLLABUS_JOINS}
           inner join revisiones_silabo revision on revision.silabo_id = silabos.silabo_id
           where ${APPROVED} and proceso.periodo_academico_id = ${periodId}::uuid and silabos.silabo_id = ${syllabusId}::uuid
+            and exists (select 1 from facultades activa where activa.facultad_id = carrera.facultad_id and activa.facultad_activa and carrera.carrera_activa)
           order by revision.numero_revision desc limit 1`,
       )
       return row ?? null

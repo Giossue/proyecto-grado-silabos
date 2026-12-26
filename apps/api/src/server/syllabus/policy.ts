@@ -10,6 +10,8 @@ export const CONVOCATION_OPEN = "en_curso"
 export const PROCESS_OPEN = "en_curso"
 export const PROCESS_PAUSED = "pausado"
 
+export type Reviewer = { id: string } | null
+
 export type SyllabusFacts = {
   id: string
   state: string

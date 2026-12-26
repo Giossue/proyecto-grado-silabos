@@ -1,3 +1,4 @@
+import { optionBankUsesOn, type BankUse } from "../academic/optionBankImpact"
 import type { PrismaService } from "../../prisma/prisma.service"
 import { type Db, TRANSACTION_OPTIONS } from "../../prisma/db"
 import { insertStoredObject } from "../academic/supportDocumentWriteStore"
@@ -10,6 +11,7 @@ export type TemplateFormParts = { formulario: unknown; documento: StoredTemplate
 export interface TemplateFormTx {
   lockedTemplate(templateId: string): Promise<TemplateFormParts | null>
   saveForm(templateId: string, form: unknown): Promise<unknown>
+  bankUses?(targets: readonly string[]): Promise<BankUse[]>
   insertObject(row: StoredObjectInput): Promise<void>
   saveDocument(templateId: string, objectId: string): Promise<void>
   /** Borra los Word anteriores que ningún sílabo enviado o de un proceso finalizado usó. */
@@ -41,6 +43,7 @@ export async function templateFormPartsOn(db: Db, templateId: string): Promise<T
 
 export function templateFormTxOn(db: Db): TemplateFormTx {
   return {
+    bankUses: (targets) => optionBankUsesOn(db, targets),
     async lockedTemplate(templateId) {
       const [row] = await db.$queryRaw<PartsRow[]>`
         select plantilla_silabo.formulario_plantilla::text as form, archivos.archivo_id::text as id, archivos.disco as disk, archivos.ruta_archivo as path

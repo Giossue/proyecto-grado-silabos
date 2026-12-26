@@ -12,7 +12,7 @@ import { correctionCommentsText, type CorrectionComment } from "@silabos/shared/
 import { anchoredComments } from "./reviewComments"
 import { validateSchema } from "../http/schemaValidation"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
-import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
+import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR, type Reviewer } from "./policy"
 import type { ReviewDetailStore, ReviewRevision } from "./reviewDetails"
 import { GenerationRejected } from "./inProgressWorkHelpers"
 import type { DetailSyllabus } from "./syllabusDetail"
@@ -27,7 +27,7 @@ export type DecisionRevision = { id: string; number: number; correctionRequested
 export interface ReviewDecisionTx {
   notifications: NotificationScope
   teachersFor(syllabusId: string): Promise<string[]>
-  lockedDecisionBlock(syllabusId: string): Promise<string | null>
+  lockedDecisionBlock(syllabusId: string, reviewer?: Reviewer): Promise<string | null>
   decisionBlock(syllabusId: string): Promise<string | null>
   returnToDraft(syllabusId: string): Promise<void>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
@@ -119,7 +119,7 @@ export async function requestCorrectionFor(request: Request, { session, revision
   const justification = note ?? correctionCommentsText(comments)
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
-      const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)
+      const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId, session.activeRole)
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id) rejectRevision(UNAVAILABLE)
@@ -175,7 +175,7 @@ export async function returnSyllabusToDraftFor(request: Request, session: AppSes
   }
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
-      const current = await tx.lockedDecisionBlock(syllabus.id)
+      const current = await tx.lockedDecisionBlock(syllabus.id, session.activeRole)
       const locked = await tx.lockSyllabus(syllabus.id)
       if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
       if (locked.state !== "aprobado") reject("Solo se devuelve a borrador un sílabo aprobado.")

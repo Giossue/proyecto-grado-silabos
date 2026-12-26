@@ -12,7 +12,7 @@ import { SignatureRejected, signatureSettings, type SignatureSettings } from "..
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
-import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR } from "./policy"
+import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR, type Reviewer } from "./policy"
 import { blockedDecision, Missing, Rejected, settle, type DecisionSyllabus } from "./reviewDecisions"
 import type { ReviewDetailStore, ReviewRevision } from "./reviewDetails"
 import { createReviewApprovalDeps } from "./reviewApprovalStore"
@@ -29,7 +29,7 @@ export interface ReviewApprovalTx extends SignatureTx {
   librarians(): Promise<string[]>
   libraryVerified(revisionId: string): Promise<boolean>
   exports: ExportRequestTx
-  lockedDecisionBlock(syllabusId: string): Promise<string | null>
+  lockedDecisionBlock(syllabusId: string, reviewer?: Reviewer): Promise<string | null>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   approvalExists(revisionId: string): Promise<boolean>
   latestRevisionId(syllabusId: string): Promise<string | null>
@@ -114,7 +114,7 @@ export async function approveReviewFor(request: Request, { session, revision, sy
     const settings = deps.settings()
     const actor = { id: session.user.id, name: (await deps.store.userName(session.user.id)) ?? "" }
     const message = await deps.transaction(async (tx) => {
-      const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId)
+      const lockedBlock = await tx.lockedDecisionBlock(revision.syllabusId, session.activeRole)
       const locked = await tx.lockSyllabus(revision.syllabusId)
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       if (await tx.approvalExists(revision.id)) return !(await tx.libraryVerified(revision.id)) ? TO_LIBRARY : revision.finalTeacherSignature ? TO_TEACHER : FINISHED

@@ -20,7 +20,7 @@ import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus } from "./draftField"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, identificationOf, shiftLabel, type IdentificationSource } from "./identificationCard"
-import { isRunning, mayEdit, mayStart, mayViewCurrent, pendingForMe, processAvailability } from "./policy"
+import { isRunning, hasRole, mayEdit, mayStart, mayViewCurrent, pendingForMe, processAvailability, ROLE_LIBRARIAN } from "./policy"
 import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
@@ -221,7 +221,7 @@ export async function syllabusPayload(
     })),
     timeline: syllabusEvents(await deps.store.history(syllabus.id)),
     review_stage: syllabus.state === "en_revision" && latest !== null ? reviewStageOf(latest) : null,
-    review_comments: await deps.store.reviewComments(syllabus.id, null),
+    review_comments: await deps.store.reviewComments(syllabus.id, hasRole(session, ROLE_LIBRARIAN) ? "biblioteca" : null),
     signatures: signatureSummary(signatures),
     teacher_signature_required: !signatures.some((signature) => signature.role === "docente"),
     unchanged_since_correction:

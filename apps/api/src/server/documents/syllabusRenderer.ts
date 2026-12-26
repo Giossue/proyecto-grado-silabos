@@ -105,10 +105,11 @@ function alignedTemplate(bytes: Buffer, grids: TableGrids): Promise<Buffer> {
   return aligned
 }
 
+const FILLING_WAIT_MS = 120_000
 const fillingTurn = createTurns()
 
 export async function filledSnapshot(bytes: Buffer, snapshot: PhpRecord, logo: Buffer | null, images?: Record<string, Buffer>): Promise<Buffer> {
-  const release = await fillingTurn(1)
+  const release = await fillingTurn(1, AbortSignal.timeout(FILLING_WAIT_MS))
   try {
     const aligned = await alignedTemplate(bytes, tableGrids(storedForm(snapshot.form)))
     return await fillDocx(aligned, { answers: new Map([...answersOf(snapshot), ...marksOf(snapshot)]), tables: tablesOf(snapshot), variables: variablesOf(snapshot), hidden: hiddenIn(snapshot), logo, images })

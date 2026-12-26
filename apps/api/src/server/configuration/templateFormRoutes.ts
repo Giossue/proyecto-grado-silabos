@@ -20,7 +20,7 @@ import { formTemplate } from "./formTemplate"
 import { isRecord, phpString } from "./phpValues"
 import { keepSheetBase, openedGrids, type SheetBaseStore } from "./sheetBaseStore"
 import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type SheetAlignChanges, type TableGrids } from "./tableAlignmentDocx"
-import { docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
+import { assertNoLinkedContent, docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { conditionData, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
 import { PROCESS_LOCK_REASON } from "./templateProvisioner"
@@ -108,6 +108,7 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
   if (problem !== null) return validationError({ documento: [problem] })
   const bytes = await withoutNotices((upload as UploadedFile).bytes)
   const campos = await docxFields(bytes)
+  await assertNoLinkedContent(bytes)
   const flag = input[OPTION_BANK_CONFIRM]
   return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null, formulario: sentForm(input.formulario), confirmed: flag === true || flag === "1" || flag === "true" }
 }
@@ -188,12 +189,12 @@ async function checkedForm(input: Record<string, unknown>, template: SyllabusTem
 }
 
 /** Answers 409 with the bank groups that would lose fields, unless the change was already confirmed. */
-async function bankConfirmation(template: SyllabusTemplate, form: TemplateForm, confirmed: boolean, deps: TemplateFormDeps): Promise<Response | null> {
-  if (confirmed || deps.bankUses === undefined) return null
+async function bankConfirmation(template: SyllabusTemplate, form: TemplateForm, confirmed: boolean, bankUses: TemplateFormDeps["bankUses"]): Promise<Response | null> {
+  if (confirmed || bankUses === undefined) return null
   const next = formTemplate(template, form)
   const lost = lostTargets(templateOptionTargets(template.definition, template.sections), templateOptionTargets(next.definition, next.sections))
   if (lost.length === 0) return null
-  const impact = bankImpact(lost, await deps.bankUses(lost.map((target) => target.id)))
+  const impact = bankImpact(lost, await bankUses(lost.map((target) => target.id)))
   return impact.length === 0 ? null : apiJson({ message: OPTION_BANK_LOSES, option_bank: impact }, 409)
 }
 
@@ -203,7 +204,7 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
   if (form instanceof Response) return form
   const locked = await processLock(deps)
   if (locked !== null) return locked
-  const unconfirmed = await bankConfirmation(template, form, input[OPTION_BANK_CONFIRM] === true, deps)
+  const unconfirmed = await bankConfirmation(template, form, input[OPTION_BANK_CONFIRM] === true, deps.bankUses)
   if (unconfirmed !== null) return unconfirmed
   const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, form))
   if (saved === null) return modelNotFound(MODELS.template, template.id)
@@ -261,7 +262,7 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
       const unknown = unknownFields(campos, base, template)
       if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: [], saved: null }
       const { avisos, form, changed } = alignedForm(base, read)
-      const unconfirmed = form !== null && (changed || sent !== null) ? await bankConfirmation(template, form, uploaded.confirmed, deps) : null
+      const unconfirmed = form !== null && (changed || sent !== null) ? await bankConfirmation(template, form, uploaded.confirmed, tx.bankUses ?? deps.bankUses) : null
       if (unconfirmed !== null) return { response: unconfirmed, replaced: [], saved: null }
       await deps.storage.put(DOCUMENT_DISK, path, bytes)
       written = true
