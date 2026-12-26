@@ -4,6 +4,8 @@ import * as React from "react"
 import { cn } from "cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
+import { TabsIndicator } from "@/components/ui/tabs-indicator"
+
 function Tabs({
   className,
   ...props
@@ -20,14 +22,14 @@ function Tabs({
 type TabsListVariant = "default" | "line" | "steps"
 
 const listStyles: Record<TabsListVariant, string> = {
-  default: "gap-0.5 rounded-lg bg-muted p-[3px]",
+  default: "relative isolate gap-0.5 rounded-lg bg-muted p-[3px]",
   line: "gap-1 bg-transparent",
   steps: "h-auto items-stretch justify-start bg-transparent",
 }
 
 const triggerStyles: Record<TabsListVariant, string> = {
   default:
-    "rounded-md border aria-selected:border-primary aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-surface aria-selected:hover:text-primary-foreground",
+    "rounded-md border aria-selected:border-primary aria-selected:bg-primary aria-selected:text-primary-foreground aria-selected:shadow-surface aria-selected:hover:text-primary-foreground relative z-10 in-data-indicator:aria-selected:border-transparent in-data-indicator:aria-selected:bg-transparent in-data-indicator:aria-selected:shadow-none",
   line: "rounded-none border-0 border-b-2 aria-selected:border-primary aria-selected:text-primary",
   steps:
     "group/step min-w-0 flex-col justify-start gap-2 rounded-md border-0 px-2 py-1 text-center whitespace-normal aria-selected:font-semibold aria-selected:text-primary aria-selected:hover:text-primary disabled:opacity-100 [--focus-ring:transparent]",
@@ -38,6 +40,7 @@ const TabsListContext = React.createContext<TabsListVariant>("default")
 function TabsList({
   className,
   variant = "default",
+  children,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> & {
   variant?: TabsListVariant
@@ -53,7 +56,10 @@ function TabsList({
           className
         )}
         {...props}
-      />
+      >
+        {variant === "default" ? <TabsIndicator name={props["aria-label"]} /> : null}
+        {children}
+      </TabsPrimitive.List>
     </TabsListContext.Provider>
   )
 }
