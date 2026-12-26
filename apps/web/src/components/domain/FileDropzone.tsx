@@ -235,7 +235,7 @@ export function FileDropzone({
             onDrop={handleDrop}
           >
             <div className="flex flex-col items-center gap-2 text-center">
-              <Upload className="size-8 text-muted-foreground" aria-hidden="true" />
+              <Upload className="size-8 text-muted-foreground transition-[translate] in-data-[dragging=true]:-translate-y-1 motion-reduce:in-data-[dragging=true]:translate-y-0" aria-hidden="true" />
               <div>
                 <p className="font-medium">{copy.emptyTitle}</p>
                 <p className="text-sm text-muted-foreground">{multiple ? "o haga clic para adjuntarlos" : kind === "image" ? "o haga clic para seleccionarla" : "o haga clic para seleccionarlo"}</p>
@@ -264,7 +264,7 @@ export function FileDropzone({
           onChange={selectFile}
         />
         {value ? (
-          <Attachment className="w-full" state={invalid ? "error" : state}>
+          <Attachment className="w-full animate-in duration-(--motion-duration-slow) fade-in-0 slide-in-from-top-1" state={invalid ? "error" : state}>
             <AttachmentMedia>
               {previewUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element

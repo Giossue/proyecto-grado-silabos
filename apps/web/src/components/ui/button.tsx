@@ -30,7 +30,7 @@ const buttonVariants = cva(
         link: "text-primary-readable underline-offset-4 hover:underline",
         document: "bg-transparent text-inherit hover:bg-accent/50",
         dropzone:
-          "border-2 border-dashed border-border bg-muted/20 hover:border-primary/60 hover:bg-muted/40 data-[dragging=true]:border-primary data-[dragging=true]:bg-primary/5 aria-invalid:border-destructive/60 aria-invalid:bg-destructive/5",
+          "border-2 border-dashed border-border bg-muted/20 hover:border-primary/60 hover:bg-muted/40 data-[dragging=true]:border-primary data-[dragging=true]:bg-primary/5 transition-[border-color,background-color,scale] data-[dragging=true]:scale-[1.01] motion-reduce:data-[dragging=true]:scale-100 aria-invalid:border-destructive/60 aria-invalid:bg-destructive/5",
       },
       size: {
         default: "h-(--control-height) px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
