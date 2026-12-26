@@ -1,5 +1,6 @@
 import { HttpFailure } from "../http/failures"
 import { requireSession } from "../auth/requireSession"
+import { clientIp } from "../auth/runtime"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
 import { isJsonRequest, requestInput, type PhpArray, type PhpValue } from "../http/input"
@@ -83,13 +84,9 @@ export async function perform<T>(
   }
 }
 
-function clientIp(request: Request): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || ""
-}
-
 export function passwordRecoveryThrottle(deps: IdentityWriteDeps, request: Request, input: PhpArray): Throttle {
   const email = typeof input.email === "string" ? input.email.toLowerCase() : ""
-  return throttle(deps.limiter, { key: `password-recovery:${email}|${clientIp(request)}`, maxAttempts: 3, decaySeconds: 60 }, deps.bridge.now)
+  return throttle(deps.limiter, { key: `password-recovery:${email}|${clientIp(request) ?? ""}`, maxAttempts: 3, decaySeconds: 60 }, deps.bridge.now)
 }
 
 export type BoundAccount = { session: AppSession; target: Account; original: Request; finish: (response: Response) => Response }

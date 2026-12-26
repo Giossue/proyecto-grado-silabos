@@ -317,7 +317,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/return-to-draft", () => {
     const response = await giveBack({})
     expect(response.status).toBe(200)
     expect(response.text).toBe(JSON.stringify({ message: "Sílabo devuelto a borrador." }))
-    expect(log).toEqual(["begin", `lock:syllabus:${SYLLABUS}`, `draft:${SYLLABUS}`, "commit"])
+    expect(log).toEqual(["begin", expect.stringContaining("lock:"), `lock:syllabus:${SYLLABUS}`, `draft:${SYLLABUS}`, "commit"])
     // No email of its own: the daily summary replaces it.
     expect(notices.mails).toEqual([])
   })
@@ -349,7 +349,7 @@ describe("POST /api/v1/coordination/syllabi/{syllabus}/return-to-draft", () => {
     locked = { ...(locked as DecisionSyllabus), state: "borrador" }
     expect((await giveBack({})).json).toEqual({ message: "Solo se devuelve a borrador un sílabo aprobado.", errors: { syllabus: ["Solo se devuelve a borrador un sílabo aprobado."] } })
     locked = { ...(locked as DecisionSyllabus), state: "aprobado" }
-    freshBlock = PAUSED
+    lockedBlock = PAUSED
     expect((await giveBack({})).json?.errors).toEqual({ syllabus: [PAUSED] })
     expect(log.filter((entry) => entry.startsWith("draft"))).toEqual([])
     expect(notices.mails).toEqual([])

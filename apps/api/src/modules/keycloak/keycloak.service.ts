@@ -110,10 +110,15 @@ export class KeycloakService {
     const current = await bridge.sessions.resolve(web).catch(() => null)
     const response = await run()
     if (current === null || response.status !== 204) return response
-    const idToken = await this.store.takeLogout(current.id)
-    if (idToken === null) return response
-    const url = await this.active().oidc.endSession(idToken)
-    return withSetCookies(controllerJson({ logout_url: url.href }, 200), response.headers.getSetCookie())
+    try {
+      const idToken = await this.store.takeLogout(current.id)
+      if (idToken === null) return response
+      const url = await this.active().oidc.endSession(idToken)
+      return withSetCookies(controllerJson({ logout_url: url.href }, 200), response.headers.getSetCookie())
+    } catch (error) {
+      console.error(JSON.stringify({ message: "keycloak-logout-failed", error: error instanceof Error ? error.name : "unknown" }))
+      return response
+    }
   }
 
   private async signIn(userId: string, web: Request): Promise<{ id: string; cookies: string[] }> {

@@ -47,6 +47,12 @@ export function mayView(session: AppSession, facts: SyllabusFacts): boolean {
   return facts.currentTeacher || facts.writtenByUser
 }
 
+/** El borrador en curso: Biblioteca solo lo ve mientras el sílabo está enviado o aprobado. */
+export function mayViewCurrent(session: AppSession, facts: SyllabusFacts): boolean {
+  if (hasRole(session, ROLE_LIBRARIAN) && facts.state !== "en_revision" && facts.state !== "aprobado") return false
+  return mayView(session, facts)
+}
+
 export function isCurrentTeacher(session: AppSession, facts: SyllabusFacts): boolean {
   const role = session.activeRole
   return session.user.active && role?.role === ROLE_TEACHER && role.careerId === facts.careerId && facts.currentTeacher

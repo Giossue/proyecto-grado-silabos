@@ -66,8 +66,8 @@ export function rastersOf(list: string, sizes: PageSize[]): Raster[] {
 export function pageFacts(info: string, text: string, list: string): PageFacts[] {
   const sizes = pageSizes(info)
   const texts = text.split("\f")
-  const rasters = rastersOf(list, sizes)
-  return sizes.map((size, index) => ({ page: index + 1, size, letters: (texts[index] ?? "").match(/[\p{L}\p{N}]/gu)?.length ?? 0, rasters: rasters.filter(({ page }) => page === index + 1) }))
+  const rasters = Map.groupBy(rastersOf(list, sizes), ({ page }) => page)
+  return sizes.map((size, index) => ({ page: index + 1, size, letters: (texts[index] ?? "").match(/[\p{L}\p{N}]/gu)?.length ?? 0, rasters: rasters.get(index + 1) ?? [] }))
 }
 
 export function visualPages(pages: PageFacts[], every = false): VisualPage[] {

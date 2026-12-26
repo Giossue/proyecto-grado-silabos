@@ -9,7 +9,6 @@ import { randomString } from "../../server/identity/accountRules"
 import { timebox, type Timebox } from "../../server/identity/passwordRecovery"
 import { frontendUrl } from "../../server/mail/config"
 import type { QueuedMail } from "../../server/mail/mailables"
-import { sharedMailer } from "../../server/mail/mailer"
 import { queueMail } from "../../server/mail/sendMailJob"
 
 export const IDENTITY_RUNTIME = Symbol("IDENTITY_RUNTIME")
@@ -45,8 +44,8 @@ export function defaultIdentityRuntime(prisma: PrismaService): IdentityRuntime {
     production: () => process.env.APP_ENV === "production",
     today: institutionToday,
     timezone: () => process.env.DISPLAY_TIMEZONE ?? "America/Guayaquil",
-    timebox: timebox(200),
-    sendMail: (mail) => sharedMailer().send(mail),
+    timebox: timebox(600),
+    sendMail: queueMail,
     services: { random: randomString, hashPassword, frontendUrl: () => frontendUrl(), queueMail },
     now: () => Math.floor(Date.now() / 1000),
   }

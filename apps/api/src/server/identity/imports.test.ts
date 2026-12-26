@@ -135,9 +135,9 @@ describe("POST /api/v1/admin/users/import", () => {
     expect(errorsOf(await json(await users(test, file)))).toEqual([["Ya existe una cuenta con esta cédula."], [], ["La cédula se repite en la fila 3."]])
   })
 
-  it("is only for administrators, after validating the upload", async () => {
+  it("is only for administrators, before opening the upload", async () => {
     const test = coordination()
-    expect((await users(test, null)).status).toBe(422)
+    expect((await users(test, null)).status).toBe(403)
     const file = await xlsx([USERS, ["Ana", "Uno", "0102030483", "ana@silabos.test", "Bibliotecario", ""]])
     expect(await (await users(test, file)).text()).toBe(FORBIDDEN)
   })

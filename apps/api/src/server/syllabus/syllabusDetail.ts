@@ -20,7 +20,7 @@ import { institutionToday } from "../shared/clock"
 import type { DraftSyllabus } from "./draftField"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, identificationOf, shiftLabel, type IdentificationSource } from "./identificationCard"
-import { isRunning, mayEdit, mayStart, mayView, pendingForMe, processAvailability } from "./policy"
+import { isRunning, mayEdit, mayStart, mayViewCurrent, pendingForMe, processAvailability } from "./policy"
 import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { presentSnapshot, signedDocumentVariables, snapshotDefinition, type SignatureRecord, type SignedFacts } from "./snapshotDocuments"
 import { convocationName } from "../shared/convocationName"
@@ -251,7 +251,7 @@ export async function teacherSyllabusDetail(request: Request, syllabusId: string
 }
 
 export async function teacherSyllabusDetailFor(request: Request, session: AppSession, syllabus: DetailSyllabus, deps: SyllabusDetailDeps): Promise<Response> {
-  if (!mayView(session, syllabus)) return aborted(403)
+  if (!mayViewCurrent(session, syllabus)) return aborted(403)
   try {
     return apiJson(phpShape({ syllabus: await syllabusPayload(request, session, syllabus, deps) }))
   } catch (error) {

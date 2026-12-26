@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { numberLimit, RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, textRuleProblem } from "../lib/responseKinds"
+import { LIST_MAX_ENTRIES, numberLimit, RESPONSE_SCALE_ENDS, RESPONSE_SCALE_STARTS, TEXT_RULES, TEXT_RULE_MESSAGE_LENGTH, TEXT_RULE_VALUE_LENGTH, textRuleProblem } from "../lib/responseKinds"
 import { CONDITION_RULES_MAX, CONDITION_TESTS, TESTS_OF, comparesNumbers, takesOptions, takesValue, type Condition, type ConditionRule, type ConditionSourceKind } from "../lib/conditions"
 import { isTable, responseId, tableResponses } from "../lib/responseTable"
 import { nodesOfType, RESPONSE_NODE, type DocumentNode } from "../lib/templateDocument"
@@ -100,12 +100,16 @@ const limitProblems = (low: number | undefined, high: number | undefined, keys: 
   const problems: Problem[] = []
   if (whole && !wholeFrom(low, 0)) problems.push({ path: ["ajustes", keys[0]], message: `El mínimo de ${subject} debe ser un número entero desde 0` })
   if (whole && !wholeFrom(high, 1)) problems.push({ path: ["ajustes", keys[1]], message: `El máximo de ${subject} debe ser un número entero desde 1` })
+  if (whole && Math.max(low ?? 0, high ?? 0) > LIST_MAX_ENTRIES) problems.push({ path: ["ajustes", keys[1]], message: `El máximo de ${subject} no puede pasar de ${LIST_MAX_ENTRIES}` })
   if (problems.length === 0 && low !== undefined && high !== undefined && low > high) problems.push({ path: ["ajustes", keys[0]], message: `El mínimo de ${subject} no puede ser mayor que el máximo` })
   return problems
 }
 
+const MOST_OPTIONS = 500
+
 const choiceProblems = (opciones: string[], label: string): Problem[] => {
   if (opciones.length === 0) return [{ path: ["ajustes", "opciones"], message: `Agregue al menos una opción en ${label}` }]
+  if (opciones.length > MOST_OPTIONS) return [{ path: ["ajustes", "opciones"], message: `Use hasta ${MOST_OPTIONS} opciones en ${label}` }]
   return opciones.flatMap((opcion, index): Problem[] => {
     if (opcion === "") return [{ path: ["ajustes", "opciones", index], message: `Escriba el texto de cada opción de ${label}` }]
     return opciones.indexOf(opcion) < index ? [{ path: ["ajustes", "opciones", index], message: `La opción «${opcion}» está repetida en ${label}` }] : []

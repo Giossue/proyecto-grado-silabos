@@ -88,7 +88,10 @@ const withTables = (chosen: string, most: number): string =>
     "No pongas en «tablas» las que van por asignatura o por ciclo, que van en «datos», ni formatos en blanco, ejemplos ya llenados, índices o firmas. Lo que va en una tabla no lo copies otra vez en «datos».",
   ].join(" ")
 
-export function passesOf(pages: number): Pages[] {
+const MOST_PASSES = 20
+
+export function passesOf(total: number): Pages[] {
+  const pages = Math.min(total, OUTLINE_PAGES * MOST_PASSES)
   const passes = Math.max(1, Math.ceil(pages / OUTLINE_PAGES))
   const size = Math.ceil(pages / passes)
   return Array.from({ length: passes }, (_, index) => ({ from: index * size + 1, to: Math.min(pages, (index + 1) * size) }))

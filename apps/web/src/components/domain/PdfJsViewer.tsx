@@ -210,6 +210,7 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
       options?.set("disablePreferences", true)
       options?.set("disableHistory", true)
       options?.set("enableScripting", false)
+      options?.set("maxImageSize", 100_000_000)
       options?.set("supportsPrinting", false)
       options?.set("enableWebGPU", false)
       options?.set("annotationEditorMode", EDITORS_OFF)

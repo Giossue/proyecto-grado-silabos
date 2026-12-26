@@ -1,3 +1,4 @@
+import { cappedBody } from "../http/cappedBody"
 import { isRecord } from "../configuration/phpValues"
 import type { AiUsage } from "./gateway"
 
@@ -17,6 +18,8 @@ export class DocumentReaderCut extends DocumentReaderUnavailable {
 }
 
 export const OUTPUT_TOKENS = 32768
+const MAX_ANSWER_BYTES = 16 * 1024 * 1024
+
 export const INVALID_ANSWER = "el lector de documentos devolvió una respuesta no válida."
 export const JSON_HEADERS = { Accept: "application/json", "Content-Type": "application/json" }
 
@@ -29,7 +32,10 @@ export async function envelopeOf(response: Response): Promise<Record<string, unk
     await response.body?.cancel().catch(() => undefined)
     throw new DocumentReaderUnavailable(`el lector de documentos respondió con el código ${response.status}.`)
   }
-  const envelope: unknown = await response.json().catch(() => null)
+  let envelope: unknown = null
+  try {
+    envelope = JSON.parse((await cappedBody(response, MAX_ANSWER_BYTES)) ?? "null")
+  } catch {}
   if (!isRecord(envelope)) throw new DocumentReaderUnavailable(INVALID_ANSWER)
   return envelope
 }

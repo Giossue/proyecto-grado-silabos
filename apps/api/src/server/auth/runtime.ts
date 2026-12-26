@@ -46,7 +46,7 @@ function matchesProxy(ip: string, proxy: string): boolean {
   return Math.floor(address / block) === Math.floor(base / block)
 }
 
-export function clientIp(request: Request, trusted: string = process.env.TRUSTED_PROXIES ?? DEFAULT_TRUSTED_PROXIES): string | null {
+export function clientIp(request: Request, trusted: string = process.env.TRUSTED_PROXIES || DEFAULT_TRUSTED_PROXIES): string | null {
   const proxies = trusted.split(",").map((proxy) => proxy.trim()).filter((proxy) => proxy !== "")
   const forwarded = (request.headers.get("x-forwarded-for") ?? "").split(",").map((ip) => ip.trim()).filter((ip) => ip !== "")
   const untrusted = forwarded.filter((ip) => !proxies.some((proxy) => matchesProxy(ip, proxy)))

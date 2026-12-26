@@ -12,7 +12,7 @@ import { apiJson, forbidden, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
 import { requireBound } from "./boundSession"
 import { draftSyllabusBinder, isoFromSeconds, lockedDraft, Rejected, type DraftBound, type DraftFieldDeps } from "./draftField"
-import { mayEdit, mayView } from "./policy"
+import { hasRole, mayEdit, mayView, ROLE_TEACHER } from "./policy"
 import { formQuestion } from "./teacherAnswersStore"
 
 export const UNKNOWN_QUESTION = "La pregunta no existe en el formulario."
@@ -58,7 +58,7 @@ export async function teacherAnswers(request: Request, syllabusId: string, deps:
 }
 
 export async function teacherAnswersFor(auth: DraftBound, deps: DraftFieldDeps): Promise<Response> {
-  if (!mayView(auth.session, auth.syllabus)) return forbidden()
+  if (!hasRole(auth.session, ROLE_TEACHER) || !mayView(auth.session, auth.syllabus)) return forbidden()
   const read = await deps.store.transaction(async (tx) => ({ formulario: await tx.templateForm(), respuestas: await tx.storedAnswers(auth.syllabus.id) }))
   return read.formulario === null ? modelNotFoundResponse(MODELS.template) : apiJson(read)
 }

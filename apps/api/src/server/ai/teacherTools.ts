@@ -28,6 +28,17 @@ export type TeacherToolSession = {
   notes: DocumentNote[]
   spent?: Spent
   paidWeb?: Paid
+  used?: Map<string, number>
+}
+
+/** Cada consulta cuesta: si el modelo insiste con la misma herramienta en una respuesta, se le dice que siga con lo que tiene. */
+const MOST_USES = 6
+
+function overused(session: TeacherToolSession, tool: string): ToolResult | null {
+  session.used ??= new Map()
+  const times = (session.used.get(tool) ?? 0) + 1
+  session.used.set(tool, times)
+  return times > MOST_USES ? toolError("Ya usó esta herramienta varias veces en esta respuesta. Responda con lo que ya tiene.") : null
 }
 
 /** `available` hides a tool from the model (and refuses its calls) when the session lacks what it needs. */
@@ -131,6 +142,8 @@ const readDocuments: TeacherTool = {
     if (asked.reduce((sum, document) => sum + document.bytes, 0) > READER_BYTES) return toolError(TOO_LARGE)
     const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
     if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
+    const refused = overused(session, "leer_documentos")
+    if (refused !== null) return refused
     const definition = session.snapshot.template.definition
     const titles = asked.map(({ title }) => sendable(title, definition))
     try {
@@ -263,6 +276,8 @@ const searchWeb: TeacherTool = {
   async run(args, session) {
     const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
     if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
+    const refused = overused(session, "buscar_en_internet")
+    if (refused !== null) return refused
     try {
       const hits = await session.web!.search(query, session.paidWeb)
       return toolOk({
@@ -285,6 +300,10 @@ const readPage: TeacherTool = {
   async run(args, session) {
     const url = typeof args.url === "string" ? args.url.trim() : ""
     if (url === "" || url.length > PAGE_URL_CHARACTERS) return toolError("Escriba en «url» la dirección https completa de la página.")
+    // Una dirección inventada con datos dentro podría sacar información del sílabo.
+    if (/[?#]/.test(url) && !session.sources.some((source) => source.url === url)) return toolError("Lea solo páginas que salieron en la búsqueda o direcciones sin parámetros.")
+    const refused = overused(session, "leer_pagina")
+    if (refused !== null) return refused
     try {
       const page = await session.web!.read(url, session.paidWeb)
       return toolOk({ pagina: { n: numbered(session, { titulo: page.titulo, url: page.url, resumen: pageSummary(page.contenido) }), ...page } }, [page.titulo || siteOf(page.url)])

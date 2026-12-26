@@ -175,10 +175,10 @@ export async function returnSyllabusToDraftFor(request: Request, session: AppSes
   }
   return settle(original, deps, async () => {
     await deps.transaction(async (tx) => {
+      const current = await tx.lockedDecisionBlock(syllabus.id)
       const locked = await tx.lockSyllabus(syllabus.id)
       if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
       if (locked.state !== "aprobado") reject("Solo se devuelve a borrador un sílabo aprobado.")
-      const current = await tx.decisionBlock(locked.id)
       if (current !== null) reject(current)
       await tx.returnToDraft(locked.id)
     })

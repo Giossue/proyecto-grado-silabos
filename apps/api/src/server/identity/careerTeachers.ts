@@ -4,6 +4,7 @@ import type { AppSession } from "../auth/types"
 import { Missing } from "../http/failures"
 import { requestInput } from "../http/input"
 import { MODELS } from "../http/models"
+import { throttle } from "../http/throttle"
 import { forbidden, apiJson, validationError } from "../http/responses"
 import { careerTeacherSchema } from "@silabos/shared/schemas/people"
 import { validateSchema } from "../http/schemaValidation"
@@ -33,6 +34,8 @@ export async function storeCareerTeacher(request: Request, deps: IdentityWriteDe
   const original = request.clone()
   const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
   if (session instanceof Response) return session
+  const limited = await throttle(deps.limiter, { key: `career-teachers:${session.user.id}`, maxAttempts: 30, decaySeconds: 60 }, deps.bridge.now).hit()
+  if (limited) return limited
   const careerId = await teacherCareer(session, deps, requestedCareerId)
   if (careerId instanceof Response) return careerId
   const input = collapseNameColumns(await requestInput(request))

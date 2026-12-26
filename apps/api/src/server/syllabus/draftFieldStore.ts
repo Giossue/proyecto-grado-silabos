@@ -1,3 +1,4 @@
+import { lockedDecisionBlock } from "./reviewDecisionStore"
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
@@ -62,6 +63,7 @@ export async function identificationSource(executor: Executor, syllabusId: strin
 function draftTx(executor: Executor): DraftFieldTx {
   return {
     ...answersTxOn(executor),
+    processBlock: (id) => lockedDecisionBlock(executor, id),
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; subjectId: string; started: boolean }>(
         executor,

@@ -164,7 +164,7 @@ export async function coordinationReviewDetailFor(
   { revision, syllabus }: { revision: ReviewRevision; syllabus: DetailSyllabus },
   deps: ReviewDetailDeps,
 ): Promise<Response> {
-  if (!mayReview(session, syllabus)) return aborted(403)
+  if (!hasRole(session, ROLE_COORDINATOR) || !mayReview(session, syllabus)) return aborted(403)
   return respond(request, deps, async () => {
     const history = byNumber(await deps.store.history(syllabus.id))
     const latest = history[history.length - 1]

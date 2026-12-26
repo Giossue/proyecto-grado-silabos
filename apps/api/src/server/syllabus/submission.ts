@@ -53,6 +53,7 @@ export interface SubmissionTx extends SignatureTx {
   exports: ExportRequestTx
   notifications: NotificationScope
   coordinatorsForCareer(careerId: string): Promise<string[]>
+  processBlock?(id: string): Promise<string | null>
   lockSyllabus(id: string): Promise<LockedSubmission | null>
   revisionByKey(syllabusId: string, key: string): Promise<KeyedRevision | null>
   lockLatestRevision(syllabusId: string): Promise<LatestRevision | null>
@@ -246,6 +247,8 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
       if (dateError !== null || deliveredOn === null) reject("fecha_entrega", dateError ?? "Elija la fecha de entrega en el calendario.")
       const actor = { id: session.user.id, name: await deps.store.userName(session.user.id) }
       await deps.store.transaction(async (tx) => {
+        const block = (await tx.processBlock?.(syllabus.id)) ?? null
+        if (block !== null) reject("syllabus", block)
         const locked = await tx.lockSyllabus(syllabus.id)
         if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
         if (locked.version !== expected) conflict(original, locked.version)
@@ -263,7 +266,9 @@ export async function submitSyllabusFor(request: Request, auth: SubmissionBound,
     if (blocking instanceof Response) throw new HttpFailure(blocking)
     if (blocking > 0) reject("validation", "Corrija los campos señalados antes de enviar.")
     const number = await deps.store.transaction(async (tx) => {
-      const locked = await tx.lockSyllabus(syllabus.id)
+      const block = (await tx.processBlock?.(syllabus.id)) ?? null
+        if (block !== null) reject("syllabus", block)
+        const locked = await tx.lockSyllabus(syllabus.id)
       if (locked === null) throw new Missing(MODELS.syllabus, syllabus.id)
       const again = await replay(await tx.revisionByKey(locked.id, key))
       if (again !== null) return again.number

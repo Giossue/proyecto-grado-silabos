@@ -10,7 +10,7 @@ import { aborted, forbidden, apiJson, validationError } from "../http/responses"
 import { COORDINATION_HISTORY_SORTS, COORDINATION_REVIEW_SORTS, listSortOf, type CoordinationHistorySort, type CoordinationReviewSort, type ListSort } from "@silabos/shared/schemas/listSort"
 import { reviewHistorySchema, reviewSearchSchema } from "@silabos/shared/schemas/syllabus"
 import { validateSchema } from "../http/schemaValidation"
-import { hasRole, mayView, ROLE_COORDINATOR, type SyllabusFacts } from "./policy"
+import { hasRole, mayView, ROLE_COORDINATOR, ROLE_LIBRARIAN, type SyllabusFacts } from "./policy"
 import { revisionDiff } from "./revisionDiff"
 import { createCoordinationReviewRepository } from "./coordinationReviewQueries"
 import type { ApprovedSyllabi } from "./approvedSyllabi"
@@ -180,7 +180,7 @@ export async function compareRevisionsFor(session: AppSession, { before, after }
   let second = after
   for (const revision of [first, second]) {
     const facts = await deps.reviews.syllabus(revision.syllabusId, session.user.id)
-    if (facts === null || !mayView(session, facts)) return aborted(403)
+    if (facts === null || hasRole(session, ROLE_LIBRARIAN) || !mayView(session, facts)) return aborted(403)
   }
   if (first.syllabusId !== second.syllabusId) return validationError({ revisions: ["Solo pueden compararse revisiones del mismo expediente."] })
   if (first.number > second.number) [first, second] = [second, first]

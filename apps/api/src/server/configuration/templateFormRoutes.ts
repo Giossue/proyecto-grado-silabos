@@ -1,3 +1,4 @@
+import { zipEntries, zipRead } from "../files/zip"
 import { testsOfDatum } from "@silabos/shared/lib/conditions"
 import { initialText } from "@silabos/shared/lib/formDocuments"
 import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
@@ -75,10 +76,29 @@ async function processLock(deps: TemplateFormDeps): Promise<Response | null> {
   return (await deps.templateLocked()) ? validationError({ process: [PROCESS_LOCK_REASON] }) : null
 }
 
+const DOCUMENT_MAX_UNPACKED = 200 * 1024 * 1024
+
+/** Un .docx de pocos kilobytes puede pesar gigabytes al abrirlo: se abre cada parte sin pasar de lo que declara. */
+function unpackedTooLarge(bytes: Buffer): boolean {
+  let entries: ReturnType<typeof zipEntries>
+  try {
+    entries = zipEntries(bytes)
+  } catch {
+    return false
+  }
+  if (entries.length > 5000 || entries.reduce((sum, entry) => sum + entry.size, 0) > DOCUMENT_MAX_UNPACKED) return true
+  try {
+    for (const entry of entries) zipRead(bytes, entry)
+    return false
+  } catch {
+    return true
+  }
+}
+
 function uploadProblem(upload: UploadedFile | null | undefined): string | null {
   if (upload === undefined || upload === null) return DOCUMENT_REQUIRED
   if (clientExtension(upload.originalName).toLowerCase() !== "docx") return NOT_A_DOCX
-  return upload.bytes.length > DOCUMENT_MAX_BYTES ? DOCUMENT_TOO_LARGE : null
+  return upload.bytes.length > DOCUMENT_MAX_BYTES || unpackedTooLarge(upload.bytes) ? DOCUMENT_TOO_LARGE : null
 }
 
 export async function uploadedDocument(request: Request): Promise<UploadedDocument | Response> {

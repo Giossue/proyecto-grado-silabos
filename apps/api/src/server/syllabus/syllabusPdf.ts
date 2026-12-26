@@ -12,7 +12,7 @@ import { createSnapshotSource } from "../documents/syllabusSnapshotStore"
 import { HttpFailure } from "../http/failures"
 import { storageWriter } from "../http/storageWriter"
 import { aborted, jsonError, validationError } from "../http/responses"
-import { mayView } from "./policy"
+import { mayViewCurrent } from "./policy"
 import { frozenSnapshot, latestRevision, type DetailSyllabus, type SyllabusDetailStore } from "./syllabusDetail"
 import { createSyllabusDetailStore } from "./syllabusDetailQueries"
 
@@ -65,7 +65,7 @@ async function shownSnapshot(syllabus: DetailSyllabus, { store, draft }: Syllabu
 export const reviewedWithCurrentWord = (syllabus: Pick<DetailSyllabus, "state" | "convocationState">): boolean => syllabus.state === "en_revision" && syllabus.convocationState !== "cerrado"
 
 export async function teacherSyllabusPdfFor(session: AppSession, syllabus: DetailSyllabus, deps: SyllabusPdfDeps): Promise<Response> {
-  if (!mayView(session, syllabus)) return aborted(403)
+  if (!mayViewCurrent(session, syllabus)) return aborted(403)
   let snapshot: PhpRecord
   try {
     if (syllabus.state === "aprobado") {

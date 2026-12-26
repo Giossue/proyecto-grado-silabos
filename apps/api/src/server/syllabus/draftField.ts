@@ -4,7 +4,7 @@ import { defaultBridgeDeps } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
 import { expectsJson } from "../http/request"
-import { apiJson, validationError } from "../http/responses"
+import { apiJson, forbidden, validationError } from "../http/responses"
 import { phpIntCast } from "../configuration/templateDraft"
 import { institutionToday } from "../shared/clock"
 import { editableState, type SyllabusFacts } from "./policy"
@@ -18,6 +18,8 @@ export type DraftSyllabus = SyllabusFacts & { subjectId: string }
 export type LockedSyllabus = { id: string; state: string; version: number; subjectId: string; started?: boolean }
 
 export interface DraftFieldTx extends AnswersTx {
+  /** Por qué el proceso ya no admite cambios, con el proceso retenido hasta terminar. */
+  processBlock?(id: string): Promise<string | null>
   lockSyllabus(id: string): Promise<LockedSyllabus | null>
   saveDraft(syllabusId: string, version: number, savedAt: number, state: string): Promise<void>
   /** Guarda cómo estaba el sílabo: una vez por hora de trabajo, o siempre si se va a borrar una respuesta larga. */
@@ -77,6 +79,7 @@ export function draftConflict(request: Request, version: number): Response {
 }
 
 export async function lockedDraft(tx: DraftFieldTx, syllabusId: string, version: unknown, original: Request): Promise<LockedSyllabus> {
+  if (((await tx.processBlock?.(syllabusId)) ?? null) !== null) throw new Rejected(forbidden())
   const locked = await tx.lockSyllabus(syllabusId)
   if (locked === null) throw new Missing(MODELS.syllabus, syllabusId)
   if (locked.version !== phpIntCast(version)) throw new Rejected(draftConflict(original, locked.version))

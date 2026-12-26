@@ -210,10 +210,10 @@ export async function importTeachers(request: Request, deps: IdentityImportDeps,
   const ready = await importSession(request, deps, 10)
   if (ready instanceof Response) return ready
   const { session, original, finish } = ready
-  const upload = await spreadsheetUpload(request)
-  if (upload instanceof Response) return finish(upload)
   const careerId = await teacherCareer(session, deps, requestedCareerId)
   if (careerId instanceof Response) return finish(careerId)
+  const upload = await spreadsheetUpload(request)
+  if (upload instanceof Response) return finish(upload)
   const rows = importRows(upload.file, TEACHER_COLUMNS)
   if (rows instanceof Response) return finish(rows)
   const result = await checkTeachers(rows, deps)
@@ -237,9 +237,9 @@ export async function importUsers(request: Request, deps: IdentityImportDeps): P
   const ready = await importSession(request, deps, 10)
   if (ready instanceof Response) return ready
   const { session, original, finish } = ready
+  if (!isAdministrator(session)) return finish(forbidden())
   const upload = await spreadsheetUpload(request)
   if (upload instanceof Response) return finish(upload)
-  if (!isAdministrator(session)) return finish(forbidden())
   const rows = importRows(upload.file, USER_COLUMNS)
   if (rows instanceof Response) return finish(rows)
   const result = await checkUsers(rows, deps)

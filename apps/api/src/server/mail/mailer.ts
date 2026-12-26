@@ -47,7 +47,7 @@ export function createMailer(config: MailConfig, options: MailerOptions = {}): M
         html: rendered.html,
       })
       const raw = captures && "message" in info && Buffer.isBuffer(info.message) ? info.message.toString("utf8") : ""
-      if (config.mailer === "log") log(raw)
+      if (config.mailer === "log") log(process.env.APP_ENV === "production" ? raw.replace(/token=[^\s&"<]+/g, "token=…") : raw)
       const message: SentMail = { from: [config.from], to: [{ address: mail.to, name: "" }], subject: rendered.subject, html: rendered.html, text: rendered.text, raw }
       if (config.mailer === "array") sent.push(message)
       return message

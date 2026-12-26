@@ -71,6 +71,8 @@ function unfilter(data: Buffer, offset: number, width: number, height: number, b
   return { rows, next: position }
 }
 
+const MAX_PIXELS = 50_000_000
+
 const ADAM7 = [
   [0, 0, 8, 8],
   [4, 0, 8, 8],
@@ -94,7 +96,10 @@ export function decodePng(bytes: Buffer): TrueColorImage {
     const critical = (bytes[offset + 4] & 0x20) === 0
     if (critical && crc32(bytes.subarray(offset + 4, offset + 8 + length)) !== bytes.readUInt32BE(offset + 8 + length)) throw new PngError("CRC inválido.")
     offset += 12 + length
-    if (type === "IHDR") header = Buffer.from(body)
+    if (type === "IHDR") {
+      if (header !== null) throw new PngError("Cabecera repetida.")
+      header = Buffer.from(body)
+    }
     else if (type === "IDAT") data.push(body)
     else if (type === "IEND") break
   }
@@ -106,9 +111,10 @@ export function decodePng(bytes: Buffer): TrueColorImage {
   const interlaced = header[12] === 1
   const channels = colorType === 6 ? 4 : colorType === 4 ? 2 : 0
   if (channels === 0 || (depth !== 8 && depth !== 16) || width === 0 || height === 0) throw new PngError("Tipo de PNG no soportado.")
+  if (width * height > MAX_PIXELS) throw new PngError("Imagen demasiado grande.")
   let raw: Buffer
   try {
-    raw = inflateSync(Buffer.concat(data))
+    raw = inflateSync(Buffer.concat(data), { maxOutputLength: width * height * channels * (depth / 8) + (width + height) * 32 + 1024 })
   } catch (error) {
     throw new PngError("Datos comprimidos inválidos.", { cause: error })
   }

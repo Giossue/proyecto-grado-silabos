@@ -18,7 +18,7 @@ import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
 import { signatureTxOn } from "../signatures/signatureStore"
 import { validateDraft } from "./draftValidation"
 import { draftValidationStoreOn, validationTx } from "./draftValidationQueries"
-import { dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
+import { lockedDecisionBlock, dbTransaction, type TransactionRunner } from "./reviewDecisionStore"
 import type { SubmissionDeps, SubmissionStore, SubmissionTx } from "./submission"
 import { syllabusPayload } from "./syllabusDetail"
 import { syllabusDetailStoreOn } from "./syllabusDetailQueries"
@@ -54,6 +54,7 @@ function submissionTx(executor: Executor, notifications: SubmissionTx["notificat
     exports: exportRequestTxOn(executor, afterCommit, dispatchSyllabusExport),
     notifications,
     coordinatorsForCareer: (careerId) => recipients.coordinatorsForCareer(careerId),
+    processBlock: (id) => lockedDecisionBlock(executor, id),
     async lockSyllabus(id) {
       const [row] = await rowsOf<{ id: string; state: string; version: number; started: boolean }>(
         executor,

@@ -131,6 +131,12 @@ export const fetchRevocationData: RevocationFetcher = async (url, request) => {
   if (!response.ok) return null
   const declared = Number(response.headers.get("content-length") ?? 0)
   if (declared > MAX_BYTES) return null
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  return bytes.byteLength > MAX_BYTES ? null : bytes
+  const parts: Uint8Array[] = []
+  let size = 0
+  for await (const part of (response.body ?? []) as unknown as AsyncIterable<Uint8Array>) {
+    size += part.byteLength
+    if (size > MAX_BYTES) return null
+    parts.push(part)
+  }
+  return new Uint8Array(Buffer.concat(parts))
 }

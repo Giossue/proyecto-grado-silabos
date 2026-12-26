@@ -177,6 +177,8 @@ async function linkOutcome(request: Request, deps: RecoveryDeps): Promise<Respon
     if (user === null) return
     const record = await deps.store.direct((store) => store.resetToken(user.email))
     if (record !== null && (record.createdAt ?? now()) + RESET_THROTTLE_SECONDS > now()) return
+    // Un fallo aquí solo puede pasar si la cuenta existe: se registra y se contesta lo mismo.
+    try {
     const token = createHmac("sha256", deps.runtime.config.key).update(deps.runtime.random(40)).digest("hex")
     const hash = await deps.hashPassword(token)
     await deps.store.direct(async (store) => {
@@ -184,6 +186,9 @@ async function linkOutcome(request: Request, deps: RecoveryDeps): Promise<Respon
       await store.insertResetToken(user.email, hash, now())
     })
     await deps.sendMail({ mailable: "resetPassword", to: user.email, data: { token, email: user.email, expireMinutes: RESET_SECONDS / 60 } })
+    } catch (error) {
+      console.error(error)
+    }
   })
   return finish(controllerJson({ message: LINK_SENT }, 202))
 }
