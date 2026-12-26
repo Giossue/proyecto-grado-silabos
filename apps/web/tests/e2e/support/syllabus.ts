@@ -44,7 +44,7 @@ export const teacherListItem = (page: Page, subject: string, parallel = "A"): Lo
     .getByRole("list", { name: "Mis sílabos" })
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { name: subject, exact: true }) })
-    .filter({ has: page.getByText(`Paralelo: ${parallel}`, { exact: true }) })
+    .filter({ has: page.getByText(`Paralelo ${parallel}`, { exact: true }) })
 
 export async function openTeacherSyllabus(page: Page, subject: string, parallel = "A"): Promise<void> {
   await page.goto("/docente/mis-silabos")

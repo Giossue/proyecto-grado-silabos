@@ -284,7 +284,7 @@ test.describe.serial("syllabus lifecycle", () => {
       .getByRole("list", { name: "Mis sílabos" })
       .getByRole("listitem")
       .filter({ has: page.getByRole("heading", { name: subject, exact: true }) })
-      .filter({ has: page.getByText(`Paralelo: ${code}`, { exact: true }) })
+      .filter({ has: page.getByText(`Paralelo ${code}`, { exact: true }) })
     await expect(teacherListItem(page, subject)).toBeVisible()
     await expect(target).toHaveCount(1)
     await expect(target).toContainText("Sin iniciar")
