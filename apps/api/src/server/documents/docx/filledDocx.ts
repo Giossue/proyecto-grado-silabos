@@ -468,7 +468,8 @@ function fitGrid(table: Element, doc: Document): void {
   const cells = rows.flatMap((row) => {
     let column = 0
     return childrenOf(row).filter((node): node is Element => isWord(node, "tc")).map((cell) => {
-      const { span, width } = widthOf(cell)
+      const { width, ...declared } = widthOf(cell)
+      const span = Math.min(declared.span, 200)
       column += span
       return { column: column - span, span, width }
     })

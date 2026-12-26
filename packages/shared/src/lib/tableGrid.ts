@@ -33,6 +33,8 @@ export const marksWith = (row: DocumentNode, id: string): string[] => {
   return marks.slice(first, last + 1).flat()
 }
 
+const MAX_SPAN = 200
+
 export const placedCells = (table: DocumentNode): PlacedCell[] => {
   const taken = new Set<string>()
   const placed: PlacedCell[] = []
@@ -40,8 +42,8 @@ export const placedCells = (table: DocumentNode): PlacedCell[] => {
     let column = 0
     for (const cell of line.content ?? []) {
       while (taken.has(`${row}:${column}`)) column++
-      const rowspan = spanOf(cell, "rowspan")
-      const colspan = spanOf(cell, "colspan")
+      const rowspan = Math.min(spanOf(cell, "rowspan"), MAX_SPAN)
+      const colspan = Math.min(spanOf(cell, "colspan"), MAX_SPAN)
       for (let y = row; y < row + rowspan; y++) for (let x = column; x < column + colspan; x++) taken.add(`${y}:${x}`)
       placed.push({ cell, row, column, rowspan, colspan })
       column += colspan

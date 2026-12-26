@@ -53,6 +53,11 @@ describe("datos preparados para dañar el servidor", () => {
     expect(await took(() => json(JSON.stringify({ [name]: " x " })))).toBeLessThan(500)
   })
 
+  it("ni miles de corchetes sin cerrar en un nombre", async () => {
+    expect(await took(() => form(`${"a[".repeat(30_000)}=1&b=2`))).toBeLessThan(200)
+    expect(await form(`${"a[".repeat(30_000)}=1&b=2`)).toEqual({ b: "2" })
+  })
+
   it("las listas se numeran como antes", () => {
     expect(query("a[]=1&a[5]=2&a[]=3&a[-4]=4&a[]=5&a[x]=6&b[][c]=1&b[][c]=2")).toEqual({ a: { "0": "1", "5": "2", "6": "3", "-4": "4", "7": "5", x: "6" }, b: { "0": { c: "1" }, "1": { c: "2" } } })
   })

@@ -10,6 +10,7 @@ const MAX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024
 const HEAD_BYTES = 16384
 const MAX_HEAD_OUTPUT = 4 * 1024 * 1024
 const MAX_ENTRIES = 1000
+const MAX_FORMAT_CODE = 255
 const MAX_SHEET_COLUMNS = 16384
 /** Lo más que admite Excel en una celda. */
 const MAX_CELL_TEXT = 32767
@@ -77,7 +78,7 @@ function byLocalName(root: Document | Element, name: string): Element[] {
     for (let child = node.firstChild; child !== null; child = child.nextSibling) {
       if (child.nodeType !== 1) continue
       if ((child as Element).localName === name) found.push(child as Element)
-      visit(child)
+      else visit(child)
     }
   }
   visit(root)
@@ -151,7 +152,7 @@ function readStyles(document: Document | null): Styles | null {
   const xfs: Styles["xfs"] = []
   for (const group of byLocalName(document, "numFmts")) {
     if (group.getAttribute("count") === "0" && group.hasAttribute("count")) continue
-    for (const format of byLocalName(group, "numFmt")) formats.set(phpIntPrefix(format.getAttribute("numFmtId") ?? ""), format.getAttribute("formatCode") ?? "")
+    for (const format of byLocalName(group, "numFmt")) formats.set(phpIntPrefix(format.getAttribute("numFmtId") ?? ""), (format.getAttribute("formatCode") ?? "").slice(0, MAX_FORMAT_CODE))
   }
   for (const group of byLocalName(document, "cellXfs")) {
     for (const xf of byLocalName(group, "xf")) {
@@ -201,7 +202,7 @@ function rawValue(node: Element, type: string, value: string, context: CellConte
   if (type === "s") {
     const text = context.strings[phpIntCast(value)]
     if (text === undefined) throw new Unreadable("shared string not found")
-    return textValue(unescape(text))
+    return textValue(text)
   }
   if (type === "str") return textValue(unescape(phpTrim(value)))
   if (type === "b") return { empty: false, text: value !== "" && value !== "0" ? "1" : "" }
@@ -257,7 +258,7 @@ function* sheetRows(document: Document, context: CellContext): Generator<{ index
       continue
     }
     if (name === "dimension") {
-      const match = /[A-Z]+\d+:([A-Z]+\d+)/.exec(element.getAttribute("ref") ?? "")
+      const match = /^\$?[A-Z]{1,3}\$?\d{1,7}:([A-Z]{1,3}\d{1,7})$/.exec(element.getAttribute("ref") ?? "")
       if (match) columns = columnFromReference(match[1]) + 1
     } else if (name === "row") {
       lastColumn = -1
@@ -285,6 +286,7 @@ function* sheetRows(document: Document, context: CellContext): Generator<{ index
       lastColumn = column
     }
     stack.push({ node, leaving: true })
+    if (name === "c") continue
     const children: Node[] = []
     for (let child = node.firstChild; child !== null; child = child.nextSibling) if (child.nodeType === 1) children.push(child)
     for (let index = children.length - 1; index >= 0; index--) stack.push({ node: children[index], leaving: false })
@@ -353,12 +355,14 @@ function readPart(bytes: Buffer, entries: ZipEntry[], path: string | null): Docu
 
 function sharedStrings(document: Document | null): string[] {
   if (document === null) return []
-  return byLocalName(document, "si").map((item) =>
-    elements(item, "t")
+  return byLocalName(document, "si").map((item) => {
+    const joined = elements(item, "t")
       .filter((text) => ["si", "r"].includes((text.parentNode as Element | null)?.localName ?? ""))
       .map((text) => (text.getAttribute("xml:space") === "preserve" ? (text.textContent ?? "") : phpTrim(text.textContent ?? "")))
-      .join(""),
-  )
+      .join("")
+    if (joined.length > MAX_CELL_TEXT) throw new Unreadable("shared string")
+    return unescape(joined)
+  })
 }
 
 function firstSheet(bytes: Buffer, entries: ZipEntry[], links: Element[]): Document {

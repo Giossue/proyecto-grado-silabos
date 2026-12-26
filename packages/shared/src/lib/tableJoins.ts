@@ -43,9 +43,11 @@ export const joinHead = <L extends Line>(lines: L[], line: L, id: string): L => 
   return lines[at]!
 }
 
+const keepIn = (allowed: string[], ids: string[]): string[] => [...new Set(ids)].filter((id) => allowed.includes(id))
+
 export const keptJoins = (row: DocumentNode, answers: Answers): Answers => {
   const ids = idsOf(answers)
-  return ids.length > 0 ? withIds({}, ids.filter((id) => joinIds(row).includes(id))) : {}
+  return ids.length > 0 ? withIds({}, keepIn(joinIds(row), ids)) : {}
 }
 
 const headOf = (rows: Answers[], index: number, id: string): number => {

@@ -87,10 +87,14 @@ class NextIndexes {
 /** Nombres que en JavaScript no son datos: escribir en ellos cambiaría todos los objetos del servidor. */
 const RESERVED = new Set(["__proto__", "constructor", "prototype"])
 
+/** Ningún campo del sistema tiene un nombre así de largo. */
+const LONGEST_NAME = 1000
+
 export function phpQuery(url: URL): PhpArray {
   const result: PhpArray = {}
   const indexes = new NextIndexes()
   for (const [rawName, rawValue] of url.searchParams) {
+    if (rawName.length > LONGEST_NAME) continue
     const value = cleanString(rawValue, rawName.replace(/\[([^\]]*)\]/g, ".$1"))
     const open = rawName.indexOf("[")
     const segments: string[] = []
