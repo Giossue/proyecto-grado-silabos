@@ -33,6 +33,7 @@ import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { UnsavedChangesDialog } from "@/components/domain/UnsavedChangesDialog"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import type { TeacherComment } from "@/lib/reviewComments"
+import { SuccessCheck } from "@/components/domain/SuccessCheck"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { UnsavedAnswersNotice, type UnsavedPlace, type UnsavedText } from "@/components/domain/syllabus/UnsavedAnswersNotice"
 import { SyllabusDocumentPreview } from "@/components/domain/syllabus/SyllabusDocumentPreview"
@@ -681,7 +682,7 @@ export default function TeacherSyllabusDetailPage() {
       submitKey.reset()
       setSignOpen(false)
       setValidationResults(NO_RESULTS)
-      toast.success(mustSign ? "Sílabo firmado y finalizado" : "Sílabo enviado correctamente")
+      toast.success(mustSign ? "Sílabo firmado y finalizado" : "Sílabo enviado correctamente", { icon: <SuccessCheck /> })
       await afterDialogExit()
       router.push(paths.teacher.syllabi)
     } catch (reason) {
