@@ -16,6 +16,7 @@ export function smtpOptions(config: MailConfig): SMTPTransport.Options {
     host: config.host,
     port: config.port,
     secure: config.scheme === "smtps" || config.port === 465,
+    ...(config.port === 587 ? { requireTLS: true } : {}),
     ...(config.localDomain ? { name: config.localDomain } : {}),
     ...(config.username ? { auth: { user: config.username, pass: config.password ?? "" } } : {}),
   }

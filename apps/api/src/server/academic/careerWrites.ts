@@ -130,10 +130,12 @@ export async function careerSession(
 export function decimalString(value: string | number, scale = 2): string {
   const text = typeof value === "number" ? String(value) : value.trim()
   const match = /^([+-])?(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(text)
-  if (match === null) return text
+  if (match === null || text.length > 100) return text
   const [, sign, integral = "", fraction = "", exponent = "0"] = match
   const digits = BigInt(`${integral}${fraction}` || "0")
   const shift = Number(exponent) - fraction.length + scale
+  if (shift > 200) return text
+  if (shift < -200) return `0.${"0".repeat(scale)}`
   let scaled: bigint
   const ten = BigInt(10)
   if (shift >= 0) scaled = digits * ten ** BigInt(shift)

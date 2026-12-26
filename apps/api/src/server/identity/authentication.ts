@@ -4,6 +4,7 @@ import { isAPIError } from "better-auth/api"
 import type { Auth } from "../auth/betterAuth"
 import { establish, requireSession } from "../auth/requireSession"
 import type { AttemptLimiter } from "../auth/attemptLimiter"
+import { bcryptBusy } from "../auth/bcrypt"
 import { isEligible } from "../auth/activeRole"
 import { controllerJson, emptyResponse, fromController } from "../auth/controllerResponse"
 import { withSetCookies } from "../auth/cookieQueue"
@@ -93,6 +94,7 @@ export async function login(request: Request, deps: AuthenticationDeps): Promise
     return gate.decorate(controllerJson({ message: INVALID_CREDENTIALS }, 422))
   }
   if (await deps.attempts.tooManyAttempts(throttleKey, 5)) return tooMany(throttleKey)
+  if (bcryptBusy()) return gate.decorate(controllerJson({ message: TOO_MANY }, 429))
   const credential = await deps.credentials.findActiveUserByEmail(email)
   if (await deps.attempts.tooManyAttempts(accountKey, 20)) return tooMany(accountKey)
   if (credential === null) {

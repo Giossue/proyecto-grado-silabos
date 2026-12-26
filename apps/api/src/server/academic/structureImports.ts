@@ -132,6 +132,8 @@ export function unitFromText(text: string): string | null {
   return null
 }
 
+const MAX_REQUIREMENTS = 30
+
 function codes(value: string): string[] {
   return value
     .split(/[,;\n]+/)
@@ -285,7 +287,9 @@ async function checkCurriculum(rows: ImportRow[], malla: ImportMalla, deps: Stru
       numbers[key] = phpIsNumeric(value) ? phpAddZero(value) : 0
     }
     const relations: CurriculumPayload["relations"] = []
-    for (const requirement of codes(values.prerrequisitos)) {
+    const requirements = codes(values.prerrequisitos)
+    if (requirements.length > MAX_REQUIREMENTS) errors.push(`Use hasta ${MAX_REQUIREMENTS} prerrequisitos por materia.`)
+    for (const requirement of requirements.slice(0, MAX_REQUIREMENTS)) {
       const requirementKey = importKey(requirement)
       const requirementCycle = cycles.get(requirementKey) ?? 0
       if (requirementKey === codeKey) errors.push("Una materia no puede ser requisito de sí misma.")

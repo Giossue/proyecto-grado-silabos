@@ -8,6 +8,11 @@ export const MAX_SCANNED_ROWS = MAX_ROWS + 100
 export const MAX_COLUMNS = 64
 const MAX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024
 const HEAD_BYTES = 16384
+const MAX_HEAD_OUTPUT = 4 * 1024 * 1024
+const MAX_ENTRIES = 1000
+const MAX_SHEET_COLUMNS = 16384
+/** Lo más que admite Excel en una celda. */
+const MAX_CELL_TEXT = 32767
 
 export const UNREADABLE = "No se pudo leer el archivo. Use la plantilla .xlsx."
 export const TOO_MANY_SCANNED = `El archivo tiene demasiadas filas, contando las vacías. Use hasta ${MAX_ROWS} filas y borre las filas sobrantes.`
@@ -263,12 +268,15 @@ function* sheetRows(document: Document, context: CellContext): Generator<{ index
         if (parts.length < 2) throw new Unreadable("spans")
         width = phpIntPrefix(parts[1])
       }
+      if (width > MAX_COLUMNS) throw new SpreadsheetRejected(TOO_MANY_COLUMNS)
       cells = new Map(Array.from({ length: Math.max(0, width) }, (_, index) => [index, EMPTY]))
       highest = Math.max(0, width) - 1
     } else if (name === "c") {
       const reference = attribute(element, "r")
       const column = reference === null ? lastColumn + 1 : columnFromReference(reference)
+      if (column >= MAX_SHEET_COLUMNS) throw new SpreadsheetRejected(TOO_MANY_COLUMNS)
       const value = cellValue(element, context)
+      if (value.text.length > MAX_CELL_TEXT) throw new Unreadable("cell")
       if (!cells.has(column)) {
         if (column <= highest) throw new Unreadable("Cell indexes must be in ascending order.")
         highest = column
@@ -291,7 +299,7 @@ function entryHead(bytes: Buffer, entry: ZipEntry): string {
   try {
     if (entry.method === 0) return data.subarray(0, HEAD_BYTES).toString("latin1")
     if (entry.method !== 8) return ""
-    return inflateRawSync(data, { finishFlush: constants.Z_SYNC_FLUSH }).subarray(0, HEAD_BYTES).toString("latin1")
+    return inflateRawSync(data, { finishFlush: constants.Z_SYNC_FLUSH, maxOutputLength: MAX_HEAD_OUTPUT }).subarray(0, HEAD_BYTES).toString("latin1")
   } catch {
     return ""
   }
@@ -314,12 +322,11 @@ function assertArchive(bytes: Buffer): ZipEntry[] {
   } catch {
     throw new SpreadsheetRejected(UNREADABLE)
   }
-  let total = 0
+  const total = entries.reduce((sum, entry) => sum + entry.size, 0)
+  if (total > MAX_UNCOMPRESSED_BYTES || entries.length > MAX_ENTRIES) throw new SpreadsheetRejected(TOO_LARGE)
   for (const entry of entries) {
-    total += entry.size
     if (/^xl\/worksheets\/[^/]+\.xml$/i.test(entry.name) && declaredColumns(entryHead(bytes, entry)) > MAX_COLUMNS) throw new SpreadsheetRejected(TOO_MANY_COLUMNS)
   }
-  if (total > MAX_UNCOMPRESSED_BYTES) throw new SpreadsheetRejected(TOO_LARGE)
   return entries
 }
 

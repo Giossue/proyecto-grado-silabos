@@ -15,6 +15,7 @@ const ownValue = (record: Record<string, unknown>, key: string): unknown => (Obj
 
 const optionsSchema = (opciones: string[], label: string, invalid: string) =>
   z.array(z.string(invalid), invalid).superRefine((values, context) => {
+    if (values.length > opciones.length + 100) return context.addIssue({ code: "custom", message: invalid })
     values.forEach((value, index) => {
       if (values.indexOf(value) < index) context.addIssue({ code: "custom", path: [index], message: `La opción «${value}» está repetida en ${label}` })
       else if (!opciones.includes(value)) context.addIssue({ code: "custom", path: [index], message: `La opción «${value}» no está en ${label}` })
@@ -49,7 +50,7 @@ const valueSchema = (item: FormQuestion, label = labelOf(item)): z.ZodType => {
     case "corta": {
       const rule = item.ajustes?.validacion
       const settings = { textRule: rule?.regla, textValue: rule?.valor, textMessage: rule?.mensaje }
-      return z.string(invalid).refine((value) => textAnswerProblem(settings, value) === null, { error: (issue) => textAnswerProblem(settings, String(issue.input)) ?? invalid }).nullable().optional()
+      return z.string(invalid).refine((value) => value.length > RESPONSE_TEXT_LENGTH || textAnswerProblem(settings, value) === null, { error: (issue) => textAnswerProblem(settings, String(issue.input)) ?? invalid }).nullable().optional()
     }
     case "parrafo":
       return z.unknown().refine((value) => templateDocumentSchema.safeParse(value).success, invalid).nullable().optional()

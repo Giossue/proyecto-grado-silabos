@@ -45,9 +45,12 @@ function lookup(text: string, table: [string, string][]): string | null {
 
 class Unexpandable extends Error {}
 
+const MAX_PROPERTIES = 2048
+const MAX_PROPERTY_BYTES = 4096
+
 function printable(bytes: Buffer, step: number, length: number): string {
   let text = ""
-  for (let offset = 0, left = length; offset < Math.min(bytes.length, length) && text.length < 1023 && left-- > 0; offset += step) {
+  for (let offset = 0, left = length; offset < Math.min(bytes.length, length, MAX_PROPERTY_BYTES) && text.length < 1023 && left-- > 0; offset += step) {
     const code = bytes[offset]
     if (code === 0) break
     if (code >= 0x20 && code < 0x7f) text += String.fromCharCode(code)
@@ -62,7 +65,7 @@ function summaryMime(stream: Buffer, root: CfbEntry | null): string | null {
   const sectionLength = stream.readUInt32LE(sectionOffset)
   const count = stream.readUInt32LE(sectionOffset + 4)
   const end = sectionOffset + sectionLength
-  if (end > stream.length || sectionOffset + 8 >= end) throw new Unexpandable()
+  if (end > stream.length || sectionOffset + 8 >= end || count > MAX_PROPERTIES) throw new Unexpandable()
   let mime: string | null = root !== null && root.clsid.equals(MSI_CLSID) ? "x-msi" : null
   for (let index = 0; index < count; index++) {
     const pair = sectionOffset + 8 + index * 8
@@ -76,9 +79,9 @@ function summaryMime(stream: Buffer, root: CfbEntry | null): string | null {
     if (position + 8 > end) throw new Unexpandable()
     const length = stream.readUInt32LE(position + 4)
     if (position + 8 + length > end) throw new Unexpandable()
-    if (length <= 1) continue
+    if (length <= 1 || mime !== null || id !== 0x12) continue
     const text = printable(stream.subarray(position + 8, position + 8 + length), type === 0x1f ? 2 : 1, length)
-    if (mime === null && id === 0x12) mime = lookup(text, APP_TO_MIME)
+    mime = lookup(text, APP_TO_MIME)
   }
   return mime
 }

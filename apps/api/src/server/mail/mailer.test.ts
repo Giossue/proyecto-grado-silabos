@@ -74,7 +74,7 @@ describe("mailer", () => {
 
   it("maps MAIL_* to SMTP like Laravel: implicit TLS for smtps or port 465, login only with a user", () => {
     const base = { ...env, MAIL_MAILER: "smtp", MAIL_HOST: "smtp.example.test", MAIL_PORT: "587", MAIL_SCHEME: "null" }
-    expect(smtpOptions(mailConfig(base))).toEqual({ host: "smtp.example.test", port: 587, secure: false, name: "localhost" })
+    expect(smtpOptions(mailConfig(base))).toEqual({ host: "smtp.example.test", port: 587, secure: false, requireTLS: true, name: "localhost" })
     expect(smtpOptions(mailConfig({ ...base, MAIL_PORT: "465", MAIL_USERNAME: "u", MAIL_PASSWORD: "p", APP_URL: "https://silabos.example.test" }))).toEqual({
       host: "smtp.example.test",
       port: 465,

@@ -43,7 +43,14 @@ export function zipRead(bytes: Buffer, entry: ZipEntry): Buffer {
   const start = offset + 30 + bytes.readUInt16LE(offset + 26) + bytes.readUInt16LE(offset + 28)
   const data = bytes.subarray(start, start + entry.compressedSize)
   if (entry.method === 0) return Buffer.from(data)
-  if (entry.method === 8) return inflateRawSync(data)
+  if (entry.method === 8) {
+    try {
+      // El tamaño lo declara quien arma el archivo: si al abrirlo pesa más, miente.
+      return inflateRawSync(data, { maxOutputLength: Math.max(1, entry.size) })
+    } catch {
+      throw new ZipError("Entrada dañada.")
+    }
+  }
   throw new ZipError("Compresión no soportada.")
 }
 

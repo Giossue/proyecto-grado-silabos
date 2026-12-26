@@ -36,6 +36,7 @@ export function readCfb(bytes: Buffer): Cfb {
     if (start + sectorSize > bytes.length) throw new CfbError("Sector fuera del archivo.")
     return bytes.subarray(start, start + sectorSize)
   }
+  if (fatSectors > bytes.length / sectorSize) throw new CfbError("Tabla de sectores más grande que el archivo.")
   const fatList: number[] = []
   for (let index = 0; index < 109 && fatList.length < fatSectors; index++) {
     const value = bytes.readUInt32LE(0x4c + index * 4)

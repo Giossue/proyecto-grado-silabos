@@ -33,7 +33,7 @@ x-api-environment: &api-environment
   REDIS_PREFIX: ${REDIS_PREFIX:-silabos-ueb:}
   COLLABORA_URL: http://silabos-collabora:9980
   COLLABORA_CONCURRENCY: ${COLLABORA_CONCURRENCY:-2}
-  ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
+  ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?Falta ONLYOFFICE_JWT_SECRET}
   ONLYOFFICE_DOCUMENT_URL: ${ONLYOFFICE_DOCUMENT_URL:-http://silabos-api:8000}
   STORAGE_DRIVER: s3
   STORAGE_PATH: /data/storage
@@ -106,7 +106,7 @@ services:
     image: ghcr.io/giossue/silabos-ueb-onlyoffice:latest
     pull_policy: always
     environment:
-      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-}
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?Falta ONLYOFFICE_JWT_SECRET}
       ALLOW_PRIVATE_IP_ADDRESS: "true"
     restart: unless-stopped
 

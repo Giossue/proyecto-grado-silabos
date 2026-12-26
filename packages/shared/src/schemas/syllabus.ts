@@ -92,7 +92,9 @@ export const SYLLABUS_ARCHIVE_LIMIT = 200
 export const syllabusArchiveSchema = z
   .object({ syllabi: requiredField("sílabos", [is.array(), is.min(1), is.max(SYLLABUS_ARCHIVE_LIMIT)]) })
   .superRefine(async (input, context) => {
-    await checkItems(context, itemsAt(input.syllabi, ["syllabi"]), "sílabo", [is.uuid(), is.distinct()], { required: true })
+    const chosen = itemsAt(input.syllabi, ["syllabi"])
+    if (chosen.length > SYLLABUS_ARCHIVE_LIMIT) return
+    await checkItems(context, chosen, "sílabo", [is.uuid(), is.distinct()], { required: true })
   })
 
 export const redoConfirmationSchema = z.object({ confirmar_rehacer: sometimesField("confirmación para rehacer los sílabos", [is.boolean()]) })

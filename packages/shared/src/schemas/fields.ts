@@ -126,6 +126,9 @@ export const attributeName = (attribute: string): string => attribute
 
 export type ItemPath = (string | number)[]
 
+/** Ninguna lista del sistema se acerca: más elementos solo servirían para trabar el servidor. */
+const MAX_ITEMS = 2000
+
 export async function checkItems(
   context: z.RefinementCtx,
   items: readonly [ItemPath, unknown][],
@@ -133,6 +136,10 @@ export async function checkItems(
   checks: readonly Check[],
   options: FieldOptions = {},
 ): Promise<void> {
+  if (items.length > MAX_ITEMS) {
+    context.addIssue({ code: "custom", message: `La lista no puede tener más de ${MAX_ITEMS} elementos.`, path: items[0]![0].slice(0, 1) })
+    return
+  }
   for (const [index, [path, value]] of items.entries()) {
     const siblings = items.filter(([, other], position) => position !== index && other !== undefined && !(isList(other) && Object.keys(other).length > 0)).map(([, other]) => other)
     const attribute = path.map(String).join(".")
