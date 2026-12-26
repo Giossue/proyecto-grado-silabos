@@ -3,6 +3,7 @@
 import { QueryClientProvider } from "@tanstack/react-query"
 import { Suspense, type MouseEvent, type ReactNode } from "react"
 import AppEvents from "@/components/AppEvents"
+import { ErrorShake } from "@/components/domain/ErrorShake"
 import RouteGuard from "@/components/RouteGuard"
 import { ShellSkeleton } from "@/components/ShellSkeleton"
 import { Toaster } from "@/components/ui/sonner"
@@ -22,6 +23,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <AppEvents />
+        <ErrorShake />
         <a href={`#${CONTENT_ID}`} className="sr-only z-50 rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-menu focus:not-sr-only focus:fixed focus:top-2 focus:left-2" onClick={skipToContent}>Saltar al contenido</a>
         <Suspense fallback={<ShellSkeleton />}>
           <RouteGuard>{children}</RouteGuard>
