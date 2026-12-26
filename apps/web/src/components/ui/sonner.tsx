@@ -2,8 +2,10 @@
 
 import * as React from "react"
 import { cn } from "cn"
-import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+
+import { SuccessCheck } from "@/components/domain/SuccessCheck"
 
 function Toaster({
   className,
@@ -20,7 +22,7 @@ function Toaster({
       closeButton
       expand={expand}
       icons={{
-        success: <CircleCheckIcon aria-hidden="true" className="size-4" />,
+        success: <SuccessCheck />,
         info: <InfoIcon aria-hidden="true" className="size-4" />,
         warning: <TriangleAlertIcon aria-hidden="true" className="size-4" />,
         error: <OctagonXIcon aria-hidden="true" className="size-4" />,
