@@ -12,8 +12,8 @@ export type NotificationRow = {
   type: string
   title: string
   message: string
-  resourceType: string
-  resourceId: string
+  resourceType: string | null
+  resourceId: string | null
   periodId: string | null
   notifiedAt: number
 }
@@ -40,8 +40,8 @@ export type InternalNotice = {
   recipientIds: string[]
   title: string
   message: string
-  resourceType: string
-  resourceId: string
+  resourceType: string | null
+  resourceId: string | null
   periodId?: string | null
 }
 
@@ -55,7 +55,7 @@ export async function storeInternalNotifications(scope: NotificationScope, notic
   const ids = [...new Set(notice.recipientIds)]
   if (ids.length === 0) return 0
   const recipients = await scope.tx.recipients(ids)
-  const periodId = notice.periodId ?? (await scope.tx.periodOf(notice.resourceType, notice.resourceId))
+  const periodId = notice.periodId ?? (notice.resourceType === null || notice.resourceId === null ? null : await scope.tx.periodOf(notice.resourceType, notice.resourceId))
   for (const recipient of recipients) {
     const created = await scope.tx.create({
       userId: recipient.id,

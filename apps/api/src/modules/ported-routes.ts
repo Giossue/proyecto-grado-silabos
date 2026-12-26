@@ -18,6 +18,7 @@ import { LibraryController } from "./library/library.controller"
 import { NotificationsController } from "./notifications/notifications.controller"
 import { ProcessesController } from "./processes/processes.controller"
 import { PublicSyllabiController } from "./syllabus/public-syllabi.controller"
+import { SignatureAuthoritiesController } from "./signatures/signature-authorities.controller"
 import { SignatureVerificationController } from "./signatures/signature-verification.controller"
 import { SettingsController } from "./settings/settings.controller"
 import { CoordinationConvocationsController } from "./syllabus/coordination-convocations.controller"
@@ -54,6 +55,7 @@ export const PORTED_CONTROLLERS: readonly Type<unknown>[] = [
   ProcessesController,
   KeycloakController,
   SignatureVerificationController,
+  SignatureAuthoritiesController,
 ]
 
 export const ROUTE_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]

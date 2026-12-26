@@ -23,6 +23,10 @@
         "title": "Avisos por correo",
         "content": "Define el envío del resumen diario para todos los usuarios.\n\n• Se envía de lunes a viernes, a la hora establecida, a cada docente, coordinador o bibliotecario con notificaciones nuevas sin leer o sílabos pendientes.\n• Con el plazo vencido, los sílabos ya no cuentan como pendientes.\n• Cada persona puede desactivar el suyo en «Configuración».\n• Los cambios se guardan automáticamente."
     },
+    "/admin/entidades-firma": {
+        "title": "Entidades de firma",
+        "content": "Contiene las entidades certificadoras cuyos certificados se aceptan al firmar.\n\n• El sistema compara la lista cada semana con la oficial de FirmaEC y notifica a Administración si hay diferencias.\n• «Comprobar ahora» repite la comparación.\n• La lista no se modifica desde esta pantalla: si hay diferencias, solicite su actualización a soporte técnico."
+    },
     "/admin/documentos-apoyo": {
         "title": "Documentos de apoyo",
         "content": "Define los PDF de referencia para los docentes y el asistente.\n\n• Responsable de la carga: Coordinación, un archivo por carrera, o Administración, uno para todas, que se sube en la misma ventana.\n• El asterisco indica los obligatorios. Los de Administración son requisito para abrir el proceso de sílabos.\n• En el menú de tres puntos, «Editar» modifica sus datos, actualiza el archivo de Administración o quita el documento de la lista."

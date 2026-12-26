@@ -17,6 +17,9 @@ export type Destination = { assignment: RoleAssignmentRecord | null; path: strin
 const COORDINATOR = "coordinador"
 const TEACHER = "docente"
 const LIBRARIAN = "bibliotecario"
+const ADMINISTRATOR = "administrador"
+
+export const AUTHORITIES_CHANGED = "firma.entidades_desactualizadas"
 
 const COORDINATION_EVENTS = ["silabo.enviado", "silabo.reenviado_coordinacion", "biblioteca.verificado", "biblioteca.aprobado", "biblioteca.correccion_solicitada"]
 const LIBRARY_EVENTS = ["coordinacion.aprobado", "silabo.reenviado_biblioteca"]
@@ -122,6 +125,7 @@ export async function resolveDestination(
   eligible: RoleAssignmentRecord[],
   lookups: DestinationLookups,
 ): Promise<Destination | null> {
+  if (notice.type === AUTHORITIES_CHANGED) return preferActive(withRole(eligible, ADMINISTRATOR, null, "/admin/entidades-firma"), active)
   if (notice.resourceType === "proceso_silabos" && notice.resourceId !== null) {
     const careers = await lookups.processCareerIds(notice.resourceId)
     if (PROCESS_TEACHER_EVENTS.includes(notice.type)) {

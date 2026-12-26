@@ -32,6 +32,15 @@ describe("where a review notice opens", () => {
   })
 })
 
+describe("where the notice about the signing authorities opens", () => {
+  it("opens their screen for an administrator and nothing for another role", async () => {
+    const administrator: RoleAssignmentRecord = { id: "r-admin", userId: USER, role: "administrador", careerId: null, careerLabel: null }
+    const notice = { type: "firma.entidades_desactualizadas", resourceType: null, resourceId: null }
+    expect(await resolveDestination(notice, USER, null, [...roles, administrator], lookups)).toEqual({ assignment: administrator, path: "/admin/entidades-firma" })
+    expect(await resolveDestination(notice, USER, null, roles, lookups)).toBeNull()
+  })
+})
+
 describe("where a process notice opens", () => {
   const other = "c0000000-0000-4000-8000-000000000002"
   const teaching: RoleAssignmentRecord[] = [

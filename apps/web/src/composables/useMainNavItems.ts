@@ -1,4 +1,4 @@
-import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, House, Inbox, Library, ListChecks, Mail, SlidersHorizontal, UsersRound } from "lucide-react"
+import { BookOpenCheck, Building2, CalendarRange, ChartNoAxesColumn, CircleDollarSign, ClipboardCheck, CpuAi, FileStack, FileText, FolderOpen, GraduationCap, History, House, Inbox, Library, ListChecks, Mail, ShieldCheck, SlidersHorizontal, UsersRound } from "lucide-react"
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type { PendingWork } from '@/api/notifications';
@@ -61,6 +61,7 @@ export const navItemsOf = (code: string | undefined): NavItem[] => {
                       ],
                   },
                   { title: 'Avisos por correo', href: paths.admin.emailNotices, icon: Mail },
+                  { title: 'Entidades de firma', href: paths.admin.signatureAuthorities, icon: ShieldCheck },
               ]
             : []),
         ...(code === 'coordinador'

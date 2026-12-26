@@ -117,6 +117,11 @@ export const screenTours: Record<string, TourStep[]> = {
   '/admin/avisos-por-correo': [
     step('[data-tour="email-notices"]', 'Avisos por correo', 'Activa o desactiva el resumen de pendientes de todos los usuarios y define su hora de envío. Los cambios se guardan automáticamente', 'bottom'),
   ],
+  '/admin/entidades-firma': [
+    step('[data-tour="authorities-result"]', 'Comparación con la lista oficial', 'Indica si la lista coincide con la oficial de FirmaEC y la fecha de la última comprobación', 'bottom'),
+    step(ACTIONS, 'Comprobar ahora', 'Repite la comparación. El sistema la hace también cada semana y notifica a Administración si hay diferencias; la lista no se modifica', 'left'),
+    step(TABLE, 'Entidades', 'Entidades cuyos certificados se aceptan al firmar, con la vigencia de cada una', 'top'),
+  ],
   '/admin/configuracion': settingsTour.slice(0, 2),
   '/coordinacion/revision/cola': [
     step(DEADLINE, 'Plazo', 'Fecha límite para que los docentes envíen sus sílabos', 'bottom'),
