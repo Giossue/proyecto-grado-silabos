@@ -16,7 +16,7 @@ import { settlePendingWork } from "@/lib/pendingWork"
 import { paths } from "@/lib/routes"
 import { countdown, IDLE_NOTICE, recordActivity, remainingMs, renewSession, supplanted, warningMs, watchActivity } from "@/lib/sessionActivity"
 import { useSignal } from "@/lib/signal"
-import { forgetUnsavedAnswers, hasUnsavedAnswers } from "@/lib/unsavedAnswers"
+import { forgetUnsentWork, lostOnLogout } from "@/lib/unsentWork"
 import { sessionState } from "@/state/session"
 
 const NOT_EXTENDED = "No se pudo extender la sesión. Inténtelo de nuevo"
@@ -39,7 +39,7 @@ export function SessionExpiryDialog() {
   const [remaining, setRemaining] = useState<number | null>(null)
   const [working, setWorking] = useState<"extend" | "leave" | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
-  const [unsaved, setUnsaved] = useState(false)
+  const [lost, setLost] = useState<string | null>(null)
   const leaving = useRef(false)
 
   const leave = async (idle: boolean): Promise<void> => {
@@ -51,8 +51,9 @@ export function SessionExpiryDialog() {
     const route = `${window.location.pathname}${window.location.search}${window.location.hash}`
     try {
       await settlePendingWork()
-      if (!idle && userId && !unsaved && hasUnsavedAnswers(userId)) {
-        setUnsaved(true)
+      const losing = !idle && userId && lost === null ? lostOnLogout(userId) : null
+      if (losing) {
+        setLost(losing)
         return
       }
       const { closed, address } = await closeOnServer()
@@ -60,7 +61,7 @@ export function SessionExpiryDialog() {
         setProblem(NOT_CLOSED)
         return
       }
-      if (!idle && userId) forgetUnsavedAnswers(userId)
+      if (!idle && userId) forgetUnsentWork(userId)
       sessionState.clear({ keepActivity: !closed })
       if (idle) rememberIntendedRoute(route)
       else clearIntendedRoute()
@@ -77,7 +78,7 @@ export function SessionExpiryDialog() {
     if (working !== null || sessionId === null) return
     setWorking("extend")
     setProblem(null)
-    setUnsaved(false)
+    setLost(null)
     try {
       const current = await renewSession(() => sessionState.load(true))
       recordActivity(sessionId, Date.now(), true)
@@ -141,7 +142,7 @@ export function SessionExpiryDialog() {
           </DialogDescription>
         </DialogHeader>
         {problem ? <FeedbackAlert message={problem} /> : null}
-        {unsaved ? <FeedbackAlert message="Hay respuestas de un sílabo que no se pudieron guardar. Si cierra sesión en este equipo, las perderá" /> : null}
+        {lost ? <FeedbackAlert message={lost} /> : null}
         <DialogFooter className="flex-row justify-center sm:justify-center">
           <Button type="button" disabled={working !== null} onClick={() => void extend()}>
             {working === "extend" ? <Spinner data-icon="inline-start" /> : <ClockPlus data-icon="inline-start" aria-hidden="true" />}

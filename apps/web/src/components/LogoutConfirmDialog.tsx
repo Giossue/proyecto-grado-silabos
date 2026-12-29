@@ -13,17 +13,17 @@ import { paths } from "@/lib/routes"
 import { useSignal } from "@/lib/signal"
 import { sessionState } from "@/state/session"
 import { settlePendingWork } from "@/lib/pendingWork"
-import { forgetUnsavedAnswers, hasUnsavedAnswers } from "@/lib/unsavedAnswers"
+import { forgetUnsentWork, lostOnLogout } from "@/lib/unsentWork"
 import { logoutConfirmOpen } from "@/state/shellDialogs"
 
 export function LogoutConfirmDialog() {
   const router = useRouter()
   const open = useSignal(logoutConfirmOpen)
   const [leaving, setLeaving] = useState(false)
-  const [unsaved, setUnsaved] = useState(false)
+  const [lost, setLost] = useState<string | null>(null)
 
   const changeOpen = (value: boolean): void => {
-    setUnsaved(false)
+    setLost(null)
     logoutConfirmOpen.value = value
   }
 
@@ -32,12 +32,13 @@ export function LogoutConfirmDialog() {
     try {
       const userId = sessionState.current.value?.user.id
       await settlePendingWork()
-      if (userId && !unsaved && hasUnsavedAnswers(userId)) {
-        setUnsaved(true)
+      const losing = userId && lost === null ? lostOnLogout(userId) : null
+      if (losing) {
+        setLost(losing)
         return
       }
       const result = await logout()
-      if (userId) forgetUnsavedAnswers(userId)
+      if (userId) forgetUnsentWork(userId)
       sessionState.clear()
       clearIntendedRoute()
       changeOpen(false)
@@ -54,7 +55,7 @@ export function LogoutConfirmDialog() {
         <DialogHeader>
           <DialogTitle>¿Cerrar sesión?</DialogTitle>
           <DialogDescription>
-            {unsaved ? "Hay respuestas de un sílabo que no se pudieron guardar. Si cierra sesión en este equipo, las perderá" : "Deberá ingresar de nuevo para usar el sistema"}
+            {lost ?? "Deberá ingresar de nuevo para usar el sistema"}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

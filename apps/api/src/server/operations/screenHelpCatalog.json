@@ -173,7 +173,7 @@
     },
     "/coordinacion/revision/cola/:revision": {
         "title": "Detalle de la revisión",
-        "content": "Sílabo enviado por el docente, en su formato final. Coordinación lo revisa primero; después, Biblioteca firma la bibliografía.\n\n• El ícono de comentar al lado de un campo registra una observación.\n• «Solicitar corrección» lo devuelve al docente; la nota es opcional si hay comentarios.\n• «Firmar y aprobar» requiere su archivo de firma electrónica.\n• «Historial» permite consultar las versiones anteriores."
+        "content": "Sílabo enviado por el docente, en su formato final. Coordinación lo revisa primero; después, Biblioteca firma la bibliografía.\n\n• El ícono de comentar al lado de un campo registra una observación; se conserva en este equipo hasta enviarla.\n• «Solicitar corrección» lo devuelve al docente; la nota es opcional si hay comentarios.\n• «Firmar y aprobar» requiere su archivo de firma electrónica.\n• «Historial» muestra los movimientos del sílabo."
     },
     "/coordinacion/revision/cola/:revision/documentos": {
         "title": "Documentos aprobados",

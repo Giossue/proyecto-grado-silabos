@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, CheckCheck, FileSignature, MessageSquarePlus, MoreHorizontal, Trash2, Undo2 } from "lucide-react"
 import { useParams, useRouter } from "next/navigation"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
 import { approveReview, getReviewPdf, requestCorrection, returnSyllabusToDraft, type ReviewDetail } from "@/api/reviews"
 import { DocumentPdf } from "@/components/domain/DocumentPdf"
@@ -27,6 +27,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { afterDialogExit } from "@/lib/dialogExit"
 import { cameFrom, goBack } from "@/lib/goBack"
+import { forgetOldReviewDrafts, reviewDraft, useReviewDraft } from "@/lib/reviewDraft"
 import { stateAndHistoryLines } from "@/lib/reviewSubtitle"
 import { reviewAreaPaths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
@@ -34,6 +35,7 @@ import { errorMessages, useSchemaForm } from "@/lib/forms"
 import { commentableFields, type ReviewField } from "@/lib/reviewQuotes"
 import { changeRequestSchema, correctionCommentFormSchema, CORRECTION_COMMENT_MAX, type CorrectionCommentInput } from "@silabos/shared/schemas/syllabus"
 import { useDeadline } from "@/state/deadline"
+import { useSession } from "@/state/session"
 import { useMissingPage } from "@/composables/useMissingPage"
 import { missingRecord, queryErrorMessage } from "@/lib/queryClient"
 import { reviewKeys, reviewQuery } from "@/queries/reviews"
@@ -45,6 +47,9 @@ type DraftComment = Omit<ReviewField, "texts"> & { text: string }
 type CommentDraft = { field: ReviewField; editing: boolean }
 
 const commentInputs = (comments: DraftComment[]): CorrectionCommentInput[] => comments.map(({ section_key, field_key, text }) => ({ section_key, field_key, part: null, quote: null, text }))
+
+const recoveredText = (comments: number): string =>
+  comments === 0 ? "Se recuperó la nota que no se había enviado" : comments === 1 ? "Se recuperó un comentario que no se había enviado" : `Se recuperaron ${comments} comentarios que no se habían enviado`
 
 const toPreview = (detail: ReviewDetail | null): PreviewSection[] =>
   (detail?.revision.snapshot.sections ?? []).map((section) => ({
@@ -59,6 +64,7 @@ export default function CoordinationReviewDetailPage() {
   const revisionId = String(useParams<{ revision: string }>().revision)
   const area = reviewAreaPaths()
   const { deadline } = useDeadline()
+  const userId = useSession().session?.user.id ?? ""
   const query = useQuery({ ...reviewQuery(revisionId), placeholderData: keepPreviousData })
   const data = query.data ?? null
   const loading = query.isFetching
@@ -76,7 +82,7 @@ export default function CoordinationReviewDetailPage() {
   const correctionJustification = String(correctionForm.watch("justification") ?? "")
   const correctionErrors = errorMessages(correctionForm.formState.errors.justification) ?? []
   const [approving, setApproving] = useState(false)
-  const [comments, setComments] = useState<DraftComment[]>([])
+  const held = useReviewDraft(userId, revisionId)
   const [commentDraft, setCommentDraft] = useState<CommentDraft | null>(null)
   const commentForm = useSchemaForm(correctionCommentFormSchema, { defaultValues: { text: "" } })
   const commentText = String(commentForm.watch("text") ?? "")
@@ -106,14 +112,37 @@ export default function CoordinationReviewDetailPage() {
   const canReturnToDraft = Boolean(data?.may_return_to_draft && data.revision.is_current)
   const previewSections = useMemo(() => toPreview(data), [data])
   const reviewFields = useMemo(() => commentableFields(data?.revision.snapshot.sections ?? []), [data])
+  const comments = useMemo(
+    () =>
+      held.comments.flatMap(({ id, text }): DraftComment[] => {
+        const field = reviewFields.find((item) => item.id === id)
+        return field ? [{ id, section_key: field.section_key, field_key: field.field_key, label: field.label, text }] : []
+      }),
+    [held.comments, reviewFields],
+  )
   const commented = useMemo(() => new Set(comments.map((comment) => comment.id)), [comments])
+  const decided = data !== null && !query.isPlaceholderData && data.syllabus.stage !== "coordinacion"
+  const typing = commentDraft !== null && commentText.trim() !== (comments.find((comment) => comment.id === commentDraft.field.id)?.text ?? "")
+  const recovered = useRef(false)
+
+  useEffect(() => forgetOldReviewDrafts(), [])
 
   useEffect(() => {
-    if (comments.length === 0) return
+    if (decided) reviewDraft(userId, revisionId).forget()
+  }, [decided, userId, revisionId])
+
+  useEffect(() => {
+    if (!canReviewCurrent || recovered.current) return
+    recovered.current = true
+    if (comments.length > 0 || held.note) toast.info(recoveredText(comments.length))
+  }, [canReviewCurrent, comments.length, held.note])
+
+  useEffect(() => {
+    if (!typing && !held.atRisk) return
     const warn = (event: BeforeUnloadEvent): void => event.preventDefault()
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)
-  }, [comments.length])
+  }, [typing, held.atRisk])
 
   const openField = (id: string): void => {
     const field = reviewFields.find((item) => item.id === id)
@@ -125,14 +154,12 @@ export default function CoordinationReviewDetailPage() {
 
   const saveComment = ({ text }: { text?: string }): void => {
     if (!commentDraft) return
-    const { id, section_key, field_key, label } = commentDraft.field
-    const saved: DraftComment = { id, section_key, field_key, label, text: (text ?? "").trim() }
-    setComments((current) => (current.some((comment) => comment.id === id) ? current.map((comment) => (comment.id === id ? saved : comment)) : [...current, saved]))
+    reviewDraft(userId, revisionId).comment(commentDraft.field.id, (text ?? "").trim())
     setCommentDraft(null)
   }
 
   const removeComment = (id: string): void => {
-    setComments((current) => current.filter((comment) => comment.id !== id))
+    reviewDraft(userId, revisionId).uncomment(id)
     setCommentDraft(null)
   }
 
@@ -158,8 +185,7 @@ export default function CoordinationReviewDetailPage() {
   }
 
   const openCorrection = (): void => {
-    correctionForm.clearErrors()
-    correctionForm.setValue("comments", commentInputs(comments))
+    correctionForm.reset({ justification: held.note, comments: commentInputs(comments) })
     setCorrectionOpen(true)
   }
 
@@ -167,7 +193,7 @@ export default function CoordinationReviewDetailPage() {
     if (!data) return
     try {
       const result = await requestCorrection(data.revision.id, { justification: correctionJustification, comments: commentInputs(comments) })
-      setComments([])
+      reviewDraft(userId, revisionId).forget()
       setCorrectionOpen(false)
       await afterDialogExit()
       leaveWith(result.message)
@@ -184,6 +210,7 @@ export default function CoordinationReviewDetailPage() {
   const approve = async (sign: StatementSigner, date: string): Promise<void> => {
     if (!data?.signing_statement) return
     const result = await approveReview(data.revision.id, sign(data.signing_statement), date)
+    reviewDraft(userId, revisionId).forget()
     setSignOpen(false)
     await afterDialogExit()
     leaveWith(result.message)
@@ -194,6 +221,7 @@ export default function CoordinationReviewDetailPage() {
     setApproving(true)
     try {
       const result = await approveReview(data.revision.id, null, date)
+      reviewDraft(userId, revisionId).forget()
       setApproveOpen(false)
       await afterDialogExit()
       leaveWith(result.message)
@@ -331,7 +359,10 @@ export default function CoordinationReviewDetailPage() {
                     value={correctionJustification}
                     rows={4}
                     placeholder={comments.length ? "Escriba una nota general (opcional)" : "Escriba su nota para el docente"}
-                    onChange={(event) => correctionForm.setValue("justification", event.target.value)}
+                    onChange={(event) => {
+                      correctionForm.setValue("justification", event.target.value)
+                      reviewDraft(userId, revisionId).writeNote(event.target.value)
+                    }}
                   />
                   <FieldError errors={correctionErrors} />
                 </Field>

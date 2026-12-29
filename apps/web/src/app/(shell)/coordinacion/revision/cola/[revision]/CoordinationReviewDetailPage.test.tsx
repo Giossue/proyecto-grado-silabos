@@ -11,6 +11,7 @@ import CoordinationReviewDetailPage from "./CoordinationReviewDetailPage"
 import { navigation } from "@/test/nextNavigation"
 import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
+import { sessionState } from "@/state/session"
 import { sidebarHidden } from "@/state/sidebarHidden"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
@@ -170,11 +171,39 @@ const exit = async (): Promise<void> => {
   await flush()
 }
 
+const signIn = (id: string): void =>
+  sessionState.replace({ user: { id, name: "Coordinación Demo", email: "", email_verified: true, can_edit_identity: false }, active_role: null, available_roles: [] })
+const commentOn = async (field: string, text: string): Promise<void> => {
+  await waitFor(() => expect(document.querySelector('[data-testid="review-pdf"]')).not.toBeNull())
+  fireEvent.click(document.querySelector<HTMLButtonElement>(`[data-review-field="${field}"]`)!)
+  await flush()
+  type("#review-comment", text)
+  fireEvent.submit(document.querySelector<HTMLFormElement>("#review-comment-form")!)
+  await flush()
+}
+const openCorrection = async (): Promise<void> => {
+  fireEvent.click(headerButton("Solicitar corrección")!)
+  await flush()
+}
+const writeNote = async (text: string): Promise<void> => {
+  type("#correction-justification", text)
+  await flush()
+}
+const commentedFields = (): (string | null)[] => [...document.querySelectorAll("[data-commented]")].map((button) => button.getAttribute("data-review-field"))
+const noteText = (): string => document.querySelector<HTMLTextAreaElement>("#correction-justification")!.value
+const leaveAndReturn = async (view: { unmount: () => void }) => {
+  view.unmount()
+  await flush()
+  return mountPage()
+}
+const asksBeforeClosing = (): boolean => !window.dispatchEvent(new Event("beforeunload", { cancelable: true }))
+
 const ISO_DATE = expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)
 
 describe("CoordinationReviewDetailPage", () => {
   beforeEach(() => {
     document.head.querySelectorAll("style[data-exit]").forEach((style) => style.remove())
+    window.localStorage.clear()
     for (const mock of [approveReview, getReview, getReviewPdf, requestCorrection, returnSyllabusToDraft]) vi.mocked(mock).mockReset()
     vi.mocked(getReviewPdf).mockResolvedValue(new Blob(["%PDF-"], { type: "application/pdf" }))
     URL.createObjectURL = vi.fn(() => "blob:pdf")
@@ -440,6 +469,136 @@ describe("CoordinationReviewDetailPage", () => {
     await flush()
 
     expect(document.querySelector("[data-commented]")).toBeNull()
+  })
+
+  describe("lo escrito sin enviar", () => {
+    beforeEach(() => {
+      vi.mocked(getReview).mockResolvedValue(commentable())
+      signIn("coordinator-1")
+    })
+    afterEach(() => {
+      vi.restoreAllMocks()
+      sessionState.replace(null)
+    })
+
+    it("sigue ahí al salir y volver: los comentarios, sus cambios y la nota", async () => {
+      const info = vi.spyOn(toast, "info")
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      await commentOn("descripcion.unidades", "Falta el tema")
+      await commentOn("descripcion.objetivo", "Precise el objetivo general")
+      await openCorrection()
+      await writeNote("Revise la bibliografía")
+      expect(info).not.toHaveBeenCalled()
+
+      await leaveAndReturn(first)
+      expect(info.mock.calls).toEqual([["Se recuperaron 2 comentarios que no se habían enviado"]])
+      expect(commentedFields()).toEqual(["descripcion.objetivo", "descripcion.unidades"])
+      await openCorrection()
+      expect(noteText()).toBe("Revise la bibliografía")
+      fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
+      await flush()
+      expect(vi.mocked(requestCorrection).mock.calls[0]![1].comments!.map((comment) => comment.text)).toEqual(["Precise el objetivo general", "Falta el tema"])
+    })
+
+    it("si se pulsa «Quitar», no vuelve", async () => {
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      await openCorrection()
+      fireEvent.click(buttonNamed("Quitar")!)
+      await flush()
+
+      await leaveAndReturn(first)
+      expect(commentedFields()).toEqual([])
+      expect(window.localStorage.length).toBe(0)
+    })
+
+    it("se borra al enviar la corrección, y si el envío falla se conserva", async () => {
+      vi.mocked(requestCorrection).mockRejectedValueOnce(new ApiError("Server Error", 500)).mockResolvedValue({ message: "Corrección solicitada" })
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      await openCorrection()
+      const send = async (): Promise<void> => {
+        fireEvent.submit(document.querySelector<HTMLFormElement>("#correction-form")!)
+        await flush()
+      }
+      await send()
+      expect(commentedFields()).toEqual(["descripcion.objetivo"])
+
+      await send()
+      await leaveAndReturn(first)
+      expect(commentedFields()).toEqual([])
+    })
+
+    it("se borra al aprobar", async () => {
+      vi.mocked(getReview).mockResolvedValue({ ...commentable(), signing_statement: null })
+      vi.mocked(approveReview).mockResolvedValue({ message: "Sílabo aprobado" })
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      fireEvent.click(headerButton("Aprobar")!)
+      await flush()
+      fireEvent.click([...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find((button) => button.textContent?.trim() === "Aprobar")!)
+      await flush()
+      expect(approveReview).toHaveBeenCalledTimes(1)
+
+      await leaveAndReturn(first)
+      expect(commentedFields()).toEqual([])
+    })
+
+    it("con el proceso en pausa se conserva; cuando la revisión ya no está en Coordinación se descarta", async () => {
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      vi.mocked(getReview).mockResolvedValue({ ...commentable(), can_decide: false, decision_block: "En pausa" })
+      const paused = await leaveAndReturn(first)
+      expect(window.localStorage.length).toBe(1)
+
+      const base = commentable()
+      vi.mocked(getReview).mockResolvedValue({ ...base, can_decide: false, syllabus: { ...base.syllabus, stage: "biblioteca" } })
+      await leaveAndReturn(paused)
+      expect(window.localStorage.length).toBe(0)
+    })
+
+    it("no lo ve otra persona que ingrese en el mismo equipo", async () => {
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      first.unmount()
+      signIn("coordinator-2")
+      const other = await mountPage()
+      await waitFor(() => expect(document.querySelector('[data-testid="review-pdf"]')).not.toBeNull())
+      expect(commentedFields()).toEqual([])
+      other.unmount()
+      signIn("coordinator-1")
+      await mountPage()
+      expect(commentedFields()).toEqual(["descripcion.objetivo"])
+    })
+
+    it("al cerrar la pestaña pregunta solo por el comentario a medio escribir, no por lo guardado", async () => {
+      await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      expect(asksBeforeClosing()).toBe(false)
+      fireEvent.click(document.querySelector<HTMLButtonElement>('[data-review-field="descripcion.unidades"]')!)
+      await flush()
+      expect(asksBeforeClosing()).toBe(false)
+      type("#review-comment", "Falta el te")
+      await flush()
+      expect(asksBeforeClosing()).toBe(true)
+    })
+
+    it("si el navegador no deja guardar, el comentario funciona igual y se pregunta antes de cerrar", async () => {
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("lleno", "QuotaExceededError")
+      })
+      const first = await mountPage()
+      await commentOn("descripcion.objetivo", "Precise el objetivo")
+      expect(commentedFields()).toEqual(["descripcion.objetivo"])
+      expect(asksBeforeClosing()).toBe(true)
+      await leaveAndReturn(first)
+      expect(commentedFields()).toEqual(["descripcion.objetivo"])
+      await openCorrection()
+      fireEvent.click(buttonNamed("Quitar")!)
+      await flush()
+      expect(asksBeforeClosing()).toBe(false)
+    })
   })
 
   it("solicita corrección con la nota para el docente", async () => {

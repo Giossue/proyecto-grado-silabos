@@ -6,6 +6,7 @@ import { SessionExpiryDialog } from "@/components/SessionExpiryDialog"
 import { clearIntendedRoute, consumeIntendedRoute } from "@/lib/intended-route"
 import { registerPendingWork } from "@/lib/pendingWork"
 import { unattended } from "@/lib/sessionActivity"
+import { hasReviewDrafts, reviewDraft } from "@/lib/reviewDraft"
 import { unsavedAnswers } from "@/lib/unsavedAnswers"
 import { sessionState } from "@/state/session"
 import { navigation } from "@/test/nextNavigation"
@@ -194,12 +195,14 @@ describe("SessionExpiryDialog", () => {
     expect(own.all()).toEqual({})
   })
 
-  it("al cerrarse sola conserva las respuestas sin guardar", async () => {
+  it("al cerrarse sola conserva las respuestas sin guardar y los comentarios sin enviar", async () => {
     const own = unsavedAnswers("u1", "s1")
     own.keep("objetivo", { label: "Objetivo", answer: "Texto", base: "null", sent: 0 })
+    reviewDraft("u1", "r1").comment("objetivo", "Precise")
     await pass(121 * MINUTE)
     expect(logout).toHaveBeenCalledTimes(1)
     expect(Object.keys(own.all())).toEqual(["objetivo"])
+    expect(hasReviewDrafts("u1")).toBe(true)
   })
 
   it("trabajar dentro de un marco, como el editor de Word o un PDF, cuenta como actividad", async () => {

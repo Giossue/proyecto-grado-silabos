@@ -16,7 +16,7 @@ export type UnsavedAnswer = {
 type Held = Record<string, UnsavedAnswer>
 
 const PREFIX = "silabos-sin-guardar:"
-const FORGOTTEN_AFTER_MS = 60 * 24 * 60 * 60 * 1000
+export const FORGOTTEN_AFTER_MS = 60 * 24 * 60 * 60 * 1000
 
 const isAnswer = (value: unknown): value is UnsavedAnswer =>
   typeof value === "object" && value !== null && typeof (value as UnsavedAnswer).base === "string" && typeof (value as UnsavedAnswer).at === "number"
@@ -37,7 +37,7 @@ const write = (key: string, held: Held): void => {
   } catch {}
 }
 
-const keys = (start: string): string[] => {
+export const storedKeys = (start: string): string[] => {
   try {
     return Object.keys(window.localStorage).filter((key) => key.startsWith(start))
   } catch {
@@ -83,14 +83,14 @@ export const unsavedAnswers = (userId: string, syllabusId: string): UnsavedAnswe
   }
 }
 
-export const hasUnsavedAnswers = (userId: string): boolean => keys(`${PREFIX}${userId}:`).some((key) => Object.keys(read(key)).length > 0)
+export const hasUnsavedAnswers = (userId: string): boolean => storedKeys(`${PREFIX}${userId}:`).some((key) => Object.keys(read(key)).length > 0)
 
 export const forgetUnsavedAnswers = (userId: string): void => {
-  for (const key of keys(`${PREFIX}${userId}:`)) write(key, {})
+  for (const key of storedKeys(`${PREFIX}${userId}:`)) write(key, {})
 }
 
 export const forgetOldUnsavedAnswers = (now = Date.now()): void => {
-  for (const key of keys(PREFIX)) {
+  for (const key of storedKeys(PREFIX)) {
     const held = read(key)
     const recent = Object.fromEntries(Object.entries(held).filter(([, answer]) => now - answer.at < FORGOTTEN_AFTER_MS))
     if (Object.keys(recent).length < Object.keys(held).length) write(key, recent)

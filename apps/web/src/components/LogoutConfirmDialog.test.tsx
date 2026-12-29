@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { logout } from "@/api/session"
 import { LogoutConfirmDialog } from "@/components/LogoutConfirmDialog"
 import { registerPendingWork } from "@/lib/pendingWork"
+import { reviewDraft } from "@/lib/reviewDraft"
 import { unsavedAnswers } from "@/lib/unsavedAnswers"
 import { sessionState } from "@/state/session"
 import { logoutConfirmOpen } from "@/state/shellDialogs"
@@ -53,5 +54,22 @@ describe("LogoutConfirmDialog", () => {
     await confirm()
     expect(logout).toHaveBeenCalledTimes(1)
     expect(own().all()).toEqual({})
+  })
+
+  it("con comentarios de una revisión sin enviar avisa igual, y al confirmar los borra", async () => {
+    reviewDraft("user-1", "r1").comment("objetivo", "Precise")
+    await confirm()
+    expect(logout).not.toHaveBeenCalled()
+    expect(screen.getByRole("dialog").textContent).toContain("Hay comentarios de una revisión sin enviar. Si cierra sesión en este equipo, los perderá")
+    await confirm()
+    expect(logout).toHaveBeenCalledTimes(1)
+    expect(window.localStorage.length).toBe(0)
+  })
+
+  it("si hay de las dos cosas, nombra las dos", async () => {
+    own().keep("objetivo", { label: "Objetivo", answer: "Texto", base: "null", sent: 0 })
+    reviewDraft("user-1", "r1").writeNote("Revise todo")
+    await confirm()
+    expect(screen.getByRole("dialog").textContent).toContain("Hay respuestas de un sílabo que no se pudieron guardar y comentarios de una revisión sin enviar. Si cierra sesión en este equipo, los perderá")
   })
 })
