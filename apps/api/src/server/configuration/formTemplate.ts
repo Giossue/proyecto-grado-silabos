@@ -2,6 +2,7 @@ import { formConditions, initialText, questionDocument, referencedQuestions } fr
 import { isFixedTable } from "@silabos/shared/lib/fixedTable"
 import { librarySections } from "@silabos/shared/lib/tableBooks"
 import { formQuestions, templateFormSchema, type FormSection, type TemplateForm } from "@silabos/shared/schemas/templateForm"
+import { versionOf } from "../http/contentVersion"
 import { deepFreeze } from "../shared/frozen"
 import { withFieldHelp, type SyllabusTemplate, type TemplateBlock, type TemplateSection } from "./templatePresentation"
 import { INSTITUTIONAL, type TemplateDefinition } from "./templateRuntime"
@@ -24,6 +25,8 @@ function checkedForm(stored: unknown): TemplateForm | null {
 export function storedForm(stored: unknown): TemplateForm {
   return checkedForm(stored) ?? { secciones: [] }
 }
+
+export const formVersion = (stored: unknown): string => versionOf(storedForm(stored))
 
 export class StoredFormInvalid extends Error {
   constructor() {

@@ -175,6 +175,7 @@ export type CurriculumBuilderSubject = {
   total_hours: number | null;
   active: boolean;
   generates_syllabus: boolean;
+  version?: string;
   system_values: Record<string, number | string | null>;
   display_fields: {
     id: string;

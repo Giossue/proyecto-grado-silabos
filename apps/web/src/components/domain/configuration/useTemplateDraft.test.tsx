@@ -9,6 +9,8 @@ import { settle } from "@/components/domain/configuration/templateBuilderTesting
 import { conditionSourcesBefore } from "@/components/domain/configuration/templateConditionSources"
 import { formFromSections } from "@/components/domain/configuration/templateFormJson"
 import { useTemplateDraft, type TemplateDraftOptions } from "@/components/domain/configuration/useTemplateDraft"
+import { answerPurge } from "@/lib/purgeNotice"
+import { purgeQuestion } from "@/state/shellDialogs"
 import { setTemplateRuntime } from "@/lib/blocks/runtime"
 import { toast } from "@/lib/toast"
 import { layoutOf, styleDraftOf } from "@/lib/documentLayout"
@@ -116,6 +118,29 @@ describe("useTemplateDraft", () => {
     expect(result.current.status).toBe("unsaved")
   })
 
+  it("si otra persona guardó antes pregunta; al cancelar sigue editando y al confirmar no vuelve a preguntar", async () => {
+    const conflict = () => new ApiError("Cambió", 409, {}, { code: "cambio_simultaneo" })
+    const answer = async (confirmed: boolean) => {
+      await vi.waitFor(() => expect(purgeQuestion.value).not.toBeNull())
+      act(() => answerPurge(confirmed))
+    }
+    vi.mocked(templateApi.saveTemplateForm).mockReset().mockRejectedValueOnce(conflict()).mockRejectedValueOnce(conflict()).mockRejectedValueOnce(new ApiError("Pierde campos", 409, {}, { option_bank: [{ field: "Descripción" }] })).mockResolvedValue({ message: "ok", formulario: { secciones: [] }, version: "v2" })
+    const { result } = await mount()
+    act(() => result.current.renameField("f-descripcion", "Resumen"))
+    const save = async (confirmed: boolean) => {
+      const saving = act(() => result.current.save())
+      await answer(confirmed)
+      await saving
+    }
+    await save(false)
+    expect([result.current.editing, result.current.dirty, result.current.error]).toEqual([true, true, null])
+    await save(true)
+    expect(result.current.bankImpact).not.toBeNull()
+    await act(() => result.current.save(true))
+    expect(vi.mocked(templateApi.saveTemplateForm).mock.calls.map((call) => call[3])).toEqual([{}, {}, { reemplazar: true }, { reemplazar: true }])
+    expect(result.current.editing).toBe(false)
+  })
+
   it("al guardar un formulario cambiado lo guarda directo, sin consultar los sílabos afectados ni pedir confirmación", async () => {
     const onSaved = vi.fn()
     const { result } = await mount({ onSaved })
@@ -126,7 +151,7 @@ describe("useTemplateDraft", () => {
 
     expect(Object.keys(templateApi)).not.toContain("getTemplateFormImpact")
     expect(result.current).not.toHaveProperty("impact")
-    expect(templateApi.saveTemplateForm).toHaveBeenCalledExactlyOnceWith("oficial", body)
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledExactlyOnceWith("oficial", body, false, {})
     expect(templateApi.saveTemplateDocument).not.toHaveBeenCalled()
     expect(onSaved).toHaveBeenCalledTimes(1)
     expect(result.current.editing).toBe(false)
@@ -189,7 +214,7 @@ describe("useTemplateDraft", () => {
     await act(() => result.current.save())
 
     expect(exportDocument).toHaveBeenCalledTimes(1)
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, undefined, formFromSections(result.current.sections))
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, undefined, formFromSections(result.current.sections), false, {})
     expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
   })
 
@@ -205,7 +230,7 @@ describe("useTemplateDraft", () => {
 
     await act(() => result.current.save())
 
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, "hoja-1", expect.objectContaining({ secciones: expect.any(Array) }))
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledExactlyOnceWith("oficial", file, "hoja-1", expect.objectContaining({ secciones: expect.any(Array) }), false, {})
     expect(warned.mock.calls.map(([message]) => message)).toEqual(avisos)
     expect(saved).toHaveBeenCalledWith("Plantilla guardada")
     expect(onSaved).toHaveBeenCalledOnce()

@@ -13,6 +13,9 @@ import { layoutOf, styleDraftOf, type DocumentLayout, type DocumentStyleDraft } 
 import { blockEnd, movedBlock, responseOf, shownBy, withoutChoices } from "@/components/domain/configuration/templateFormNesting"
 import { newResponseId, responseIds, withResponseId, type ConditionSource } from "@/lib/responseConditions"
 import { sameData, type PresetDraft, type VariableDrafts } from "@/lib/templateData"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
+import { withReplaceConfirmation, type EditedVersion } from "@/lib/replaceNotice"
+import { templateKeys } from "@/queries/template"
 import { useTemplateGoals } from "@/lib/templateGoals"
 import { toast } from "@/lib/toast"
 import { emptyDocument, type FieldFiller } from "@/types/configuration"
@@ -66,6 +69,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
   const [seenLoad, setSeenLoad] = useState(loadedAt)
 
   const savedState = useRef("")
+  const edited = useRef<EditedVersion>({})
   /** Si lo que el editor de Word da por guardado llegó de verdad al servidor. */
   const sheetStored = useRef(true)
 
@@ -148,6 +152,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setStyleDraft(nextStyle)
       setDirty(false)
     }
+    if (!awaitingReload) edited.current = { version: template.version }
     setError(null)
     setVariablesDraft(null)
     setPresetsDraft(null)
@@ -197,9 +202,18 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
     touched()
   }
 
+  const replacing = <T extends { version?: string }>(send: (current: EditedVersion) => Promise<T>): Promise<T> => {
+    const attempt = async (current: EditedVersion): Promise<T> => {
+      if (current.reemplazar) edited.current = current
+      const saved = await send(current)
+      edited.current = { version: saved.version }
+      return saved
+    }
+    return edited.current.reemplazar ? attempt(edited.current) : withReplaceConfirmation(edited.current.version, templateKeys.current(), attempt)
+  }
   const persist = async (form: TemplateForm, confirmBank: boolean): Promise<boolean> => {
     if (!documentChanged || !exportDocument) {
-      await (confirmBank ? saveTemplateForm(template.id, form, true) : saveTemplateForm(template.id, form))
+      await replacing((current) => saveTemplateForm(template.id, form, confirmBank, current))
       return true
     }
     sheetStored.current = false
@@ -208,7 +222,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       setError("No se pudo leer el documento de Word. Abra «Editar documento» y vuelva a guardar")
       return false
     }
-    const saved = await (confirmBank ? saveTemplateDocument(template.id, file, documentKey?.(), form, true) : saveTemplateDocument(template.id, file, documentKey?.(), form))
+    const saved = await replacing((current) => saveTemplateDocument(template.id, file, documentKey?.(), form, confirmBank, current))
     sheetStored.current = true
     setDocumentChanged(false)
     for (const aviso of saved.avisos ?? []) toast.warning(aviso)
@@ -233,6 +247,7 @@ export function useTemplateDraft({ template, loadedAt, locked = false, onEdit, o
       onDeselect?.()
       onSaved?.()
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       const impact = reason instanceof ApiError && reason.status === 409 ? bankImpactOf(reason.payload.option_bank) : null
       if (impact !== null) setBankImpact(impact)
       else setError(apiMessage(reason, "No se pudo guardar la plantilla"))

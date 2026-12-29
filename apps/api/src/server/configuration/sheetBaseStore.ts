@@ -5,7 +5,7 @@ import { redisPrefix } from "../redis/connection"
 import { isRecord } from "./phpValues"
 import type { TableGrids } from "./tableAlignmentDocx"
 
-export type SheetBase = { plantilla: string; cuadriculas: TableGrids }
+export type SheetBase = { plantilla: string; cuadriculas: TableGrids; documento?: string | null }
 
 export interface SheetBaseStore {
   put(sheet: string, base: SheetBase): Promise<void>
@@ -45,13 +45,15 @@ export async function keepSheetBase(sheets: SheetBaseStore, sheet: string, base:
   }
 }
 
-export async function openedGrids(sheets: SheetBaseStore, sheet: unknown, templateId: string): Promise<TableGrids | null> {
+export async function openedSheet(sheets: SheetBaseStore, sheet: unknown, templateId: string): Promise<SheetBase | null> {
   if (typeof sheet !== "string" || !isUuid(sheet)) return null
   try {
     const base = await sheets.get(sheet)
-    return base?.plantilla === templateId ? base.cuadriculas : null
+    return base?.plantilla === templateId ? base : null
   } catch (error) {
     console.warn("No se pudo leer la alineación de la hoja.", { error: problemOf(error) })
     return null
   }
 }
+
+export const openedGrids = async (sheets: SheetBaseStore, sheet: unknown, templateId: string): Promise<TableGrids | null> => (await openedSheet(sheets, sheet, templateId))?.cuadriculas ?? null

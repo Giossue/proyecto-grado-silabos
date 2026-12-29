@@ -13,6 +13,7 @@ import {
   type ParallelRow,
   type SubjectRow,
 } from "./careerWrites"
+import { subjectVersion } from "./subjectColumns"
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
@@ -496,6 +497,23 @@ describe("PATCH /api/v1/coordination/academic/asignatura/{record}", () => {
     subjects.set(SUBJECT, subjectRow(SUBJECT, CAREER, { genera_silabo_asignatura: false }))
     expect((await update("asignatura", SUBJECT, body)).status).toBe(200)
     expect(log.filter((line) => line.startsWith("generate"))).toEqual([])
+  })
+
+  it("si la materia cambió después de abrirla no la pisa, salvo que se confirme", async () => {
+    const opened = subjectVersion(subjects.get(SUBJECT)!.columns)
+    const mine = { ...subjectBody, code: "SW-B1-001", nombre: "Mía" }
+    const updates = () => log.filter((line) => line.startsWith("update-subject")).length
+    subjects.get(SUBJECT)!.columns.nombre_asignatura = "De otra persona"
+    const late = await update("asignatura", SUBJECT, { ...mine, version: opened })
+    expect([late.status, JSON.parse(late.text).code, updates()]).toEqual([409, "cambio_simultaneo", 0])
+    expect([(await update("asignatura", SUBJECT, { ...mine, version: opened, reemplazar: true })).status, updates()]).toEqual([200, 1])
+    expect([(await update("asignatura", SUBJECT, { ...mine, version: subjectVersion(subjects.get(SUBJECT)!.columns) })).status, updates()]).toEqual([200, 2])
+  })
+
+  it("la huella de una materia no depende de cómo venga escrito un número", () => {
+    const columns = subjects.get(SUBJECT)!.columns
+    expect(subjectVersion({ ...columns, creditos_asignatura: "3.00" })).toBe(subjectVersion({ ...columns, creditos_asignatura: "3" }))
+    expect(subjectVersion({ ...columns, creditos_asignatura: "3.00" })).not.toBe(subjectVersion({ ...columns, creditos_asignatura: null }))
   })
 
   it("forbids another career, allows a pause and rejects a null position", async () => {

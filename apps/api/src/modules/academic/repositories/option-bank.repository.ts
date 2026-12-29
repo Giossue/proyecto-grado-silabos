@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common"
 import type { NamedOptionEntry, OptionSubject } from "@silabos/shared/lib/optionBank"
+import { TRANSACTION_OPTIONS } from "../../../prisma/db"
 import { PrismaService } from "../../../prisma/prisma.service"
 import type { OptionBankInput, OptionBankStore } from "../../../server/academic/optionBank"
 import { careerSubjects, deleteOptionBankRow, insertOptionBankEntry, optionBankCareer, optionBankFor, updateOptionBankRow } from "../../../server/academic/optionBankStore"
@@ -32,8 +33,8 @@ export class OptionBankPrismaRepository implements OptionBankStore {
     return insertOptionBankEntry(this.prisma, optionId, careerId, input)
   }
 
-  update(optionId: string, input: OptionBankInput): Promise<NamedOptionEntry | null> {
-    return updateOptionBankRow(this.prisma, optionId, input)
+  update(optionId: string, input: OptionBankInput, edited: string | null): Promise<NamedOptionEntry | "changed" | null> {
+    return this.prisma.$transaction((tx) => updateOptionBankRow(tx, optionId, input, edited), TRANSACTION_OPTIONS)
   }
 
   async remove(optionId: string): Promise<void> {

@@ -402,7 +402,7 @@ describe("AdminTemplatePage", () => {
     const dialog = one("[data-bank-impact-dialog]")
     expect(dialog.textContent).toContain("«Descripción (2. Datos)»: 3 grupos de 2 carreras")
     expect(body().textContent).not.toContain("No se pudo guardar la plantilla")
-    expect(vi.mocked(saveTemplateForm).mock.calls[0]![2]).toBeUndefined()
+    expect(vi.mocked(saveTemplateForm).mock.calls[0]![2]).toBe(false)
 
     await click(buttonWithText("Guardar de todos modos", dialog))
     await settle(12)

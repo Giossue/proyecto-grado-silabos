@@ -66,7 +66,7 @@ describe("GET admin/template and admin/template/{template}", () => {
       { key: "creditos_asignatura", label: "Créditos de la asignatura" },
     ])
     const template = body.template as PhpRecord
-    expect(Object.keys(template)).toEqual(["id", "name", "appearance", "layout", "layoutOptions", "titleBlock", "formulario"])
+    expect(Object.keys(template)).toEqual(["id", "name", "appearance", "layout", "layoutOptions", "titleBlock", "formulario", "version"])
     expect(template.formulario).toEqual({ secciones: [] })
     expect([template.id, template.name, (template.titleBlock as PhpRecord).text]).toEqual([TEMPLATE_ID, "Plantilla institucional de sílabo", "PROGRAMA DE ASIGNATURA (SÍLABO)"])
     expect(body.logos).toEqual({

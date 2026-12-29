@@ -12,23 +12,11 @@ import { phpIntCast } from "./governanceWrites"
 import { CAREER_PAUSE_LOCK_REASON } from "./structure"
 import { unmatchedRoute, routeAllows } from "../http/router"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
+import { changedMeanwhile, editedVersion } from "../http/contentVersion"
+import { SUBJECT_COLUMNS, subjectVersion, type SubjectColumn, type SubjectValue } from "./subjectColumns"
 
-export const SUBJECT_COLUMNS = [
-  "codigo_asignatura",
-  "nombre_asignatura",
-  "ciclo_asignatura",
-  "creditos_asignatura",
-  "horas_docencia",
-  "horas_practicas",
-  "horas_autonomas",
-  "orden_asignatura_en_ciclo",
-  "unidad_curricular_asignatura",
-  "modalidad_asignatura",
-  "genera_silabo_asignatura",
-] as const
+export { SUBJECT_COLUMNS, type SubjectColumn, type SubjectValue }
 
-export type SubjectColumn = (typeof SUBJECT_COLUMNS)[number]
-export type SubjectValue = string | number | boolean | null
 export type SubjectRow = { id: string; careerId: string; mallaId: string; columns: Record<SubjectColumn, SubjectValue> }
 export type ParallelRow = { id: string; subjectId: string; code: string; shift: string }
 export type CareerConvocation = { id: string; state: string; processState: string }
@@ -329,6 +317,8 @@ export async function updateCareerRecord(request: Request, entity: string, recor
       const change = async () => {
         const subject = await tx.lockSubject(recordId, careerId)
         if (subject === null) throw new Missing(MODELS.subject)
+        const edited = editedVersion(input)
+        if (edited !== null && edited !== subjectVersion(subject.columns)) throw new Rejected(changedMeanwhile("Esta materia", "la"))
         if (input.cycle !== undefined && input.cycle !== null) {
           const malla = await tx.lockMalla(subject.careerId, subject.mallaId)
           if (phpIntCast(input.cycle) > (malla?.cycleCount ?? 0)) throw invalid("cycle", "El ciclo excede la configuración de esta malla.")

@@ -1,6 +1,7 @@
 import type { LockDetail } from '@/api/locks';
 import { api, ApiError } from "@/api/client";
 import { careerAcademicPath } from "@/api/careerScope";
+import { withReplaceConfirmation } from "@/lib/replaceNotice";
 import { askPurge, ownTextLossOf, PurgeCancelled, purgeMessageOf } from "@/lib/purgeNotice";
 import type { Malla, MallaState } from "@/types/academic";
 
@@ -206,12 +207,15 @@ export const updateCareerRecord = (
   entity: string,
   id: string,
   payload: Record<string, unknown>,
+  version?: string,
 ) =>
-  withPurgeConfirmation((confirm) =>
-    api<{ message: string }>(careerAcademicPath(`/${entity}/${id}`), {
-      method: "PATCH",
-      body: jsonBody(payload, confirm),
-    }),
+  withReplaceConfirmation(version, ["career-academics"], (edited) =>
+    withPurgeConfirmation((confirm) =>
+      api<{ message: string }>(careerAcademicPath(`/${entity}/${id}`), {
+        method: "PATCH",
+        body: jsonBody({ ...payload, ...edited }, confirm),
+      }),
+    ),
   );
 export const createSubjectRequirement = (
   curriculumId: string,

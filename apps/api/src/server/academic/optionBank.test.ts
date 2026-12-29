@@ -19,6 +19,7 @@ import {
   OPTION_TOO_LONG,
   OPTIONS_REQUIRED,
   OPTIONS_TOO_MANY,
+  optionVersion,
   showOptionBank,
   storeOptionBankEntry,
   templateOptionTargets,
@@ -36,6 +37,7 @@ const FOREIGN = "0a000000-0000-4000-8000-000000000009"
 const CREATED = "0a000000-0000-4000-8000-0000000000aa"
 const MISSING = "0a000000-0000-4000-8000-0000000000ff"
 const FORBIDDEN = { message: "" }
+const VERSION = expect.stringMatching(/^[\da-f]{24}$/)
 const VALID = { name: "Métodos", options: ["Uno"], targets: ["metodologia"] }
 const EDIT = { name: "Conducta", options: ["Liderazgo", "Respeto"], targets: ["conducta_etica"] }
 const ALGEBRA = "0f000000-0000-4000-8000-000000000001"
@@ -110,9 +112,10 @@ const store = (): OptionBankStore => ({
     rows.push({ id, careerId, ...input })
     return { id, ...input }
   },
-  update: async (id, input) => {
+  update: async (id, input, edited) => {
     const row = rows.find((candidate) => candidate.id === id)
     if (row === undefined) return null
+    if (edited !== null && edited !== optionVersion(row)) return "changed"
     Object.assign(row, input)
     return { id, name: row.name, options: row.options, targets: row.targets, cycles: row.cycles, subjects: row.subjects }
   },
@@ -182,7 +185,7 @@ describe("GET /api/v1/coordination/option-bank", () => {
     expect(status).toBe(200)
     const body = json as { entries: unknown[]; targets: Array<{ id: string }> }
     expect(Object.keys(body)).toEqual(["entries", "targets", "subjects"])
-    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"], cycles: [1], subjects: [ALGEBRA], lost_targets: 1, lost_subjects: 1 }])
+    expect(body.entries).toEqual([{ id: FIRST, name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo"], targets: ["habilidades_blandas"], cycles: [1], subjects: [ALGEBRA], lost_targets: 1, lost_subjects: 1, version: VERSION }])
     expect((json as { subjects: unknown }).subjects).toEqual(SUBJECTS)
     expect(body.targets.map((target) => target.id)).toEqual(FORM_TARGETS)
   })
@@ -203,7 +206,7 @@ describe("GET /api/v1/coordination/option-bank", () => {
     expect((await read(await showOptionBank(apiRequest(path, { cookie }), deps()))).status).toBe(403)
     const admin = await read(await showOptionBank(apiRequest(`/api/v1/admin/careers/${OTHER}/option-bank`, { cookie }), deps(), OTHER))
     expect(admin.status).toBe(200)
-    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"], cycles: [], subjects: [], lost_targets: 0, lost_subjects: 0 }])
+    expect((admin.json as { entries: unknown[] }).entries).toEqual([{ id: FOREIGN, name: null, options: ["Otra"], targets: ["descripcion"], cycles: [], subjects: [], lost_targets: 0, lost_subjects: 0, version: VERSION }])
   })
 
   it("does not let a coordinator name a career in the address", async () => {
@@ -226,7 +229,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
       status: 200,
       json: {
         message: "Opciones agregadas.",
-        entry: { id: CREATED, name: "Métodos activos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"], cycles: [], subjects: [] },
+        entry: { id: CREATED, name: "Métodos activos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "objetivos"], cycles: [], subjects: [], version: VERSION },
       },
     })
     expect(rows.find((row) => row.id === CREATED)).toMatchObject({ careerId: CAREER, options: ["Aprendizaje basado en problemas", "Estudio de casos"] })
@@ -266,7 +269,7 @@ describe("POST /api/v1/coordination/option-bank", () => {
     asRole("coordinador")
     const { status, json } = await read(await storeOptionBankEntry(send(path, "POST", body), deps()))
     expect(status).toBe(200)
-    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: "Métodos", options: ["Uno"], targets: [], cycles: [], subjects: [] })
+    expect((json as { entry: unknown }).entry).toEqual({ id: CREATED, name: "Métodos", options: ["Uno"], targets: [], cycles: [], subjects: [], version: VERSION })
     expect(rows.find((row) => row.id === CREATED)?.targets).toEqual([])
   })
 
@@ -325,11 +328,23 @@ describe("POST /api/v1/coordination/option-bank", () => {
 describe("PUT and DELETE /api/v1/coordination/option-bank/{option}", () => {
   const path = (id: string) => `/api/v1/coordination/option-bank/${id}`
 
+  it("si el grupo cambió después de abrirlo no lo pisa, salvo que se confirme", async () => {
+    asRole("coordinador")
+    const opened = ((await read(await showOptionBank(apiRequest("/api/v1/coordination/option-bank", { cookie }), deps()))).json as { entries: { version: string }[] }).entries[0]!.version
+    const edit = (body: object) => updateOptionBankEntry(send(path(FIRST), "PUT", { ...EDIT, ...body }), FIRST, deps())
+    const other = await read(await edit({ name: "De otra persona", version: opened }))
+    expect(other.status).toBe(200)
+    expect(await read(await edit({ version: opened }))).toEqual({ status: 409, json: { message: expect.stringContaining("Este grupo de opciones cambió en otra ventana"), code: "cambio_simultaneo" } })
+    expect(rows.find((row) => row.id === FIRST)?.name).toBe("De otra persona")
+    expect((await edit({ version: opened, reemplazar: true })).status).toBe(200)
+    expect(rows.find((row) => row.id === FIRST)?.name).toBe(EDIT.name)
+  })
+
   it("saves the options and targets of an entry of the career", async () => {
     asRole("coordinador")
     expect(await read(await updateOptionBankEntry(send(path(FIRST), "PUT", EDIT), FIRST, deps()))).toEqual({
       status: 200,
-      json: { message: "Opciones guardadas.", entry: { id: FIRST, ...EDIT, cycles: [], subjects: [] } },
+      json: { message: "Opciones guardadas.", entry: { id: FIRST, ...EDIT, cycles: [], subjects: [], version: VERSION } },
     })
   })
 

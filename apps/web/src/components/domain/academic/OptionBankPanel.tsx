@@ -29,6 +29,7 @@ import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useShownWhileClosing } from "@/lib/dialogExit"
 import { SERVER_ERROR, applyApiErrors, fieldMessage, serverMessage, useSchemaForm } from "@/lib/forms"
 import { errorMessage, failedQuery } from "@/lib/queryClient"
+import { isPurgeCancelled } from "@/lib/purgeNotice"
 import { highlightCardClass } from "@/lib/rowActivation"
 import { toast } from "@/lib/toast"
 import { OPTION_ENTRY_OPTIONS_MAX, OPTION_NAME_MAX, OPTION_TEXT_MAX } from "@silabos/shared/lib/optionBank"
@@ -434,10 +435,11 @@ function EntryPanel({ open, editing, targets, subjects, careerId, onOpenChange, 
     }
     const input = subjects.length === 0 || everySubject ? { ...values, cycles: [], subjects: [] } : values
     try {
-      const { message, entry } = editing ? await updateOptionEntry(editing.id, input, careerId) : await createOptionEntry(input, careerId)
+      const { message, entry } = editing ? await updateOptionEntry(editing.id, input, careerId, editing.version) : await createOptionEntry(input, careerId)
       toast.success(message)
       onSaved(entry, editing === null)
     } catch (reason) {
+      if (isPurgeCancelled(reason)) return
       applyApiErrors(form.setError, reason, { fallback: "No se pudieron guardar las opciones", aliases: { process: SERVER_ERROR } })
     }
   })

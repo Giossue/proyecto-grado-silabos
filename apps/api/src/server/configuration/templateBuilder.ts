@@ -1,5 +1,6 @@
 import { requireSession } from "../auth/requireSession"
 import { apiJson } from "../http/responses"
+import { formVersion } from "./formTemplate"
 import { defaultFacultyUrl, institutionUrl } from "./institutionalLogos"
 import { list, phpIntCast, phpShape, record, type PhpRecord } from "./phpValues"
 import { blockDesigns } from "./repeatableTable"
@@ -105,7 +106,7 @@ export async function templateIndexOf(request: Request, found: SyllabusTemplate 
 
 async function builderResponse(request: Request, template: SyllabusTemplate, deps: Pick<TemplateBuilderDeps, "locks">): Promise<Response> {
   const props = phpShape(await builderProps(request, template, template.definition, deps)) as PhpRecord
-  return apiJson({ ...props, template: { ...record(props.template), formulario: template.form ?? { secciones: [] } } })
+  return apiJson({ ...props, template: { ...record(props.template), formulario: template.form ?? { secciones: [] }, version: formVersion(template.form) } })
 }
 
 export async function templateShow(request: Request, templateId: string, deps: TemplateBuilderDeps): Promise<Response> {

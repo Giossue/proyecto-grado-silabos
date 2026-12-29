@@ -6,6 +6,7 @@ import { careerProfileLockReason } from "../configuration/subjectProfile"
 import type { TemplateDefinition } from "../configuration/templateRuntime"
 import { normalizeFieldDocument } from "../configuration/templateRuntime"
 import type { TemplateSection } from "../configuration/templatePresentation"
+import { changedMeanwhile, editedVersion, versionOf } from "../http/contentVersion"
 import { requestInput, type PhpArray } from "../http/input"
 import { apiJson, jsonError, validationError } from "../http/responses"
 import { routeAllows, unmatchedRoute } from "../http/router"
@@ -32,7 +33,7 @@ export interface OptionBankStore {
   subjects(careerId: string): Promise<OptionSubject[]>
   optionCareer(optionId: string): Promise<string | null>
   insert(optionId: string, careerId: string, input: OptionBankInput): Promise<NamedOptionEntry>
-  update(optionId: string, input: OptionBankInput): Promise<NamedOptionEntry | null>
+  update(optionId: string, input: OptionBankInput, edited: string | null): Promise<NamedOptionEntry | "changed" | null>
   remove(optionId: string): Promise<void>
 }
 
@@ -70,6 +71,10 @@ async function currentTargets(templates: TemplateStore): Promise<OptionTarget[]>
 }
 
 const presented = (entry: NamedOptionEntry): NamedOptionEntry => ({ id: entry.id, name: entry.name, options: entry.options, targets: entry.targets, cycles: entry.cycles, subjects: entry.subjects })
+
+export const optionVersion = (entry: NamedOptionEntry): string => versionOf(presented(entry))
+
+const saved = (entry: NamedOptionEntry) => ({ ...presented(entry), version: optionVersion(entry) })
 
 type Scoped = { session: AppSession; careerId: string }
 
@@ -135,7 +140,7 @@ export async function showOptionBank(request: Request, deps: OptionBankDeps, req
   const [entries, targets, subjects] = await Promise.all([deps.store.forCareer(scope.careerId), currentTargets(deps.templates), deps.store.subjects(scope.careerId)])
   const knownTargets = new Set(targets.map((target) => target.id))
   const knownSubjects = new Set(subjects.map((subject) => subject.id))
-  const lost = new Map(entries.map((entry) => [entry.id, { lost_targets: entry.targets.filter((id) => !knownTargets.has(id)).length, lost_subjects: entry.subjects.filter((id) => !knownSubjects.has(id)).length }]))
+  const lost = new Map(entries.map((entry) => [entry.id, { lost_targets: entry.targets.filter((id) => !knownTargets.has(id)).length, lost_subjects: entry.subjects.filter((id) => !knownSubjects.has(id)).length, version: optionVersion(entry) }]))
   return apiJson({ entries: withKnownSubjects(withKnownTargets(entries, targets), subjects).map((entry) => ({ ...presented(entry), ...lost.get(entry.id) })), targets, subjects })
 }
 
@@ -150,7 +155,7 @@ export async function storeOptionBankEntry(request: Request, deps: OptionBankDep
   if ((await deps.store.forCareer(scope.careerId)).length >= MAX_ENTRIES) return validationError({ options: [`La carrera ya tiene ${MAX_ENTRIES} grupos de opciones. Elimine alguno para agregar otro.`] })
   return settle(original, deps, async () => {
     const entry = await deps.store.insert((deps.newId ?? randomUUID)(), scope.careerId, input)
-    return apiJson({ message: "Opciones agregadas.", entry: presented(entry) })
+    return apiJson({ message: "Opciones agregadas.", entry: saved(entry) })
   })
 }
 
@@ -162,11 +167,13 @@ export async function updateOptionBankEntry(request: Request, optionId: string, 
   if (missing !== null) return missing
   const locked = await unlocked(scope, deps)
   if (locked !== null) return locked
-  const input = await validated(await requestInput(request), deps.templates, () => deps.store.subjects(scope.careerId))
+  const sent = await requestInput(request)
+  const input = await validated(sent, deps.templates, () => deps.store.subjects(scope.careerId))
   if (input instanceof Response) return input
   return settle(original, deps, async () => {
-    const entry = await deps.store.update(optionId, input)
-    return entry === null ? jsonError(404, "") : apiJson({ message: "Opciones guardadas.", entry: presented(entry) })
+    const entry = await deps.store.update(optionId, input, editedVersion(sent))
+    if (entry === "changed") return changedMeanwhile("Este grupo de opciones")
+    return entry === null ? jsonError(404, "") : apiJson({ message: "Opciones guardadas.", entry: saved(entry) })
   })
 }
 

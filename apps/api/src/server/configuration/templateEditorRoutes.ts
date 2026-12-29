@@ -48,8 +48,9 @@ export async function templateDocumentEditorOf(session: AppSession, template: Sy
   const { secret, documentUrl } = onlyofficeSettings()
   if (secret === "") return jsonError(503, EDITOR_UNAVAILABLE)
   const key = randomUUID()
-  const cuadriculas = draft ?? tableGrids(storedForm((await deps.forms.parts(template.id))?.formulario))
-  await keepSheetBase(deps.sheets, key, { plantilla: template.id, cuadriculas })
+  const parts = await deps.forms.parts(template.id)
+  const cuadriculas = draft ?? tableGrids(storedForm(parts?.formulario))
+  await keepSheetBase(deps.sheets, key, { plantilla: template.id, cuadriculas, documento: parts?.documento?.id ?? null })
   const profile = await deps.profiles.find(session.user.id)
   const access = signJwt({ uso: DOCUMENT_USE, plantilla: template.id, hoja: key, exp: deps.now() + DOCUMENT_SECONDS }, secret)
   const configuracion = {

@@ -112,18 +112,18 @@ describe("CurriculumVisualSubjectForm", () => {
     renderForm({ ...subject(true), modality: "hibrida" }, { modality: FACE_TO_FACE })
     expect(modalitySelect().getAttribute("data-selected")).toBe("hibrida")
     await submit()
-    expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "hibrida" }))
+    expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "hibrida" }), undefined)
 
     await chooseModality("presencial")
     await submit()
-    expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "" }))
+    expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "" }), undefined)
   })
 
   it("una modalidad propia igual a la de la malla se conserva al editar", async () => {
     renderForm({ ...subject(true), modality: "presencial" }, { modality: FACE_TO_FACE })
     await submit()
 
-    expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "presencial" }))
+    expect(updateCareerRecord).toHaveBeenLastCalledWith("asignatura", "s1", expect.objectContaining({ modality: "presencial" }), undefined)
   })
 
   it("al editar conserva el valor de la materia", async () => {
@@ -132,7 +132,7 @@ describe("CurriculumVisualSubjectForm", () => {
 
     await submit()
 
-    expect(updateCareerRecord).toHaveBeenCalledWith("asignatura", "s1", expect.objectContaining({ generates_syllabus: "0" }))
+    expect(updateCareerRecord).toHaveBeenCalledWith("asignatura", "s1", expect.objectContaining({ generates_syllabus: "0" }), undefined)
   })
 
   it("el código repetido se muestra una sola vez y se quita al corregir el código", async () => {

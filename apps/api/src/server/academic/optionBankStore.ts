@@ -1,7 +1,7 @@
 import { Prisma } from "../../generated/prisma/client"
 import { appliesToSubject, type NamedOptionEntry, type OptionSubject } from "@silabos/shared/lib/optionBank"
 import type { Db } from "../../prisma/db"
-import type { OptionBankInput } from "./optionBank"
+import { optionVersion, type OptionBankInput } from "./optionBank"
 
 type EntryRow = { id: string; name: string | null; options: unknown; targets: unknown; cycles: unknown; subjects: unknown }
 
@@ -51,7 +51,11 @@ export async function insertOptionBankEntry(db: Db, optionId: string, careerId: 
   return entryOf(row)
 }
 
-export async function updateOptionBankRow(db: Db, optionId: string, input: OptionBankInput): Promise<NamedOptionEntry | null> {
+export async function updateOptionBankRow(db: Db, optionId: string, input: OptionBankInput, edited: string | null = null): Promise<NamedOptionEntry | "changed" | null> {
+  if (edited !== null) {
+    const [current] = await db.$queryRaw<EntryRow[]>`select ${COLUMNS} from opciones_banco_carrera where opcion_banco_id = ${optionId}::uuid for update`
+    if (current !== undefined && optionVersion(entryOf(current)) !== edited) return "changed"
+  }
   const [row] = await db.$queryRaw<EntryRow[]>`update opciones_banco_carrera
     set nombre_opcion = ${input.name}, textos_opcion = ${JSON.stringify(input.options)}::jsonb, destinos_opcion = ${JSON.stringify(input.targets)}::jsonb,
       ciclos_opcion = ${JSON.stringify(input.cycles)}::jsonb, asignaturas_opcion = ${JSON.stringify(input.subjects)}::jsonb

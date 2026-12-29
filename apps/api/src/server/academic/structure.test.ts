@@ -147,15 +147,16 @@ describe("GET /api/v1/coordination/academic/curriculum/{curriculum}", () => {
       '{"id":"creditos","label":"CRED","value":3},{"id":"horas_totales","label":"TOTAL","value":144}]'
     const first =
       '{"id":"01a1c5bc-7cbf-7091-860c-63a02b91e998","code":"SW-B1-001","name":"Algoritmos","cycle":1,"position":0,"organization_unit":"basica","organization_unit_label":"Unidad básica",' +
-      '"modality":"presencial","modality_label":"Presencial","credits":"3.00","total_hours":144,"active":true,"generates_syllabus":true,' +
+      '"modality":"presencial","modality_label":"Presencial","credits":"3.00","total_hours":144,"active":true,"generates_syllabus":true,"version":"@",' +
       '"system_values":{"horas_ac":"48.00","horas_pae":"48.00","horas_aa":"48.00","creditos":"3.00","horas_totales":144},' +
       '"display_fields":[{"id":"horas_ac","label":"ACD","value":"48.00"},{"id":"horas_pae","label":"APE","value":"48.00"},{"id":"horas_aa","label":"AA","value":"48.00"},{"id":"creditos","label":"CRED","value":"3.00"},{"id":"horas_totales","label":"TOTAL","value":144}]}'
     const second =
       '{"id":"01a1c5bc-7d0a-7172-b554-6ae09a4da972","code":"SW-TEST-2","name":"Segunda materia","cycle":1,"position":1,"organization_unit":null,"organization_unit_label":null,' +
-      '"modality":null,"modality_label":null,"credits":null,"total_hours":0,"active":true,"generates_syllabus":true,' +
+      '"modality":null,"modality_label":null,"credits":null,"total_hours":0,"active":true,"generates_syllabus":true,"version":"@",' +
       '"system_values":{"horas_ac":null,"horas_pae":"1.50","horas_aa":null,"creditos":null,"horas_totales":0},' +
       '"display_fields":[{"id":"horas_ac","label":"ACD","value":null},{"id":"horas_pae","label":"APE","value":"1.50"},{"id":"horas_aa","label":"AA","value":null},{"id":"creditos","label":"CRED","value":null},{"id":"horas_totales","label":"TOTAL","value":0}]}'
-    expect(await read(response)).toEqual({
+    const { status, text } = await read(response)
+    expect({ status, text: text.replace(/"version":"[\da-f]{24}"/g, '"version":"@"') }).toEqual({
       status: 200,
       text:
         `{"career":{"id":"${CAREER}","name":"Software"},` +

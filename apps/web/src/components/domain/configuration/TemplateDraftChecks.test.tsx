@@ -42,7 +42,7 @@ describe("Constructor en tarjetas: revisiones antes de guardar", () => {
     await save()
 
     expect(templateApi.saveTemplateForm).toHaveBeenCalledTimes(1)
-    expect(templateApi.saveTemplateForm).toHaveBeenCalledWith("t1", expect.objectContaining({ secciones: expect.arrayContaining([expect.objectContaining({ clave: "uno", preguntas: expect.arrayContaining([expect.objectContaining({ clave: "f1", nombre: "Primero nuevo" })]) })]) }))
+    expect(templateApi.saveTemplateForm).toHaveBeenCalledWith("t1", expect.objectContaining({ secciones: expect.arrayContaining([expect.objectContaining({ clave: "uno", preguntas: expect.arrayContaining([expect.objectContaining({ clave: "f1", nombre: "Primero nuevo" })]) })]) }), false, {})
     expect(body().querySelector('[role="dialog"]')).toBeNull()
     expect(body().textContent).not.toContain("Sílabos afectados")
   })

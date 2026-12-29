@@ -25,6 +25,7 @@ import { TEMPLATE_SHEETS, TEMPLATE_STORAGE } from "../../modules/template/templa
 import { publicPath } from "../http/storage"
 import type { StorageWriter } from "../http/storageWriter"
 import type { StoredObjectInput } from "../academic/supportDocumentWrites"
+import { formVersion } from "./formTemplate"
 import { signJwt } from "./onlyoffice"
 import type { SheetBase, SheetBaseStore } from "./sheetBaseStore"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
@@ -349,10 +350,10 @@ describe("PUT admin/template/{template}/form", () => {
   it("saves a valid form as the schema reads it and returns the saved value", async () => {
     const answer = await call("put", `${BASE}/form`, { formulario: FORM })
 
-    expect([answer.status, answer.body]).toEqual([200, { message: "Formulario guardado.", formulario: SAVED_FORM }])
+    expect([answer.status, answer.body]).toEqual([200, { message: "Formulario guardado.", formulario: SAVED_FORM, version: formVersion(SAVED_FORM) }])
     expect(state.formulario).toEqual(SAVED_FORM)
     expect(state.documento).toBeNull()
-    expect(state.writes).toEqual([`form:${TEMPLATE_ID}`])
+    expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `form:${TEMPLATE_ID}`])
   })
 
   it("saves a question that shows by a system datum, and rejects one that uses a datum the teacher's form cannot know or compare", async () => {
@@ -372,11 +373,22 @@ describe("PUT admin/template/{template}/form", () => {
     expect((state.formulario as typeof FORM).secciones[0].preguntas[0]).toMatchObject({ condiciones: { union: "o", reglas: [{ dato: "horas_practicas", prueba: "mayor", valor: "0" }] } })
   })
 
+  it("si el formulario cambió después de abrirlo no lo pisa, salvo que se confirme", async () => {
+    const opened = formVersion(state.formulario)
+    const other = { secciones: [{ ...SAVED_FORM.secciones[0], titulo: "De otra persona" }] }
+    expect((await call("put", `${BASE}/form`, { formulario: other, version: opened })).status).toBe(200)
+    const late = await call("put", `${BASE}/form`, { formulario: FORM, version: opened })
+    expect([late.status, late.body.code]).toEqual([409, "cambio_simultaneo"])
+    expect(state.formulario).toEqual(other)
+    expect((await call("put", `${BASE}/form`, { formulario: FORM, version: opened, reemplazar: true })).status).toBe(200)
+    expect(state.formulario).toEqual(SAVED_FORM)
+  })
+
   it("still saves the form alone and leaves the stored Word document as it is", async () => {
     storeOld()
 
     expect((await call("put", `${BASE}/form`, { formulario: FORM })).status).toBe(200)
-    expect(state.writes).toEqual([`form:${TEMPLATE_ID}`])
+    expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `form:${TEMPLATE_ID}`])
     expect(state.formulario).toEqual(SAVED_FORM)
     expect(state.documento).toEqual(OLD_DOCUMENT)
     expect([...state.files.keys()]).toEqual([`private:${OLD_DOCUMENT.path}`])
@@ -386,7 +398,7 @@ describe("PUT admin/template/{template}/form", () => {
     const withText = (...content: unknown[]) => ({ secciones: [{ ...SAVED_FORM.secciones[0], preguntas: [{ ...FORM.secciones[0].preguntas[0], ajustes: { texto_inicial: { type: "doc", content } } }] }] })
     const good = withText({ type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Respeto", marks: [{ type: "bold" }] }] }] }] })
 
-    expect((await call("put", `${BASE}/form`, { formulario: good })).body).toEqual({ message: "Formulario guardado.", formulario: good })
+    expect((await call("put", `${BASE}/form`, { formulario: good })).body).toEqual({ message: "Formulario guardado.", formulario: good, version: formVersion(good) })
     state.writes = []
     const bad = await call("put", `${BASE}/form`, { formulario: withText({ type: "video" }) })
     expect([bad.status, Object.keys(bad.body.errors)]).toEqual([422, ["formulario"]])
@@ -464,6 +476,7 @@ describe("PUT admin/template/{template}/document", () => {
         ],
         avisos: [],
         formulario_cambiado: false,
+        version: formVersion(SAVED_FORM),
       },
     ])
     const saved = state.documento as StoredTemplateDocument
@@ -529,7 +542,7 @@ describe("PUT admin/template/{template}/document", () => {
 
     const answer = await withForm(await docx([sdt("Tema", "formulario:tema")]), sent)
 
-    expect([answer.status, answer.body]).toEqual([200, { message: "Documento guardado.", campos: [{ clave: "tema", origen: "formulario", alias: "Tema" }], avisos: [], formulario_cambiado: false }])
+    expect([answer.status, answer.body]).toEqual([200, { message: "Documento guardado.", campos: [{ clave: "tema", origen: "formulario", alias: "Tema" }], avisos: [], formulario_cambiado: false, version: formVersion(sent) }])
     const saved = state.documento as StoredTemplateDocument
     expect(state.formulario).toEqual(sent)
     expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `object:${saved.id}`, `document:${saved.id}`, `form:${TEMPLATE_ID}`, `delete:${OLD_ID}`])
@@ -644,7 +657,7 @@ describe("GET admin/template/{template}/document/editor", () => {
     })
     expect(jwtContent(token)).toEqual(configuracion)
     expect(jwtContent(url.searchParams.get("token") ?? "")).toEqual({ uso: "documento", plantilla: TEMPLATE_ID, hoja: configuracion.document.key, exp: NOW + 600 })
-    expect(state.sheets.get(configuracion.document.key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: {} })
+    expect(state.sheets.get(configuracion.document.key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: {}, documento: state.documento?.id ?? null })
     expect(state.writes).toEqual([])
   })
 
@@ -800,7 +813,7 @@ describe("POST admin/template/{template}/document/editor", () => {
     const url = new URL(answer.body.configuracion.document.url)
     expect(key).toMatch(/^[A-Za-z0-9-]{1,100}$/)
     expect(jwtContent(url.searchParams.get("token") ?? "")).toEqual({ uso: "documento", plantilla: TEMPLATE_ID, hoja: key, exp: NOW + 600 })
-    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center", "right") } })
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center", "right") }, documento: state.documento?.id ?? null })
     const opened = await binary(request(app.getHttpServer()).get(`${url.pathname}${url.search}`))
     expect(await sheetAligns(opened.body as Buffer)).toEqual(["center", "right"])
     expect(state.formulario).toEqual(unitsForm())
@@ -810,7 +823,7 @@ describe("POST admin/template/{template}/document/editor", () => {
   it("opens with the saved form without a draft, or with a draft that has no table that can be read", async () => {
     state.formulario = unitsForm("right")
     const unreadable = { secciones: [{ preguntas: [{ clave: "unidades", tipo: "tabla", ajustes: { cuadricula: { type: "paragraph" } } }, { clave: 7, tipo: "tabla", ajustes: { cuadricula: unitsGrid("center") } }, { clave: "otra", tipo: "corta", ajustes: { cuadricula: unitsGrid("center") } }] }] }
-    const saved = { plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("right") } }
+    const saved = { plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("right") }, documento: state.documento?.id ?? null }
 
     for (const body of [undefined, { formulario: { secciones: "no" } }, { formulario: "basura" }, { formulario: unreadable }, [1, 2]]) {
       const answer = await draftEditor(body)
@@ -832,7 +845,7 @@ describe("POST admin/template/{template}/document/editor", () => {
 
     expect(answer.status).toBe(200)
     const key = answer.body.configuracion.document.key
-    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center", "right") } })
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center", "right") }, documento: state.documento?.id ?? null })
     const url = new URL(answer.body.configuracion.document.url)
     expect(await sheetAligns((await binary(request(app.getHttpServer()).get(`${url.pathname}${url.search}`))).body as Buffer)).toEqual(["center", "right"])
     expect(state.formulario).toEqual(unitsForm())
@@ -876,17 +889,29 @@ describe("the alignment of the form tables between the form and the Word sheet",
     expect(state.writes).toEqual([`lock:${TEMPLATE_ID}`, `object:${state.documento!.id}`, `document:${state.documento!.id}`, `form:${TEMPLATE_ID}`])
   })
 
+  it("si el Word cambió después de abrir la hoja no lo pisa, y la misma hoja puede guardar varias veces", async () => {
+    state.formulario = unitsForm()
+    const [mine, theirs] = [await opening(), await opening()]
+    const sheet = await sheetDocx(unitsSheet("", ""))
+    expect((await uploadSheet(sheet, theirs)).status).toBe(200)
+    expect((await uploadSheet(sheet, theirs)).status).toBe(200)
+    const stored = state.documento
+    const late = await uploadSheet(sheet, mine)
+    expect([late.status, late.body.code]).toEqual([409, "cambio_simultaneo"])
+    expect(state.documento).toEqual(stored)
+  })
+
   it("follows the sheet across saves from the same opening: centered, then back to the left", async () => {
     state.formulario = unitsForm()
     const key = await opening()
 
     const centered = await uploadSheet(await sheetDocx(unitsSheet("center", "")), key)
     expect([centered.body.formulario_cambiado, state.formulario]).toEqual([true, unitsForm("center")])
-    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center") } })
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid("center") }, documento: state.documento?.id ?? null })
 
     const back = await uploadSheet(await sheetDocx(unitsSheet("left", "")), key)
     expect([back.body.formulario_cambiado, state.formulario]).toEqual([true, unitsForm()])
-    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid() } })
+    expect(state.sheets.get(key)).toEqual({ plantilla: TEMPLATE_ID, cuadriculas: { unidades: unitsGrid() }, documento: state.documento?.id ?? null })
 
     state.writes = []
     const again = await uploadSheet(await sheetDocx(unitsSheet("", "")), key)

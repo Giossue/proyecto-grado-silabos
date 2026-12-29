@@ -25,7 +25,7 @@ function harness() {
   const asked: string[][] = []
   const forms: TemplateFormStore = {
     parts: async () => null,
-    transaction: (work) => work({ saveForm: async (_id: string, form: unknown) => (saved.push(form), form) } as never),
+    transaction: (work) => work({ lockedTemplate: async () => ({ formulario: null, documento: null }), saveForm: async (_id: string, form: unknown) => (saved.push(form), form) } as never),
   }
   const deps = {
     forms,

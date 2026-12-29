@@ -159,7 +159,7 @@ describe("Banco de opciones", () => {
     expect(panel().textContent).toContain("Las materias de este grupo ya no están en la malla")
     expect(pressed("Todas las materias")).toBe("true")
     await save()
-    expect(updateOptionEntry).toHaveBeenCalledWith("o5", { name: "Herramientas", options: ["Copilot"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o5", { name: "Herramientas", options: ["Copilot"], targets: ["metodologia"], cycles: [], subjects: [] }, null, undefined)
   })
 
   it("busca solo por el nombre del grupo, no por sus opciones ni sus campos", async () => {
@@ -303,7 +303,7 @@ describe("Banco de opciones", () => {
     await toStep(1)
     expect(panel().textContent).toContain("La carrera aún no tiene materias en una malla vigente")
     await save()
-    expect(updateOptionEntry).toHaveBeenCalledWith("o9", { name: "Sueltas", options: ["Una"], targets: ["descripcion"], cycles: [], subjects: [] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o9", { name: "Sueltas", options: ["Una"], targets: ["descripcion"], cycles: [], subjects: [] }, null, undefined)
   })
 
   it("«Editar» abre el panel con el nombre, las opciones, los campos y las materias del grupo", async () => {
@@ -324,7 +324,7 @@ describe("Banco de opciones", () => {
     expect([pressed("Todas las materias"), pressed("Álgebra Lineal"), pressed("Calidad de Software")]).toEqual(["true", "true", "true"])
     await save()
 
-    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Métodos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "contenidos"], cycles: [1], subjects: ["s8"] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Métodos", options: ["Aprendizaje basado en problemas", "Estudio de casos"], targets: ["metodologia", "contenidos"], cycles: [1], subjects: ["s8"] }, null, undefined)
     expect(toast.success).toHaveBeenCalledWith("Opciones guardadas.")
     expect(panelOpen()).toBe(false)
   })
@@ -432,7 +432,7 @@ describe("Banco de opciones", () => {
     expect([pressed("Todas las materias"), pressed("Álgebra Lineal"), pressed("Calidad de Software")]).toEqual(["true", "true", "true"])
     await save()
 
-    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"], cycles: [], subjects: [] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"], cycles: [], subjects: [] }, null, undefined)
   })
 
   it("un grupo con ciclos y materias sueltas se guarda tal cual", async () => {
@@ -441,7 +441,7 @@ describe("Banco de opciones", () => {
     await toStep(2)
     await save()
 
-    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"], cycles: [1], subjects: ["s8"] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o2", { name: "Metodologías", options: ["Aprendizaje basado en problemas"], targets: ["metodologia"], cycles: [1], subjects: ["s8"] }, null, undefined)
   })
 
   it("no deja guardar sin ninguna materia y lo dice", async () => {
@@ -526,7 +526,7 @@ describe("Banco de opciones", () => {
     fireEvent.change(nameBox(), { target: { value: "Habilidades" } })
     await save()
 
-    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "contenidos"], cycles: [], subjects: [] }, null)
+    expect(updateOptionEntry).toHaveBeenCalledWith("o1", { name: "Habilidades", options: ["Trabajo en equipo", "Liderazgo", "Empatía", "Respeto"], targets: ["habilidades", "contenidos"], cycles: [], subjects: [] }, null, undefined)
     expect(titles()[0]).toBe("Habilidades")
   })
 

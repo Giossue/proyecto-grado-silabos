@@ -7,6 +7,7 @@ import { CURRICULAR_UNITS, SHIFTS, STUDY_MODALITIES, studyModalityLabel } from "
 import { apiJson } from "../http/responses"
 import { unmatchedRoute, routeAllows } from "../http/router"
 import { resolveCareerScope } from "./careerScope"
+import { subjectVersion } from "./subjectColumns"
 
 export const FORBIDDEN = "No tiene permiso para hacer esto."
 export const CONVOCATION_LOCK_REASON = "Proceso de sílabos activo"
@@ -167,6 +168,19 @@ function subjectPayload(subject: SubjectRecord): Record<string, unknown> {
     total_hours: subject.totalHours,
     active: subject.active,
     generates_syllabus: subject.generatesSyllabus,
+    version: subjectVersion({
+      codigo_asignatura: subject.code,
+      nombre_asignatura: subject.name,
+      ciclo_asignatura: subject.cycle,
+      creditos_asignatura: subject.credits,
+      horas_docencia: subject.hoursAc,
+      horas_practicas: subject.hoursPae,
+      horas_autonomas: subject.hoursAa,
+      orden_asignatura_en_ciclo: subject.position,
+      unidad_curricular_asignatura: subject.organizationUnit,
+      modalidad_asignatura: subject.modality,
+      genera_silabo_asignatura: subject.generatesSyllabus,
+    }),
     system_values: {
       horas_ac: subject.hoursAc,
       horas_pae: subject.hoursPae,

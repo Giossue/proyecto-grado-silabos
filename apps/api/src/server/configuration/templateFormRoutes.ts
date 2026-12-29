@@ -16,9 +16,10 @@ import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
 import type { StorageWriter } from "../http/storageWriter"
 import { answerErrors } from "../syllabus/teacherAnswers"
-import { formTemplate } from "./formTemplate"
+import { changedMeanwhile, editedVersion, replaces } from "../http/contentVersion"
+import { formTemplate, formVersion } from "./formTemplate"
 import { isRecord, phpString } from "./phpValues"
-import { keepSheetBase, openedGrids, type SheetBaseStore } from "./sheetBaseStore"
+import { keepSheetBase, openedSheet, type SheetBaseStore } from "./sheetBaseStore"
 import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type SheetAlignChanges, type TableGrids } from "./tableAlignmentDocx"
 import { assertNoLinkedContent, docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
@@ -32,6 +33,7 @@ import { templateOptionTargets } from "../academic/optionBank"
 export const templateFormBody = z.object({ formulario: templateFormSchema })
 
 export const FORM_SAVED = "Formulario guardado."
+const FORM_NAME = "El formulario de la plantilla"
 export const DOCUMENT_SAVED = "Documento guardado."
 export const NO_DOCUMENT = "No hay documento guardado."
 export const DOCUMENT_REQUIRED = "Adjunte el documento de Word (.docx)."
@@ -51,7 +53,7 @@ export type TemplateDocumentDeps = TemplateFormDeps & { storage: StorageWriter; 
 
 export type SystemVariable = { clave: string; nombre: string }
 
-type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null; formulario: Record<string, unknown> | null; confirmed: boolean }
+type UploadedDocument = { bytes: Buffer; campos: DocxField[]; hoja: string | null; formulario: Record<string, unknown> | null; confirmed: boolean; edited: string | null; replaced: boolean }
 
 type DocumentSave = { response: Response; replaced: StoredTemplateDocument[]; saved: TemplateForm | null }
 
@@ -110,7 +112,7 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
   const campos = await docxFields(bytes)
   await assertNoLinkedContent(bytes)
   const flag = input[OPTION_BANK_CONFIRM]
-  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null, formulario: sentForm(input.formulario), confirmed: flag === true || flag === "1" || flag === "true" }
+  return { bytes: await withoutIconRoom(bytes), campos, hoja: typeof input.hoja === "string" ? input.hoja : null, formulario: sentForm(input.formulario), confirmed: flag === true || flag === "1" || flag === "true", edited: editedVersion(input), replaced: replaces(input) }
 }
 
 function sentForm(value: unknown): Record<string, unknown> | null {
@@ -206,9 +208,14 @@ export async function saveTemplateFormOf(request: Request, template: SyllabusTem
   if (locked !== null) return locked
   const unconfirmed = await bankConfirmation(template, form, input[OPTION_BANK_CONFIRM] === true, deps.bankUses)
   if (unconfirmed !== null) return unconfirmed
-  const saved = await deps.forms.transaction((tx) => tx.saveForm(template.id, form))
-  if (saved === null) return modelNotFound(MODELS.template, template.id)
-  return apiJson({ message: FORM_SAVED, formulario: saved })
+  const edited = editedVersion(input)
+  return deps.forms.transaction(async (tx) => {
+    const current = await tx.lockedTemplate(template.id)
+    if (current === null) return modelNotFound(MODELS.template, template.id)
+    if (edited !== null && edited !== formVersion(current.formulario)) return changedMeanwhile(FORM_NAME)
+    const saved = await tx.saveForm(template.id, form)
+    return apiJson({ message: FORM_SAVED, formulario: saved, version: formVersion(saved) })
+  })
 }
 
 export async function previewTemplateFormOf(request: Request, template: SyllabusTemplate): Promise<Response> {
@@ -243,12 +250,13 @@ function alignedForm(stored: unknown, { changes, unread }: SheetRead): { avisos:
 export async function saveTemplateDocumentOf(request: Request, session: AppSession, template: SyllabusTemplate, deps: TemplateDocumentDeps): Promise<Response> {
   const uploaded = await uploadedDocument(request)
   if (uploaded instanceof Response) return uploaded
-  const { bytes, campos, hoja } = uploaded
+  const { bytes, campos, hoja, edited } = uploaded
   const sent = uploaded.formulario === null ? null : await checkedForm(uploaded.formulario, template)
   if (sent instanceof Response) return sent
   const locked = await processLock(deps)
   if (locked !== null) return locked
-  const opened = await openedGrids(deps.sheets, hoja, template.id)
+  const sheet = await openedSheet(deps.sheets, hoja, template.id)
+  const opened = sheet?.cuadriculas ?? null
   const read = await sheetRead(bytes, opened)
   const objectId = deps.newObjectId()
   const path = `formato-silabo/plantilla-${stampOf(deps.now())}-${objectId.slice(-6)}.docx`
@@ -258,6 +266,8 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
     saved = await deps.forms.transaction(async (tx): Promise<DocumentSave> => {
       const current = await tx.lockedTemplate(template.id)
       if (current === null) return { response: modelNotFound(MODELS.template, template.id), replaced: [], saved: null }
+      if (edited !== null && edited !== formVersion(current.formulario)) return { response: changedMeanwhile(FORM_NAME), replaced: [], saved: null }
+      if (!uploaded.replaced && sheet?.documento !== undefined && sheet.documento !== (current.documento?.id ?? null)) return { response: changedMeanwhile("El documento de Word de la plantilla"), replaced: [], saved: null }
       const base = sent ?? current.formulario
       const unknown = unknownFields(campos, base, template)
       if (unknown.length > 0) return { response: validationError({ documento: unknown }), replaced: [], saved: null }
@@ -279,15 +289,15 @@ export async function saveTemplateDocumentOf(request: Request, session: AppSessi
         storedAt: deps.now(),
       })
       await tx.saveDocument(template.id, objectId)
-      if (changed || sent !== null) await tx.saveForm(template.id, form)
+      const stored = changed || sent !== null ? await tx.saveForm(template.id, form) : current.formulario
       const replaced = await tx.deleteUnusedDocuments(objectId)
-      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed }), replaced, saved: form }
+      return { response: apiJson({ message: DOCUMENT_SAVED, campos, avisos, formulario_cambiado: changed, version: formVersion(stored) }), replaced, saved: form }
     })
   } catch (error) {
     if (written) await deps.storage.delete(DOCUMENT_DISK, path)
     throw error
   }
   await removeReplaced(saved.replaced, deps.storage)
-  if (opened !== null && saved.saved !== null) await keepSheetBase(deps.sheets, hoja!, { plantilla: template.id, cuadriculas: tableGrids(saved.saved) })
+  if (opened !== null && saved.saved !== null) await keepSheetBase(deps.sheets, hoja!, { plantilla: template.id, cuadriculas: tableGrids(saved.saved), documento: objectId })
   return saved.response
 }

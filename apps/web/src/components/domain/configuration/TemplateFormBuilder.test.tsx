@@ -339,7 +339,7 @@ describe("TemplateFormBuilder", () => {
     act(() => wordEditor.props!.onSave!())
     await settle()
 
-    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob), "hoja-1", formFromSections(namedTemplate().sections))
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledWith("oficial", expect.any(Blob), "hoja-1", formFromSections(namedTemplate().sections), false, {})
     expect(templateApi.saveTemplateForm).not.toHaveBeenCalled()
     view.unmount()
   })

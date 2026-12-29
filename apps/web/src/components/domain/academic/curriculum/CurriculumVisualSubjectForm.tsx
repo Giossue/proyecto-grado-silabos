@@ -43,6 +43,7 @@ const asked = (field: FixedSubjectField): boolean => field.system_key !== "horas
 export function CurriculumVisualSubjectForm({ mallaModality, modalityOptions, curriculum, fixedFields, subject, cycle, position, organizationUnits, onCancel, onSaved }: CurriculumVisualSubjectFormProps) {
   const ownModality = subject?.modality ?? null
   const inheritedModality = mallaModality.value
+  const [version] = useState(subject?.version)
   const [generatesSyllabus, setGeneratesSyllabus] = useState(subject?.generates_syllabus ?? true)
   const form = useSchemaForm(schema, {
     defaultValues: { code: subject?.code ?? "", nombre: subject?.name ?? "", organization_unit: subject?.organization_unit ?? "", modality: ownModality ?? inheritedModality },
@@ -69,7 +70,7 @@ export function CurriculumVisualSubjectForm({ mallaModality, modalityOptions, cu
 
     return form.handleSubmit(async () => {
       try {
-        const result = subject ? await updateCareerRecord("asignatura", subject.id, payload) : await createCareerRecord("asignatura", { ...payload, malla_id: curriculum.id })
+        const result = subject ? await updateCareerRecord("asignatura", subject.id, payload, version) : await createCareerRecord("asignatura", { ...payload, malla_id: curriculum.id })
         onSaved(result.message)
       } catch (reason) {
         if (isPurgeCancelled(reason)) return
