@@ -68,7 +68,7 @@ export const RESPONSE_COMMON_SETTINGS: ResponseSettingName[] = ['required', 'hel
 
 export const responseSettingNames = (kind: string): ResponseSettingName[] => [...RESPONSE_COMMON_SETTINGS, ...(RESPONSE_KINDS[kind]?.settings ?? [])];
 
-export type TextRule = { id: string; label: string; takes: 'none' | 'text' | 'number' | 'pattern' };
+export type TextRule = { id: string; label: string; takes: 'none' | 'text' | 'number' };
 export const TEXT_RULES: TextRule[] = [
     { id: 'contiene', label: 'Contiene', takes: 'text' },
     { id: 'no_contiene', label: 'No contiene', takes: 'text' },
@@ -76,7 +76,6 @@ export const TEXT_RULES: TextRule[] = [
     { id: 'url', label: 'Es un enlace (URL)', takes: 'none' },
     { id: 'longitud_minima', label: 'Longitud mínima', takes: 'number' },
     { id: 'longitud_maxima', label: 'Longitud máxima', takes: 'number' },
-    { id: 'patron', label: 'Coincide con la expresión regular', takes: 'pattern' },
 ];
 export const TEXT_RULE_VALUE_LENGTH = 200;
 export const TEXT_RULE_MESSAGE_LENGTH = 120;
@@ -88,15 +87,8 @@ export const textRuleProblem = (rule: string | undefined, value: string | undefi
     const found = TEXT_RULES.find((item) => item.id === rule);
     if (!found || found.takes === 'none') return null;
     const text = (value ?? '').trim();
-    if (text === '') return found.takes === 'number' ? 'Escriba cuántos caracteres.' : found.takes === 'pattern' ? 'Escriba la expresión regular.' : 'Escriba el texto que debe llevar.';
+    if (text === '') return found.takes === 'number' ? 'Escriba cuántos caracteres.' : 'Escriba el texto que debe llevar.';
     if (found.takes === 'number' && !(/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= RESPONSE_TEXT_LENGTH)) return `Escriba un número de caracteres de 1 a ${RESPONSE_TEXT_LENGTH}.`;
-    if (found.takes === 'pattern') {
-        try {
-            new RegExp(text, 'u');
-        } catch {
-            return 'La expresión regular no es válida.';
-        }
-    }
     return null;
 };
 
@@ -108,12 +100,7 @@ const textRuleMet = (rule: string, expected: string, text: string): boolean => {
         case 'url': return LINK.test(text);
         case 'longitud_minima': return text.length >= Number(expected);
         case 'longitud_maxima': return text.length <= Number(expected);
-        default:
-            try {
-                return new RegExp(expected, 'u').test(text);
-            } catch {
-                return true;
-            }
+        default: return true;
     }
 };
 
@@ -130,7 +117,7 @@ export const textAnswerProblem = (settings: ResponseSettings, value: string): st
         case 'url': return 'Escriba un enlace que empiece con http:// o https://.';
         case 'longitud_minima': return `Escriba al menos ${expected.trim()} caracteres.`;
         case 'longitud_maxima': return `Escriba hasta ${expected.trim()} caracteres.`;
-        default: return 'La respuesta no tiene el formato pedido.';
+        default: return null;
     }
 };
 

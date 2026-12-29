@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { answerProblem, FREE_TEXT_KIND, textAnswerProblem, textRuleProblem } from "./responseKinds"
+import { answerProblem, FREE_TEXT_KIND, TEXT_RULES, textAnswerProblem, textRuleProblem } from "./responseKinds"
 import { documentQuestion, questionDocument } from "./formDocuments"
 import { answerSchemaFor } from "./templateAnswers"
 import { formQuestionSchema } from "../schemas/templateForm"
@@ -17,8 +17,20 @@ describe("Validación de texto de «Respuesta corta»", () => {
     expect(textAnswerProblem({ textRule: "url" }, "ueb.edu.ec")).toBe("Escriba un enlace que empiece con http:// o https://.")
     expect(textAnswerProblem({ textRule: "longitud_minima", textValue: "3" }, "ab")).toBe("Escriba al menos 3 caracteres.")
     expect(textAnswerProblem({ textRule: "longitud_maxima", textValue: "3" }, "abcd")).toBe("Escriba hasta 3 caracteres.")
-    expect(textAnswerProblem({ textRule: "patron", textValue: "^\\d{3}$" }, "123")).toBeNull()
-    expect(textAnswerProblem({ textRule: "patron", textValue: "^\\d{3}$", textMessage: "Tres dígitos" }, "12a")).toBe("Tres dígitos")
+    expect(textAnswerProblem({ textRule: "longitud_maxima", textValue: "3", textMessage: "Muy largo" }, "abcd")).toBe("Muy largo")
+  })
+
+  it("no se ofrece ninguna regla que ejecute un código escrito a mano", () => {
+    expect(TEXT_RULES.map((rule) => rule.id)).toEqual(["contiene", "no_contiene", "correo", "url", "longitud_minima", "longitud_maxima"])
+  })
+
+  it("una pregunta guardada con la expresión regular de antes se lee sin regla, y su respuesta no se evalúa", () => {
+    const earlier = { regla: "patron", valor: "^(a+)+$", mensaje: "Formato incorrecto" }
+    const question = formQuestionSchema.parse({ ...base, tipo: "corta", ajustes: { validacion: earlier } })
+    expect(question).not.toHaveProperty("ajustes")
+    expect(question).toEqual(formQuestionSchema.parse({ ...base, tipo: "corta" }))
+    expect(answerSchemaFor(question).safeParse(`${"a".repeat(200)}!`).success).toBe(true)
+    expect(textAnswerProblem({ textRule: earlier.regla, textValue: earlier.valor }, `${"a".repeat(200)}!`)).toBeNull()
   })
 
   it("una respuesta vacía no se valida (solo «Obligatoria» la pide) y sin regla todo vale", () => {
@@ -28,10 +40,9 @@ describe("Validación de texto de «Respuesta corta»", () => {
     expect(answerProblem(FREE_TEXT_KIND, "mal", { singleLine: false, textRule: "correo" })).toBeNull()
   })
 
-  it("la regla misma se revisa: falta el valor, no es número o la expresión no compila", () => {
+  it("la regla misma se revisa: falta el valor o no es número", () => {
     expect(textRuleProblem("contiene", " ")).toBe("Escriba el texto que debe llevar.")
     expect(textRuleProblem("longitud_minima", "abc")).toBe("Escriba un número de caracteres de 1 a 3000.")
-    expect(textRuleProblem("patron", "(")).toBe("La expresión regular no es válida.")
     expect(textRuleProblem("correo", undefined)).toBeNull()
   })
 
@@ -43,10 +54,10 @@ describe("Validación de texto de «Respuesta corta»", () => {
     expect(documentQuestion("correo", "Correo", questionDocument(plain))).not.toHaveProperty("ajustes")
   })
 
-  it("el esquema rechaza una regla sin valor o con una expresión inválida y nombra la pregunta", () => {
-    const bad = formQuestionSchema.safeParse({ ...base, tipo: "corta", ajustes: { validacion: { regla: "patron", valor: "(" } } })
+  it("el esquema rechaza una regla sin valor o que no existe y nombra la pregunta", () => {
+    const bad = formQuestionSchema.safeParse({ ...base, tipo: "corta", ajustes: { validacion: { regla: "contiene" } } })
     expect(bad.success).toBe(false)
-    expect(JSON.stringify(bad.error?.issues)).toContain("La expresión regular no es válida")
+    expect(JSON.stringify(bad.error?.issues)).toContain("Escriba el texto que debe llevar en «Correo»")
     expect(formQuestionSchema.safeParse({ ...base, tipo: "corta", ajustes: { validacion: { regla: "inventada" } } }).success).toBe(false)
   })
 

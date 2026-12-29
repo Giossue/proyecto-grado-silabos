@@ -13,7 +13,7 @@ type TemplateFormTextRuleProps = {
   onRemove: () => void
 }
 
-const HINTS = { text: "Texto", number: "Cantidad de caracteres", pattern: "Expresión regular", none: "" }
+const HINTS = { text: "Texto", number: "Cantidad de caracteres", none: "" }
 
 export function TemplateFormTextRule({ settings, disabled, onChange, onRemove }: TemplateFormTextRuleProps) {
   const rule = TEXT_RULES.find((item) => item.id === settings.textRule)

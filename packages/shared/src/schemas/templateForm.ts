@@ -12,6 +12,7 @@ export const FORM_KEY_MAX = 120
 const PLAIN_TYPES = ["fecha", "hora"] as const
 const CHOICE_TYPES = ["casillas", "desplegable"] as const
 const EARLIER_CHOICE = "opciones"
+const EARLIER_RULE = "patron"
 
 const keySchema = (owner: string) =>
   z
@@ -175,11 +176,16 @@ const questionTypeSchema = z
     for (const problem of settingsProblems(question, `«${question.nombre || question.clave}»`)) context.addIssue({ code: "custom", path: problem.path, message: problem.message })
   })
 
-const withCurrentType = (raw: unknown): unknown =>
-  typeof raw === "object" && raw !== null && !Array.isArray(raw) && (raw as { tipo?: unknown }).tipo === EARLIER_CHOICE ? { ...raw, tipo: "desplegable" } : raw
+const withCurrentShape = (raw: unknown): unknown => {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return raw
+  const { tipo, ajustes } = raw as { tipo?: unknown; ajustes?: { validacion?: { regla?: unknown } } }
+  if (tipo === EARLIER_CHOICE) return { ...raw, tipo: "desplegable" }
+  if (tipo === "corta" && ajustes?.validacion?.regla === EARLIER_RULE) return Object.fromEntries(Object.entries(raw).filter(([key]) => key !== "ajustes"))
+  return raw
+}
 
 /** «Elegir una» used to be saved as two types; both are read as `desplegable`, so neither counts as a change of the form. */
-export const formQuestionSchema = z.preprocess(withCurrentType, questionTypeSchema)
+export const formQuestionSchema = z.preprocess(withCurrentShape, questionTypeSchema)
 
 export const formSectionSchema = z.object({
   clave: keySchema("de la sección"),
