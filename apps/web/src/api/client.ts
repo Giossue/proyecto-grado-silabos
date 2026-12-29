@@ -15,6 +15,11 @@ export class ApiError extends Error {
 
 const baseUrl = '';
 
+const FAILED = 'No se pudo completar la solicitud';
+
+const failureText = (status: number, message: string | undefined, fallback: string): string =>
+  status >= 500 && message === 'Server Error' ? fallback : (message ?? fallback);
+
 const isReadOnlyRequest = (method: string): boolean => method === 'GET' || method === 'HEAD';
 
 const notifyUnauthorized = (): void => {
@@ -73,7 +78,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 403) notifyForbidden();
 
   if (!response.ok) {
-    throw new ApiError(payload.message ?? 'No se pudo completar la solicitud', response.status, payload.errors, payload);
+    throw new ApiError(failureText(response.status, payload.message, FAILED), response.status, payload.errors, payload);
   }
 
   notifyMutated(method);
@@ -91,7 +96,7 @@ export async function apiFile(path: string, init: RequestInit = {}): Promise<Res
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => ({}))) as { message?: string; errors?: Record<string, string[]> };
-    throw new ApiError(payload.message ?? 'No se pudo descargar el archivo', response.status, payload.errors ?? {});
+    throw new ApiError(failureText(response.status, payload.message, 'No se pudo descargar el archivo'), response.status, payload.errors ?? {});
   }
 
   return response;

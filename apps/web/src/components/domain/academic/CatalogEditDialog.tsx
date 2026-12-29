@@ -5,17 +5,17 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { updateAcademicRecord } from "@/api/academic"
 import { ApiError } from "@/api/client"
 import { DatePicker } from "@/components/DatePicker"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FacultyLogoField } from "@/components/domain/academic/FacultyLogoField"
 import { FacultyLogoPreview } from "@/components/domain/academic/FacultyLogoPreview"
 import { DialogActions, type DialogAction } from "@/components/domain/DialogActions"
 import { FormDialogActions, FormDialogFooter } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
-import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMap, generalMessage, useSchemaForm } from "@/lib/forms"
 import { askPurge, purgeMessageOf } from "@/lib/purgeNotice"
 import { prepareLogoFile } from "@/lib/logoPrepare"
 import { facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
@@ -100,8 +100,7 @@ export function CatalogEditDialog({
   useEffect(() => () => {
     if (logoPreview) URL.revokeObjectURL(logoPreview)
   }, [logoPreview])
-  const generalKey = Object.keys(errors).find((name) => !FIELD_ERRORS.some((field) => name === field || name.startsWith(`${field}.`)) && !name.startsWith("purge_"))
-  const generalError = generalKey === undefined ? null : (errors[generalKey]?.[0] ?? null)
+  const generalError = generalMessage(editForm.formState.errors, FIELD_ERRORS)
 
   const initial = initialForm()
   const unchanged =
@@ -191,11 +190,7 @@ export function CatalogEditDialog({
       {({ close }) => (
         <form onSubmit={onSubmit} noValidate>
           <FieldGroup>
-            {generalError ? (
-              <Alert variant="destructive">
-                <AlertDescription>{generalError}</AlertDescription>
-              </Alert>
-            ) : null}
+            {generalError ? <FeedbackAlert message={generalError} /> : null}
             {entity === "facultad" ? (
               <>
                 {nameField}

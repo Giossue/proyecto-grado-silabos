@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { DatePicker as RealDatePicker } from "@/components/DatePicker"
 import { SyllabusProcessDialog } from "@/components/domain/syllabus/SyllabusProcessDialog"
 import { sessionState } from "@/state/session"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush } from "@/test/render"
 
 type PickerProps = ComponentProps<typeof RealDatePicker>
@@ -109,6 +110,22 @@ describe("syllabus process dates", () => {
     expect(document.body.querySelector("#process-open-confirm")).toBeNull()
     expect(api.createProcess).toHaveBeenCalledExactlyOnceWith({ period_id: PERIOD_ID, starts_at: "2026-10-01", due_at: "2026-10-20" })
 
+    unmount()
+  })
+
+  it.each(formFailures("No se pudo abrir el proceso de sílabos. Inténtelo de nuevo"))("si %s, la ventana lo dice y no se cierra", async (_, reason, message) => {
+    api.createProcess.mockReset().mockRejectedValue(reason)
+    const onSaved = vi.fn()
+    const { unmount } = render(<SyllabusProcessDialog open onOpenChange={vi.fn()} template={null} periods={[]} period={{ id: PERIOD_ID, codigo: "2026-2027", starts_on: "2026-09-22", ends_on: "2027-01-02" }} onSaved={onSaved} />)
+    await flush()
+    act(() => stubs.pickers.get("process-starts")!.onValueChange!("2026-10-01"))
+    act(() => stubs.pickers.get("process-due")!.onValueChange!("2026-10-20"))
+    await flush()
+    fireEvent.submit(document.querySelector("form")!)
+    await flush()
+
+    expect(shownFailure()).toBe(message)
+    expect(onSaved).not.toHaveBeenCalled()
     unmount()
   })
 })

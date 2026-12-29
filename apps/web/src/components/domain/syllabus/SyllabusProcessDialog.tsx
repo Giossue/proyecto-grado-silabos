@@ -4,13 +4,14 @@ import { CalendarPlus } from "lucide-react"
 import { useState } from "react"
 import { createProcess } from "@/api/processes"
 import { DatePicker } from "@/components/DatePicker"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
-import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMessages, generalMessage, useSchemaForm } from "@/lib/forms"
 import { processCreationSchema } from "@silabos/shared/schemas/syllabus"
 
 type AcademicPeriod = { id: string; codigo: string; starts_on?: string; ends_on?: string }
@@ -45,7 +46,7 @@ export function SyllabusProcessDialog({
   const form = useSchemaForm(schema, { defaultValues: blank() })
   const { errors } = form.formState
   const values = { period_id: String(form.watch("period_id") ?? ""), starts_at: String(form.watch("starts_at") ?? ""), due_at: String(form.watch("due_at") ?? "") }
-  const processErrors = errorMessages((errors as Record<string, unknown>).process)
+  const failure = generalMessage(errors, ["period_id", "starts_at", "due_at"])
   const periodErrors = errorMessages(errors.period_id)
   const startsErrors = errorMessages(errors.starts_at)
   const dueErrors = errorMessages(errors.due_at)
@@ -67,7 +68,7 @@ export function SyllabusProcessDialog({
       setOpen(false)
       onSaved?.(result.message)
     } catch (reason) {
-      applyApiErrors(form.setError, reason, { fallback: "No se pudo abrir el proceso de sílabos" })
+      applyApiErrors(form.setError, reason, { fallback: "No se pudo abrir el proceso de sílabos. Inténtelo de nuevo" })
     } finally {
       setProcessing(false)
     }
@@ -86,11 +87,7 @@ export function SyllabusProcessDialog({
       {({ close }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <FieldGroup>
-            {processErrors ? (
-              <Field data-invalid>
-                <FieldError errors={processErrors} />
-              </Field>
-            ) : null}
+            {failure ? <FeedbackAlert message={failure} /> : null}
             {period ? (
               <Field data-invalid={Boolean(periodErrors)}>
                 <FieldLabel>Periodo académico</FieldLabel>

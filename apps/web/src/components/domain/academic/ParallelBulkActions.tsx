@@ -13,8 +13,8 @@ import {
   type TeacherAssignments,
 } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { TeacherSelect } from "@/components/domain/academic/TeacherSelect"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
@@ -240,11 +240,7 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
             <DialogDescription>Se crea el mismo paralelo en cada materia</DialogDescription>
           </DialogHeader>
           <form className="contents" onSubmit={(event) => void addParallel(event)} noValidate>
-            {addError ? (
-              <Alert variant="destructive">
-                <AlertDescription>{addError}</AlertDescription>
-              </Alert>
-            ) : null}
+            {addError ? <FeedbackAlert message={addError} /> : null}
             <FieldGroup>
               <Field data-invalid={Boolean(addError) && !addShift}>
                 <FieldLabel htmlFor="bulk-parallel-shift" required>

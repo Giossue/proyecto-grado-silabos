@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { useState, type FormEvent } from "react"
 import { ApiError } from "@/api/client"
 import { commentLibraryReview, getLibraryReviewPdf, verifyLibraryReview, type LibraryReviewDetail } from "@/api/library"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
@@ -167,8 +168,8 @@ export default function LibraryReviewDetailPage() {
       await afterDialogExit()
       leaveWith(result.message)
     } catch (failure) {
-      applyApiErrors(commentForm.setError, failure, { fallback: "No se pudo solicitar la corrección", aliases: { "reasons.0": "reasons" } })
-      if (failure instanceof ApiError) commentForm.setError(SERVER_ERROR, { type: "server", message: failure.message })
+      applyApiErrors(commentForm.setError, failure, { fallback: "No se pudo solicitar la corrección. Inténtelo de nuevo", aliases: { "reasons.0": "reasons" } })
+      if (failure instanceof ApiError && failure.status < 500 && failure.message) commentForm.setError(SERVER_ERROR, { type: "server", message: failure.message })
     }
   }
 
@@ -340,11 +341,7 @@ export default function LibraryReviewDetailPage() {
                   <FieldError errors={otherErrors} />
                 </Field>
               ) : null}
-              {returnError ? (
-                <Alert variant="destructive" role="alert">
-                  <AlertDescription>{returnError}</AlertDescription>
-                </Alert>
-              ) : null}
+              {returnError ? <FeedbackAlert message={returnError} /> : null}
               <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button" variant="outline" disabled={sending}>

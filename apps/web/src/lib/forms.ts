@@ -59,7 +59,7 @@ export const SERVER_ERROR = "root.server" as const
 type ApiErrorOptions = { fallback: string; aliases?: Record<string, string> }
 
 export function applyApiErrors<T extends FieldValues>(setError: UseFormSetError<T>, reason: unknown, { fallback, aliases = {} }: ApiErrorOptions): Record<string, string[]> {
-  if (!(reason instanceof ApiError)) {
+  if (!(reason instanceof ApiError) || reason.status >= 500) {
     setError(SERVER_ERROR, { type: "server", message: fallback })
     return {}
   }
@@ -75,7 +75,7 @@ export function applyApiErrors<T extends FieldValues>(setError: UseFormSetError<
       { shouldFocus: index === 0 },
     )
   })
-  if (entries.length === 0) setError(SERVER_ERROR, { type: "server", message: reason.message })
+  if (entries.length === 0) setError(SERVER_ERROR, { type: "server", message: reason.message || fallback })
   return reason.errors
 }
 
@@ -106,4 +106,9 @@ export function errorMap<T extends FieldValues>(errors: FieldErrors<T>): Record<
   visit(errors, "")
 
   return found
+}
+
+export function generalMessage<T extends FieldValues>(errors: FieldErrors<T>, shown: readonly string[]): string | undefined {
+  const belongs = (name: string): boolean => name.startsWith("purge_") || shown.some((field) => name === field || name.startsWith(`${field}.`))
+  return Object.entries(errorMap(errors)).find(([name]) => !belongs(name))?.[1][0]
 }

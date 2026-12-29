@@ -6,6 +6,7 @@ import { ApiError } from "@/api/client"
 import type { SignaturePayload } from "@/api/signatures"
 import { DatePicker } from "@/components/DatePicker"
 import { PasswordInput } from "@/components/PasswordInput"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -40,6 +41,7 @@ type SignatureDialogProps = {
 }
 
 const CERTIFICATE_CODES = ["invalid_file", "no_key", "expired", "not_yet_valid"]
+const SIGN_FAILED = "No se pudo firmar. Intente de nuevo"
 
 const PROTECTIONS: [string, string][] = [
   ["Su archivo y su clave no salen de su equipo", "La firma se calcula en este navegador; al servidor solo llega la firma, nunca el archivo .p12 ni la clave."],
@@ -103,9 +105,9 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
         const dateFailure = Object.entries(reason.errors).find(([name]) => name.startsWith("fecha"))?.[1][0]
         if (dateFailure) setDateError(dateFailure)
         const signatureError = Object.entries(reason.errors).find(([name]) => name === "signature" || name.startsWith("signature"))?.[1][0]
-        if (!dateFailure) form.setError(SERVER_ERROR, { type: "server", message: signatureError ?? reason.message })
+        if (!dateFailure) form.setError(SERVER_ERROR, { type: "server", message: signatureError ?? (reason.status >= 500 || !reason.message ? SIGN_FAILED : reason.message) })
       } else {
-        form.setError(SERVER_ERROR, { type: "server", message: "No se pudo firmar. Intente de nuevo" })
+        form.setError(SERVER_ERROR, { type: "server", message: SIGN_FAILED })
       }
     }
   })
@@ -180,11 +182,7 @@ export function SignatureDialog({ title, confirmLabel, run, open, onOpenChange, 
               </AlertDescription>
             </Alert>
           ) : null}
-          {errors.general ? (
-            <Alert variant="destructive" role="alert">
-              <AlertDescription>{errors.general}</AlertDescription>
-            </Alert>
-          ) : null}
+          {errors.general ? <FeedbackAlert message={errors.general} /> : null}
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button" variant="outline" disabled={working}>

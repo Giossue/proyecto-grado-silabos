@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { createAcademicRecord } from "@/api/academic"
 import { CatalogRecordDialog } from "@/components/domain/academic/CatalogRecordDialog"
 import { buttonWithText } from "@/components/domain/academic/academicTestUtils"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush, renderWithProviders } from "@/test/render"
 
 vi.mock("@/api/academic", () => ({ createAcademicRecord: vi.fn() }))
@@ -71,6 +72,17 @@ describe("Nueva facultad", () => {
     expect(buttonWithText("Crear facultad")!.disabled).toBe(true)
     await submit()
     expect(createAcademicRecord).not.toHaveBeenCalled()
+  })
+
+  it.each(formFailures("No se pudo crear la facultad. Inténtelo de nuevo"))("si %s, la ventana lo dice y no se cierra", async (_, reason, message) => {
+    vi.mocked(createAcademicRecord).mockReset().mockRejectedValue(reason)
+    await mountDialog()
+    await fillData()
+    await submit()
+
+    expect(shownFailure()).toBe(message)
+    expect(body().querySelector<HTMLInputElement>("#catalog-name")!.value).toBe("Facultad de Salud")
+    expect(saved).not.toHaveBeenCalled()
   })
 
   it("el logo es obligatorio: sin logo no crea la facultad", async () => {

@@ -3,9 +3,9 @@
 import { BookPlus, Save } from "lucide-react"
 import { Controller } from "react-hook-form"
 import { createMalla, updateCurriculumConfiguration, updateMalla } from "@/api/career-academics"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -81,11 +81,7 @@ export function MallaDialog({ open, onOpenChange, malla, onSaved }: MallaDialogP
       {({ close }) => (
         <form className="contents" noValidate onSubmit={form.handleSubmit((values) => submit(values as MallaForm, close))}>
           <FieldGroup>
-            {error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            ) : null}
+            {error ? <FeedbackAlert message={error} /> : null}
             <Field data-invalid={fieldErrors("code") !== undefined}>
               <FieldLabel htmlFor="malla-code" required>
                 Código de malla

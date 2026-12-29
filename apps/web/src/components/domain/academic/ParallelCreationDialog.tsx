@@ -4,6 +4,7 @@ import { Check, Pencil, Plus, Trash2, X } from "lucide-react"
 import { useState } from "react"
 import { createCareerRecord, createParallels, deleteCareerRecord, deleteParallel, replaceParallelTeacher, updateParallel } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { EmptyState } from "@/components/domain/EmptyState"
 import { ParallelCodeField } from "@/components/domain/academic/ParallelCodeField"
 import { TeacherSelect } from "@/components/domain/academic/TeacherSelect"
@@ -11,7 +12,6 @@ import { FormDialog } from "@/components/domain/FormDialog"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { TablePagination } from "@/components/domain/TablePagination"
 import { Spinner } from "@/components/ui/spinner"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { DialogFooter } from "@/components/ui/dialog"
 import { FieldGroup } from "@/components/ui/field"
@@ -226,17 +226,9 @@ export function ParallelCreationDialog({ shiftOptions, subjectId, subjectLabel, 
     >
       {({ close }) => (
         <FieldGroup>
-          {error ? (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          ) : null}
+          {error ? <FeedbackAlert message={error} /> : null}
           <section className="flex flex-col gap-4">
-            {rowError ? (
-              <Alert variant="destructive">
-                <AlertDescription>{rowError}</AlertDescription>
-              </Alert>
-            ) : null}
+            {rowError ? <FeedbackAlert message={rowError} /> : null}
             <div className="overflow-hidden rounded-md ring-1 ring-surface-ring">
               {parallels.length === 0 && !adding ? (
                 <EmptyState bare title="No hay paralelos registrados" />

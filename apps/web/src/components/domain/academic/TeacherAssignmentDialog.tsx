@@ -4,9 +4,9 @@ import { UserPlus } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { createCareerRecord, type TeacherAssignments } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
@@ -63,11 +63,7 @@ export function TeacherAssignmentDialog({ options, showTrigger = true, disabled 
       {({ close }) => (
         <form className="contents" onSubmit={(event) => void submit(event, close)}>
           <FieldGroup>
-            {error ? (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            ) : null}
+            {error ? <FeedbackAlert message={error} /> : null}
             <Field>
               <FieldLabel htmlFor="teacher-user" required>
                 Docente

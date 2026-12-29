@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
-import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMessages, generalMessage, useSchemaForm } from "@/lib/forms"
 import { joinName, NAME_PARTS, splitName } from "@/lib/personName"
 import { roleNeedsCareer } from "@/lib/roles"
 import { managedUserEditFormSchema, type ManagedUserEditFormValues } from "@silabos/shared/schemas/people"
@@ -33,6 +33,8 @@ type ManagedUserEditFormProps = {
 
 type Role = ManagedUser["roles"][number]
 
+const SHOWN_FIELDS = [...NAME_PARTS.map((part) => part.key), "nombre", "cedula", "correo_electronico", "role_code", "career_id"]
+
 const formFor = (user: ManagedUser): ManagedUserEditFormValues => ({ ...splitName(user.nombre), correo_electronico: user.correo_electronico, cedula: user.cedula ?? "", role_code: "", career_id: "" })
 
 export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, own = false, secondary }: ManagedUserEditFormProps) {
@@ -43,6 +45,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, o
     { defaultValues: formFor(user) },
   )
   const { errors } = form.formState
+  const failure = generalMessage(errors, SHOWN_FIELDS)
   const [formUser, setFormUser] = useState(user.id)
   if (formUser !== user.id) {
     setFormUser(user.id)
@@ -93,7 +96,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, o
     } catch (reason) {
       const message = reason instanceof ApiError ? (reason.errors.replace_coordinator?.[0] ?? null) : null
       setReplacement(message)
-      if (message === null && reason instanceof ApiError) applyApiErrors(form.setError, reason, { fallback: reason.message })
+      if (message === null) applyApiErrors(form.setError, reason, { fallback: "No se pudo guardar la cuenta. Inténtelo de nuevo" })
     } finally {
       setProcessing(false)
     }
@@ -103,6 +106,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, o
     <>
       <form onSubmit={form.handleSubmit((current) => send(current))}>
         <FieldGroup>
+          {failure ? <FeedbackAlert message={failure} /> : null}
           <div className="grid grid-cols-2 items-start gap-4">
             {NAME_PARTS.map((part) => (
               <Controller

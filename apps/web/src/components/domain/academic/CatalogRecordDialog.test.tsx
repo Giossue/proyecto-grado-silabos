@@ -7,6 +7,7 @@ import { ApiError } from "@/api/client"
 import { CatalogEditDialog } from "@/components/domain/academic/CatalogEditDialog"
 import { CatalogRecordDialog } from "@/components/domain/academic/CatalogRecordDialog"
 import { buttonWithText, keepClosingDialogs } from "@/components/domain/academic/academicTestUtils"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush, renderWithProviders } from "@/test/render"
 
 // jsdom cannot decode images
@@ -258,6 +259,20 @@ describe("botón de crear y errores de campo", () => {
 
     expect(document.body.textContent).not.toContain("Ya existe una carrera con ese código")
     expect(document.body.textContent).toContain("Revise el nombre")
+  })
+})
+
+describe("fallos al crear", () => {
+  it.each(formFailures("No se pudo crear la carrera. Inténtelo de nuevo"))("si %s, la ventana lo dice y conserva lo escrito", async (_, reason, message) => {
+    vi.mocked(createAcademicRecord).mockReset().mockRejectedValue(reason)
+    renderWithProviders(<Harness entity="carrera" />)
+    await flush()
+    await fillCareer()
+    fireEvent.submit(document.body.querySelector("form")!)
+    await flush()
+
+    expect(shownFailure()).toBe(message)
+    expect(document.body.querySelector<HTMLInputElement>("#catalog-career-name")!.value).toBe("Software")
   })
 })
 

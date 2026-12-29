@@ -7,6 +7,7 @@ import { trackNavigation } from "@/lib/goBack"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import LibraryReviewDetailPage from "./LibraryReviewDetailPage"
 import { navigation } from "@/test/nextNavigation"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { NotFoundBoundary } from "@/test/notFoundBoundary"
 import { flush, renderWithProviders } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
@@ -247,6 +248,22 @@ describe("LibraryReviewDetailPage", () => {
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/biblioteca/revision/cola"))
     expect(toastSuccess).toHaveBeenCalledWith("Corrección solicitada")
   })
+
+  it.each([...formFailures("No se pudo solicitar la corrección. Inténtelo de nuevo").slice(0, 2), ["el rechazo llega sin texto", new ApiError("", 403), "No se pudo solicitar la corrección. Inténtelo de nuevo"]])(
+    "si %s al devolver, la ventana lo dice y conserva los motivos",
+    async (_, reason, message) => {
+      vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })
+      vi.mocked(commentLibraryReview).mockRejectedValue(reason)
+      await mountPage()
+      await openReturn()
+      await tickAll()
+      await submitReturn()
+
+      expect(shownFailure()).toBe(message)
+      expect(reasonBoxes().filter((box) => box.getAttribute("aria-checked") === "true")).toHaveLength(2)
+      expect(document.querySelector<HTMLElement>('[role="dialog"]')!.dataset.state).toBe("open")
+    },
+  )
 
   it("solo ofrece el PDF, sin el ícono «Ver sílabo»", async () => {
     vi.mocked(getLibraryReview).mockResolvedValue({ review: detail() })

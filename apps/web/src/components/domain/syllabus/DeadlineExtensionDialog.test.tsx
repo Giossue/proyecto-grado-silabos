@@ -5,6 +5,7 @@ import { ApiError } from "@/api/client"
 import { extendProcessDeadline, type SyllabusProcess } from "@/api/processes"
 import type { DatePicker as RealDatePicker } from "@/components/DatePicker"
 import { DeadlineExtensionDialog } from "@/components/domain/syllabus/DeadlineExtensionDialog"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush } from "@/test/render"
 
 type PickerProps = ComponentProps<typeof RealDatePicker>
@@ -119,6 +120,30 @@ describe("DeadlineExtensionDialog", () => {
     setOpen(true)
     await flush()
     expect(stubs.picker!.value).toBe("")
+    unmount()
+  })
+
+  it.each(formFailures("No se pudo prorrogar el plazo de entrega. Inténtelo de nuevo"))("si %s, la ventana lo dice y conserva la fecha", async (_, reason, message) => {
+    vi.mocked(extendProcessDeadline).mockReset().mockRejectedValue(reason)
+    const { unmount, onSaved } = mountDialog()
+    await flush()
+    await chooseDate("2027-02-15")
+    await submit()
+
+    expect(shownFailure()).toBe(message)
+    expect(stubs.picker!.value).toBe("2027-02-15")
+    expect(onSaved).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it("al reabrir, el fallo habla de reabrir", async () => {
+    vi.mocked(extendProcessDeadline).mockReset().mockRejectedValue(new TypeError("Failed to fetch"))
+    const { unmount } = mountDialog(process(0, "cerrado"))
+    await flush()
+    await chooseDate("2027-02-15")
+    await submit()
+
+    expect(shownFailure()).toBe("No se pudo reabrir el proceso de sílabos. Inténtelo de nuevo")
     unmount()
   })
 

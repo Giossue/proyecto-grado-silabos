@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { removeManagedUserRole, updateManagedUser, type ManagedUser } from "@/api/admin-users"
 import { ApiError } from "@/api/client"
 import { ManagedUserEditForm } from "@/components/domain/identity/ManagedUserEditForm"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush, renderWithProviders } from "@/test/render"
 
 const CAREER_ID = "0195a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
@@ -135,6 +136,22 @@ describe("ManagedUserEditForm", () => {
 
     expect(update).not.toHaveBeenCalled()
     expect(document.body.textContent).toContain("La cédula no es válida: escriba los 10 dígitos")
+  })
+
+  it.each(formFailures("No se pudo guardar la cuenta. Inténtelo de nuevo"))("si %s al guardar, lo dice y conserva lo escrito", async (_, reason, message) => {
+    update.mockRejectedValue(reason)
+    const onSaved = vi.fn()
+    renderWithProviders(<ManagedUserEditForm user={user} roles={roles} careers={[]} onSaved={onSaved} onCancel={vi.fn()} />)
+    await flush()
+    const surnames = document.body.querySelector<HTMLInputElement>("#managed-edit-apellidos-u1")!
+    fireEvent.change(surnames, { target: { value: "Pérez Gómez" } })
+    await flush()
+    fireEvent.submit(document.body.querySelector("form")!)
+    await flush()
+
+    expect(shownFailure()).toBe(message)
+    expect(surnames.value).toBe("Pérez Gómez")
+    expect(onSaved).not.toHaveBeenCalled()
   })
 
   it("al quitar un rol, el aviso sigue nombrando ese rol mientras se cierra", async () => {

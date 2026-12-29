@@ -9,6 +9,7 @@ import type { SignaturePayload } from "@/api/signatures"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { makeTestP12 } from "@/lib/signature/testCertificate"
 import { sessionState } from "@/state/session"
+import { shownFailure } from "@/test/formFailures"
 import { flush } from "@/test/render"
 import { confirmSignatureDialog, fillSignatureDialog } from "@/test/signatureDialog"
 
@@ -153,6 +154,22 @@ describe("SignatureDialog", () => {
     await confirmSignatureDialog()
 
     expect(dialogText()).toContain("El titular del certificado no coincide con su cuenta")
+    expect(onOpenChange).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it.each([
+    ["el servidor falla", new ApiError("Server Error", 500)],
+    ["el rechazo llega sin texto", new ApiError("", 403)],
+    ["no hay conexión", new TypeError("Failed to fetch")],
+  ])("si %s, lo dice y queda abierto", async (_, reason) => {
+    const onOpenChange = vi.fn()
+    const { unmount } = mountDialog(vi.fn().mockRejectedValue(reason), onOpenChange)
+    await flush()
+    await fillSignatureDialog(p12, "clave")
+    await confirmSignatureDialog()
+
+    expect(shownFailure()).toBe("No se pudo firmar. Intente de nuevo")
     expect(onOpenChange).not.toHaveBeenCalled()
     unmount()
   })

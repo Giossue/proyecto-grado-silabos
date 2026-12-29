@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
 import { DatePicker } from "@/components/DatePicker"
 import { FacultyLogoField } from "@/components/domain/academic/FacultyLogoField"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
-import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMap, generalMessage, useSchemaForm } from "@/lib/forms"
 import { careerSchema, facultySchema, periodSchema } from "@silabos/shared/schemas/academic"
 import type { AcademicStructureProps, GovernanceCatalogEntity } from "@/types/academic"
 
@@ -33,10 +34,16 @@ const NEW_FACULTY = "nueva-facultad"
 
 const EMPTY_FORM: RecordForm = { nombre: "", code: "", faculty_id: "", starts_on: "", ends_on: "" }
 
-const LABELS: Record<GovernanceCatalogEntity, { trigger: string; title: string; description: string; submit: string }> = {
-  facultad: { trigger: "Nueva facultad", title: "Nueva facultad", description: "Complete los datos de la facultad", submit: "Crear facultad" },
-  carrera: { trigger: "Nueva carrera", title: "Nueva carrera", description: "Complete los datos de la carrera", submit: "Crear carrera" },
-  periodo: { trigger: "Nuevo periodo académico", title: "Nuevo periodo académico", description: "Complete los datos del periodo académico", submit: "Crear periodo" },
+const LABELS: Record<GovernanceCatalogEntity, { trigger: string; title: string; description: string; submit: string; failure: string }> = {
+  facultad: { trigger: "Nueva facultad", title: "Nueva facultad", description: "Complete los datos de la facultad", submit: "Crear facultad", failure: "No se pudo crear la facultad. Inténtelo de nuevo" },
+  carrera: { trigger: "Nueva carrera", title: "Nueva carrera", description: "Complete los datos de la carrera", submit: "Crear carrera", failure: "No se pudo crear la carrera. Inténtelo de nuevo" },
+  periodo: { trigger: "Nuevo periodo académico", title: "Nuevo periodo académico", description: "Complete los datos del periodo académico", submit: "Crear periodo", failure: "No se pudo crear el periodo académico. Inténtelo de nuevo" },
+}
+
+const SHOWN_FIELDS: Record<GovernanceCatalogEntity, string[]> = {
+  facultad: ["nombre", "logo"],
+  carrera: ["faculty_id", "nombre", "code"],
+  periodo: ["starts_on", "ends_on"],
 }
 
 const recordSchema = (entity: GovernanceCatalogEntity, values: RecordForm) =>
@@ -51,6 +58,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
   const watched = recordForm.watch()
   const form: RecordForm = { ...EMPTY_FORM, ...(watched as Partial<RecordForm>) }
   const errors = errorMap(recordForm.formState.errors)
+  const failure = generalMessage(recordForm.formState.errors, SHOWN_FIELDS[entity])
   const [logo, setLogo] = useState<File | null>(null)
   const [newFacultyOpen, setNewFacultyOpen] = useState(false)
   // Faculties registered from this form, offered until the refreshed options include them.
@@ -102,7 +110,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
         onSaved?.(result.message)
         if (result.id) onCreated?.({ id: result.id, nombre: String(recordForm.getValues().nombre).trim() })
       } catch (reason) {
-        applyApiErrors(recordForm.setError, reason, { fallback: "No se pudo guardar" })
+        applyApiErrors(recordForm.setError, reason, { fallback: labels.failure })
       } finally {
         setProcessing(false)
       }
@@ -187,6 +195,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
       {({ close }) => (
         <form onSubmit={(event) => void submit(event)} noValidate>
           <FieldGroup>
+            {failure ? <FeedbackAlert message={failure} /> : null}
             {entity === "facultad" ? (
               <>
                 {nameField}

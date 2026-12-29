@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import type { DatePicker as RealDatePicker } from "@/components/DatePicker"
 import { ConvocationPeriodDialog } from "@/components/domain/syllabus/ConvocationPeriodDialog"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush } from "@/test/render"
 
 type PickerProps = ComponentProps<typeof RealDatePicker>
@@ -183,6 +184,18 @@ describe("ConvocationPeriodDialog", () => {
     expect(api.createAcademicRecord).toHaveBeenCalledTimes(1)
     expect(api.createProcess).toHaveBeenCalledTimes(2)
     expect(onSaved.mock.calls[0]).toEqual(["Periodo académico abierto."])
+    unmount()
+  })
+
+  it.each(formFailures("No se pudo abrir el proceso de sílabos. Inténtelo de nuevo"))("si %s, la ventana lo dice y no se cierra", async (_, reason, message) => {
+    api.createAcademicRecord.mockResolvedValue({ message: "Registro institucional creado.", id: "p1" })
+    api.createProcess.mockRejectedValueOnce(reason)
+    const { unmount, onSaved } = await mountDialog()
+    await fillSteps()
+    await submitForm()
+
+    expect(shownFailure()).toBe(message)
+    expect(onSaved).not.toHaveBeenCalled()
     unmount()
   })
 

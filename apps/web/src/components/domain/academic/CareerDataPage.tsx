@@ -14,7 +14,6 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { DialogActions, type DialogAction } from "@/components/domain/DialogActions"
 import { StatusBadge } from "@/components/domain/StatusBadge"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -24,7 +23,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
 import { sameCode } from "@/composables/useCodeLookup"
-import { applyApiErrors, errorMap, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMap, generalMessage, useSchemaForm } from "@/lib/forms"
 import { askPurge, purgeMessageOf } from "@/lib/purgeNotice"
 import { paths } from "@/lib/routes"
 import { toast } from "@/lib/toast"
@@ -70,8 +69,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
   const [statusError, setStatusError] = useState<string | null>(null)
   const unchanged = FIELDS.every((key) => values[key as keyof CareerForm] === initial[key as keyof CareerForm])
   const facultyOptions = faculties.filter((faculty) => faculty.activo || faculty.id === career.faculty_id).sort((left, right) => left.nombre.localeCompare(right.nombre, "es"))
-  const generalKey = Object.keys(errors).find((name) => !FIELDS.includes(name) && !name.startsWith("purge_"))
-  const generalError = generalKey === undefined ? null : (errors[generalKey]?.[0] ?? null)
+  const generalError = generalMessage(form.formState.errors, FIELDS)
 
   const setField = (key: keyof CareerForm, value: string): void => {
     form.setValue(key, value)
@@ -220,11 +218,7 @@ export function CareerDataPage({ career, faculties }: { career: AdminCareerRecor
               <StatusBadge label={career.active ? "Activa" : "Inactiva"} tone={career.active ? "success" : "neutral"} />
             </DataRow>
           </dl>
-          {generalError ? (
-            <Alert variant="destructive" className="mb-4">
-              <AlertDescription>{generalError}</AlertDescription>
-            </Alert>
-          ) : null}
+          {generalError ? <FeedbackAlert message={generalError} className="mb-4" /> : null}
         </form>
       </Card>
       <Dialog open={statusOpen} onOpenChange={setStatusOpen}>

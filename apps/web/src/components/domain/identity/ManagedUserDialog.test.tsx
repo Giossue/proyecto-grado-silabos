@@ -1,10 +1,14 @@
-import { fireEvent } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 import { ManagedUserDialog } from "@/components/domain/identity/ManagedUserDialog"
+import { formFailures, shownFailure } from "@/test/formFailures"
 import { flush, renderWithProviders } from "@/test/render"
 
-const { createCareerTeacher } = vi.hoisted(() => ({ createCareerTeacher: vi.fn() }))
+const { createCareerTeacher, createManagedUser } = vi.hoisted(() => ({ createCareerTeacher: vi.fn(), createManagedUser: vi.fn() }))
 vi.mock("@/api/career-academics", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/career-academics")>()), createCareerTeacher }))
+
+vi.mock("@/api/admin-users", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/api/admin-users")>()), createManagedUser }))
 
 const teacherCareer = { id: "career-1", name: "Software" }
 
@@ -105,5 +109,35 @@ describe("ManagedUserDialog", () => {
     await type("cedula", " 0102030400 ")
     await submit()
     expect(createCareerTeacher).toHaveBeenCalledWith({ nombres: "Ana", apellidos: "Pérez", correo_electronico: "ana@ueb.edu.ec", cedula: "0102030400" })
+  })
+
+  const fillPerson = async (): Promise<void> => {
+    for (const [id, value] of [["nombres", "Ana"], ["apellidos", "Pérez"], ["email", "ana@ueb.edu.ec"], ["cedula", "0102030400"]]) fireEvent.change(document.querySelector<HTMLInputElement>(`#managed-user-${id}`)!, { target: { value } })
+    await flush()
+    fireEvent.submit(document.querySelector<HTMLFormElement>('[role="dialog"] form')!)
+    await flush()
+  }
+
+  it.each(formFailures("No se pudo crear el docente. Inténtelo de nuevo"))("al crear un docente, si %s, la ventana lo dice y conserva lo escrito", async (_, reason, message) => {
+    createCareerTeacher.mockReset().mockRejectedValue(reason)
+    renderWithProviders(<ManagedUserDialog open teacherCareer={teacherCareer} />)
+    await flush()
+    await fillPerson()
+
+    expect(createCareerTeacher).toHaveBeenCalledTimes(1)
+    expect(shownFailure()).toBe(message)
+    expect(document.querySelector<HTMLInputElement>("#managed-user-nombres")!.value).toBe("Ana")
+  })
+
+  it.each(formFailures("No se pudo crear la cuenta. Inténtelo de nuevo"))("al crear una cuenta, si %s, la ventana lo dice", async (_, reason, message) => {
+    createManagedUser.mockReset().mockRejectedValue(reason)
+    renderWithProviders(<ManagedUserDialog open roles={[{ codigo: "bibliotecario", nombre: "Bibliotecario" }]} />)
+    await flush()
+    await userEvent.setup().click(document.querySelector("#managed-user-role")!)
+    await userEvent.setup().click(await screen.findByRole("option", { name: "Bibliotecario" }))
+    await fillPerson()
+
+    expect(createManagedUser).toHaveBeenCalledTimes(1)
+    expect(shownFailure()).toBe(message)
   })
 })

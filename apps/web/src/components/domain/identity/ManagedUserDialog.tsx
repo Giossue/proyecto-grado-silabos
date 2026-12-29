@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form"
 import { createManagedUser } from "@/api/admin-users"
 import { createCareerTeacher } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { CoordinatorReplacementConfirm } from "@/components/domain/identity/CoordinatorReplacementConfirm"
@@ -13,7 +14,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
-import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMessages, generalMessage, useSchemaForm } from "@/lib/forms"
 import { cleanParts, NAME_PARTS } from "@/lib/personName"
 import { roleNeedsCareer } from "@/lib/roles"
 import { managedUserFormSchema, type ManagedUserFormValues } from "@silabos/shared/schemas/people"
@@ -28,6 +29,9 @@ type ManagedUserDialogProps = {
   onSaved?: (message: string) => void
 }
 
+const TEACHER_FIELDS = [...NAME_PARTS.map((part) => part.key), "cedula", "correo_electronico"]
+const ACCOUNT_FIELDS = [...TEACHER_FIELDS, "role_code", "career_id"]
+
 const emptyForm = (): ManagedUserFormValues => ({ nombres: "", apellidos: "", correo_electronico: "", cedula: "", role_code: "coordinador", career_id: "" })
 
 export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = null, showTrigger = true, open, onOpenChange, onSaved }: ManagedUserDialogProps) {
@@ -36,6 +40,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
   const form = useSchemaForm((values: ManagedUserFormValues) => managedUserFormSchema({ teacher: teacherCareer !== null, roleCode: values.role_code }), { defaultValues: emptyForm() })
   const [replacement, setReplacement] = useState<string | null>(null)
   const roleCode = form.watch("role_code")
+  const failure = generalMessage(form.formState.errors, teacherCareer ? TEACHER_FIELDS : ACCOUNT_FIELDS)
   useOpened(isOpen, () => form.reset(emptyForm()))
 
   const send = async (values: ManagedUserFormValues, replaceCoordinator = false): Promise<void> => {
@@ -59,7 +64,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
     } catch (reason) {
       const message = reason instanceof ApiError ? (reason.errors.replace_coordinator?.[0] ?? null) : null
       setReplacement(message)
-      if (message === null && reason instanceof ApiError) applyApiErrors(form.setError, reason, { fallback: reason.message })
+      if (message === null) applyApiErrors(form.setError, reason, { fallback: `No se pudo crear ${teacherCareer ? "el docente" : "la cuenta"}. Inténtelo de nuevo` })
     } finally {
       setProcessing(false)
     }
@@ -78,6 +83,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
         {({ close }) => (
           <form onSubmit={form.handleSubmit((values) => send(values))}>
             <FieldGroup>
+              {failure ? <FeedbackAlert message={failure} /> : null}
               <div className="grid grid-cols-2 items-start gap-4">
                 {NAME_PARTS.map((part) => (
                   <Controller

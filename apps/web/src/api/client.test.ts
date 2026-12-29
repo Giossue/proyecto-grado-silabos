@@ -59,6 +59,15 @@ describe('cliente API', () => {
     window.removeEventListener('silabos:unauthorized', listener);
   });
 
+  it.each([
+    [500, { message: 'Server Error' }, 'No se pudo completar la solicitud'],
+    [502, {}, 'No se pudo completar la solicitud'],
+    [503, { message: 'El catálogo no responde.' }, 'El catálogo no responde'],
+  ])('un %s con %j se dice «%s»', async (status, payload, message) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(jsonResponse(status, payload)));
+    await expect(api('/resource')).rejects.toMatchObject({ status, message });
+  });
+
   it('avisa cuando una mutación termina bien, para refrescar lo que depende de ella; una lectura no avisa', async () => {
     const listener = vi.fn();
     window.addEventListener('silabos:mutated', listener);

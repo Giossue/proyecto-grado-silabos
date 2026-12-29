@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
 import { createProcess } from "@/api/processes"
 import { DatePicker } from "@/components/DatePicker"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogFooter } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
 import { Button } from "@/components/ui/button"
@@ -13,7 +14,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { useFormSteps } from "@/composables/useFormSteps"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import { useInstitutionToday } from "@/composables/useInstitutionDate"
-import { applyApiErrors, errorMessages, useSchemaForm } from "@/lib/forms"
+import { applyApiErrors, errorMessages, generalMessage, useSchemaForm } from "@/lib/forms"
 import { periodSchema } from "@silabos/shared/schemas/academic"
 import { processCreationSchema } from "@silabos/shared/schemas/syllabus"
 
@@ -38,8 +39,8 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
   const watched = schemaForm.watch()
   const form: Form = { starts_on: String(watched.starts_on ?? ""), ends_on: String(watched.ends_on ?? ""), starts_at: String(watched.starts_at ?? ""), due_at: String(watched.due_at ?? "") }
   const formErrors = schemaForm.formState.errors
-  const errors: Partial<Record<keyof Form | "process", string[]>> = {
-    process: errorMessages((formErrors as Record<string, unknown>).process),
+  const failure = generalMessage(formErrors, Object.keys(EMPTY_FORM))
+  const errors: Partial<Record<keyof Form, string[]>> = {
     starts_on: errorMessages(formErrors.starts_on),
     ends_on: errorMessages(formErrors.ends_on),
     starts_at: errorMessages(formErrors.starts_at),
@@ -109,7 +110,7 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
       setOpen(false)
       onSaved?.(message)
     } catch (reason) {
-      const next = applyApiErrors(schemaForm.setError, reason, { fallback: "No se pudo abrir el proceso de sílabos" })
+      const next = applyApiErrors(schemaForm.setError, reason, { fallback: "No se pudo abrir el proceso de sílabos. Inténtelo de nuevo" })
       if (next.starts_on || next.ends_on) goTo(1)
     } finally {
       setProcessing(false)
@@ -124,11 +125,7 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
       {({ close }) => (
         <form onSubmit={handleFormSubmit} noValidate>
           <FieldGroup>
-            {errors.process ? (
-              <Field data-invalid>
-                <FieldError errors={errors.process} />
-              </Field>
-            ) : null}
+            {failure ? <FeedbackAlert message={failure} /> : null}
             <div className="relative overflow-hidden">
               {step === 1 ? (
                 <FieldSet key="period" className={stepClassName}>
