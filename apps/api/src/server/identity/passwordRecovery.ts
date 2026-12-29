@@ -77,6 +77,14 @@ function strengthOf() {
   return passwordStrength("contraseña")
 }
 
+async function passGates(gates: Throttle[]): Promise<Response | ((response: Response) => Response)> {
+  for (const gate of gates) {
+    const limited = await gate.hit()
+    if (limited) return limited
+  }
+  return (response) => gates.reduce((decorated, gate) => gate.merge(decorated), response)
+}
+
 async function guarded(request: Request, deps: RecoveryDeps): Promise<{ input: PhpArray; gate: Throttle } | Response> {
   const input = await requestInput(request)
   if (isPhpArray(input.email ?? null)) return serverError()
@@ -118,13 +126,16 @@ async function resetOutcome(request: Request, deps: RecoveryDeps): Promise<Respo
 }
 
 async function activationOutcome(request: Request, deps: RecoveryDeps): Promise<Response> {
-  const guard = await guarded(request, deps)
-  if (guard instanceof Response) return guard
-  const { input, gate } = guard
-  const { errors } = await validateSchema(accountActivationSchema(strengthOf()), input)
-  if (errors !== null) return gate.decorate(fromController(validationError(errors)))
-  const now = deps.runtime.now()
+  const input = await requestInput(request)
   const tokenHash = createHash("sha256").update(stringOf(input.token)).digest("hex")
+  const finish = await passGates([
+    throttle(deps.throttles, { key: `account-activation:red:${clientIp(request) ?? ""}`, maxAttempts: 60, decaySeconds: 60 }, deps.runtime.now),
+    throttle(deps.throttles, { key: `account-activation:enlace:${tokenHash}`, maxAttempts: 3, decaySeconds: 60 }, deps.runtime.now),
+  ])
+  if (finish instanceof Response) return finish
+  const { errors } = await validateSchema(accountActivationSchema(strengthOf()), input)
+  if (errors !== null) return finish(fromController(validationError(errors)))
+  const now = deps.runtime.now()
   const usable = async (store: RecoveryStore): Promise<Invitation> => {
     const invitation = await store.lockInvitation(tokenHash)
     if (invitation === null || invitation.usedAt !== null || invitation.invalidatedAt !== null || invitation.expiresAt < now) {
@@ -146,10 +157,10 @@ async function activationOutcome(request: Request, deps: RecoveryDeps): Promise<
       await store.invalidateOtherInvitations(user.id, invitation.id, now)
     })
   } catch (error) {
-    if (error instanceof Refused) return gate.decorate(fromController(validationError(error.errors)))
+    if (error instanceof Refused) return finish(fromController(validationError(error.errors)))
     throw error
   }
-  return gate.decorate(controllerJson({ message: "Cuenta activada. Ya puede iniciar sesión." }))
+  return finish(controllerJson({ message: "Cuenta activada. Ya puede iniciar sesión." }))
 }
 
 const phpStringCast = (value: PhpArray[string] | undefined): string => (value === undefined || value === null || value === false ? "" : value === true ? "1" : String(value))
@@ -159,15 +170,11 @@ async function linkOutcome(request: Request, deps: RecoveryDeps): Promise<Respon
   if (isPhpArray(input.email ?? null)) return serverError()
   const email = transliterate(phpStringCast(input.email).toLowerCase())
   const now = deps.runtime.now
-  const gates = [
+  const finish = await passGates([
     throttle(deps.throttles, { key: `password-recovery-link:${email}|${clientIp(request) ?? ""}`, maxAttempts: 3, decaySeconds: 60 }, now),
     throttle(deps.throttles, { key: `password-recovery-link:dia:${email}`, maxAttempts: 10, decaySeconds: 86400 }, now),
-  ]
-  for (const gate of gates) {
-    const limited = await gate.hit()
-    if (limited) return limited
-  }
-  const finish = (response: Response) => gates.reduce((decorated, gate) => gate.merge(decorated), response)
+  ])
+  if (finish instanceof Response) return finish
   const { errors } = await validateSchema(recoveryLinkSchema, input)
   if (errors !== null) return finish(fromController(validationError(errors)))
   await deps.timebox(async () => {

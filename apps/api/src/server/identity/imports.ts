@@ -15,6 +15,7 @@ import {
   fullName,
   isValidNamePart,
   NAME_MAX_LENGTH,
+  ROLE_COORDINATOR,
   ROLE_LABELS,
 } from "./accountRules"
 import { createCareerTeacher, createManagedUser, teacherBlockedReason } from "./accounts"
@@ -152,24 +153,44 @@ async function checkTeachers(rows: ImportRow[], deps: IdentityImportDeps): Promi
   return { checked, payloads }
 }
 
-async function careerKeys(deps: IdentityImportDeps): Promise<PhpMap<string>> {
+type CareerLookup = { ids: PhpMap<string>; repeatedCodes: PhpMap<string[]> }
+
+async function careerLookup(deps: IdentityImportDeps): Promise<CareerLookup> {
   const active = await deps.store.activeCareers()
-  const counts = new PhpMap<number>()
-  for (const career of active) counts.set(importKey(career.name), (counts.get(importKey(career.name)) ?? 0) + 1)
-  const perCareer = active.map((career) => {
-    const literal = new PhpMap<string | null>()
-    literal.set(importKey(career.label), career.id)
-    literal.set(importKey(career.code), career.id)
-    literal.set(importKey(career.name), (counts.get(importKey(career.name)) ?? 0) > 1 ? null : career.id)
-    const filtered = new PhpMap<string>()
-    for (const [key, value] of literal.entries) if (value !== null && value !== "") filtered.entries.set(key, value)
-    return filtered
-  })
-  return PhpMap.merge(...perCareer)
+  const codesByName = new PhpMap<string[]>()
+  for (const career of active) codesByName.set(importKey(career.name), [...(codesByName.get(importKey(career.name)) ?? []), career.code])
+  const ids = new PhpMap<string>()
+  const repeatedCodes = new PhpMap<string[]>()
+  for (const career of active) {
+    const name = importKey(career.name)
+    const codes = codesByName.get(name) ?? []
+    if (importKey(career.label) !== name) ids.set(importKey(career.label), career.id)
+    ids.set(importKey(career.code), career.id)
+    if (codes.length > 1) repeatedCodes.set(name, codes)
+    else ids.set(name, career.id)
+  }
+  return { ids, repeatedCodes }
+}
+
+function unknownCareerMessage(career: string, { repeatedCodes }: CareerLookup): string {
+  const codes = repeatedCodes.get(importKey(career))
+  if (codes === undefined) return `La carrera «${career}» no existe o está inactiva. Elija una de la lista de la plantilla.`
+  return `Hay varias carreras con el nombre «${career}». Escriba el código de la que corresponda: ${codes.map((code) => `«${code}»`).join(" o ")}.`
+}
+
+const NO_ACCOUNT_YET = "00000000-0000-0000-0000-000000000000"
+
+async function coordinatorProblem(careerId: string, line: number, seen: Map<string, number>, deps: IdentityImportDeps): Promise<string | null> {
+  const holder = await deps.accounts.direct((tx) => tx.lockCurrentCoordinator(careerId, NO_ACCOUNT_YET))
+  if (holder !== null) return `La carrera ya tiene como coordinador a ${holder.userName}. El reemplazo se realiza en «Usuarios y roles».`
+  const previous = seen.get(careerId)
+  if (previous !== undefined) return `La carrera ya tiene un coordinador en la fila ${previous}.`
+  seen.set(careerId, line)
+  return null
 }
 
 async function checkUsers(rows: ImportRow[], deps: IdentityImportDeps): Promise<Checked> {
-  const careers = await careerKeys(deps)
+  const careers = await careerLookup(deps)
   const roles = new PhpMap<string>()
   for (const [code, label] of Object.entries(ROLE_LABELS)) {
     roles.set(importKey(label), code)
@@ -177,6 +198,7 @@ async function checkUsers(rows: ImportRow[], deps: IdentityImportDeps): Promise<
   }
   const seen = new PhpMap<number>()
   const seenIds = new PhpMap<number>()
+  const coordinated = new Map<string, number>()
   const checked: CheckedRow[] = []
   const payloads: PhpArray[] = []
   for (const row of rows) {
@@ -188,11 +210,16 @@ async function checkUsers(rows: ImportRow[], deps: IdentityImportDeps): Promise<
       correo_electronico: email,
       cedula,
       role_code: roles.get(importKey(values.rol)) ?? values.rol,
-      career_id: values.carrera === "" ? null : (careers.get(importKey(values.carrera)) ?? values.carrera),
+      career_id: values.carrera === "" ? null : (careers.ids.get(importKey(values.carrera)) ?? values.carrera),
     }
     const schema = importedUserSchema({ roleCode: payload.role_code, unique: uniqueEmail(deps, null), uniqueCedula: uniqueIdNumber(deps, null), careerExists: careerExists(deps) })
     const validation = (await validateSchema(schema, payload)).errors ?? {}
+    if (validation.career_id !== undefined && importKey(values.carrera) !== "") validation.career_id = [unknownCareerMessage(values.carrera, careers)]
     const errors = [...nameErrors, ...messagesOf(validation)]
+    if (payload.role_code === ROLE_COORDINATOR && validation.career_id === undefined) {
+      const problem = await coordinatorProblem(payload.career_id as string, row.line, coordinated, deps)
+      if (problem !== null) errors.push(problem)
+    }
     seenCheck(seen, email, row.line, errors)
     seenIdNumber(seenIds, cedula, row.line, errors)
     checked.push({ line: row.line, values, errors: unique(errors) })

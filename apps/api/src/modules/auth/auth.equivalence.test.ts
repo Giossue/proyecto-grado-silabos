@@ -391,7 +391,7 @@ describe("identity routes served by Nest answer exactly like the route handlers 
       for (let attempt = 0; attempt < 4; attempt += 1) await client.send({ method: "POST", path: "/api/v1/authentication/password-recovery", body: { email: "nadie@silabos.test" } })
       await client.send({ method: "POST", path: "/api/v1/authentication/password-recovery", body: { email: "no-es-correo" } })
     })
-    expect(answers.map((answer) => answer.status)).toEqual([202, 422, 200, 200, 401, 422, 422, 200, 429, 202, 202, 202, 429, 422])
+    expect(answers.map((answer) => answer.status)).toEqual([202, 422, 200, 200, 401, 422, 422, 200, 422, 202, 202, 202, 429, 422])
   })
 
   it.each([

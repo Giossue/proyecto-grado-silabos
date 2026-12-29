@@ -12,7 +12,7 @@ import { clientIp } from "../auth/runtime"
 import type { AppSession, BridgeDeps, ResolvedSession } from "../auth/types"
 import { isPhpArray, requestInput, type PhpValue } from "../http/input"
 import { aborted, apiJson, serverError, unauthenticated, validationError } from "../http/responses"
-import { throttle, type RateLimiter } from "../http/throttle"
+import { throttle, TOO_MANY_ATTEMPTS, type RateLimiter } from "../http/throttle"
 import { validateSchema } from "../http/schemaValidation"
 import { sessionPayload, type ProfileRepository } from "./session"
 
@@ -35,7 +35,6 @@ export type AuthenticationDeps = {
   dummyHash: () => Promise<string>
 }
 
-export const TOO_MANY = "Demasiados intentos. Intente nuevamente en unos minutos."
 export const WEB_APP_ONLY = "Inicie sesión desde la aplicación web."
 const INVALID_CREDENTIALS = "Las credenciales proporcionadas no son válidas."
 
@@ -84,7 +83,7 @@ export async function login(request: Request, deps: AuthenticationDeps): Promise
   const throttleKey = transliterate(`${email}|${ip}`)
   const accountKey = `login-account:${email}`
   const tooMany = async (key: string) => {
-    const response = controllerJson({ message: TOO_MANY }, 429)
+    const response = controllerJson({ message: TOO_MANY_ATTEMPTS }, 429)
     response.headers.set("Retry-After", String(await deps.attempts.availableIn(key)))
     return gate.decorate(response)
   }
@@ -94,7 +93,7 @@ export async function login(request: Request, deps: AuthenticationDeps): Promise
     return gate.decorate(controllerJson({ message: INVALID_CREDENTIALS }, 422))
   }
   if (await deps.attempts.tooManyAttempts(throttleKey, 5)) return tooMany(throttleKey)
-  if (bcryptBusy()) return gate.decorate(controllerJson({ message: TOO_MANY }, 429))
+  if (bcryptBusy()) return gate.decorate(controllerJson({ message: TOO_MANY_ATTEMPTS }, 429))
   const credential = await deps.credentials.findActiveUserByEmail(email)
   if (await deps.attempts.tooManyAttempts(accountKey, 20)) return tooMany(accountKey)
   if (credential === null) {

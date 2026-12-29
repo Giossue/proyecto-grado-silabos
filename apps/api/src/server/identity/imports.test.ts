@@ -75,7 +75,7 @@ describe("POST /api/v1/admin/users/import", () => {
     const body = await json(await users(test, file, { confirm: "1" }))
     expect(body).toMatchObject({ valid: false, created: 0 })
     expect(errorsOf(body)).toEqual([
-      ["El campo carrera debe ser un UUID válido."],
+      ["La carrera «Carrera inexistente» no existe o está inactiva. Elija una de la lista de la plantilla."],
       [],
       ["Los apellidos son obligatorios."],
       ["Ya existe una cuenta con este correo.", "El valor seleccionado en rol no es válido.", "Seleccione la carrera que limita este rol."],
@@ -83,6 +83,52 @@ describe("POST /api/v1/admin/users/import", () => {
     ])
     expect(emails(test)).toEqual(["admin@silabos.test"])
     expect(test.identity.mails).toEqual([])
+  })
+
+  it("dice qué código escribir cuando el nombre de la carrera se repite en dos facultades, y acepta ese código", async () => {
+    const test = harness()
+    const repeated = { ...importDeps(test) }
+    repeated.store = {
+      ...repeated.store,
+      activeCareers: async () => [
+        { id: CAREER, name: "Software", code: "SOF-ING", label: "Software · SOF-ING" },
+        { id: OTHER_CAREER, name: "Software", code: "102", label: "Software · 102" },
+      ],
+    }
+    const check = async (career: string) => {
+      const file = await xlsx([USERS, ["Ana", "Uno", "0102030426", "ana.uno@silabos.test", "Docente", career]])
+      return json(await importUsers(upload("/api/v1/admin/users/import", file), repeated))
+    }
+    expect(errorsOf(await check("software"))).toEqual([["Hay varias carreras con el nombre «software». Escriba el código de la que corresponda: «SOF-ING» o «102»."]])
+    for (const career of ["sof-ing", "102", "Software · SOF-ING", "Software · 102"]) expect(errorsOf(await check(career))).toEqual([[]])
+  })
+
+  it("marca en su fila al segundo coordinador de una carrera, esté ya en el sistema o en el mismo archivo", async () => {
+    const test = harness()
+    test.identity.accounts.push(account({ id: "01a1c5bc-3333-7000-8000-000000000001", name: "COORDINADORA ACTUAL", email: "actual@silabos.test" }))
+    test.identity.grants.push(grant({ id: "01a1c5bc-3333-7000-8000-0000000000a1", userId: "01a1c5bc-3333-7000-8000-000000000001", role: "coordinador", careerId: CAREER }))
+    const file = await xlsx([
+      USERS,
+      ["Ana", "Uno", "0102030426", "ana.uno@silabos.test", "Coordinador", "Software"],
+      ["Eva", "Dos", "0102030434", "eva.dos@silabos.test", "Coordinador", "Derecho"],
+      ["Luz", "Tres", "0102030442", "luz.tres@silabos.test", "Coordinador", "DER"],
+      ["Pía", "Seis", "0102030459", "pia.seis@silabos.test", "Docente", "Software"],
+    ])
+    const body = await json(await users(test, file))
+    expect(body.valid).toBe(false)
+    expect(errorsOf(body)).toEqual([
+      ["La carrera ya tiene como coordinador a COORDINADORA ACTUAL. El reemplazo se realiza en «Usuarios y roles»."],
+      [],
+      ["La carrera ya tiene un coordinador en la fila 3."],
+      [],
+    ])
+  })
+
+  it("marca la fila aunque quien coordina la carrera sea quien importa", async () => {
+    const test = harness()
+    test.identity.grants.push(grant({ id: "01a1c5bc-3333-7000-8000-0000000000a2", userId: ACTOR, role: "coordinador", careerId: CAREER }))
+    const file = await xlsx([USERS, ["Ana", "Uno", "0102030426", "ana.uno@silabos.test", "Coordinador", "Software"]])
+    expect(errorsOf(await json(await users(test, file)))).toEqual([["La carrera ya tiene como coordinador a ADMINISTRACION DEMO. El reemplazo se realiza en «Usuarios y roles»."]])
   })
 
   it("rejects names over the form limit", async () => {
@@ -93,17 +139,36 @@ describe("POST /api/v1/admin/users/import", () => {
     expect(body.created).toBe(0)
   })
 
-  it("rolls everything back when a row cannot be created and accepts addresses with a domain literal", async () => {
+  it("creates nothing when a row fails and accepts addresses with a domain literal", async () => {
     const test = harness()
     test.identity.accounts.push(account({ id: "01a1c5bc-3333-7000-8000-000000000001", name: "COORDINADORA ACTUAL", email: "actual@silabos.test" }))
     test.identity.grants.push(grant({ id: "01a1c5bc-3333-7000-8000-0000000000a1", userId: "01a1c5bc-3333-7000-8000-000000000001", role: "coordinador", careerId: CAREER }))
     const file = await xlsx([USERS, ["Luis", "Dos", "0102030434", "luis.dos@silabos.test", "Bibliotecario", ""], ["Nuevo", "Coordinador", "0102030467", "nuevo@silabos.test", "Coordinador", "Software"]])
     const rejected = await users(test, file, { confirm: "1" })
-    expect(rejected.status).toBe(422)
+    expect(await json(rejected)).toMatchObject({ valid: false, created: 0 })
     expect(emails(test)).not.toContain("luis.dos@silabos.test")
     expect(test.identity.mails).toEqual([])
     const unusual = await xlsx([USERS, ["Ana", "Uno", "0102030475", "ana+uno@[127.0.0.1]", "Bibliotecario", ""]])
     expect((await users(test, unusual)).status).toBe(200)
+  })
+
+  it("rolls everything back when the career gets a coordinator between the check and the import", async () => {
+    const test = harness()
+    const deps = importDeps(test)
+    const transaction = deps.accounts.transaction
+    deps.accounts = {
+      ...deps.accounts,
+      transaction: (work) => {
+        test.identity.accounts.push(account({ id: "01a1c5bc-3333-7000-8000-000000000001", name: "COORDINADORA ACTUAL", email: "actual@silabos.test" }))
+        test.identity.grants.push(grant({ id: "01a1c5bc-3333-7000-8000-0000000000a1", userId: "01a1c5bc-3333-7000-8000-000000000001", role: "coordinador", careerId: CAREER }))
+        return transaction(work)
+      },
+    }
+    const file = await xlsx([USERS, ["Luis", "Dos", "0102030434", "luis.dos@silabos.test", "Bibliotecario", ""], ["Nuevo", "Coordinador", "0102030467", "nuevo@silabos.test", "Coordinador", "Software"]])
+    const rejected = await importUsers(upload("/api/v1/admin/users/import", file, { confirm: "1" }), deps)
+    expect(rejected.status).toBe(422)
+    expect(emails(test)).not.toContain("luis.dos@silabos.test")
+    expect(test.identity.mails).toEqual([])
   })
 
   it("requires a valid cédula, restores the leading zero lost by Excel and stores it", async () => {

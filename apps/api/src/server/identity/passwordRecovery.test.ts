@@ -145,7 +145,7 @@ describe("POST authentication/password-reset (PasswordResetTest)", () => {
     for (let attempt = 0; attempt < 3; attempt++) expect((await resetPassword(post("password-reset", resetBody({ token: "otro" })), shared)).status).toBe(422)
     const response = await resetPassword(post("password-reset", resetBody()), shared)
     expect(response.status).toBe(429)
-    expect(await response.text()).toBe('{"message":"Too Many Attempts."}')
+    expect(await response.text()).toBe('{"message":"Demasiados intentos. Intente nuevamente en unos minutos."}')
   })
 
   it("serves a request from outside the SPA without session cookies", async () => {
@@ -200,6 +200,37 @@ describe("POST authentication/account-activation (ManagedUserTest)", () => {
       expect(response.status).toBe(422)
       expect((await response.json()).errors.token).toEqual(["El enlace de activación no es válido o ya fue utilizado."])
     }
+  })
+
+  it("cuenta los intentos por enlace, para que una red compartida no bloquee a otra persona", async () => {
+    const keys: string[] = []
+    const limiter = createRateLimiter()
+    const shared = deps({
+      throttles: {
+        ...limiter,
+        attempt: (key, ...rest) => {
+          keys.push(key)
+          return limiter.attempt(key, ...rest)
+        },
+      },
+    })
+    for (let attempt = 0; attempt < 3; attempt += 1) expect((await activateAccount(post("account-activation", activation({ token: "otro-enlace" })), shared)).status).toBe(422)
+    const limited = await activateAccount(post("account-activation", activation({ token: "otro-enlace" })), shared)
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get("x-ratelimit-limit")).toBe("3")
+    const response = await activateAccount(post("account-activation", activation()), shared)
+    expect(response.status).toBe(200)
+    expect([response.headers.get("x-ratelimit-limit"), response.headers.get("x-ratelimit-remaining")]).toEqual(["3", "2"])
+    expect(keys.filter((key) => key.includes(RAW) || key.includes("otro-enlace"))).toEqual([])
+  })
+
+  it("frena a quien prueba enlaces al azar desde una misma red", async () => {
+    const shared = deps()
+    for (let attempt = 0; attempt < 60; attempt += 1) expect((await activateAccount(post("account-activation", activation({ token: `azar-${attempt}` })), shared)).status).toBe(422)
+    const limited = await activateAccount(post("account-activation", activation()), shared)
+    expect(limited.status).toBe(429)
+    expect(limited.headers.get("x-ratelimit-limit")).toBe("60")
+    expect(accounts[0].verifiedAt).toBeNull()
   })
 
   it("validates the token length and the confirmation", async () => {

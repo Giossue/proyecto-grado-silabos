@@ -217,7 +217,7 @@ describe("GET /api/v1/teacher/library-catalog/search", () => {
     for (let attempt = 0; attempt < 30; attempt += 1) expect((await search({ field: "any", q: "inversión" })).status).toBe(200)
     const limited = await search({ field: "any", q: "inversión" })
     expect(limited.status).toBe(429)
-    expect(limited.text).toBe('{"message":"Too Many Attempts."}')
+    expect(limited.text).toBe('{"message":"Demasiados intentos. Intente nuevamente en unos minutos."}')
     expect(limited.headers.get("x-ratelimit-limit")).toBe("30")
   })
 

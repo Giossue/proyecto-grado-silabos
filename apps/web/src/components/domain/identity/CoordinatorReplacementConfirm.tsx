@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
 import { useShownWhileClosing } from "@/lib/dialogExit"
+import { withoutFinalPeriod } from "@/lib/utils"
 
 type CoordinatorReplacementConfirmProps = { message: string | null; processing: boolean; onConfirm: () => void; onCancel: () => void }
 
@@ -22,7 +23,7 @@ export function CoordinatorReplacementConfirm({ message, processing, onConfirm, 
         <DialogHeader>
           <DialogTitle>Reemplazar coordinador</DialogTitle>
           <DialogDescription>
-            {shownMessage} Al confirmar, dejará de coordinarla. Los sílabos que ya aprobó siguen aprobados; los pendientes los revisará el nuevo coordinador
+            {withoutFinalPeriod(shownMessage ?? "")}. Al confirmar, dejará de coordinarla. Los sílabos que ya aprobó siguen aprobados; los pendientes los revisará el nuevo coordinador
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

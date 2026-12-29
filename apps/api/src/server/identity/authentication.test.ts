@@ -129,7 +129,7 @@ describe("POST /api/v1/authentication/login", () => {
     for (let attempt = 1; attempt <= 5; attempt += 1) await login(post("/api/v1/authentication/login", { email: EMAIL, password: "incorrecta" }), shared)
     const response = await login(post("/api/v1/authentication/login", { email: EMAIL, password: PASSWORD }), shared)
     expect(response.status).toBe(429)
-    expect(await response.text()).toBe('{"message":"Too Many Attempts."}')
+    expect(await response.text()).toBe('{"message":"Demasiados intentos. Intente nuevamente en unos minutos."}')
     expect(world.db.session).toHaveLength(0)
   })
 

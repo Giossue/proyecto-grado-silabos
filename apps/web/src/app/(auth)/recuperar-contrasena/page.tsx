@@ -55,7 +55,7 @@ export default function PasswordRecoveryPage() {
             </Field>
             {error ? <FeedbackAlert message={error} /> : null}
             <div className="my-6 flex items-center justify-start">
-              <Button className="w-full" disabled={pending} type="submit" data-test="email-password-reset-link-button">
+              <Button className="h-auto min-h-(--control-height) w-full py-1 whitespace-normal" disabled={pending} type="submit" data-test="email-password-reset-link-button">
                 {pending ? <Spinner data-icon="inline-start" /> : <Send data-icon="inline-start" aria-hidden="true" />}
                 Enviar enlace de restablecimiento
               </Button>

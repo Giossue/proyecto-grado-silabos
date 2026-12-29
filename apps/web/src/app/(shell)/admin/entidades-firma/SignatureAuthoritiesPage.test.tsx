@@ -68,6 +68,22 @@ describe("Entidades de firma", () => {
     vi.mocked(getSignatureAuthorities).mockResolvedValue(answer({ checked_at: null }))
     renderWithProviders(<SignatureAuthoritiesPage />)
     await flush()
-    expect(text()).toContain("La lista aún no se ha comparado con la oficial de FirmaEC.")
+    expect(text()).toContain("La lista aún no se ha comparado con la oficial de FirmaEC")
+    expect(text()).not.toContain("FirmaEC.")
+  })
+
+  it("no duplica el punto después de la hora", async () => {
+    vi.mocked(getSignatureAuthorities).mockResolvedValue(answer({ failed_at: "2026-12-26T16:00:00.000Z" }))
+    const view = renderWithProviders(<SignatureAuthoritiesPage />)
+    await flush()
+    expect(text()).toMatch(/a\.\sm\. La comprobación se repetirá automáticamente/)
+    expect(text()).not.toMatch(/m\.\./)
+    view.unmount()
+
+    vi.mocked(getSignatureAuthorities).mockResolvedValue(answer({ missing: [{ entity: "Eclipsoft", name: "Eclipsoft Root CA" }] }))
+    renderWithProviders(<SignatureAuthoritiesPage />)
+    await flush()
+    expect(text()).toContain("La lista no coincide con la oficial de FirmaEC")
+    expect(text()).not.toMatch(/m\.\./)
   })
 })

@@ -109,7 +109,7 @@ describe("PUT /api/v1/notifications/email-preferences", () => {
     for (let attempt = 0; attempt < 20; attempt += 1) expect((await send({ preferences: {} })).status).toBe(422)
     const limited = await send({ preferences: { "resumen_diario": false } })
     expect(limited.status).toBe(429)
-    expect(limited.text).toBe('{"message":"Too Many Attempts."}')
+    expect(limited.text).toBe('{"message":"Demasiados intentos. Intente nuevamente en unos minutos."}')
     expect(limited.headers.get("retry-after")).toBe("60")
     expect(saved).toEqual([])
   })

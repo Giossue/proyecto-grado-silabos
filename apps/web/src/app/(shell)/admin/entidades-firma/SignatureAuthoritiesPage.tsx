@@ -21,6 +21,7 @@ import { useTableSort, type SortColumns } from "@/composables/useTableSort"
 import { formatDateDisplay } from "@/lib/dateDisplay"
 import { queryErrorMessage } from "@/lib/queryClient"
 import { toast } from "@/lib/toast"
+import { withoutFinalPeriod } from "@/lib/utils"
 import { signatureAuthoritiesKey, signatureAuthoritiesQuery } from "@/queries/signatureAuthorities"
 
 const NO_ENTITIES: AuthorityEntity[] = []
@@ -66,16 +67,16 @@ function CheckResult({ data }: { data: SignatureAuthorities }) {
   const changed = missing.length + withdrawn.length > 0
   return (
     <div data-tour="authorities-result" className="flex flex-col gap-3">
-      {failed ? <FeedbackAlert variant="default" message={`La lista oficial no estuvo disponible el ${moment(failed)}. La comprobación se repetirá automáticamente.`} /> : null}
+      {failed ? <FeedbackAlert variant="default" message={`La lista oficial no estuvo disponible el ${withoutFinalPeriod(moment(failed))}. La comprobación se repetirá automáticamente`} /> : null}
       {checked === null ? (
-        failed ? null : <FeedbackAlert variant="default" message="La lista aún no se ha comparado con la oficial de FirmaEC." />
+        failed ? null : <FeedbackAlert variant="default" message="La lista aún no se ha comparado con la oficial de FirmaEC" />
       ) : changed ? (
-        <FeedbackAlert title="La lista no coincide con la oficial de FirmaEC" message={`Solicite su actualización a soporte técnico. Última comprobación: ${moment(checked)}.`}>
+        <FeedbackAlert title="La lista no coincide con la oficial de FirmaEC" message={`Solicite su actualización a soporte técnico. Última comprobación: ${moment(checked)}`}>
           <Changes title={`En la lista oficial y no en esta: ${amount(missing.length)}`} items={missing} />
           <Changes title={`Retirados de la lista oficial: ${amount(withdrawn.length)}`} items={withdrawn} />
         </FeedbackAlert>
       ) : (
-        <FeedbackAlert variant="default" message={`La lista coincide con la oficial de FirmaEC. Última comprobación: ${moment(checked)}.`} />
+        <FeedbackAlert variant="default" message={`La lista coincide con la oficial de FirmaEC. Última comprobación: ${moment(checked)}`} />
       )}
     </div>
   )

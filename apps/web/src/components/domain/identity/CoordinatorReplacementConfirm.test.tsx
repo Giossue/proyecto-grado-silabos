@@ -24,4 +24,15 @@ describe("CoordinatorReplacementConfirm", () => {
     expect(document.body.textContent).toContain("La carrera ya tiene como coordinador a LUIS.")
     expect(document.body.textContent).not.toContain("JUAN")
   })
+
+  it("separa con un solo punto el aviso y lo que ocurrirá, llegue el aviso con punto o sin él", async () => {
+    const handlers = { processing: false, onConfirm: vi.fn(), onCancel: vi.fn() }
+    const view = renderWithProviders(<CoordinatorReplacementConfirm message="La carrera ya tiene como coordinador a JUAN" {...handlers} />)
+    await flush()
+    expect(document.body.textContent).toContain("a JUAN. Al confirmar, dejará de coordinarla")
+
+    view.rerender(<CoordinatorReplacementConfirm message="La carrera ya tiene como coordinador a LUIS." {...handlers} />)
+    await flush()
+    expect(document.body.textContent).toContain("a LUIS. Al confirmar, dejará de coordinarla")
+  })
 })

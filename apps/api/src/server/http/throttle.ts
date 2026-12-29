@@ -2,6 +2,8 @@ import { createRedisRateLimiter } from "../redis/rateLimiter"
 import { redisPrefix, sharedRedis } from "../redis/connection"
 import { jsonError } from "./responses"
 
+export const TOO_MANY_ATTEMPTS = "Demasiados intentos. Intente nuevamente en unos minutos."
+
 export type RateLimit = { key: string; maxAttempts: number; decaySeconds: number }
 
 export type RateLimitAttempt = { limited: false; hits: number } | { limited: true; availableAt: number }
@@ -56,7 +58,7 @@ export function throttle(limiter: RateLimiter, limit: RateLimit, now: () => numb
       const current = now()
       const attempt = await limiter.attempt(limit.key, limit.maxAttempts, limit.decaySeconds, current)
       if (attempt.limited) {
-        const response = jsonError(429, "Too Many Attempts.")
+        const response = jsonError(429, TOO_MANY_ATTEMPTS)
         response.headers.set("X-RateLimit-Limit", String(limit.maxAttempts))
         response.headers.set("X-RateLimit-Remaining", "0")
         response.headers.set("Retry-After", String(Math.max(0, attempt.availableAt - current)))

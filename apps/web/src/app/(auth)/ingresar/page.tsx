@@ -105,7 +105,7 @@ export default function LoginPage() {
         </FieldGroup>
       </form>
       {keycloak ? (
-        <Button asChild variant="outline" className="w-full" data-test="keycloak-login-button">
+        <Button asChild variant="outline" className="h-auto min-h-(--control-height) w-full py-1 text-center whitespace-normal" data-test="keycloak-login-button">
           <a href="/auth/keycloak">
             <Building2 data-icon="inline-start" aria-hidden="true" />
             Ingresar con cuenta institucional
