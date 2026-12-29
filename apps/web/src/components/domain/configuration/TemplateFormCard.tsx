@@ -15,6 +15,7 @@ import { TemplateFormConditionBuilder } from "@/components/domain/configuration/
 import { TemplateNumberLimits } from "@/components/domain/configuration/TemplateNumberLimits"
 import { TemplateFormTextRule } from "@/components/domain/configuration/TemplateFormTextRule"
 import { TemplateScaleSettings, type ScaleSettingName } from "@/components/domain/configuration/TemplateScaleSettings"
+import { countInDocument, NO_QUESTIONS } from "@/components/domain/configuration/templateDocumentQuestions"
 import { shownBy, shownWith } from "@/components/domain/configuration/templateFormNesting"
 import { questionName } from "@/components/domain/configuration/templateConditionSources"
 import { problemCount, type DraftProblem } from "@/components/domain/configuration/templateDraftProblems"
@@ -68,6 +69,7 @@ type TemplateFormCardProps = {
   onCreated: (id: string) => void
   onRemoved: () => void
   ruleAsked?: boolean
+  documentQuestions?: readonly string[]
   onRuleUnfinished?: (fieldId: string, unfinished: boolean) => void
 }
 
@@ -118,7 +120,7 @@ function CardFrame({ field, number, problems, selected, handle, onSelect, kind, 
   )
 }
 
-function EarlierCard({ draft, field, onRemoved, ...frame }: TemplateFormCardProps) {
+function EarlierCard({ draft, field, documentQuestions = NO_QUESTIONS, onRemoved, ...frame }: TemplateFormCardProps) {
   const card = cardOf(field)
   const [removing, setRemoving] = useState(false)
   const remove = (): void => {
@@ -127,7 +129,7 @@ function EarlierCard({ draft, field, onRemoved, ...frame }: TemplateFormCardProp
   }
 
   return (
-    <CardFrame {...frame} field={field} kind={card.kind} label={cardLabel(card)} dialogs={<TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} onConfirm={remove} />}>
+    <CardFrame {...frame} field={field} kind={card.kind} label={cardLabel(card)} dialogs={<TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} inDocument={countInDocument([field], documentQuestions)} onConfirm={remove} />}>
       <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="font-medium break-words">{field.label.trim() || "Sin nombre"}</p>
@@ -147,7 +149,7 @@ export function TemplateFormCard(props: TemplateFormCardProps) {
   return card.kind === "pregunta" ? <QuestionCard {...props} question={card.question} /> : <EarlierCard {...props} />
 }
 
-function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, variables, question, ruleAsked, onRuleUnfinished, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
+function QuestionCard({ draft, section, field, number, problems, selected, autoFocus, handle, variables, question, ruleAsked, documentQuestions = NO_QUESTIONS, onRuleUnfinished, onSelect, onCreated, onRemoved }: TemplateFormCardProps & { question: Question }) {
   const id = useId()
   const [helpOpen, setHelpOpen] = useState(autoFocus)
   const [textOpen, setTextOpen] = useState(false)
@@ -173,6 +175,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
   const takesValidation = question.type.id === "corta"
   const validationShown = takesValidation && (validationOpen || Boolean(question.attrs?.textRule))
   const fields = draft.sections.flatMap((item) => item.fields)
+  const removedWith = shownBy(fields, field.id)
   const dependents = (options: string[]): string[] => shownWith(fields, field, options).map(questionName)
 
   const writeQuestion = (change: QuestionChange): void => draft.setFieldContent(field.id, withQuestion(field.content, question, change))
@@ -242,7 +245,7 @@ function QuestionCard({ draft, section, field, number, problems, selected, autoF
             entries={kind === LIST_KIND ? { minEntries: question.attrs?.minEntries, maxEntries: question.attrs?.maxEntries, onChange: (settings) => writeQuestion({ settings }) } : null}
             format={kind === FREE_TEXT_KIND && !question.type.singleLine ? { checked: question.format, onChange: (format) => writeQuestion({ format }) } : null}
           />
-          <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} questions={shownBy(draft.sections.flatMap((item) => item.fields), field.id).length} onConfirm={remove} />
+          <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la pregunta" name={field.label.trim()} questions={removedWith.length} inDocument={countInDocument([field, ...removedWith], documentQuestions)} onConfirm={remove} />
           <AlertDialog open={pendingType !== null} onOpenChange={(open) => { if (!open) setPendingType(null) }}>
             <AlertDialogContent>
               <AlertDialogHeader>

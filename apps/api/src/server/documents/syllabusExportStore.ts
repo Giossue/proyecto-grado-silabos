@@ -256,7 +256,7 @@ export function exportJobDepsOn(executor: Db, transaction: TransactionRunner, op
       options.render ??
       ((input) => {
         const settings = converterSettings()
-        return renderSyllabusDocuments(input, logos, converterEnabled(settings) ? (docx, generatedAt) => convertDocx(docx, generatedAt, settings) : null, templates)
+        return renderSyllabusDocuments(input, logos, converterEnabled(settings) ? (docx, generatedAt, title) => convertDocx(docx, generatedAt, settings, undefined, title) : null, templates)
       }),
     writeObject: options.writeObject ?? writePrivateObject,
     removePreviews: (folder) => storageWriter().deleteDirectory(PDF_CACHE_DISK, folder),

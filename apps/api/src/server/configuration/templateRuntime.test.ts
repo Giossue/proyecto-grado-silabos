@@ -33,6 +33,16 @@ function attempt(work: () => unknown): unknown {
   }
 }
 
+describe("un párrafo muy largo", () => {
+  const written = (text: string) => attempt(() => normalizeFieldDocument({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }, definition))
+
+  it("dice que es demasiado largo y cuál es el máximo", () => {
+    expect(JSON.stringify(written("ñ".repeat(20_001)))).toContain("Un párrafo es demasiado largo: el máximo es de 20 000 letras. Divídalo en varios párrafos.")
+    expect(written("ñ".repeat(20_000))).toHaveProperty("ok")
+    expect(JSON.stringify(written(""))).toContain("El texto del diseño no es válido.")
+  })
+})
+
 describe("template runtime conformance with the Laravel classes", () => {
   it("presents the definition and the variable catalog byte for byte", () => {
     expect(encode(presentDefinition(definition))).toBe(plain(golden.presentation))

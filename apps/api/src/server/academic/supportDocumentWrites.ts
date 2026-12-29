@@ -16,6 +16,7 @@ import { ROLE_ADMINISTRATOR, ROLE_COORDINATOR, ROLE_TEACHER } from "../identity/
 import { Rejected, settle } from "../syllabus/reviewDecisions"
 import { activeCareerId, resolveCareerScope } from "./careerScope"
 import { presentedDocument, type SupportDocumentType } from "./supportDocuments"
+import { pdfOpens } from "./supportDocumentPdf"
 import type { SupportDocumentStages } from "./supportDocumentStage"
 
 export const SUPPORT_DISK = "private"
@@ -28,6 +29,7 @@ const PDF = "application/pdf"
 const MESSAGES = {
   fileRequired: "Elija el archivo.",
   fileType: "Suba un PDF.",
+  fileDamaged: "El PDF está dañado o incompleto y no se puede abrir. Descárguelo o expórtelo de nuevo y vuelva a subirlo.",
   fileMax: "El archivo no puede superar los 5 MB.",
   institutional: "La carga de este documento corresponde a Administración.",
   career: "La carga de este documento corresponde a cada carrera.",
@@ -88,6 +90,7 @@ export type SupportDocumentWriteDeps = {
   newDocumentId: () => string
   newObjectId: () => string
   dispatchOutline: (documentId: string, originalId: string) => Promise<unknown>
+  opens: (pdf: Buffer) => Promise<boolean>
   stages: SupportDocumentStages
   maxPostSize: number
 }
@@ -102,6 +105,7 @@ export function defaultSupportDocumentWriteDeps(store: SupportDocumentWriteStore
     newDocumentId: randomUUID,
     newObjectId: uuid7,
     dispatchOutline,
+    opens: pdfOpens,
     stages,
     maxPostSize: postMaxSize(),
   }
@@ -185,6 +189,7 @@ async function upload(request: Request, typeId: string, deps: SupportDocumentWri
   const { careerId, type } = owned
   const file = pdfOf((await requestBody(sent)).files.file)
   if (typeof file === "string") return finish(validationError({ file: [file] }))
+  if (!(await deps.opens(file.bytes))) return finish(validationError({ file: [MESSAGES.fileDamaged] }))
 
   const now = deps.now()
   const objectId = deps.newObjectId()

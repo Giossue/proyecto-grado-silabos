@@ -35,7 +35,7 @@ export const getTemplate = () => api<StoredTemplate>('/admin/template').then((st
     return payload;
 });
 export const createTemplate = () => api<{ message: string; template_id: string }>('/admin/template', { method: 'POST', body: JSON.stringify({}) });
-export type TemplateFormParts = { formulario: TemplateForm; variables_sistema: Array<{ clave: string; nombre: string }>; tiene_documento: boolean };
+export type TemplateFormParts = { formulario: TemplateForm; variables_sistema: Array<{ clave: string; nombre: string }>; tiene_documento: boolean; preguntas_en_documento?: string[] | null };
 export const getTemplateForm = (id: string) => api<TemplateFormParts>(`/admin/template/${id}/form`);
 export const saveTemplateForm = (id: string, formulario: TemplateForm, confirmBank = false, edited: EditedVersion = {}) =>
   api<{ message: string; formulario: TemplateForm; version?: string }>(`/admin/template/${id}/form`, { method: 'PUT', body: JSON.stringify({ formulario, ...(confirmBank ? { confirm_option_bank: true } : {}), ...edited }) });

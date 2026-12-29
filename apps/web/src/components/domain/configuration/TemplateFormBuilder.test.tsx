@@ -214,7 +214,7 @@ describe("TemplateFormBuilder", () => {
     expect(card("f-objetivo_general").querySelector("[data-card-problems]")).toBeNull()
   })
 
-  it("«Ver como docente» y «Guardar» van solo en el formulario: la hoja se guarda desde su propio editor, y «Guardar» vuelve si el guardado falla", async () => {
+  it("«Ver como docente» y «Guardar» van solo en el formulario: la hoja se guarda desde su propio editor, y ahí «Guardar» sale con el aviso si el guardado falla", async () => {
     vi.mocked(templateApi.getTemplateForm).mockResolvedValue({ formulario: { secciones: [] }, variables_sistema: [], tiene_documento: false })
     const builder = (view: "formulario" | "documento") => <TemplateFormBuilder template={namedTemplate()} onChanged={vi.fn()} view={view} teacherAction={<button type="button">Ver como docente</button>} />
     const names = (): string[] => [...topBar().querySelectorAll<HTMLElement>('[role="group"] button')].map((button) => button.textContent!.trim())
@@ -229,11 +229,18 @@ describe("TemplateFormBuilder", () => {
     expect(topBar()).toBeNull()
     expect(body().querySelector<HTMLElement>("[data-document-view]")!.hasAttribute("inert")).toBe(false)
 
-    vi.mocked(templateApi.saveTemplateForm).mockRejectedValueOnce(new Error("sin red"))
+    vi.mocked(templateApi.saveTemplateDocument).mockRejectedValueOnce(new Error("sin red")).mockResolvedValue({ message: "ok", campos: [], avisos: [], formulario_cambiado: false })
     act(() => wordEditor.props!.onChange())
     act(() => wordEditor.props!.onSave!())
     await settle()
-    expect(names()).toEqual(["Guardar"])
+    expect(topBar()).toBeNull()
+    expect(body().querySelector<HTMLElement>("[data-document-view]")!.classList.contains("inset-0")).toBe(true)
+    const failure = body().querySelector<HTMLElement>("[data-document-error]")!
+    expect(failure.querySelector('[role="alert"]')!.textContent).toContain("No se pudo guardar la plantilla")
+
+    await pick(buttonIn(failure, "Guardar")!)
+    expect(templateApi.saveTemplateDocument).toHaveBeenCalledTimes(2)
+    expect(body().querySelector("[data-document-error]")).toBeNull()
     view.unmount()
   })
 
@@ -266,6 +273,7 @@ describe("TemplateFormBuilder", () => {
     await settle()
     act(() => wordEditor.props!.onBack!("broken"))
 
+    expect(topBar().querySelector("h1")!.textContent).toBe("Documento")
     await pick(buttonIn(topBar(), "Volver")!)
     expect(onLeave).toHaveBeenCalledTimes(1)
     view.unmount()
@@ -361,6 +369,50 @@ describe("TemplateFormBuilder", () => {
     expect(status()).toBe("Guardado")
     expect(card("f-descripcion").querySelector<HTMLInputElement>("[data-card-name]")!.disabled).toBe(false)
     view.unmount()
+  })
+})
+
+describe("TemplateFormBuilder: eliminar lo que está en el Word", () => {
+  const inDocument = (questions: string[] | null) => {
+    const parts = { formulario: { secciones: [] }, variables_sistema: [], tiene_documento: true, preguntas_en_documento: questions }
+    vi.mocked(templateApi.getTemplateForm).mockResolvedValue(parts)
+  }
+  const chooseRemoveSection = async (id: string): Promise<void> => {
+    await openMenu(cardButton(sectionCard(id), "Más opciones de la sección"))
+    await chooseInMenu("Eliminar la sección")
+  }
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setTemplateRuntime(definition as unknown as TemplateDefinitionPayload, {})
+  })
+
+  it("avisa que la celda saldrá vacía y que hay que quitar el campo del Word, y al confirmar la elimina", async () => {
+    inDocument(["recursos_medios"])
+    const { payload } = await mountForm({ template: officialTemplate() })
+
+    await chooseInCardMenu("f-recursos_medios", "Eliminar")
+    expect(removeDialog()!.textContent).toContain("Está en el documento de Word: su celda saldrá vacía en el PDF y deberá quitar ese campo del Word para volver a guardarlo")
+    await confirmRemove()
+    expect(fieldOf(payload(), "recursos_medios")).toBeUndefined()
+  })
+
+  it("al eliminar una sección cuenta las preguntas suyas que están en el Word", async () => {
+    inDocument(["recursos_medios", "metodologia", "descripcion"])
+    await mountForm({ template: officialTemplate() })
+
+    await chooseRemoveSection("s-metodologia")
+    expect(removeDialog()!.textContent).toContain("2 de ellas están en el documento de Word: sus celdas saldrán vacías en el PDF y deberá quitar esos campos del Word para volver a guardarlo")
+    await pick(buttonIn(removeDialog()!, "Cancelar")!)
+  })
+
+  it.each([["no la usa", ["descripcion"]], ["no se pudo leer", null]])("si el Word %s, confirma como siempre", async (_case, questions) => {
+    inDocument(questions)
+    const { payload } = await mountForm({ template: officialTemplate() })
+
+    await chooseInCardMenu("f-recursos_medios", "Eliminar")
+    expect(removeDialog()!.textContent).not.toContain("Word")
+    await confirmRemove()
+    expect(fieldOf(payload(), "recursos_medios")).toBeUndefined()
   })
 })
 

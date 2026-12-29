@@ -66,7 +66,7 @@ export class TemplateService {
   }
 
   templateForm(target: TemplateTarget): Promise<Response> {
-    return templateFormOf(target.template, this.forms.store)
+    return templateFormOf(target.template, this.forms.store, this.storage)
   }
 
   saveTemplateForm(request: Request, target: TemplateTarget): Promise<Response> {

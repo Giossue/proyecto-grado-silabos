@@ -89,8 +89,9 @@ async function convert(content: Buffer, filename: string, settings: ConverterSet
   return body
 }
 
-export async function convertDocx(docx: Buffer, generatedAt: string, settings: ConverterSettings = converterSettings(), fetcher: Fetcher = fetch): Promise<Buffer> {
-  return stabilizePdf(await convert(docx, "silabo.docx", settings, fetcher), docx, generatedAt)
+export async function convertDocx(docx: Buffer, generatedAt: string, settings: ConverterSettings = converterSettings(), fetcher: Fetcher = fetch, title?: string): Promise<Buffer> {
+  const pdf = stabilizePdf(await convert(docx, "silabo.docx", settings, fetcher), docx, generatedAt)
+  return title === undefined ? pdf : titled(pdf, title)
 }
 
 export async function convertFile(content: Buffer, filename: string, settings: ConverterSettings = converterSettings(), fetcher: Fetcher = fetch, title?: string): Promise<Buffer> {

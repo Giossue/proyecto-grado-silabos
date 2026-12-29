@@ -13,6 +13,7 @@ import { formFromSections } from "@/components/domain/configuration/templateForm
 import { Fold } from "@/components/domain/Fold"
 import { FORM_LABEL } from "@/components/domain/configuration/templateFormLabel"
 import { blockEnd, movedBlock, nestingOf, numberOf } from "@/components/domain/configuration/templateFormNesting"
+import { countInDocument, documentQuestionsKey, useDocumentQuestions } from "@/components/domain/configuration/templateDocumentQuestions"
 import { TemplateFormMoveButtons } from "@/components/domain/configuration/TemplateFormMoveButtons"
 import { TemplateDocumentEditor } from "@/components/domain/configuration/TemplateDocumentEditor"
 import { templatePdfKey } from "@/components/domain/configuration/TemplateDocumentPdf"
@@ -93,6 +94,7 @@ type SectionCardProps = {
   open: boolean
   contentId: string
   hiddenProblems: number
+  documentQuestions: readonly string[]
   onToggle: (sectionId: string) => void
   onSelect: (selection: Selection) => void
   onRemoved: (message: string) => void
@@ -100,7 +102,7 @@ type SectionCardProps = {
 }
 
 // Memoized with id-based callbacks: folding or selecting one section leaves the other sections untouched.
-const SectionCard = memo(function SectionCard({ draft, section, index, count, problems, selected, current, autoFocus, open, contentId, hiddenProblems, onToggle, onSelect, onRemoved, onAddSection }: SectionCardProps) {
+const SectionCard = memo(function SectionCard({ draft, section, index, count, problems, selected, current, autoFocus, open, contentId, hiddenProblems, documentQuestions, onToggle, onSelect, onRemoved, onAddSection }: SectionCardProps) {
   const editable = draft.editable
   const titleId = useId()
   const [removing, setRemoving] = useState(false)
@@ -196,7 +198,7 @@ const SectionCard = memo(function SectionCard({ draft, section, index, count, pr
         <ProblemList problems={problems} target={section.id} />
       </section>
       <TemplateSectionOrderDialog open={ordering} sections={draft.shownSections} onOpenChange={setOrdering} onSave={draft.reorderSections} />
-      <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la sección" name={section.title.trim()} questions={section.fields.length} onConfirm={remove} />
+      <TemplateRemoveDialog open={removing} onOpenChange={setRemoving} what="la sección" name={section.title.trim()} questions={section.fields.length} inDocument={countInDocument(section.fields, documentQuestions)} onConfirm={remove} />
       {selected ? (
         <div data-section-aside className="absolute top-[31px] left-full ml-3 w-max rounded-lg border bg-card p-1 shadow-sm max-lg:hidden">
           <IconTooltip label="Agregar sección" side="right">
@@ -341,6 +343,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   const justSaved = useRef(false)
   const queryClient = useQueryClient()
   const lastDirty = useRef(false)
+  const documentQuestions = useDocumentQuestions(template.id, view === "formulario")
 
   const draft = useTemplateDraft({
     template,
@@ -349,6 +352,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
     onSaved: () => {
       justSaved.current = true
       queryClient.removeQueries({ queryKey: templatePdfKey(template.id) })
+      void queryClient.invalidateQueries({ queryKey: documentQuestionsKey(template.id) })
       onChanged?.()
     },
     exportDocument: async () => (await wordEditor.current?.exportDocument()) ?? null,
@@ -549,7 +553,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
   }, [])
 
   const documentShown = view === "documento"
-  const fullScreen = documentShown && !notice && !draft.error && !problems.length && sheetBack !== "broken"
+  const fullScreen = documentShown && !notice && !problems.length && sheetBack !== "broken"
   useEffect(() => {
     templateEditorState.setDocumentOpen(documentShown)
     return () => templateEditorState.setDocumentOpen(false)
@@ -571,7 +575,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 <ArrowLeft aria-hidden="true" />
                 Volver
               </Button>
-              <h1 className="text-xl font-semibold text-balance">Formulario</h1>
+              <h1 className="text-xl font-semibold text-balance">{documentShown ? "Documento" : "Formulario"}</h1>
             </div>
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Acciones de la plantilla">
               {problems.length ? (
@@ -592,7 +596,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         </div>
       )}
       {notice}
-      {draft.error ? (
+      {draft.error && !fullScreen ? (
         <Alert variant="destructive" role="alert" className={TEMPLATE_COLUMN}>
           <AlertDescription>{draft.error}</AlertDescription>
         </Alert>
@@ -632,6 +636,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                 open={open}
                 contentId={contentId}
                 hiddenProblems={hiddenProblems}
+                documentQuestions={documentQuestions}
                 onToggle={toggleSection}
                 onSelect={select}
                 onRemoved={removed}
@@ -656,6 +661,7 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
                           autoFocus={focusId === field.id}
                           variables={variables}
                           ruleAsked={askedRule === field.id}
+                          documentQuestions={documentQuestions}
                           onRuleUnfinished={ruleUnfinished}
                           onSelect={select}
                           onCreated={focusOn}
@@ -674,6 +680,19 @@ export function TemplateFormBuilder({ template, loadedAt, processLock = null, va
         })}
       </div>
       {documentView}
+      {draft.error && fullScreen ? (
+        <div className="pointer-events-none fixed inset-x-4 bottom-10 z-20 flex justify-center scroll-lock-offset" data-document-error>
+          <Alert variant="destructive" className="pointer-events-auto max-w-2xl shadow-lg">
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+              <span className="min-w-0 flex-1 basis-72">{draft.error}</span>
+              <Button type="button" variant="outline" size="sm" disabled={busy || !dirty} onClick={saveChecked}>
+                <Save data-icon="inline-start" aria-hidden="true" />
+                Guardar
+              </Button>
+            </AlertDescription>
+          </Alert>
+        </div>
+      ) : null}
       {fullScreen && sheetBack ? createPortal(<TemplateOfficeBack onBack={leave} />, sheetBack) : null}
 
       <UnsavedChangesDialog

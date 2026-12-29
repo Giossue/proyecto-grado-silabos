@@ -28,6 +28,7 @@ import type { StoredObjectInput } from "../academic/supportDocumentWrites"
 import { formVersion } from "./formTemplate"
 import { signJwt } from "./onlyoffice"
 import type { SheetBase, SheetBaseStore } from "./sheetBaseStore"
+import { templateFormOf } from "./templateFormRoutes"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import type { TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { fakeTemplateStore, goldenTemplate, TEMPLATE_ID, type FakeTemplateWorld } from "./testing"
@@ -315,7 +316,7 @@ describe("GET admin/template/{template}/form", () => {
     const answer = await call("get", `${BASE}/form`)
 
     expect(answer.status).toBe(200)
-    expect(Object.keys(answer.body)).toEqual(["formulario", "variables_sistema", "tiene_documento"])
+    expect(Object.keys(answer.body)).toEqual(["formulario", "variables_sistema", "tiene_documento", "preguntas_en_documento"])
     expect(answer.body.formulario).toEqual(SAVED_FORM)
     expect(answer.body.tiene_documento).toBe(false)
     expect(answer.body.variables_sistema.map((item: { clave: string }) => item.clave)).toEqual(Object.keys(goldenTemplate().definition.variables).filter((key) => !["nombre_campus", "correquisitos_asignatura", "formacion_docente"].includes(key)))
@@ -323,8 +324,29 @@ describe("GET admin/template/{template}/form", () => {
       { clave: "nombre_facultad", nombre: "Nombre de la facultad" },
       { clave: "nombre_carrera", nombre: "Nombre de la carrera" },
     ])
+    expect(answer.body.preguntas_en_documento).toEqual([])
     storeOld()
     expect((await call("get", `${BASE}/form`)).body.tiene_documento).toBe(true)
+  })
+
+  it("dice qué preguntas están puestas en el Word guardado, también por sus marcas, las celdas de su tabla o el encabezado", async () => {
+    const bytes = await docx([sdt("Modalidad", "formulario:modalidad=A/B"), sdt("Nombre", "formulario:unidades/nombre"), sdt("Horas", "formulario:unidades/horas"), sdt("Carrera", "sistema:nombre_carrera")], [sdt("Descripción", "formulario:descripcion")])
+    const files = { exists: async () => true, get: async () => bytes }
+
+    const answer = await templateFormOf(goldenTemplate(), { ...forms, parts: async () => ({ formulario: SAVED_FORM, documento: OLD_DOCUMENT }) }, files)
+
+    expect((await answer.json()).preguntas_en_documento).toEqual(["modalidad", "unidades", "descripcion"])
+  })
+
+  it.each([
+    ["no se puede leer", { exists: async () => true, get: async () => OLD_BYTES }],
+    ["no está en el almacenamiento", { exists: async () => false, get: async () => OLD_BYTES }],
+    ["no responde el almacenamiento", { exists: async () => Promise.reject(new Error("MinIO no responde")), get: async () => OLD_BYTES }],
+  ])("entrega el formulario aunque el Word %s, sin saber qué preguntas tiene", async (_case, files) => {
+    const answer = await templateFormOf(goldenTemplate(), { ...forms, parts: async () => ({ formulario: SAVED_FORM, documento: OLD_DOCUMENT }) }, files)
+
+    expect(answer.status).toBe(200)
+    expect(await answer.json()).toMatchObject({ formulario: SAVED_FORM, tiene_documento: true, preguntas_en_documento: null })
   })
 })
 
@@ -1186,7 +1208,8 @@ describe("form and document routes", () => {
   it("keep the form and the document while a syllabus process is open", async () => {
     state.locked = true
     state.formulario = SAVED_FORM
-    const locked = { message: "Proceso activo", errors: { process: ["Proceso activo"] } }
+    const reason = "El proceso de sílabos está abierto y la plantilla no se guardó. Páuselo en «Periodos académicos», desde otra pestaña, y vuelva a guardar: lo que escribió sigue en esta pantalla"
+    const locked = { message: reason, errors: { process: [reason] } }
 
     const form = await call("put", `${BASE}/form`, { formulario: FORM })
     const document = await upload(await docx([sdt("Descripción", "formulario:descripcion")]))

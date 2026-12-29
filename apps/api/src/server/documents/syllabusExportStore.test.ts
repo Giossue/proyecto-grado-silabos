@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import JSZip from "jszip"
+import { PDFDocument } from "pdf-lib"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Prisma } from "../../generated/prisma/client"
 import { storageWriter } from "../http/storageWriter"
@@ -178,6 +179,21 @@ describe("the Word document of the template that a PDF prints", () => {
     await exportJobDepsOn(dbWith(rows), (work) => work(dbWith(rows))).render(input())
     await snapshotPdfOn(dbWith(rows))(snapshot())
     expect(printed).toEqual(["Formato actual", "Formato actual"])
+  })
+
+  it.each([
+    ["the subject of what was signed", { scheduled_subject: { period: "2026" }, subject: { name: "Cálculo I" } }, "Sílabo Cálculo I"],
+    ["the subject of the syllabus when the academic data is missing", undefined, "Sílabo Redes"],
+  ])("titles the official PDF with %s and signs it as the university", async (_case, context, title) => {
+    await storageWriter().put("private", "plantillas/enviado.docx", sentBytes)
+    const blank = await PDFDocument.create()
+    blank.addPage()
+    const bytes = await blank.save()
+    convert.mockImplementation(async () => new Response(new Uint8Array(bytes)))
+    const db = dbWith({ sent: true, current: true })
+    const { pdf } = await exportJobDepsOn(db, (work) => work(db)).render({ ...input(), snapshot: { ...snapshot(), ...(context ? { academic_context: context } : {}) } })
+    const read = await PDFDocument.load(pdf.bytes, { updateMetadata: false })
+    expect([read.getTitle(), read.getAuthor()]).toEqual([title, "Universidad Estatal de Bolívar"])
   })
 
   it("uses the current Word document of the template when asked, even though the one it was sent with exists", async () => {

@@ -14,7 +14,7 @@ import { WebRequest } from "./web-request.decorator"
 const ADMIN = "administrador"
 const SESSION = { verified: true, activeRole: "required" } as const
 const BOUND = { ...SESSION, preload: TemplatePreloader }
-const VALIDATION = { description: "Errores por campo; también «Proceso activo» mientras hay un proceso de sílabos abierto.", type: ValidationErrorDto }
+const VALIDATION = { description: "Errores por campo; también en `process` mientras hay un proceso de sílabos abierto.", type: ValidationErrorDto }
 const MISSING = { description: "La plantilla o la pregunta no existe.", type: MessageDto }
 const NO_EDITOR = { description: "«El editor de Word no está disponible»: falta configurar ONLYOFFICE.", type: MessageDto }
 const NO_PREVIEW = { description: "«No se pudo preparar la vista previa».", type: MessageDto }
@@ -62,7 +62,7 @@ export class TemplateController {
   @Get(":template/form")
   @Authenticated(BOUND)
   @Roles(ADMIN)
-  @ApiOkResponse({ description: "Formulario que responde el docente, datos del sistema que el documento puede usar y si ya hay un documento de Word («tiene_documento»)." })
+  @ApiOkResponse({ description: "Formulario que responde el docente, datos del sistema que el documento puede usar y si ya hay un documento de Word («tiene_documento») y las preguntas que ese documento usa («preguntas_en_documento», `null` si no se pudo leer)." })
   @ApiNotFoundResponse(MISSING)
   templateForm(@Preloaded() target: TemplateTarget) {
     return this.templates.templateForm(target)

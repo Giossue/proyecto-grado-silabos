@@ -9,6 +9,7 @@ import { isRecord, list, type PhpRecord } from "../configuration/phpValues"
 import { tableGrids, withTableAligns, type TableGrids } from "../configuration/tableAlignmentDocx"
 import { createTurns } from "./conversionTurns"
 import { fillDocx } from "./docx/filledDocx"
+import { previewOwnerOf } from "./pdfCache"
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 const REQUIRED_ENTRIES = ["[Content_Types].xml", "_rels/.rels", "word/document.xml"]
@@ -33,7 +34,7 @@ export type DocumentBundle = { docx: RenderedDocument; pdf: RenderedDocument }
 export type WordTemplate = { id: string; sha256: string }
 export type WordTemplateFile = { bytes: Buffer; sha256: string }
 export type WordTemplateSource = (template: WordTemplate) => Promise<WordTemplateFile>
-export type PdfConverter = (docx: Buffer, generatedAt: string) => Promise<Buffer>
+export type PdfConverter = (docx: Buffer, generatedAt: string, title: string) => Promise<Buffer>
 
 export function fingerprint(document: RenderedDocument): string {
   return createHash("sha256").update(document.bytes).digest("hex")
@@ -129,7 +130,7 @@ export async function filledTemplate(snapshot: PhpRecord, logos: LogoSource, tem
 export async function renderSyllabusDocuments(input: DocumentRenderInput, logos: LogoSource, convert: PdfConverter | null, templates: WordTemplateSource): Promise<DocumentBundle> {
   if (convert === null) throw new Error(WITHOUT_CONVERTER)
   const docx = await filledTemplate(input.snapshot, logos, templates, input.images)
-  const pdf = await convert(docx, input.generatedAt)
+  const pdf = await convert(docx, input.generatedAt, `Sílabo ${previewOwnerOf(input.snapshot.academic_context)?.subject ?? input.subject}`)
   return {
     docx: { format: "docx", mime: DOCX_MIME, extension: "docx", bytes: docx },
     pdf: { format: "pdf", mime: "application/pdf", extension: "pdf", bytes: pdf },

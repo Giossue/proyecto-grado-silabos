@@ -49,6 +49,7 @@ const deps = (over: Partial<SupportDocumentWriteDeps> = {}): SupportDocumentWrit
   newDocumentId: () => `0000000${ids}-81b0-45fa-b5a4-70f744af0244`,
   newObjectId: () => `01a1c5bc-0000-7000-8000-00000000000${++ids}`,
   dispatchOutline: async (id, objectId) => void outlined.push([id, objectId]),
+  opens: async () => true,
   stages: async (documents) => documents.map(({ indexed }) => (indexed ? "listo" : "en_cola")),
   maxPostSize: 32 * 1024 * 1024,
   ...over,
@@ -175,6 +176,23 @@ describe("uploading the document of a career", () => {
     expect(await refused({ name: "enorme.pdf", content: Buffer.concat([Buffer.from(PDF), Buffer.alloc(5 * 1024 * 1024)]) })).toEqual([422, { file: ["El archivo no puede superar los 5 MB."] }])
     expect(data.documents.size + data.objects.size + outlined.length).toBe(0)
     expect((await upload(PROJECT, { name: "justo.pdf", content: Buffer.concat([Buffer.from(PDF), Buffer.alloc(5 * 1024 * 1024 - Buffer.byteLength(PDF))]) })).status).toBe(201)
+  })
+
+  it("refuses a damaged PDF, of a career or of the institution, and keeps the one that was there", async () => {
+    const DAMAGED = "El PDF está dañado o incompleto y no se puede abrir. Descárguelo o expórtelo de nuevo y vuelva a subirlo."
+    const opened: Buffer[] = []
+    const over = { opens: async (bytes: Buffer) => (opened.push(bytes), false) }
+    asRole("coordinador")
+    await upload()
+    const refused = await upload(PROJECT, pdf(PDF.slice(0, 20)), over)
+    expect([refused.status, (await refused.json()).errors]).toEqual([422, { file: [DAMAGED] }])
+    expect(opened.map(String)).toEqual([PDF.slice(0, 20)])
+    expect(readFileSync(storage.path("private", stored(FIRST).path), "latin1")).toBe(PDF)
+
+    asRole("administrador", null)
+    const institutional = await uploadInstitutionalDocument(request("POST", ofAll(RULES), form(pdf())), RULES, deps(over))
+    expect([institutional.status, (await institutional.json()).errors]).toEqual([422, { file: [DAMAGED] }])
+    expect([data.documents.size, data.objects.size, outlined.length]).toEqual([1, 1, 1])
   })
 
   it("answers in Spanish when the request is above the server limit", async () => {

@@ -2,12 +2,15 @@
 
 import { MessageSquarePlus, MessageSquareText } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { NativePdf } from "@/components/domain/NativePdf"
 import { placeFields, stackedSpots, type FieldSpot, type PdfTextItem, type ReviewField } from "@/lib/reviewQuotes"
 
 const VIEWER = "/pdfjs/web/viewer.html"
 
 const VIEWER_STYLES = "/pdfjs/app.css"
+
+const DAMAGED = "No se puede abrir el documento: el archivo está dañado o incompleto"
 
 const EDITORS_OFF = -1
 
@@ -117,6 +120,10 @@ const refuseSave = (event: KeyboardEvent): void => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") refuseFile(event)
 }
 
+const absoluteSources = (source: string, base: string): string => source.replace(/url\(\s*(["']?)(.*?)\1\s*\)/g, (_match, _quote, address: string) => `url("${new URL(address, base).href}")`)
+
+const isDamaged = (reason: unknown): boolean => (reason as { name?: unknown } | null)?.name === "InvalidPDFException"
+
 function shareAppFont(target: ViewerWindow): void {
   const family = getComputedStyle(document.body).fontFamily
   const first = family.split(",")[0]?.trim().replace(/^["']|["']$/g, "")
@@ -130,7 +137,7 @@ function shareAppFont(target: ViewerWindow): void {
     }
     for (const rule of rules) {
       if (!(rule instanceof CSSFontFaceRule) || rule.style.getPropertyValue("font-family").replace(/["']/g, "").trim() !== first) continue
-      const face = new (target as unknown as { FontFace: typeof FontFace }).FontFace(first, rule.style.getPropertyValue("src"), {
+      const face = new (target as unknown as { FontFace: typeof FontFace }).FontFace(first, absoluteSources(rule.style.getPropertyValue("src"), sheet.href ?? document.baseURI), {
         weight: rule.style.getPropertyValue("font-weight") || undefined,
         style: rule.style.getPropertyValue("font-style") || undefined,
         unicodeRange: rule.style.getPropertyValue("unicode-range") || undefined,
@@ -191,7 +198,7 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
   const plus = useRef<HTMLSpanElement>(null)
   const text = useRef<HTMLSpanElement>(null)
   const [viewer, setViewer] = useState<ViewerApp | null>(null)
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<"file" | "viewer" | null>(null)
   const [spots, setSpots] = useState<Map<string, FieldSpot>>(() => new Map())
   const painting = useRef<Painting>({ fields, spots, commented, onOpenField })
 
@@ -244,8 +251,8 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
       await app.open({ data: new Uint8Array(await pdf.arrayBuffer()), filename: `${fileName}.pdf` })
       target.document.querySelector<HTMLInputElement>("input#fileInput")?.setAttribute("disabled", "")
       setViewer(app)
-    } catch {
-      setFailed(true)
+    } catch (reason) {
+      setFailed(isDamaged(reason) ? "file" : "viewer")
     }
   }
 
@@ -272,6 +279,13 @@ export function PdfJsViewer({ pdf, title, loading, fileName = title, className =
     }
   }, [viewer, spots, commented, fields, onOpenField])
 
+  if (failed === "file") {
+    return (
+      <div className="mx-auto w-full max-w-xl p-6">
+        <FeedbackAlert message={DAMAGED} />
+      </div>
+    )
+  }
   if (failed) return <NativePdf pdf={pdf} title={title} />
 
   return (

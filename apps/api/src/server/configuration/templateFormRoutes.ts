@@ -1,8 +1,8 @@
 import { zipEntries, zipRead } from "../files/zip"
 import { testsOfDatum } from "@silabos/shared/lib/conditions"
 import { initialText } from "@silabos/shared/lib/formDocuments"
-import { sheetMarks } from "@silabos/shared/lib/sheetMarks"
-import { cellKeys } from "@silabos/shared/lib/sheetTable"
+import { OPTION_SEPARATOR, sheetMarks } from "@silabos/shared/lib/sheetMarks"
+import { cellKeys, splitCellKey } from "@silabos/shared/lib/sheetTable"
 import { shownInCard } from "@silabos/shared/lib/teacherFormation"
 import { formQuestions, questionCondition, templateFormSchema, type TemplateForm } from "@silabos/shared/schemas/templateForm"
 import { createHash } from "node:crypto"
@@ -10,11 +10,12 @@ import { isDeepStrictEqual } from "node:util"
 import { z } from "zod"
 import type { AppSession } from "../auth/types"
 import { clientExtension, multipartInput, type UploadedFile } from "../files/uploads"
+import { cleanJson } from "../http/input"
 import { MODELS } from "../http/models"
 import { apiJson, jsonError, validationError } from "../http/responses"
 import { modelNotFound } from "../http/router"
 import { validateSchema } from "../http/schemaValidation"
-import type { StorageWriter } from "../http/storageWriter"
+import { storageWriter, type StorageWriter } from "../http/storageWriter"
 import { answerErrors } from "../syllabus/teacherAnswers"
 import { changedMeanwhile, editedVersion, replaces } from "../http/contentVersion"
 import { formTemplate, formVersion } from "./formTemplate"
@@ -24,7 +25,6 @@ import { drawnFormTables, sheetAlignChanges, tableGrids, withSheetAligns, type S
 import { assertNoLinkedContent, docxFields, NOT_A_DOCX, withoutIconRoom, withoutNotices, type DocxField } from "./templateDocx"
 import type { StoredTemplateDocument, TemplateFormStore } from "./templateFormStore"
 import { conditionData, variableCatalog, type SyllabusTemplate } from "./templatePresentation"
-import { PROCESS_LOCK_REASON } from "./templateProvisioner"
 import { teacherPreviewOf } from "./templateReads"
 import { stampOf } from "../documents/slug"
 import { bankImpact, lostTargets, OPTION_BANK_CONFIRM, OPTION_BANK_LOSES, type BankUse } from "../academic/optionBankImpact"
@@ -35,6 +35,7 @@ export const templateFormBody = z.object({ formulario: templateFormSchema })
 export const FORM_SAVED = "Formulario guardado."
 const FORM_NAME = "El formulario de la plantilla"
 export const DOCUMENT_SAVED = "Documento guardado."
+export const SAVE_LOCKED = "El proceso de sílabos está abierto y la plantilla no se guardó. Páuselo en «Periodos académicos», desde otra pestaña, y vuelva a guardar: lo que escribió sigue en esta pantalla"
 export const NO_DOCUMENT = "No hay documento guardado."
 export const DOCUMENT_REQUIRED = "Adjunte el documento de Word (.docx)."
 export const DOCUMENT_TOO_LARGE = "El documento no puede pesar más de 10 MB."
@@ -67,7 +68,7 @@ export function systemVariables(template: SyllabusTemplate): SystemVariable[] {
 
 export async function jsonInput(request: Request): Promise<Record<string, unknown>> {
   try {
-    const decoded: unknown = JSON.parse(await request.text())
+    const decoded = cleanJson(JSON.parse(await request.text()))
     return isRecord(decoded) ? decoded : {}
   } catch {
     return {}
@@ -75,7 +76,7 @@ export async function jsonInput(request: Request): Promise<Record<string, unknow
 }
 
 async function processLock(deps: TemplateFormDeps): Promise<Response | null> {
-  return (await deps.templateLocked()) ? validationError({ process: [PROCESS_LOCK_REASON] }) : null
+  return (await deps.templateLocked()) ? validationError({ process: [SAVE_LOCKED] }) : null
 }
 
 const DOCUMENT_MAX_UNPACKED = 200 * 1024 * 1024
@@ -118,13 +119,15 @@ export async function uploadedDocument(request: Request): Promise<UploadedDocume
 function sentForm(value: unknown): Record<string, unknown> | null {
   if (value === undefined) return null
   try {
-    return { formulario: JSON.parse(String(value)) }
+    return { formulario: cleanJson(JSON.parse(String(value))) }
   } catch {
     return { formulario: null }
   }
 }
 
-export async function storedDocument(document: StoredTemplateDocument | null, storage: StorageWriter): Promise<Buffer | null> {
+type DocumentFiles = Pick<StorageWriter, "exists" | "get">
+
+export async function storedDocument(document: StoredTemplateDocument | null, storage: DocumentFiles): Promise<Buffer | null> {
   if (document === null || !(await storage.exists(document.disk, document.path))) return null
   return storage.get(document.disk, document.path)
 }
@@ -157,10 +160,23 @@ async function removeReplaced(documents: StoredTemplateDocument[], storage: Stor
   }
 }
 
-export async function templateFormOf(template: SyllabusTemplate, forms: TemplateFormStore): Promise<Response> {
+const questionOf = ({ clave }: DocxField): string => splitCellKey(clave)?.question ?? clave.split(OPTION_SEPARATOR, 1)[0]!
+
+async function questionsInDocument(document: StoredTemplateDocument | null, storage: DocumentFiles): Promise<string[] | null> {
+  if (document === null) return []
+  try {
+    const bytes = await storedDocument(document, storage)
+    return bytes === null ? null : [...new Set((await docxFields(bytes)).filter(({ origen }) => origen === "formulario").map(questionOf))]
+  } catch (error) {
+    console.warn("No se pudo leer qué preguntas usa el documento de la plantilla.", { archivo_id: document.id, error: error instanceof Error ? error.message : String(error) })
+    return null
+  }
+}
+
+export async function templateFormOf(template: SyllabusTemplate, forms: TemplateFormStore, storage: DocumentFiles = storageWriter()): Promise<Response> {
   const parts = await forms.parts(template.id)
   if (parts === null) return modelNotFound(MODELS.template, template.id)
-  return apiJson({ formulario: parts.formulario, variables_sistema: systemVariables(template), tiene_documento: parts.documento !== null })
+  return apiJson({ formulario: parts.formulario, variables_sistema: systemVariables(template), tiene_documento: parts.documento !== null, preguntas_en_documento: await questionsInDocument(parts.documento, storage) })
 }
 
 function initialTextProblems(form: TemplateForm): string[] {

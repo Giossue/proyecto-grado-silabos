@@ -39,6 +39,19 @@ describe("PdfConverter::convert", () => {
     expect(await convertFile(docx, "a.docx", settings, fetcher)).toEqual(original)
   })
 
+  it("writes the title of the official PDF, with its fixed dates, and gives the same bytes for the same document", async () => {
+    const blank = await PDFDocument.create()
+    blank.addPage()
+    blank.setCreationDate(new Date("2026-11-24T05:30:12Z"))
+    const original = Buffer.from(await blank.save({ useObjectStreams: false }))
+    const make = () => convertDocx(docx, "2026-11-20T12:00:00+00:00", settings, async () => new Response(new Uint8Array(original), { status: 200 }), "Sílabo Cálculo")
+    const official = await make()
+    const read = await PDFDocument.load(official, { updateMetadata: false })
+    expect([read.getTitle(), read.getAuthor()]).toEqual(["Sílabo Cálculo", "Universidad Estatal de Bolívar"])
+    expect(official.subarray(-6).toString()).toBe("%%EOF\n")
+    expect((await make()).equals(official)).toBe(true)
+  })
+
   it("still gives the PDF when its title cannot be written", async () => {
     const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined)
     expect((await convertFile(docx, "a.docx", settings, async () => new Response("%PDF-roto", { status: 200 }), "Sílabo")).toString()).toBe("%PDF-roto")

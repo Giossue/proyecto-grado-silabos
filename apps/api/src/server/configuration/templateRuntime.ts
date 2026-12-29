@@ -891,7 +891,8 @@ export function normalizeTemplateDocument(document: unknown, variables: string[]
     const attrs = isPhpArray(at(raw, "attrs")) ? (at(raw, "attrs") as unknown[] | PhpRecord) : []
     if (type === "text") {
       const text = at(raw, "text")
-      if (typeof text !== "string" || mbStrlen(text) > 20000 || text === "") fail("El texto del diseño no es válido.")
+      if (typeof text !== "string" || text === "") fail("El texto del diseño no es válido.")
+      if (mbStrlen(text) > 20000) fail("Un párrafo es demasiado largo: el máximo es de 20 000 letras. Divídalo en varios párrafos.")
       node.text = text
     }
     if (type === "documentBlock") node.attrs = normalizeDocumentBlock(attrs, definition)
