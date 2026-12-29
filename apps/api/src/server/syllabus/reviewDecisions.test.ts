@@ -17,6 +17,7 @@ const REVISION = "70000000-0000-4000-8000-000000000001"
 const TEACHER = "a0000000-0000-4000-8000-0000000000aa"
 const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
+const LATE = "El plazo de entrega venció. Para pedir una corrección, Administración debe prorrogarlo."
 const JUSTIFICATION = "Se requiere precisión académica antes de aprobar la revisión."
 const paragraphs = (...texts: string[]) => ({ type: "doc", content: texts.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) })
 const SNAPSHOT = {
@@ -42,6 +43,7 @@ let lockedRevision: DecisionRevision | null
 let latest: string | null
 let stage: string | null
 let lockedBlock: string | null
+let lockedDueOn: string | null
 let freshBlock: string | null
 let log: string[]
 
@@ -55,6 +57,7 @@ function deps(): ReviewDecisionDeps {
     },
     editableFields: async () => new Set(["objetivos_especificos"]),
     now: () => NOW,
+    today: () => "2026-11-30",
     async transaction(work) {
       log.push("begin")
       try {
@@ -67,6 +70,7 @@ function deps(): ReviewDecisionDeps {
               return lockedBlock
             },
             decisionBlock: async () => freshBlock,
+            dueOn: async () => lockedDueOn,
             returnToDraft: async (id) => {
               log.push(`draft:${id}`)
             },
@@ -149,6 +153,7 @@ beforeEach(() => {
   latest = REVISION
   stage = "coordinacion"
   lockedBlock = null
+  lockedDueOn = "2026-12-01"
   freshBlock = null
   log = []
 })
@@ -203,11 +208,11 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
 
   it("validates the general note with its Spanish attribute name and asks for a note or a comment", async () => {
     expect((await post({ justification: "Corto" })).text).toBe(
-      JSON.stringify({ message: "El campo nota general debe tener al menos 10 caracteres.", errors: { justification: ["El campo nota general debe tener al menos 10 caracteres."] } }),
+      JSON.stringify({ message: "El campo nota para el docente debe tener al menos 10 caracteres.", errors: { justification: ["El campo nota para el docente debe tener al menos 10 caracteres."] } }),
     )
     expect((await post({})).json).toEqual({ message: "Escriba la nota para el docente.", errors: { justification: ["Escriba la nota para el docente."] } })
     expect((await post({ justification: ["x"] })).json?.errors).toEqual({
-      justification: ["El campo nota general debe ser una cadena de texto.", "El campo nota general debe tener al menos 10 caracteres."],
+      justification: ["El campo nota para el docente debe ser una cadena de texto.", "El campo nota para el docente debe tener al menos 10 caracteres."],
     })
     expect(log).toEqual([])
   })
@@ -261,6 +266,23 @@ describe("POST /api/v1/coordination/reviews/{revision}/request-correction", () =
     syllabus = { ...syllabus, convocationState: "cerrado" }
     expect((await post({ justification: JUSTIFICATION })).text).toBe(JSON.stringify({ message: CLOSED }))
     expect(log).toEqual([])
+  })
+
+  it("explains, before validating, that a correction cannot be asked once the deadline passed", async () => {
+    syllabus = { ...syllabus, dueOn: "2026-11-29" }
+    expect(await post({})).toMatchObject({ status: 403, json: { message: LATE } })
+    expect(log).toEqual([])
+    syllabus = { ...syllabus, dueOn: "2026-11-30" }
+    lockedDueOn = "2026-11-30"
+    expect((await post({ justification: JUSTIFICATION })).status).toBe(200)
+  })
+
+  it("looks at the deadline again under the lock", async () => {
+    lockedDueOn = "2026-11-29"
+    expect((await post({ justification: JUSTIFICATION })).json).toEqual({ message: LATE, errors: { revision: [LATE] } })
+    expect(log.at(-1)).toBe("rollback")
+    expect(log.some((line) => line.startsWith("correction:"))).toBe(false)
+    expect(notices.mails).toEqual([])
   })
 
   it("still blocks a pause that lands after authorization, under the lock", async () => {

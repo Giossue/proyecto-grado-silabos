@@ -2,7 +2,7 @@ import { emptyValue } from './blocks/values';
 import { isChoice, numberText, optionTitle, type ChoiceSchema, type NumberSchema, type ValueSchema } from './blocks/types';
 import { runtimeOf, type RuntimeCondition } from './conditions';
 import { decimalComma } from './decimalComma';
-import { isTable, MARK_DISPLAY, requiredCells, tableAnswered, tableCopies, tableLines, type CellAnswer, type TableCopy } from './responseTable';
+import { isTable, MARK_DISPLAY, requiredCells, tableAnswered, tableCopies, tableLines, tableResponses, responseId, type CellAnswer, type TableCopy } from './responseTable';
 import { RESPONSE_NODE, type DocumentNode } from './templateDocument';
 
 export { RESPONSE_NODE };
@@ -32,6 +32,8 @@ export const RESPONSE_DISPLAYS: Array<{ value: ResponseDisplay; label: string }>
 const choice: ChoiceSchema = { type: 'string', oneOf: [] };
 
 export const RESPONSE_TEXT_LENGTH = 3000;
+
+export const clippedText = (text: string, max: number): string => text.slice(0, max).replace(/[\uD800-\uDBFF]$/, '');
 
 export const SCALE_KIND = 'escala';
 export const DATE_KIND = 'fecha';
@@ -304,6 +306,18 @@ export const answerProblem = (kind: string, value: unknown, settings: ResponseSe
         return wholeNumber(value) && value >= min && value <= max ? null : `Elija un número de la escala, de ${min} a ${max}.`;
     }
     return null;
+};
+
+export const WRONG_CELLS = 'Corrija las respuestas señaladas.';
+
+export const wrongCells = (copies: TableCopy[]): CellAnswer[] =>
+    copies
+        .flatMap(({ lines }) => lines.flatMap((line) => tableResponses(line.row).map((response) => ({ line, response, answer: line.answers[responseId(response)] ?? null }))))
+        .filter((cell) => responseProblem(cellAttrs(cell)) !== null);
+
+export const responseProblem = (attrs: ResponseAttrs): string | null => {
+    if (attrs.kind !== TABLE_KIND) return answerProblem(attrs.kind, attrs.value, attrs);
+    return attrs.table && wrongCells(tableCopies(attrs.table, attrs.value)).length > 0 ? WRONG_CELLS : null;
 };
 
 /** An answer as the document prints it: a date as dd/mm/aaaa, a number with a decimal comma, anything else as written. */

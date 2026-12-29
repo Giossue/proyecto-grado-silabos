@@ -33,7 +33,7 @@
     },
     "/admin/periodos": {
         "title": "Periodos académicos",
-        "content": "Administra los periodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• «Nuevo periodo académico» aparece cuando no hay un proceso en curso o pausado.\n• Pulse otro periodo para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el periodo, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
+        "content": "Administra los periodos y su proceso de sílabos; solo puede haber uno en curso o pausado.\n\n• El proceso vigente se muestra en la parte superior, con su plazo y sus acciones.\n• «Nuevo periodo académico» aparece cuando no hay un proceso en curso o pausado. Sus fechas no pueden cruzarse con las de otro periodo.\n• Pulse otro periodo para abrirlo, reabrirlo o eliminarlo si nunca se abrió.\n• La plantilla solo se modifica con el proceso en pausa.\n• Al terminar el periodo, el proceso finaliza automáticamente.\n• «Antes de empezar» indica los requisitos pendientes."
     },
     "/admin/facultades-y-carreras/facultades": {
         "title": "Facultades",
@@ -129,7 +129,7 @@
     },
     "/biblioteca/revision/cola/:revision": {
         "title": "Revisión de bibliografía",
-        "content": "Verifique que los libros consten en la biblioteca y que sus datos estén completos y correctos.\n\n• «Firmar bibliografía» requiere la fecha de verificación y su archivo de firma electrónica. Después firma el docente.\n• «Solicitar corrección» devuelve el sílabo con los libros observados y sus motivos. Una vez corregido, pasa de nuevo por Coordinación."
+        "content": "Verifique que los libros consten en la biblioteca y que sus datos estén completos y correctos.\n\n• «Firmar bibliografía» requiere la fecha de verificación y su archivo de firma electrónica. Después firma el docente.\n• «Solicitar corrección» devuelve el sílabo con los libros observados y sus motivos. Una vez corregido, pasa de nuevo por Coordinación. Con el plazo de entrega vencido, Administración debe prorrogarlo antes."
     },
     "/coordinacion/configuracion": {
         "title": "Configuración",
@@ -173,7 +173,7 @@
     },
     "/coordinacion/revision/cola/:revision": {
         "title": "Detalle de la revisión",
-        "content": "Sílabo enviado por el docente, en su formato final. Coordinación lo revisa primero; después, Biblioteca firma la bibliografía.\n\n• El ícono de comentar al lado de un campo registra una observación; se conserva en este equipo hasta enviarla.\n• «Solicitar corrección» lo devuelve al docente; la nota es opcional si hay comentarios.\n• «Firmar y aprobar» requiere su archivo de firma electrónica.\n• «Historial» muestra los movimientos del sílabo."
+        "content": "Sílabo enviado por el docente, en su formato final. Coordinación lo revisa primero; después, Biblioteca firma la bibliografía.\n\n• El ícono de comentar al lado de un campo registra una observación; se conserva en este equipo hasta enviarla.\n• «Solicitar corrección» lo devuelve al docente; la nota es opcional si hay comentarios. Con el plazo de entrega vencido, Administración debe prorrogarlo antes.\n• «Firmar y aprobar» requiere su archivo de firma electrónica.\n• «Historial» muestra los movimientos del sílabo."
     },
     "/coordinacion/revision/cola/:revision/documentos": {
         "title": "Documentos aprobados",

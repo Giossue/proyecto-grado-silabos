@@ -1,7 +1,7 @@
 "use client"
 
 import { Plus, TableCellsMerge, TableCellsSplit, Trash2 } from "lucide-react"
-import { Fragment, useEffect, useRef, useState, type MouseEvent } from "react"
+import { Fragment, useEffect, useId, useRef, useState, type MouseEvent } from "react"
 import { Fold } from "@/components/domain/Fold"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { BELOW_HOURS, budgetShown, HoursBudget } from "@/components/domain/syllabus/HoursBudget"
@@ -18,8 +18,8 @@ import { templateRuntime } from "@/lib/blocks/runtime"
 import { stableJson } from "@/lib/stableJson"
 import { withBook } from "@/lib/tableBooks"
 import { useUndoToast } from "@/composables/useUndoToast"
-import { cn } from "@/lib/utils"
-import { missingCells, RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
+import { cn, withoutFinalPeriod } from "@/lib/utils"
+import { missingCells, RESPONSE_TEXT_LENGTH, responseAnswered, responseAttrs, responseProblem, wrongCells, type ResponseAttrs } from "@silabos/shared/lib/responseKinds"
 import { autoText, cellName, filledAutos, isMark, marksWith, MAX_ROWS, MAX_TABLES, placedCells, repeatOf, responseId, tableAnswered, tableChecks, tableCopies, tableResponses, type CellAnswer, type Repeat, type TableAnswers, type TableCopy, type TableLine } from "@silabos/shared/lib/responseTable"
 import { bookCells } from "@silabos/shared/lib/tableBooks"
 import { joinedBelow, joinedCells, joinedText, joinId, rowJoined, rowSeparated, withoutRow } from "@silabos/shared/lib/tableJoins"
@@ -96,6 +96,8 @@ const missingCount = (copy: TableCopy, missing: CellAnswer[]): number =>
 
 function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAnswersChange }: CopyProps) {
   const field = useFieldError()
+  const errorId = useId()
+  const [typing, setTyping] = useState<string | null>(null)
   const repeats = (table.content ?? []).map(repeatOf).filter((repeat) => repeat !== null)
   const columns = Math.max(1, ...placedCells(table).map(({ column, colspan }) => column + colspan))
   const widths = tableColumnWidths(table) ?? Array.from({ length: columns }, () => 1)
@@ -123,13 +125,17 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
     })
   }
 
-  const answer = (response: DocumentNode, { row, answers, repeat, index }: TableLine, align: unknown) => {
+  const cellOf = (response: DocumentNode, { answers }: TableLine): ResponseAttrs => ({ ...responseAttrs(response), value: answers[responseId(response)] ?? null })
+
+  const answer = (response: DocumentNode, line: TableLine, align: unknown, place: string) => {
+    const { row, repeat, index } = line
     const id = responseId(response)
-    const cell: ResponseAttrs = { ...responseAttrs(response), value: answers[id] ?? null }
+    const cell = cellOf(response, line)
     const name = [cellName(table, id) || label, copyName, repeat ? `fila ${index + 1}` : ""].filter(Boolean).join(", ")
     const others = isMark(response) ? marksWith(row, id).filter((mark) => mark !== id) : []
     const written = (held: TableAnswers, next: unknown): TableAnswers => withAnswer(without(held, others), cell, id, next)
     const write = (next: unknown): void => {
+      setTyping(place)
       if (repeat) writeRows(repeat, rowsIn(copy, repeat).map((held, position) => (position === index ? written(held, next) : held)))
       else onAnswersChange(written(copy.answers, next))
     }
@@ -197,14 +203,24 @@ function CopyTable({ table, copy, missing, label, disabled = false, askFor, onAn
                   const below = id ? joinedBelow(copy.lines, lineIndex, id) : 0
                   const responses = tableResponses(cell)
                   const lacking = missing.some((held) => held.line === line && responses.some((response) => responseId(response) === responseId(held.response)))
+                  const place = `${lineIndex} ${cellIndex}`
+                  const problem = typing === place ? null : (responses.map((response) => responseProblem(cellOf(response, line))).find((found) => found !== null) ?? null)
+                  const problemId = `${errorId}-${lineIndex}-${cellIndex}`
                   const written = responses.length > 0 && responses.every((response) => isMark(response) || WRITTEN.has(String(response.attrs?.kind)))
                   return (
-                    <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined} data-missing-cell={lacking ? "" : undefined}>
+                    <TableCell key={cellIndex} {...cellLook(cell)} {...(below > 0 ? { rowSpan: below + 1 } : {})} className={cn("border px-2 py-2 align-middle", responses.length > 0 ? cn(ANSWER_LOOK, responses.some(isMark) && MARK_LOOK, id && JOIN_LOOK) : lettered(cell) && HEAD_LOOK)} onClick={id ? focusAnswer : undefined} data-editable-cell={written ? "" : undefined} data-answer-cell={responses.length > 0 ? "" : undefined} data-missing-cell={lacking || problem ? "" : undefined} onBlur={() => setTyping(null)}>
                       {responses.length > 0 ? (
-                        <FieldContext.Provider value={field && { ...field, invalid: lacking }}>{responses.map((response) => answer(response, line, cell.attrs?.textAlign))}</FieldContext.Provider>
+                        <FieldContext.Provider value={problem ? { errorId: problemId, invalid: true } : field && { ...field, invalid: lacking }}>
+                          {responses.map((response) => answer(response, line, cell.attrs?.textAlign, place))}
+                        </FieldContext.Provider>
                       ) : (
                         fixed(cell, line)
                       )}
+                      {problem ? (
+                        <p id={problemId} className="px-2 pt-1 text-left text-sm break-words text-destructive-text" data-cell-problem="">
+                          {withoutFinalPeriod(problem)}
+                        </p>
+                      ) : null}
                       {id ? joinButtons(cell, line, below) : null}
                     </TableCell>
                   )
@@ -244,7 +260,8 @@ export function ResponseTable({ table, value, required = true, onValueChange, ..
   const copies = tableCopies(table, value)
   const invalid = useFieldError()?.invalid === true
   const missing = invalid && required ? missingCells(copies, true) : []
-  const lacking = (): string[] => copies.filter((copy) => missingCount(copy, missing) > 0).map(({ index }) => String(index))
+  const pending = invalid ? [...missing, ...wrongCells(copies)] : []
+  const lacking = (): string[] => copies.filter((copy) => missingCount(copy, pending) > 0).map(({ index }) => String(index))
   const [open, setOpen] = useState<string[]>(() => (copies.length === 1 ? ["0"] : lacking()))
   const [warned, setWarned] = useState(invalid)
   if (warned !== invalid) {
@@ -279,7 +296,7 @@ export function ResponseTable({ table, value, required = true, onValueChange, ..
         <Accordion type="multiple" value={open} onValueChange={setOpen} className="flex min-w-0 flex-col" data-table-copies="">
           {copies.map((copy) => {
             const summary = copySummary(copy)
-            const count = missingCount(copy, missing)
+            const count = missingCount(copy, pending)
             return (
               <AccordionItem key={copy.index} value={String(copy.index)} className="min-w-0">
                 <div className="flex min-w-0 items-center gap-2 [&>h3]:min-w-0 [&>h3]:flex-1">

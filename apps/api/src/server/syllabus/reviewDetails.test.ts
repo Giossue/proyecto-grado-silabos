@@ -476,7 +476,7 @@ describe("GET library/reviews/{revision}", () => {
     const review = json!.review
     expect(Object.keys(review)).toEqual([
       "syllabus_id", "subject", "code", "faculty", "career", "period", "period_dates", "parallels", "teachers", "revision_number", "revision_id", "sent_at", "sent_by", "timeline",
-      "state", "outcome", "syllabus_state", "estado_visible", "responsable", "pendiente_de_mi", "proceso_disponibilidad", "review_stage", "newer_submission", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "signing_statement", "signatures",
+      "state", "outcome", "syllabus_state", "estado_visible", "responsable", "pendiente_de_mi", "proceso_disponibilidad", "review_stage", "newer_submission", "responsible", "assigned_to_other", "can_comment", "can_verify", "decision_block", "deadline_passed", "signing_statement", "signatures",
       "verified_at", "verified_by", "approved_at", "approved_document", "presentation", "template_variables", "sections", "comments", "comment_reasons",
     ])
     expect(review).toMatchObject({

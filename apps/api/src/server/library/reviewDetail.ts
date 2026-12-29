@@ -10,7 +10,8 @@ import { TemplateValidationError } from "../configuration/templateRuntime"
 import { LIBRARY_COMMENT_REASONS } from "@silabos/shared/schemas/library"
 import { isoFromSeconds } from "../syllabus/draftField"
 import { dataGet } from "../syllabus/identificationCard"
-import { decisionBlock, pendingForMe, processAvailability } from "../syllabus/policy"
+import { institutionToday } from "../shared/clock"
+import { deadlinePassed, decisionBlock, pendingForMe, processAvailability } from "../syllabus/policy"
 import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { periodDatesOf } from "../syllabus/signingDate"
 import { presentSnapshot, signedDocumentVariables, signingStatement, snapshotDefinition, type SignatureRecord } from "../syllabus/snapshotDocuments"
@@ -23,6 +24,7 @@ export type LibraryReviewDetailDeps = {
   store: ReviewDetailStore
   libraryReviews: LibraryReviewRepository
   logos: LogoStore
+  today?: () => string
   syllabusStore: Pick<SyllabusDetailStore, "revisions" | "signedFacts">
 }
 
@@ -108,6 +110,7 @@ export async function libraryReviewPayload(request: Request, session: AppSession
         can_comment: reviewable,
         can_verify: reviewable,
         decision_block: block,
+        deadline_passed: deadlinePassed(syllabus, (deps.today ?? institutionToday)()),
         signing_statement: reviewable && !signatures.some((signature) => signature.role === LIBRARY) ? signingStatement(syllabus.id, LIBRARY, bound.fingerprint) : null,
         signatures: signatureSummary(signatures),
         verified_at: submission.verifiedAt,

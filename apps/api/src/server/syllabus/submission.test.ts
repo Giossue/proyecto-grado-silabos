@@ -190,7 +190,11 @@ describe("POST teacher/syllabi/{s}/signing-statement", () => {
     syllabus = draft({ currentTeacher: false })
     expect((await statementOf({ version_bloqueo: 7 })).status).toBe(403)
     syllabus = draft({ processState: "pausado" })
-    expect((await statementOf({ version_bloqueo: 7 })).status).toBe(403)
+    expect(await statementOf({ version_bloqueo: 7 })).toMatchObject({ status: 403, json: { message: "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude." } })
+    syllabus = draft({ state: "en_revision", convocationState: "cerrado" })
+    const closed = { status: 403, json: { message: "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones." } }
+    expect(await statementOf({ version_bloqueo: 7 })).toMatchObject(closed)
+    expect(await submit({ version_bloqueo: 7, idempotency_key: KEY })).toMatchObject(closed)
     syllabus = draft({ state: "aprobado" })
     expect((await statementOf({ version_bloqueo: 7 })).status).toBe(403)
   })

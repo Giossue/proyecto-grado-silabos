@@ -20,10 +20,10 @@ import { focusCellControl } from "@/lib/cellFocus"
 import { focusWritable } from "@/lib/focusWritable"
 import { responseNodes, responseShown, syllabusConditions } from "@/lib/responseConditions"
 import { fieldTitle, isTeacherField, labelShown, teacherFormFields } from "@/lib/syllabusForm"
-import { pendingCells, responseAnswered, responseAttrs, responseNeedsOptions, responseRequired, TABLE_KIND } from "@silabos/shared/lib/responseKinds"
+import { pendingCells, responseAnswered, responseAttrs, responseNeedsOptions, responseProblem, responseRequired, TABLE_KIND, WRONG_CELLS } from "@silabos/shared/lib/responseKinds"
 import type { DocumentNode } from "@silabos/shared/lib/templateDocument"
 import { scrollBehavior } from "@/lib/motion"
-import { cn } from "@/lib/utils"
+import { cn, withoutFinalPeriod } from "@/lib/utils"
 import type { TeacherComment } from "@/lib/reviewComments"
 
 const SAME_FIELDS = "[&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control:var(--form-field)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:[--control-hover:color-mix(in_oklab,var(--form-field),var(--foreground)_5%)] [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:border-input [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger],.free-text-editor)]:shadow-none [&_.free-text-editor]:rounded-lg [&_:is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger],[data-slot=popover-trigger]):disabled]:bg-(--form-blocked) [&_.free-text-editor[data-disabled]]:bg-(--form-blocked) [&_[data-slot=select-trigger][data-disabled]]:bg-(--form-blocked) [--form-field:oklch(0.965_0.002_247.3)] [--form-blocked:color-mix(in_oklab,var(--foreground)_9%,var(--card))] dark:[--form-field:var(--control)] dark:[--form-blocked:color-mix(in_oklab,var(--foreground)_9%,var(--card))]"
@@ -65,6 +65,14 @@ export const isFieldPending = (field: SyllabusField, answers: Record<string, unk
   if (field.required && (!field.value || freeTextPlain(field.value).trim() === "")) return true
   return responseNodes(documentOf(field)).some((response) => responseShown(response, answers) && awaitsAnswer(response))
 }
+
+export const fieldProblem = (field: SyllabusField, answers: Record<string, unknown>): string | null =>
+  responseNodes(documentOf(field))
+    .filter((response) => responseShown(response, answers))
+    .map((response) => responseProblem(responseAttrs(response)))
+    .find((problem) => problem !== null) ?? null
+
+export const isFieldIncomplete = (field: SyllabusField, answers: Record<string, unknown>): boolean => isFieldPending(field, answers) || fieldProblem(field, answers) !== null
 
 function RequiredMark() {
   return (
@@ -112,6 +120,7 @@ export function SyllabusTeacherForm({
   const card = useRef<HTMLDivElement>(null)
   const [localActive, setLocalActive] = useState("")
   const [held, setHeld] = useState<string | null>(null)
+  const [typing, setTyping] = useState<string | null>(null)
   const activeSectionId = active ?? localActive
 
   const setActive = (id: string): void => {
@@ -130,16 +139,21 @@ export function SyllabusTeacherForm({
   const previousSection = visibleSections[position - 1] ?? null
   const nextSection = visibleSections[position + 1] ?? null
 
-  const emptyIn = (section: Section): SyllabusField[] =>
-    shownFields(section).filter((field) => isTeacherField(field) && isFieldPending(field, conditions.answers))
-  const incomplete = (section: Section): boolean => emptyIn(section).length > 0
+  const incompleteIn = (section: Section): SyllabusField[] =>
+    shownFields(section).filter((field) => isTeacherField(field) && isFieldIncomplete(field, conditions.answers))
+  const incomplete = (section: Section): boolean => incompleteIn(section).length > 0
   const firstIncomplete = sequential ? visibleSections.findIndex(incomplete) : -1
   const reachable = (index: number): boolean => firstIncomplete < 0 || index <= firstIncomplete
   const open = (id: string): void => (reachable(visibleSections.findIndex((section) => section.id === id)) ? setActive(id) : undefined)
   const lockedHint = firstIncomplete < 0 ? "" : `Complete «${visibleSections[firstIncomplete]!.title}» para abrir esta sección`
   const heldHere = (section: Section): boolean => held === section.id && incomplete(section)
+  const problemOf = (field: SyllabusField, section: Section): string | null => {
+    const problem = isTeacherField(field) ? fieldProblem(field, conditions.answers) : null
+    return problem === null || typing === field.id || (problem === WRONG_CELLS && !heldHere(section)) ? null : withoutFinalPeriod(problem)
+  }
   const errorsOf = (field: SyllabusField, section: Section): string[] => [
     ...errors(field.id),
+    ...[problemOf(field, section)].filter((problem) => problem !== null),
     ...(heldHere(section) && isTeacherField(field) && isFieldPending(field, conditions.answers) ? [HOLD_MESSAGE] : []),
   ]
 
@@ -168,6 +182,11 @@ export function SyllabusTeacherForm({
     target?.scrollIntoView({ behavior: scrollBehavior(), block: "start" })
   }
 
+  const write = (field: SyllabusField, value: DocumentNode): void => {
+    setTyping(document.getElementById(`field-${field.id}`)?.contains(document.activeElement) ? field.id : null)
+    onValueChange?.(field, value)
+  }
+
   /** Avanza solo si la sección actual está completa; si no, marca lo que falta y lleva al primero. */
   const advance = (id: string): void => {
     const target = visibleSections.findIndex((section) => section.id === id)
@@ -177,8 +196,11 @@ export function SyllabusTeacherForm({
     }
     const current = visibleSections[position]
     if (!current) return
-    flushSync(() => setHeld(current.id))
-    const first = emptyIn(current)[0]
+    flushSync(() => {
+      setTyping(null)
+      setHeld(current.id)
+    })
+    const first = incompleteIn(current)[0]
     const spot = first ? document.getElementById(`field-${first.id}`) : null
     if (spot) focusWritable(spot)
   }
@@ -284,7 +306,7 @@ export function SyllabusTeacherForm({
                           <CommentCard key={comment.index} comment={comment} inField />
                         ))}
                         {isTeacherField(field) ? (
-                          <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0} className="data-[invalid=true]:text-card-foreground">
+                          <Field id={`field-${field.id}`} data-invalid={fieldErrors.length > 0} className="data-[invalid=true]:text-card-foreground" onBlur={() => setTyping(null)}>
                             <FieldLabel htmlFor={`input-${field.id}`} required={field.required} className="sr-only">
                               {fieldTitle(field, section)}
                             </FieldLabel>
@@ -295,7 +317,7 @@ export function SyllabusTeacherForm({
                                 label={fieldTitle(field, section)}
                                 describedBy={helpId}
                                 disabled={disabled}
-                                onValueChange={(value) => onValueChange?.(field, value)}
+                                onValueChange={(value) => write(field, value)}
                               />
                               {titled ? null : statusNode}
                             </OptionFieldProvider>

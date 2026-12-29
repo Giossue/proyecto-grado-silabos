@@ -123,6 +123,17 @@ describe("LibraryReviewDetailPage", () => {
     expect(lines).not.toContain("Software")
   })
 
+  it("con el plazo vencido, «Solicitar corrección» explica que falta una prórroga y no abre los motivos; firmar sigue igual", async () => {
+    const late = { ...detail(), deadline_passed: true, assigned_to_other: true, responsible: "Rosa" }
+    vi.mocked(getLibraryReview).mockResolvedValue({ review: late })
+    await mountPage()
+    await openReturn()
+
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain("El plazo de entrega venció. Para pedir una corrección, Administración debe prorrogarlo")
+    expect(document.querySelector("#library-comment-form")).toBeNull()
+    expect(headerButton("Firmar bibliografía")).toBeDefined()
+  })
+
   it("muestra la bibliografía en las tablas de la web y no en las del documento", async () => {
     const cell = (type: string, text: string) => ({ type, attrs: type === "tableHeader" ? { backgroundColor: "#C3D4EA" } : {}, content: [{ type: "paragraph", content: text ? [{ type: "text", text }] : [] }] })
     const table = {

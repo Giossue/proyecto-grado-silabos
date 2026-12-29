@@ -60,9 +60,13 @@ export function isCurrentTeacher(session: AppSession, facts: SyllabusFacts): boo
   return session.user.active && role?.role === ROLE_TEACHER && role.careerId === facts.careerId && facts.currentTeacher
 }
 
+export function deadlinePassed(facts: Pick<SyllabusFacts, "dueOn">, today: string): boolean {
+  return today > facts.dueOn
+}
+
 function canTeacherEdit(session: AppSession, facts: SyllabusFacts, today: string, enforceDeadline: boolean): boolean {
   if (!isCurrentTeacher(session, facts)) return false
-  return isRunning(facts) && (!enforceDeadline || !(today > facts.dueOn))
+  return isRunning(facts) && (!enforceDeadline || !deadlinePassed(facts, today))
 }
 
 export function mayEdit(session: AppSession, facts: SyllabusFacts, today: string): boolean {
@@ -93,6 +97,12 @@ export function decisionBlock(facts: Pick<SyllabusFacts, "convocationState" | "p
   return null
 }
 
+export const CORRECTION_AFTER_DEADLINE = "El plazo de entrega venció. Para pedir una corrección, Administración debe prorrogarlo."
+
+export function correctionBlock(facts: Pick<SyllabusFacts, "convocationState" | "processState" | "dueOn">, today: string): string | null {
+  return decisionBlock(facts) ?? (deadlinePassed(facts, today) ? CORRECTION_AFTER_DEADLINE : null)
+}
+
 /**
  * Disponibilidad del proceso: no cambia el estado del sílabo, solo lo que se puede hacer.
  * Sigue el mismo orden que las razones por las que el sílabo deja de ser editable.
@@ -101,7 +111,7 @@ export function processAvailability(facts: Pick<SyllabusFacts, "convocationState
   if (facts.convocationState === "cerrado") return "cerrado"
   if (!isRunning(facts)) return "en_pausa"
   // El plazo es del docente: a quien revisa no le corre.
-  if (today !== null && today > facts.dueOn) return "plazo_vencido"
+  if (today !== null && deadlinePassed(facts, today)) return "plazo_vencido"
   return "disponible"
 }
 

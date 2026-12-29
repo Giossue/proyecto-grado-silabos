@@ -13,7 +13,6 @@ const MISSING_RECORD = JSON.stringify({ message: "No se encontró el registro." 
 
 const cookie = `${golden.cookieName}=${encodeURIComponent(sessionCookie(golden.sessionId))}`
 const FORBIDDEN = '{"message":"No tiene permiso para hacer esto."}'
-const ABORTED = '{"message":""}'
 const CAREER = "c0000000-0000-4000-8000-000000000001"
 const SYLLABUS = "01a2094b-56da-719b-a847-c1c9a1aa0584"
 const REVISION = "70000000-0000-4000-8000-000000000001"
@@ -24,6 +23,8 @@ const FINGERPRINT = "cd".repeat(32)
 const STATEMENT = `silabos-ueb|silabo:${SYLLABUS}|accion:aprobacion_biblioteca|huella:${FINGERPRINT}`
 const PAUSED = "Administración pausó el proceso de sílabos: las revisiones se retoman cuando se reanude."
 const CLOSED = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones."
+
+const LATE = "El plazo de entrega venció. Para pedir una corrección, Administración debe prorrogarlo."
 
 const books = (...titulos: string[]) => ({
   type: "doc",
@@ -49,6 +50,7 @@ let notices: NotificationWorld
 let syllabus: DetailSyllabus
 let revision: ReviewRevision | null
 let lockedBlock: string | null
+let lockedDueOn: string | null
 let locked: { id: string; state: string; version: number; convocationId: string; parallelId: string } | null
 let submission: { id: string; verified: boolean } | null
 let latest: string | null
@@ -76,6 +78,7 @@ function deps(): LibraryDecisionDeps {
       return { holder: "ROSA ELENA YÁNEZ CAMPOS", serial: "0A", issuer: "C=EC, CN=AUTORIDAD", validTo: NOW + 1000 }
     },
     now: () => NOW,
+    today: () => "2026-11-30",
     async transaction(work) {
       log.push("begin")
       const staged = { stored: [] as SignatureRow[] }
@@ -97,6 +100,7 @@ function deps(): LibraryDecisionDeps {
             log.push("lock:process+convocation")
             return lockedBlock
           },
+          dueOn: async () => lockedDueOn,
           lockSyllabus: async (id) => {
             log.push(`lock:syllabus:${id}`)
             return locked
@@ -181,6 +185,7 @@ beforeEach(() => {
   }
   revision = { id: REVISION, syllabusId: SYLLABUS, number: 2, submittedAt: NOW - 100, submittedBy: "Ana", fingerprint: FINGERPRINT }
   lockedBlock = null
+  lockedDueOn = "2026-12-01"
   locked = { id: SYLLABUS, state: "en_revision", version: 8, convocationId: syllabus.convocationId, parallelId: "p" }
   submission = { id: SUBMISSION, verified: false }
   latest = REVISION
@@ -247,9 +252,9 @@ describe("POST library/reviews/{r}/verify", () => {
     expect((await verify({ signature: "texto" })).json).toMatchObject({ errors: { signature: ["El campo firma electrónica debe ser una lista."] } })
     expect((await verify({ signature: { cms: "x" } })).json).toEqual({ message: "La firma no es válida.", errors: { signature: ["La firma no es válida."] } })
     syllabus = { ...syllabus, convocationState: "cerrado" }
-    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 403, text: ABORTED })
+    expect(await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).toMatchObject({ status: 403, json: { message: CLOSED } })
     syllabus = { ...syllabus, convocationState: "en_curso", hasLibrarySubmission: false }
-    expect((await verify({})).text).toBe(ABORTED)
+    expect((await verify({})).text).toBe(FORBIDDEN)
     expect(log).toEqual([])
   })
 
@@ -356,6 +361,17 @@ describe("POST library/reviews/{r}/comments", () => {
     syllabus = { ...syllabus, hasLibrarySubmission: true }
     lockedBlock = PAUSED
     expect((await comment({ reasons: ["codigo_incorrecto"] })).json).toEqual({ message: PAUSED, errors: { revision: [PAUSED] } })
+  })
+
+  it("does not take a correction once the deadline passed, also when it passes while deciding, and still lets it sign", async () => {
+    syllabus = { ...syllabus, dueOn: "2026-11-29" }
+    expect(await comment({})).toMatchObject({ status: 403, json: { message: LATE } })
+    syllabus = { ...syllabus, dueOn: "2026-12-01" }
+    lockedDueOn = "2026-11-29"
+    expect((await comment({ reasons: ["codigo_incorrecto"] })).json).toEqual({ message: LATE, errors: { revision: [LATE] } })
+    expect(log.some((entry) => entry.startsWith("correction:"))).toBe(false)
+    syllabus = { ...syllabus, dueOn: "2026-11-29" }
+    expect((await verify({ signature: { statement: STATEMENT, cms: "firma-valida" } })).status).toBe(201)
   })
 
   it("refuses a revision that already left the library or already has a correction", async () => {

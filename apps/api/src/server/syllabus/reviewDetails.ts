@@ -16,7 +16,7 @@ import { libraryReviewPayload, type LibraryReviewDetailDeps } from "../library/r
 import { authorizeListing, type LibraryReviewRepository } from "../library/reviews"
 import { isoFromSeconds } from "./draftField"
 import { dataGet, shiftLabel } from "./identificationCard"
-import { convocationAllowsDecisions, decisionBlock, hasRole, mayReview, pendingForMe, processAvailability, ROLE_COORDINATOR } from "./policy"
+import { convocationAllowsDecisions, deadlinePassed, decisionBlock, hasRole, mayReview, pendingForMe, processAvailability, ROLE_COORDINATOR } from "./policy"
 import { visibleStatusResponsible } from "@silabos/shared/lib/syllabusVisibleStatus"
 import { correctionNote } from "@silabos/shared/lib/correctionComments"
 import { INSTITUTIONAL } from "../configuration/templateRuntime"
@@ -238,7 +238,7 @@ export async function coordinationReviewDetailFor(
       convocation_closed: !convocationAllowsDecisions(syllabus.convocationState),
       decision_block: block,
       may_return_to_draft: block === null && myStage === COORDINATION && syllabus.state === "aprobado",
-      deadline_passed: (deps.today ?? institutionToday)() > syllabus.dueOn,
+      deadline_passed: deadlinePassed(syllabus, (deps.today ?? institutionToday)()),
     }
   })
 }

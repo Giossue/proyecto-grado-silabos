@@ -20,6 +20,7 @@ import { parseNumber } from "@silabos/shared/lib/blocks/scope"
 import { MARK_DISPLAY, MARK_OPTION } from "@silabos/shared/lib/responseTable"
 import { numberDigits, numberText } from "@silabos/shared/lib/blocks/types"
 import {
+  clippedText,
   DATE_KIND,
   decimalComma,
   FREE_TEXT_KIND,
@@ -159,7 +160,7 @@ export function ResponseAnswer({ attrs, label, disabled = false, inCell = false,
       ) : attrs.kind === NUMBER_KIND ? (
         <NumberAnswer attrs={attrs} label={label} disabled={disabled} optional={optional} inCell={inCell} align={align} onValueChange={onValueChange} />
       ) : oneLine && !inCell ? (
-        <TextOptionsField groups={disabled ? [] : bankGroups} className="w-full" onValueChange={(next) => onValueChange(maxLength === undefined ? next : next.slice(0, maxLength))}>
+        <TextOptionsField groups={disabled ? [] : bankGroups} className="w-full" onValueChange={(next) => onValueChange(maxLength === undefined ? next : clippedText(next, maxLength))}>
           <Input
             className="w-full"
             placeholder={placeholder}

@@ -42,6 +42,16 @@ describe("lockedDecisionBlock", () => {
   })
 })
 
+describe("the deadline while deciding", () => {
+  it("reads the due date of the syllabus process in the institution's time zone", async () => {
+    const { db, queries } = fakeDb(() => [{ due_on: "2026-12-01" }])
+    expect(await reviewDecisionTx(db, () => undefined, 0).dueOn(SYLLABUS)).toBe("2026-12-01")
+    expect(compact(queries[0])).toContain("to_char(proceso.fecha_entrega at time zone")
+    expect(queries[0].values).toContain(SYLLABUS)
+    expect(await reviewDecisionTx(fakeDb(() => []).db, () => undefined, 0).dueOn(SYLLABUS)).toBeNull()
+  })
+})
+
 describe("the reviewer's role while deciding", () => {
   const decide = (active: boolean) => {
     const rows = decisionRows("en_curso")

@@ -12,6 +12,7 @@ import { LoadErrorState } from "@/components/domain/LoadErrorState"
 import { LoadingSkeleton } from "@/components/domain/LoadingSkeleton"
 import { PageFrame } from "@/components/domain/PageFrame"
 import { appTableOptions } from "@/components/domain/syllabus/appTableOptions"
+import { CorrectionDeadlineDialog } from "@/components/domain/syllabus/CorrectionDeadlineDialog"
 import { FreeTextContent } from "@/components/domain/syllabus/FreeTextContent"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SigningDateDialog } from "@/components/domain/syllabus/SigningDateDialog"
@@ -45,7 +46,7 @@ import { libraryReviewQuery } from "@/queries/library"
 import { useDeadline } from "@/state/deadline"
 
 type LibraryAction = "return" | "sign" | "send"
-type LibraryReview = LibraryReviewDetail & { newer_submission?: boolean }
+type LibraryReview = LibraryReviewDetail & { newer_submission?: boolean; deadline_passed?: boolean }
 
 const EMPTY_COMMENT: LibraryCommentValues = { reasons: [], other: "", books: [] }
 
@@ -60,6 +61,7 @@ export default function LibraryReviewDetailPage() {
   useMissingPage(missing)
   const loadError = missing ? "" : (queryErrorMessage(query, "No se pudo cargar la bibliografía") ?? "")
   const [returnOpen, setReturnOpen] = useState(false)
+  const [lateOpen, setLateOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
   const [sendOpen, setSendOpen] = useState(false)
   const [previewing, setPreviewing] = useState(false)
@@ -136,6 +138,11 @@ export default function LibraryReviewDetailPage() {
   }
 
   const act = (action: LibraryAction): void => {
+    if (action === "return" && review?.deadline_passed) {
+      setLateOpen(true)
+      load()
+      return
+    }
     if (review?.assigned_to_other) {
       setTakeoverFor(action)
       return
@@ -285,6 +292,7 @@ export default function LibraryReviewDetailPage() {
           <EmptyState title="No hay bibliografía en este sílabo" />
         )}
 
+        <CorrectionDeadlineDialog open={lateOpen} onOpenChange={setLateOpen} />
         <Dialog open={returnOpen} onOpenChange={setReturnOpen}>
           <DialogContent>
             <DialogHeader>

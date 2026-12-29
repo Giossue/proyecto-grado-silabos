@@ -39,14 +39,14 @@ const commentEntries = (value: unknown): unknown[] => (typeof value === "object"
 
 export const changeRequestSchema = z
   .object({
-    justification: field<string | null>("nota general"),
+    justification: field<string | null>("nota para el docente"),
     comments: field<CorrectionCommentInput[]>("comentarios", [is.array(), is.max(CORRECTION_COMMENTS_MAX)]),
   })
   .superRefine(async (input, context) => {
     const note = isBlank(input.justification) ? null : input.justification
     const comments = commentEntries(input.comments)
     if (note === null && comments.length === 0) addFailures(context, ["justification"], [NOTE_OR_COMMENT])
-    if (note !== null) addFailures(context, ["justification"], await fieldFailures(note, "nota general", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]))
+    if (note !== null) addFailures(context, ["justification"], await fieldFailures(note, "nota para el docente", [is.string(), is.min(JUSTIFICATION_MIN), is.max(JUSTIFICATION_MAX)]))
     for (const [position, entry] of comments.entries()) {
       const item = typeof entry === "object" && entry !== null ? (entry as Record<string, unknown>) : {}
       const check = async (key: string, label: string, checks: Parameters<typeof fieldFailures>[2], required: boolean) =>

@@ -722,6 +722,35 @@ describe("CoordinationReviewDetailPage", () => {
     expect(requestCorrection).not.toHaveBeenCalled()
   })
 
+  it("con el plazo vencido, «Solicitar corrección» y los campos explican que falta una prórroga, sin dejar escribir ni borrar lo guardado", async () => {
+    const LATE = "El plazo de entrega venció. Para pedir una corrección, Administración debe prorrogarlo"
+    vi.mocked(getReview).mockResolvedValue(commentable())
+    const first = await mountPage()
+    fireEvent.click(document.querySelector("[data-review-field]")!)
+    await flush()
+    fireEvent.change(document.querySelector("#review-comment")!, { target: { value: "Precise el objetivo" } })
+    fireEvent.submit(document.querySelector("#review-comment-form")!)
+    await flush()
+    first.unmount()
+
+    vi.mocked(getReview).mockResolvedValue({ ...commentable(), deadline_passed: true })
+    await mountPage()
+    fireEvent.click(headerButton("Solicitar corrección")!)
+    await flush()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(LATE)
+    expect(document.querySelector("#correction-form")).toBeNull()
+    expect(requestCorrection).not.toHaveBeenCalled()
+    fireEvent.click([...document.querySelectorAll('[role="dialog"] button')].find((button) => button.textContent === "Cerrar")!)
+    await flush()
+
+    fireEvent.click(document.querySelector("[data-review-field]")!)
+    await flush()
+    expect(document.querySelector("#review-comment")).toBeNull()
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(LATE)
+    expect(document.querySelector("[data-commented]")).not.toBeNull()
+    expect(headerButton("Firmar y aprobar")).toBeDefined()
+  })
+
   it("devuelve a borrador un sílabo aprobado desde «Más» después de confirmar, y refresca la revisión sin salir de ella", async () => {
     vi.mocked(getReview)
       .mockResolvedValueOnce({ ...detail(), may_return_to_draft: true })

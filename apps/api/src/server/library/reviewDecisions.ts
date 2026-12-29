@@ -2,7 +2,7 @@ import { requireSession } from "../auth/requireSession"
 import type { BridgeDeps, AppSession } from "../auth/types"
 import { isUuid } from "../academic/structure"
 import { requestInput, type PhpArray } from "../http/input"
-import { aborted, forbidden, apiJson, validationError } from "../http/responses"
+import { forbidden, apiJson, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
 import { LIBRARY_COMMENT_REASONS, libraryCommentSchema, OTHER_REASON } from "@silabos/shared/schemas/library"
 import { signatureSchema } from "@silabos/shared/schemas/signature"
@@ -15,10 +15,11 @@ import { uuid7 } from "../http/uuid7"
 import { SignatureRejected, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
-import { decisionBlock, hasRole, mayReview, ROLE_LIBRARIAN, type Reviewer } from "../syllabus/policy"
+import { correctionBlock, decisionBlock, hasRole, mayReview, ROLE_LIBRARIAN, type Reviewer } from "../syllabus/policy"
+import { institutionToday } from "../shared/clock"
 import { signingDateError } from "../syllabus/signingDate"
 import { calendarDate } from "../syllabus/snapshotDocuments"
-import { blockedDecision, Missing, Rejected, settle, type DecisionRevision, type DecisionSyllabus } from "../syllabus/reviewDecisions"
+import { blockedDecision, Missing, Rejected, rejectLateCorrection, settle, type DecisionRevision, type DecisionSyllabus } from "../syllabus/reviewDecisions"
 import type { ReviewDetailStore, ReviewRevision } from "../syllabus/reviewDetails"
 import type { DetailSyllabus } from "../syllabus/syllabusDetail"
 import { modelNotFound } from "../http/router"
@@ -33,6 +34,7 @@ export interface LibraryDecisionTx extends SignatureTx {
   approvalId(revisionId: string): Promise<string | null>
   markApproved(syllabusId: string, version: number): Promise<void>
   lockedDecisionBlock(syllabusId: string, reviewer?: Reviewer): Promise<string | null>
+  dueOn(syllabusId: string): Promise<string | null>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   lockSubmission(revisionId: string): Promise<LockedLibrarySubmission | null>
   latestRevisionId(syllabusId: string): Promise<string | null>
@@ -49,6 +51,7 @@ export type LibraryDecisionDeps = {
   settings: () => SignatureSettings
   verify?: Verifier
   now: () => number
+  today?: () => string
   newId?: () => string
   transaction<T>(work: (tx: LibraryDecisionTx) => Promise<T>): Promise<T>
 }
@@ -155,7 +158,9 @@ export async function verifyBoundRevision(original: Request, session: AppSession
   const verifiedOn = calendarDate(input[VERIFICATION_DATE_FIELD])
   return signedSettle(original, deps, async () => {
     const signature = decisionSignatureFrom(input.signature)
-    if (!mayReview(session, syllabus) || decisionBlock(syllabus) !== null) return aborted(403)
+    if (!mayReview(session, syllabus)) return forbidden()
+    const closed = decisionBlock(syllabus)
+    if (closed !== null) return blockedDecision(closed)
     const settings = deps.settings()
     const actor = { id: session.user.id, name: (await deps.store.userName(session.user.id)) ?? "" }
     const message = await deps.transaction(async (tx) => {
@@ -195,9 +200,9 @@ export async function verifyBoundRevision(original: Request, session: AppSession
   })
 }
 
-export function commentRefusal(session: AppSession, syllabus: DetailSyllabus): Response | null {
+export function commentRefusal(session: AppSession, syllabus: DetailSyllabus, today = institutionToday()): Response | null {
   if (!hasRole(session, ROLE_LIBRARIAN) || !mayReview(session, syllabus)) return forbidden()
-  const block = decisionBlock(syllabus)
+  const block = correctionBlock(syllabus, today)
   return block === null ? null : blockedDecision(block)
 }
 
@@ -206,7 +211,7 @@ export async function commentLibraryReview(request: Request, revisionId: string,
   const bound = await bindRevision(original, revisionId, deps)
   if (bound instanceof Response) return bound
   const { session, revision, syllabus } = bound
-  const refusal = commentRefusal(session, syllabus)
+  const refusal = commentRefusal(session, syllabus, (deps.today ?? institutionToday)())
   if (refusal !== null) return refusal
   const input: PhpArray = await requestInput(request)
   const { errors } = await validateSchema(libraryCommentSchema, input)
@@ -225,6 +230,7 @@ export async function commentBoundRevision(original: Request, session: AppSessio
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id) rejectRevision("La revisión dejó de estar disponible para solicitar corrección.")
       if (lockedBlock !== null) rejectRevision(lockedBlock)
+      await rejectLateCorrection(tx, locked.id, (deps.today ?? institutionToday)())
       const current = await tx.lockRevision(revision.id)
       if (current === null) throw new Missing(MODELS.revision, revision.id)
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")

@@ -12,7 +12,8 @@ import { correctionCommentsText, type CorrectionComment } from "@silabos/shared/
 import { anchoredComments } from "./reviewComments"
 import { validateSchema } from "../http/schemaValidation"
 import { scheduleWorkflowNotification, type NotificationScope } from "../notifications/store"
-import { decisionBlock, hasRole, mayReview, ROLE_COORDINATOR, type Reviewer } from "./policy"
+import { CORRECTION_AFTER_DEADLINE, correctionBlock, deadlinePassed, decisionBlock, hasRole, mayReview, ROLE_COORDINATOR, type Reviewer } from "./policy"
+import { institutionToday } from "../shared/clock"
 import type { ReviewDetailStore, ReviewRevision } from "./reviewDetails"
 import { GenerationRejected } from "./inProgressWorkHelpers"
 import type { DetailSyllabus } from "./syllabusDetail"
@@ -29,6 +30,7 @@ export interface ReviewDecisionTx {
   teachersFor(syllabusId: string): Promise<string[]>
   lockedDecisionBlock(syllabusId: string, reviewer?: Reviewer): Promise<string | null>
   decisionBlock(syllabusId: string): Promise<string | null>
+  dueOn(syllabusId: string): Promise<string | null>
   returnToDraft(syllabusId: string): Promise<void>
   lockSyllabus(id: string): Promise<DecisionSyllabus | null>
   latestRevisionId(syllabusId: string): Promise<string | null>
@@ -43,6 +45,7 @@ export type ReviewDecisionDeps = {
   store: Pick<ReviewDetailStore, "revision" | "syllabus" | "snapshot">
   editableFields(syllabus: DetailSyllabus): Promise<ReadonlySet<string>>
   now: () => number
+  today?: () => string
   transaction<T>(work: (tx: ReviewDecisionTx) => Promise<T>): Promise<T>
 }
 
@@ -94,6 +97,11 @@ function rejectRevision(message: string): never {
   throw new Rejected(validationError({ revision: [message] }))
 }
 
+export async function rejectLateCorrection(tx: Pick<ReviewDecisionTx, "dueOn">, syllabusId: string, today: string): Promise<void> {
+  const dueOn = await tx.dueOn(syllabusId)
+  if (dueOn !== null && deadlinePassed({ dueOn }, today)) rejectRevision(CORRECTION_AFTER_DEADLINE)
+}
+
 export async function requestCorrection(request: Request, revisionId: string, deps: ReviewDecisionDeps): Promise<Response> {
   const bound = await bindRevision(request, revisionId, deps)
   if (bound instanceof Response) return bound
@@ -103,7 +111,8 @@ export async function requestCorrection(request: Request, revisionId: string, de
 export async function requestCorrectionFor(request: Request, { session, revision, syllabus }: DecisionBound, deps: ReviewDecisionDeps): Promise<Response> {
   const original = request.clone()
   if (!hasRole(session, ROLE_COORDINATOR) || !mayReview(session, syllabus)) return forbidden()
-  const block = decisionBlock(syllabus)
+  const today = (deps.today ?? institutionToday)()
+  const block = correctionBlock(syllabus, today)
   if (block !== null) return blockedDecision(block)
   const input: PhpArray = await requestInput(request)
   const { errors } = await validateSchema(changeRequestSchema, input)
@@ -124,6 +133,7 @@ export async function requestCorrectionFor(request: Request, { session, revision
       if (locked === null) throw new Missing(MODELS.syllabus, revision.syllabusId)
       if (locked.state !== "en_revision" || (await tx.latestRevisionId(locked.id)) !== revision.id) rejectRevision(UNAVAILABLE)
       if (lockedBlock !== null) rejectRevision(lockedBlock)
+      await rejectLateCorrection(tx, locked.id, today)
       const current = await tx.lockRevision(revision.id)
       if (current === null) throw new Missing(MODELS.revision, revision.id)
       if (current.correctionRequested) rejectRevision("Esta revisión ya tiene una solicitud de corrección.")

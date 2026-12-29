@@ -125,7 +125,7 @@ function detailSyllabus(overrides: Partial<DetailSyllabus> = {}): DetailSyllabus
     careerId: CAREER,
     convocationState: "en_curso",
     processState: "en_curso",
-    dueOn: "2026-12-01",
+    dueOn: "2099-12-31",
     currentTeacher: false,
     writtenByUser: false,
     hasLibrarySubmission: true,
@@ -268,6 +268,7 @@ const decisions: Omit<LibraryDecisionDeps, "bridge"> = {
           writes.push("lock:process+convocation")
           return decision.lockedBlock
         },
+        dueOn: async () => "2099-12-31",
         lockSyllabus: async (id) => {
           writes.push(`lock:syllabus:${id}`)
           return decision.locked

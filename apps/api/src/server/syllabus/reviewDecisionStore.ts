@@ -1,7 +1,7 @@
 import { Prisma } from "../../generated/prisma/client"
 import { inTransaction, type Db } from "../../prisma/db"
 import type { PrismaService } from "../../prisma/prisma.service"
-import { fromEpoch } from "../../prisma/sql"
+import { fromEpoch, institutionDateSql } from "../../prisma/sql"
 import { systemNow } from "../shared/clock"
 import { notificationScope, recipientsOn, type Mail, type WriteOptions } from "../notifications/queries"
 import { withAfterCommit, type AfterCommit } from "../queue/dispatch"
@@ -65,6 +65,16 @@ export function reviewDecisionTx(executor: Db, afterCommit: AfterCommit, now: nu
     teachersFor: (syllabusId) => recipients.teachersFor(syllabusId),
     lockedDecisionBlock: async (syllabusId, reviewer) => (await lockedDecisionBlock(executor, syllabusId)) ?? (reviewer && !(await stillReviewer(executor, reviewer)) ? ROLE_REMOVED : null),
     decisionBlock: (syllabusId) => lockedDecisionBlock(executor, syllabusId, false),
+    async dueOn(syllabusId) {
+      const [row] = await rowsOf<{ due_on: string }>(
+        executor,
+        Prisma.sql`select ${institutionDateSql(Prisma.raw("proceso.fecha_entrega"))} as due_on
+          from silabos inner join convocatorias_carreras convocatoria on convocatoria.convocatoria_carrera_id = silabos.convocatoria_carrera_id
+            inner join convocatorias_universidad proceso on proceso.convocatoria_universidad_id = convocatoria.convocatoria_universidad_id
+          where silabos.silabo_id = ${syllabusId}::uuid limit 1`,
+      )
+      return row?.due_on ?? null
+    },
     async returnToDraft(syllabusId) {
       await work.returnSyllabusToDraft(syllabusId)
     },

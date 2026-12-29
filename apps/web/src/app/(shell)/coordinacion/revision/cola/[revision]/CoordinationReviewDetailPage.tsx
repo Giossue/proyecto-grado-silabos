@@ -15,6 +15,7 @@ import { PageFrame } from "@/components/domain/PageFrame"
 import { ProcessLockAlert } from "@/components/domain/ProcessLockAlert"
 import { PreviewLoading } from "@/components/domain/loading/PreviewLoading"
 import { CommentCard, reviewRenderOptions } from "@/components/domain/syllabus/CorrectionComments"
+import { CorrectionDeadlineDialog } from "@/components/domain/syllabus/CorrectionDeadlineDialog"
 import { ReviewCommentNotice } from "@/components/domain/syllabus/ReviewCommentNotice"
 import { SignatureDialog, type StatementSigner } from "@/components/domain/syllabus/SignatureDialog"
 import { SigningDateDialog } from "@/components/domain/syllabus/SigningDateDialog"
@@ -72,6 +73,7 @@ export default function CoordinationReviewDetailPage() {
   useMissingPage(missing)
   const loadError = missing ? "" : (queryErrorMessage(query, "No se pudo cargar la revisión") ?? "")
   const [correctionOpen, setCorrectionOpen] = useState(false)
+  const [lateOpen, setLateOpen] = useState(false)
   const [signOpen, setSignOpen] = useState(false)
   const periodDates = data?.syllabus.period_dates
   const [approveOpen, setApproveOpen] = useState(false)
@@ -144,7 +146,15 @@ export default function CoordinationReviewDetailPage() {
     return () => window.removeEventListener("beforeunload", warn)
   }, [typing, held.atRisk])
 
+  const explainDeadline = (): boolean => {
+    if (!data?.deadline_passed) return false
+    setLateOpen(true)
+    load()
+    return true
+  }
+
   const openField = (id: string): void => {
+    if (explainDeadline()) return
     const field = reviewFields.find((item) => item.id === id)
     if (!field) return
     const existing = comments.find((comment) => comment.id === id)
@@ -185,6 +195,7 @@ export default function CoordinationReviewDetailPage() {
   }
 
   const openCorrection = (): void => {
+    if (explainDeadline()) return
     correctionForm.reset({ justification: held.note, comments: commentInputs(comments) })
     setCorrectionOpen(true)
   }
@@ -328,6 +339,7 @@ export default function CoordinationReviewDetailPage() {
             {pdfFailed ? fallbackPreview : null}
           </div>
 
+          <CorrectionDeadlineDialog open={lateOpen} onOpenChange={setLateOpen} />
           <Dialog open={correctionOpen} onOpenChange={setCorrectionOpen}>
             <DialogContent>
               <DialogHeader>

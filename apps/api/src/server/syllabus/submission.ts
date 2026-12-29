@@ -19,7 +19,8 @@ import { requestExport, type ExportRequestTx } from "../documents/syllabusExport
 import { SignatureRejected, signatureSettings, type SignatureSettings } from "../signatures/cmsVerifier"
 import { decisionSignatureFrom } from "../signatures/decisionSignature"
 import { signDecision, type SignatureTx, type Verifier } from "../signatures/signDecision"
-import { editableState, hasRole, isRunning, ROLE_TEACHER } from "./policy"
+import { decisionBlock, editableState, hasRole, isRunning, ROLE_TEACHER } from "./policy"
+import { blockedDecision } from "./reviewDecisions"
 import { calendarDate, signingStatement, snapshotDefinition } from "./snapshotDocuments"
 import { signingDateError } from "./signingDate"
 import type { DetailSyllabus } from "./syllabusDetail"
@@ -121,14 +122,16 @@ function conflict(request: Request, version: number): never {
   )
 }
 
-function maySubmit(session: AppSession, syllabus: DetailSyllabus): boolean {
-  return (
+function submissionRefusal(session: AppSession, syllabus: DetailSyllabus): Response | null {
+  const own =
     hasRole(session, ROLE_TEACHER) &&
     session.activeRole?.careerId === syllabus.careerId &&
     syllabus.currentTeacher &&
-    isRunning(syllabus) &&
     (SUBMIT_STATES.includes(syllabus.state) || editableState(syllabus.state, syllabus.started === true))
-  )
+  if (!own) return forbidden()
+  const block = decisionBlock(syllabus)
+  if (block !== null) return blockedDecision(block)
+  return isRunning(syllabus) ? null : forbidden()
 }
 
 function slashDate(day: string): string {
@@ -199,7 +202,8 @@ export async function submissionStatement(request: Request, syllabusId: string, 
 
 export async function submissionStatementFor(request: Request, auth: SubmissionBound, deps: SubmissionDeps): Promise<Response> {
   const original = request.clone()
-  if (!maySubmit(auth.session, auth.syllabus)) return forbidden()
+  const refusal = submissionRefusal(auth.session, auth.syllabus)
+  if (refusal !== null) return refusal
   const { input, errors } = await versionInput(request, lockVersionSchema)
   if (errors !== null) return validationError(errors)
   return settled(original, deps, async () => {
@@ -227,7 +231,8 @@ export async function submitSyllabus(request: Request, syllabusId: string, deps:
 export async function submitSyllabusFor(request: Request, auth: SubmissionBound, deps: SubmissionDeps): Promise<Response> {
   const original = request.clone()
   const { session, syllabus } = auth
-  if (!maySubmit(session, syllabus)) return forbidden()
+  const refusal = submissionRefusal(session, syllabus)
+  if (refusal !== null) return refusal
   const { input, errors } = await versionInput(request, submissionSchema)
   if (errors !== null) return validationError(errors)
   const expected = phpIntCast(input.version_bloqueo)

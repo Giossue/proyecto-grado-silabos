@@ -8,7 +8,7 @@ import { TextOptionsField } from "@/components/domain/syllabus/OptionsButton"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { useUndoToast } from "@/composables/useUndoToast"
-import { RESPONSE_TEXT_LENGTH, writtenEntries } from "@silabos/shared/lib/responseKinds"
+import { clippedText, RESPONSE_TEXT_LENGTH, writtenEntries } from "@silabos/shared/lib/responseKinds"
 
 type ResponseEntriesProps = {
   value: unknown
@@ -95,7 +95,7 @@ export function ResponseEntries({ value, label, max, disabled = false, onValueCh
       <ul ref={list} className="flex flex-col gap-2">
         {rows.map((row, index) => (
           <li key={index} className="flex min-w-0 items-start gap-2">
-            <TextOptionsField groups={disabled ? [] : bankGroups} className="flex-1" onValueChange={(next) => write(index, next.slice(0, RESPONSE_TEXT_LENGTH))}>
+            <TextOptionsField groups={disabled ? [] : bankGroups} className="flex-1" onValueChange={(next) => write(index, clippedText(next, RESPONSE_TEXT_LENGTH))}>
               <Textarea
                 className="min-h-(--control-height) w-full min-w-0 resize-none py-[calc((var(--control-height)-1lh-2px)/2)]"
                 rows={1}

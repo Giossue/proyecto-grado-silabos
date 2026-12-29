@@ -1152,6 +1152,63 @@ describe("TeacherSyllabusDetailPage", () => {
     page.unmount()
   })
 
+  const questionField = (attrs: Record<string, unknown>, value: unknown = null) => {
+    const template = { type: "doc", content: [{ type: "paragraph", content: [{ type: "response", attrs: { options: [], ...attrs, value } }] }] } as unknown as DocumentNode
+    return field("field-1", "docente", { key: "contenido", required: false, template, value: template })
+  }
+  const TABLE = { type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "response", attrs: { kind: "numero", options: [], id: "horas", value: null } }] }] }] }] }
+
+  it("si las horas no cuadran al enviar, la vista y el foco van al mensaje, no a una celda correcta", async () => {
+    const seen: Element[] = []
+    window.HTMLElement.prototype.scrollIntoView = vi.fn(function (this: Element) { seen.push(this) })
+    const detail = syllabus("borrador")
+    detail.sections[0]!.fields = [questionField({ kind: "tabla", table: TABLE }, { horas: 3 })]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    vi.mocked(submitTeacherSyllabus).mockRejectedValue(new ApiError("Corrija", 422, { validation: ["Corrija"] }))
+    vi.mocked(validateTeacherSyllabus).mockResolvedValue({
+      message: "", validation: { version_bloqueo: 2, blocking_errors: 1, warnings: 0, results: [{ field_id: "field-1", code: "horas_no_coinciden", severity: "error", message: "«Contenido»: no se cumple lo pedido en los totales" }] },
+    })
+    const page = mountPage()
+    await flush()
+    await click(buttonNamed(page, "Enviar")!)
+    await click(dialogButton("Enviar")!)
+
+    const message = page.container.querySelector("#field-field-1 > [data-slot='field-error']")!
+    expect(message.textContent).toContain("no se cumple lo pedido en los totales")
+    expect(seen.at(-1)).toBe(message)
+    expect(message).toHaveFocus()
+    page.unmount()
+  })
+
+  it("una respuesta fuera de regla no se manda al servidor ni saca avisos arriba; «Enviar» lleva a ella", async () => {
+    vi.useFakeTimers()
+    window.HTMLElement.prototype.scrollIntoView = vi.fn()
+    const detail = syllabus("borrador")
+    detail.sections[0]!.fields = [questionField({ kind: "numero", maxValue: 5 }, 3)]
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: detail })
+    vi.mocked(saveTeacherAnswer).mockResolvedValue({ version_bloqueo: 3, guardado_en: null } as never)
+    const page = mountPage()
+    await settle()
+    const input = page.container.querySelector<HTMLInputElement>("#field-field-1 input")!
+    fireEvent.change(input, { target: { value: "9" } })
+    await advance(700)
+    await settle()
+    expect(saveTeacherAnswer).not.toHaveBeenCalled()
+    expect(page.container.querySelector(".feedback.error")).toBeNull()
+    expect(page.container.querySelector("[data-save-status]")).toBeNull()
+
+    await click(buttonNamed(page, "Enviar")!)
+    expect(document.body.textContent).not.toContain("¿Enviar a revisión?")
+    expect(page.container.textContent).toContain("Escriba un número entero hasta 5")
+    expect(input).toHaveFocus()
+
+    fireEvent.change(input, { target: { value: "4" } })
+    await advance(700)
+    await settle()
+    expect(saveTeacherAnswer).toHaveBeenCalledWith("syllabus-1", "field-1", 2, 4)
+    page.unmount()
+  })
+
   it("con el asistente apagado el docente no ve nada del asistente", async () => {
     vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: syllabus("borrador") })
     const page = mountPage()
@@ -1750,6 +1807,24 @@ describe("TeacherSyllabusDetailPage", () => {
 
     expect(submitTeacherSyllabus).not.toHaveBeenCalled()
     expect(page.container.querySelector(".feedback.error button")?.textContent).toBe("Recargar borrador")
+    page.unmount()
+  })
+
+  it("si el proceso se cierra mientras firma, la ventana sigue abierta y dice por qué", async () => {
+    const draft = syllabus("en_revision")
+    draft.review_stage = "docente"
+    const closed = "El proceso de sílabos está cerrado: la revisión queda solo para consulta y no admite decisiones"
+    vi.mocked(getTeacherSyllabus).mockResolvedValue({ syllabus: draft })
+    vi.mocked(getTeacherSigningStatement).mockRejectedValue(new ApiError(`${closed}.`, 403))
+    const page = mountPage()
+    await flush()
+
+    await click(buttonNamed(page, "Firmar y finalizar")!)
+    await fillSignatureDialog(makeTestP12("DOCENTE DEMO", "clave"), "clave")
+    await confirmSignatureDialog()
+
+    expect(document.querySelector('[role="dialog"]')!.textContent).toContain(closed)
+    expect(submitTeacherSyllabus).not.toHaveBeenCalled()
     page.unmount()
   })
 

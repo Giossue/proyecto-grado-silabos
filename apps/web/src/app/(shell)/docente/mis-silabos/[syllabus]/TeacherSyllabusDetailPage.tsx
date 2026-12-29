@@ -40,7 +40,7 @@ import { SyllabusToolsMenu } from "@/components/domain/syllabus/SyllabusToolsMen
 import { isSyllabusPreview } from "@/components/domain/syllabus/syllabusPreview"
 import { IconTooltip } from "@/components/domain/IconTooltip"
 import { OptionBankProvider } from "@/components/domain/syllabus/OptionBankContext"
-import { documentOf, isFieldPending, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
+import { documentOf, fieldProblem, isFieldIncomplete, SyllabusTeacherForm } from "@/components/domain/syllabus/SyllabusTeacherForm"
 import { useLeaveGuard } from "@/components/domain/syllabus/useLeaveGuard"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -51,6 +51,7 @@ import { useMissingPage } from "@/composables/useMissingPage"
 import { attemptKey } from "@/lib/attemptKey"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { cameFrom, goBack } from "@/lib/goBack"
+import { scrollBehavior } from "@/lib/motion"
 import { registerPendingWork } from "@/lib/pendingWork"
 import { answerOf, fittingAnswer, valueOf } from "@/lib/questionAnswers"
 import { paths } from "@/lib/routes"
@@ -120,6 +121,14 @@ const withField = (syllabus: SyllabusDetail, fieldId: string, patch: Partial<Syl
   ),
 })
 
+type FieldState = "right" | "wrong" | "hidden"
+
+const fieldStateOf = (syllabus: SyllabusDetail, field: SyllabusField): FieldState => {
+  const { hidden, answers } = syllabusConditions(syllabus.sections, documentOf)
+  if (fieldProblem(field, answers) === null) return "right"
+  return hidden.has(field.key) ? "hidden" : "wrong"
+}
+
 const savedAnswersOf = (syllabus: SyllabusDetail): Map<string, string> => new Map(fieldsOf(syllabus).map((field) => [field.id, stableJson(answerOf(field))]))
 
 /** `known`: si lo que el servidor tiene en ese campo salió de esta pantalla (lo último guardado o un intento cuya respuesta se perdió). */
@@ -166,6 +175,12 @@ const CHANGED_WHILE_SENDING = "El sílabo cambió. Revíselo y vuelva a enviarlo
 const SECTION_PARAM = "seccion"
 
 const PREVIEW_LOADING = <PreviewLoading />
+
+const showMessage = (message: HTMLElement): void => {
+  message.scrollIntoView({ behavior: scrollBehavior(), block: "center" })
+  message.tabIndex = -1
+  message.focus({ preventScroll: true })
+}
 
 const keepInAddress = (sectionId: string): void => {
   const address = new URL(window.location.href)
@@ -250,7 +265,7 @@ export default function TeacherSyllabusDetailPage() {
   const mustSign = syllabus?.state === "en_revision" && syllabus.review_stage === "docente"
   const submitLabel = mustSign ? "Firmar y finalizar" : "Enviar"
   const conditions = syllabusConditions(syllabus?.sections ?? [], documentOf)
-  const emptyParts = allFields.filter((field) => isTeacherField(field) && !conditions.hidden.has(field.key) && isFieldPending(field, conditions.answers)).length
+  const emptyParts = allFields.filter((field) => isTeacherField(field) && !conditions.hidden.has(field.key) && isFieldIncomplete(field, conditions.answers)).length
   const submitHint = emptyParts === 0 ? "" : emptyParts === 1 ? "Falta 1 campo por completar" : `Faltan ${emptyParts} campos por completar`
   const copySources = canEdit && syllabus && COPYABLE_STATES.includes(syllabus.state) ? (syllabus.copy_sources ?? []) : []
   const visibleSections = (syllabus?.sections ?? []).filter((section) => teacherFormFields(section.fields).length > 0)
@@ -442,6 +457,13 @@ export default function TeacherSyllabusDetailPage() {
         const current = syllabusRef.current
         if (!current) return
         const field = fieldsOf(current).find((candidate) => candidate.id === fieldId)
+        const fieldState = field ? fieldStateOf(current, field) : "right"
+        if (fieldState !== "right") {
+          queuedFields.current.delete(fieldId)
+          if (fieldState === "wrong") dirtyFields.current.add(fieldId)
+          markSaveStatus(fieldId, null)
+          return
+        }
         const answer = field ? answerOf(field) : null
         inFlight.current += 1
         try {
@@ -631,7 +653,23 @@ export default function TeacherSyllabusDetailPage() {
     const owner = fieldId ? sections.find((section) => section.fields.some((field) => field.id === fieldId)) : null
     if (owner && canEditNow()) flushSync(() => chooseSection(owner.id))
     const target = fieldId ? document.getElementById(`field-${fieldId}`) : null
-    if (target) focusWritable(target)
+    if (!target) return
+    const message = target.querySelector<HTMLElement>(":scope > [data-slot='field-error']")
+    if (message && target.querySelector("[data-response-table]") && !target.querySelector("[data-missing-cell]")) showMessage(message)
+    else focusWritable(target)
+  }
+
+  const goToWrongPart = (): boolean => {
+    const current = syllabusRef.current
+    const wrong = fieldsOf(current).find((field) => current !== null && isTeacherField(field) && fieldStateOf(current, field) === "wrong")
+    if (wrong) goToMissingPart(wrong.id)
+    return wrong !== undefined
+  }
+
+  const showSendError = (message: string): void => {
+    flushSync(() => setError(message))
+    const alert = document.querySelector<HTMLElement>("[data-page-error]")
+    if (alert) showMessage(alert)
   }
 
   const goToMissingPart = (fieldId: string | null): void => {
@@ -649,7 +687,7 @@ export default function TeacherSyllabusDetailPage() {
     const failing = new Set(blocking.map((result) => result.field_id))
     goToPart([...targets].find((id) => failing.has(id)) ?? null)
     const orphans = blocking.filter((result) => !result.field_id || !targets.has(result.field_id))
-    if (orphans.length) setError(orphans.map((result) => result.message).join(" "))
+    if (orphans.length) showSendError(orphans.map((result) => result.message).join(" "))
   }
 
   const submit = async (sign: StatementSigner | null = null, deliveredOn: string | null = null): Promise<void> => {
@@ -664,11 +702,12 @@ export default function TeacherSyllabusDetailPage() {
       const saved = await flushAutosave()
       if (!conflictRef.current && recoveries.current !== recoveriesBeforeSending.current) {
         setSignOpen(false)
-        setError(CHANGED_WHILE_SENDING)
+        showSendError(CHANGED_WHILE_SENDING)
         return
       }
       if (!saved) {
         setSignOpen(false)
+        goToWrongPart()
         return
       }
       const { id, version_bloqueo: version } = syllabusRef.current!
@@ -685,7 +724,7 @@ export default function TeacherSyllabusDetailPage() {
       await afterDialogExit()
       router.push(paths.teacher.syllabi)
     } catch (reason) {
-      if (sign && isSignatureFailure(reason)) throw reason
+      if (sign && (isSignatureFailure(reason) || (reason instanceof ApiError && reason.status === 403))) throw reason
       setSignOpen(false)
       if (reason instanceof ApiError && reason.status === 409) setConflict(true)
       if (reason instanceof ApiError && reason.status === 422 && reason.errors.validation) {
@@ -698,7 +737,7 @@ export default function TeacherSyllabusDetailPage() {
         await blockEditing()
         return
       }
-      setError(reason instanceof ApiError ? reason.message : "No se pudo enviar el sílabo")
+      showSendError(reason instanceof ApiError ? reason.message : "No se pudo enviar el sílabo")
     } finally {
       setProcessingAction(false)
     }
@@ -717,6 +756,7 @@ export default function TeacherSyllabusDetailPage() {
       setSignOpen(true)
       return
     }
+    if (goToWrongPart()) return
     if (emptyParts > 0) {
       void showFailingBlock()
       return
@@ -752,7 +792,10 @@ export default function TeacherSyllabusDetailPage() {
     try {
       setProcessingAction(true)
       setError(null)
-      if (!(await flushAutosave())) return false
+      if (!(await flushAutosave())) {
+        goToWrongPart()
+        return false
+      }
       setReplacing(true)
       showSyllabus((await request(syllabusRef.current.version_bloqueo)).syllabus)
       setValidationResults(NO_RESULTS)
@@ -958,7 +1001,7 @@ export default function TeacherSyllabusDetailPage() {
           {saveFailed && canEdit ? "Los últimos cambios no se guardaron" : ""}
         </span>
         {error ? (
-          <Alert className="feedback error" variant="destructive">
+          <Alert className="feedback error" variant="destructive" data-page-error="">
             <AlertTitle>No se pudo continuar</AlertTitle>
             <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
               <span>{error}</span>
