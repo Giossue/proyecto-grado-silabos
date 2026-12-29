@@ -52,6 +52,12 @@ describe("DeadlineBanner", () => {
     expect(banner({ state: "upcoming", days_until_start: 3 }, "bibliotecario").textContent).toBe("La elaboración de los sílabos inicia en 3 díasDeben quedar revisados y firmados hasta el 28 de septiembre de 2026")
   })
 
+  it("si el texto ocupa varias líneas en el celular, queda centrado y el icono va con el titular, no solo en una línea", () => {
+    const element = banner({})
+    expect(element).toHaveClass("justify-center", "text-center")
+    expect(element.querySelector("svg")!.parentElement!.textContent).toBe("Quedan 2 días para enviar sus sílabos a revisión")
+  })
+
   it("con el plazo vencido sale en rojo y dice a cada rol qué le queda", () => {
     const teacher = banner({ state: "overdue" })
     expect(teacher).toHaveClass("bg-destructive/10")

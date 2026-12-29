@@ -301,12 +301,12 @@ describe("POST /api/v1/coordination/academic/asignatura", () => {
     expect((await create("asignatura", { malla_id: MALLA, nombre: "X", cycle: 1, organization_unit: "otra", horas_ac: 1 })).json?.errors).toEqual({
       code: ["El campo código es obligatorio."],
       organization_unit: ["El valor seleccionado en unidad de organización curricular no es válido."],
-      creditos: ["El campo creditos es obligatorio."],
-      horas_pae: ["El campo horas pae es obligatorio."],
-      horas_aa: ["El campo horas aa es obligatorio."],
+      creditos: ["El campo CRED es obligatorio."],
+      horas_pae: ["El campo APE es obligatorio."],
+      horas_aa: ["El campo AA es obligatorio."],
     })
     expect((await create("asignatura", { ...subjectBody, code: "SW-B1-001" })).json?.errors).toEqual({ code: ["Ya existe una materia con ese código."] })
-    expect((await create("asignatura", { ...subjectBody, horas_ac: "48.5" })).json?.errors).toEqual({ horas_totales: ["El campo horas totales debe ser un número entero."] })
+    expect((await create("asignatura", { ...subjectBody, horas_ac: "48.5" })).json?.errors).toEqual({ horas_totales: ["La suma de ACD, APE y AA debe ser un número entero."] })
     const exceeded = await create("asignatura", { ...subjectBody, cycle: 5 })
     expect(exceeded.status).toBe(422)
     expect(exceeded.json?.errors).toEqual({ cycle: ["El ciclo excede la configuración de esta malla."] })
@@ -402,11 +402,11 @@ describe("POST /api/v1/coordination/academic/asignacion_docente", () => {
 
   it("validates the teacher and the parallel of the career", async () => {
     expect((await create("asignacion_docente", { user_id: "01a2cccc-0000-7000-8000-000000000001", parallel_id: OTHER_PARALLEL })).json?.errors).toEqual({
-      user_id: ["El valor seleccionado en usuario no es válido."],
+      user_id: ["El valor seleccionado en docente no es válido."],
       parallel_id: ["El valor seleccionado en paralelo no es válido."],
     })
     expect((await create("asignacion_docente", { user_id: "x" })).json?.errors).toEqual({
-      user_id: ["El campo usuario debe ser un UUID válido."],
+      user_id: ["El campo docente debe ser un UUID válido."],
       parallel_id: ["El campo paralelo es obligatorio."],
     })
   })

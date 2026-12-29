@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
 import { createProcess } from "@/api/processes"
 import { DatePicker } from "@/components/DatePicker"
+import { useInvalidFocus } from "@/components/domain/academic/useInvalidFocus"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogFooter } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
@@ -60,12 +61,12 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
   const startMinimum = form.starts_on > todayIso ? form.starts_on : todayIso
   const dueMinimum = form.starts_at > startMinimum ? form.starts_at : startMinimum
   const periodEnd = form.ends_on || undefined
-  const periodComplete = Boolean(form.starts_on && form.ends_on)
-  const processComplete = Boolean(form.starts_at && form.due_at)
+  const { form: formElement, focusInvalid } = useInvalidFocus()
   const periodCreated = createdPeriodId !== null
 
   const update = (key: keyof Form, value: string): void => {
     schemaForm.setValue(key, value)
+    schemaForm.clearErrors(key)
     if (key === "starts_on" && value && form.ends_on && form.ends_on < value) schemaForm.setValue("ends_on", "")
     if (key !== "starts_on" && key !== "ends_on") return
     const first = key === "starts_on" ? value : form.starts_on
@@ -82,13 +83,14 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
     },
   )
 
-  const handleFormSubmit = (event: FormEvent<HTMLFormElement>): void => {
+  const handleFormSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    if (step === 1) {
-      if (periodComplete) goTo(2)
+    if (step === 2) await submitOrReturn(event)
+    else if (await schemaForm.trigger(PERIOD_FIELDS)) {
+      goTo(2)
       return
     }
-    if (processComplete) void submitOrReturn(event)
+    focusInvalid()
   }
 
   const submit = async (): Promise<void> => {
@@ -123,7 +125,7 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
   return (
     <FormModal open={isOpen} onOpenChange={setOpen} triggerLabel="Nuevo periodo académico" title={heading.title} description={description}>
       {({ close }) => (
-        <form onSubmit={handleFormSubmit} noValidate>
+        <form ref={formElement} onSubmit={(event) => void handleFormSubmit(event)} noValidate>
           <FieldGroup>
             {failure ? <FeedbackAlert message={failure} /> : null}
             <div className="relative overflow-hidden">
@@ -179,12 +181,12 @@ export function ConvocationPeriodDialog({ open, onOpenChange, onSaved }: Convoca
                 </Button>
               )}
               {step === 1 ? (
-                <Button type="submit" disabled={!periodComplete}>
+                <Button type="submit">
                   Siguiente
                   <ArrowRight data-icon="inline-end" aria-hidden="true" />
                 </Button>
               ) : (
-                <Button type="submit" disabled={processing || !processComplete}>
+                <Button type="submit" disabled={processing}>
                   {processing ? <Spinner data-icon="inline-start" /> : <CalendarPlus data-icon="inline-start" aria-hidden="true" />}
                   Abrir proceso de sílabos
                 </Button>

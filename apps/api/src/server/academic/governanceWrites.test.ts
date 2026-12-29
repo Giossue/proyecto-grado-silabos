@@ -69,6 +69,11 @@ function deps(): GovernanceWriteDeps {
           lockPeriod: async (id) => periods.get(id) ?? null,
           lockActiveFaculty: async (id) => faculties.get(id)?.active === true,
           careersOfFaculty: async (id) => [...careers.values()].filter((career) => career.facultyId === id).map((career) => career.id),
+          lockPeriodCalendar: async () => void log.push("lock:periodos"),
+          crossingPeriod: async (startsOn, endsOn, except) => {
+            log.push(`crossing:${startsOn}:${endsOn}:${except}`)
+            return [...periods.values()].find((period) => period.id !== except && period.startsOn <= endsOn && period.endsOn >= startsOn) ?? null
+          },
           periodInProcess: async (id) => periods.get(id)?.running === true,
           periodFinalized: async (id) => finalizedPeriods.has(id),
           updateColumns: async (entity, id, columns) => void log.push(`update:${entity}:${id}:${JSON.stringify(columns)}`),
@@ -277,7 +282,26 @@ describe("POST /api/v1/admin/academic/{entity}", () => {
       ends_on: ["La fecha de fin debe ser igual o posterior a la fecha de inicio."],
     })
     expect((await create("periodo", { starts_on: "2027-02-30", ends_on: "2027-03-20" })).json?.errors).toEqual({ starts_on: ["El campo fecha de inicio debe ser una fecha válida."] })
-    expect((await create("periodo", { starts_on: "2027-01-04", ends_on: "2028-02-20" })).status).toBe(201)
+    expect((await create("periodo", { starts_on: "2027-04-05", ends_on: "2029-04-20" })).status).toBe(201)
+  })
+
+  it("rejects a period that shares even one day with another, naming it, and accepts one right before or after, of any length", async () => {
+    const crossing = { starts_on: ["Las fechas se cruzan con el periodo Noviembre-Marzo 2026-2027 (2 nov 2026 – 12 mar 2027)."] }
+    for (const [starts_on, ends_on] of [
+      ["2027-03-12", "2027-08-20"],
+      ["2026-06-01", "2026-11-02"],
+      ["2026-12-01", "2026-12-01"],
+      ["2026-01-01", "2028-01-01"],
+    ]) {
+      const answer = await create("periodo", { starts_on, ends_on })
+      expect(answer.status).toBe(422)
+      expect(answer.json?.errors).toEqual(crossing)
+    }
+    expect(created).toEqual([])
+    log = []
+    expect((await create("periodo", { starts_on: "2027-03-13", ends_on: "2027-03-13" })).status).toBe(201)
+    expect((await create("periodo", { starts_on: "2024-11-01", ends_on: "2026-11-01" })).status).toBe(201)
+    expect(log.slice(0, 4)).toEqual(["begin", "lock:periodos", "crossing:2027-03-13:2027-03-13:null", "commit"])
   })
 
   it("is forbidden for a coordinator and reads dates like the date rule and Carbon", async () => {
@@ -354,6 +378,25 @@ describe("PATCH /api/v1/admin/academic/{entity}/{record}", () => {
 })
 
 describe("PATCH /api/v1/admin/academic/periodo/{record}", () => {
+  const OTHER = "01a1c5bc-79d3-730d-84f4-000000000002"
+
+  it("rejects new dates that cross another period, without comparing it with itself", async () => {
+    periods.set(OTHER, { id: OTHER, code: "ABRIL-AGOSTO 2027", startsOn: "2027-04-05", endsOn: "2027-08-20", running: false })
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-04-05" })).json?.errors).toEqual({
+      starts_on: ["Las fechas se cruzan con el periodo ABRIL-AGOSTO 2027 (5 abr 2027 – 20 ago 2027)."],
+    })
+    expect(log.filter((entry) => entry.startsWith("update:"))).toEqual([])
+    log = []
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-09", ends_on: "2027-04-04" })).status).toBe(200)
+    expect(log.indexOf("lock:periodos")).toBeLessThan(log.indexOf(`crossing:2026-11-09:2027-04-04:${PERIOD}`))
+  })
+
+  it("saving a period that already crossed another without changing its dates is not blocked", async () => {
+    periods.set(OTHER, { id: OTHER, code: "ENERO-ABRIL 2027", startsOn: "2027-01-04", endsOn: "2027-04-20", running: false })
+    expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-12" })).status).toBe(200)
+    expect(log.some((entry) => entry.startsWith("crossing:"))).toBe(false)
+  })
+
   it("does not change the dates of a period whose process was finalized", async () => {
     finalizedPeriods.add(PERIOD)
     expect((await update("periodo", PERIOD, { starts_on: "2026-11-02", ends_on: "2027-03-19", confirm_purge: "1" })).json?.errors).toEqual({

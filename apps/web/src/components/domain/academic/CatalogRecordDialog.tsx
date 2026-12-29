@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react"
 import { createAcademicRecord } from "@/api/academic"
 import { DatePicker } from "@/components/DatePicker"
 import { FacultyLogoField } from "@/components/domain/academic/FacultyLogoField"
+import { useInvalidFocus } from "@/components/domain/academic/useInvalidFocus"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
@@ -49,8 +50,6 @@ const SHOWN_FIELDS: Record<GovernanceCatalogEntity, string[]> = {
 const recordSchema = (entity: GovernanceCatalogEntity, values: RecordForm) =>
   entity === "facultad" ? facultySchema({ updating: false }) : entity === "carrera" ? careerSchema({ updating: false }) : periodSchema({ startsOn: values.starts_on, creating: true })
 
-const filled = (...values: string[]): boolean => values.every((value) => String(value).trim() !== "")
-
 export function CatalogRecordDialog({ options, entity, disabled = false, showTrigger = true, open, onOpenChange, onSaved, onCreated }: CatalogRecordDialogProps) {
   const [isOpen, setOpen] = useModelOpen(open, onOpenChange)
   const [processing, setProcessing] = useState(false)
@@ -67,6 +66,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
   const minimumPeriodDate = useInstitutionToday()
   const minimumPeriodEndDate = form.starts_on || minimumPeriodDate
   const labels = LABELS[entity]
+  const { form: formElement, focusInvalid } = useInvalidFocus()
 
   useOpened(isOpen, () => {
     recordForm.reset(EMPTY_FORM)
@@ -74,12 +74,6 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
     setNewFacultyOpen(false)
     setCreatedFaculties([])
   })
-
-  const missingRequired = !{
-    facultad: filled(form.nombre),
-    carrera: filled(form.faculty_id, form.nombre, form.code),
-    periodo: filled(form.starts_on, form.ends_on),
-  }[entity]
 
   const setField = (key: keyof RecordForm, value: string): void => {
     recordForm.setValue(key, value)
@@ -122,10 +116,10 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
     if (disabled) return
     recordForm.clearErrors()
     if (entity === "facultad" && !logo) {
+      await recordForm.trigger()
       recordForm.setError("logo" as keyof RecordForm, { type: "client", message: "Cargue el logo de la facultad" })
-      return
-    }
-    await save(event)
+    } else await save(event)
+    focusInvalid()
   }
 
   const selectField = (key: keyof RecordForm, id: string, label: string, placeholder: string, items: { value: string; label: string }[], add?: { value: string; label: string; onSelect: () => void }) => (
@@ -193,7 +187,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
       description={labels.description}
     >
       {({ close }) => (
-        <form onSubmit={(event) => void submit(event)} noValidate>
+        <form ref={formElement} onSubmit={(event) => void submit(event)} noValidate>
           <FieldGroup>
             {failure ? <FeedbackAlert message={failure} /> : null}
             {entity === "facultad" ? (
@@ -261,7 +255,7 @@ export function CatalogRecordDialog({ options, entity, disabled = false, showTri
                 </Field>
               </div>
             ) : null}
-            <FormDialogActions close={close} processing={processing} disabled={missingRequired} icon={Plus} label={labels.submit} />
+            <FormDialogActions close={close} processing={processing} icon={Plus} label={labels.submit} />
           </FieldGroup>
         </form>
       )}

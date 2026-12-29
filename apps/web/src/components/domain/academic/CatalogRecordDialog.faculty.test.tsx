@@ -66,12 +66,17 @@ describe("Nueva facultad", () => {
     expect(saved.mock.calls).toEqual([["Facultad creada."]])
   })
 
-  it("sin los datos obligatorios no deja crear", async () => {
+  it("sin datos, el botón sigue encendido y al pulsarlo marca el nombre y el logo, con el foco en el nombre", async () => {
     await mountDialog()
 
-    expect(buttonWithText("Crear facultad")!.disabled).toBe(true)
-    await submit()
+    expect(buttonWithText("Crear facultad")!.disabled).toBe(false)
+    fireEvent.click(buttonWithText("Crear facultad")!)
+    await flush()
+
     expect(createAcademicRecord).not.toHaveBeenCalled()
+    expect(body().textContent).toContain("El campo nombre es obligatorio")
+    expect(body().textContent).toContain("Cargue el logo de la facultad")
+    expect(document.activeElement).toBe(body().querySelector("#catalog-name"))
   })
 
   it.each(formFailures("No se pudo crear la facultad. Inténtelo de nuevo"))("si %s, la ventana lo dice y no se cierra", async (_, reason, message) => {
@@ -93,6 +98,7 @@ describe("Nueva facultad", () => {
     await submit()
 
     expect(body().textContent).toContain("Cargue el logo de la facultad")
+    expect(document.activeElement).toBe(body().querySelector("[data-file-dropzone]"))
     expect(createAcademicRecord).not.toHaveBeenCalled()
   })
 })

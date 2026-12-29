@@ -246,14 +246,14 @@ export function CatalogEditDialog({
                   <FieldLabel htmlFor={`edit-starts-on-${recordId}`} required>
                     Fecha de inicio
                   </FieldLabel>
-                  <DatePicker id={`edit-starts-on-${recordId}`} value={form.starts_on} onValueChange={(value) => setField("starts_on", value)} required disabled={readOnly} />
+                  <DatePicker id={`edit-starts-on-${recordId}`} value={form.starts_on} onValueChange={(value) => setField("starts_on", value)} required disabled={readOnly} ariaInvalid={Boolean(errors.starts_on)} />
                   <FieldError errors={errors.starts_on} />
                 </Field>
                 <Field data-invalid={Boolean(errors.ends_on)}>
                   <FieldLabel htmlFor={`edit-ends-on-${recordId}`} required>
                     Fecha de fin
                   </FieldLabel>
-                  <DatePicker id={`edit-ends-on-${recordId}`} value={form.ends_on} onValueChange={(value) => setField("ends_on", value)} required disabled={readOnly} />
+                  <DatePicker id={`edit-ends-on-${recordId}`} value={form.ends_on} onValueChange={(value) => setField("ends_on", value)} required disabled={readOnly} ariaInvalid={Boolean(errors.ends_on)} />
                   <FieldError errors={errors.ends_on} />
                 </Field>
               </div>

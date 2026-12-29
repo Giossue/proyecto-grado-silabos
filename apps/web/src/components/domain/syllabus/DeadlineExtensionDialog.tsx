@@ -1,5 +1,6 @@
 "use client"
 
+import { parseDate } from "@internationalized/date"
 import { CalendarClock, RefreshCcw } from "lucide-react"
 import { useState } from "react"
 import { ApiError } from "@/api/client"
@@ -12,6 +13,7 @@ import { ProcessChangesDialog, type ProcessChanges } from "@/components/domain/s
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
+import { useInstitutionToday } from "@/composables/useInstitutionDate"
 import { useModelOpen, useOpened } from "@/composables/useModelOpen"
 import type { TemplateDraftImpact } from "@/api/template"
 import { impactLines, pendingLines, type PendingCounts } from "@/lib/processImpact"
@@ -25,6 +27,8 @@ type DeadlineExtensionDialogProps = {
   onOpenChange?: (open: boolean) => void
   onSaved?: (message: string) => void
 }
+
+const dayAfter = (value: string): string => parseDate(value.slice(0, 10)).add({ days: 1 }).toString()
 
 type Confirmation = ProcessChanges & { flags: Partial<DeadlineExtensionPayload> }
 
@@ -51,6 +55,9 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
   const dueErrors = [...(errorMessages(errors.due_at) ?? []), ...(errorMessages(errors.process) ?? [])]
   useOpened(isOpen, () => form.reset({ due_at: "" }))
 
+  const today = useInstitutionToday()
+  const afterCurrent = dayAfter(process.due_at)
+  const firstDay = afterCurrent > today ? afterCurrent : today
   const finalized = process.state === "cerrado"
   const submitLabel = finalized ? "Reabrir" : "Prorrogar entrega"
 
@@ -94,7 +101,7 @@ export function DeadlineExtensionDialog({ process, display = "button", open, onO
                 <FieldLabel htmlFor="extension-due" required>
                   Nueva fecha límite de entrega
                 </FieldLabel>
-                <DatePicker id="extension-due" value={dueAt} onValueChange={(value) => form.setValue("due_at", value)} required maxValue={process.extension_limit_on} ariaInvalid={errors.due_at !== undefined} />
+                <DatePicker id="extension-due" value={dueAt} onValueChange={(value) => form.setValue("due_at", value)} required minValue={firstDay} maxValue={process.extension_limit_on} ariaInvalid={errors.due_at !== undefined} />
                 <FieldError errors={dueErrors} />
               </Field>
               <FormDialogActions close={close} processing={processing} icon={CalendarClock} label={submitLabel} />

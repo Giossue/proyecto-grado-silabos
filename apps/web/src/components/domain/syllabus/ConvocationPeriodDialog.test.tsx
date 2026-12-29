@@ -15,7 +15,7 @@ vi.mock("@/api/processes", async (importOriginal) => ({ ...(await importOriginal
 
 vi.mock("@/components/DatePicker", () => ({
   DatePicker: (props: PickerProps) => (
-    <input data-date-picker data-min={props.minValue ?? ""} data-max={props.maxValue ?? ""} id={props.id} value={props.value ?? ""} aria-required={props.required ? "true" : undefined} onChange={(event) => props.onValueChange?.(event.target.value)} />
+    <input data-date-picker data-min={props.minValue ?? ""} data-max={props.maxValue ?? ""} id={props.id} value={props.value ?? ""} aria-required={props.required ? "true" : undefined} aria-invalid={props.ariaInvalid} onChange={(event) => props.onValueChange?.(event.target.value)} />
   ),
 }))
 
@@ -149,6 +149,48 @@ describe("ConvocationPeriodDialog", () => {
     unmount()
   })
 
+  const buttonNamed = (name: string): HTMLButtonElement => [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name)!
+  const press = async (name: string): Promise<void> => {
+    fireEvent.click(buttonNamed(name))
+    await flush()
+  }
+
+  it("«Siguiente» está siempre encendido: marca las fechas que faltan, con el foco en la primera, y el error se quita al elegirla", async () => {
+    const { unmount } = await mountDialog()
+    expect(buttonNamed("Siguiente").disabled).toBe(false)
+    await press("Siguiente")
+
+    expect(heading()).toEqual(PERIOD_STEP)
+    expect(document.body.textContent).toContain("El campo fecha de inicio es obligatorio")
+    expect(document.body.textContent).toContain("El campo fecha de fin es obligatorio")
+    expect(document.activeElement).toBe(pickers()[0])
+
+    choose(pickers()[0]!, "2026-10-05")
+    await flush()
+    expect(document.body.textContent).not.toContain("El campo fecha de inicio es obligatorio")
+    await press("Siguiente")
+    expect(document.activeElement).toBe(pickers()[1])
+    unmount()
+  })
+
+  it("«Abrir proceso de sílabos» está encendido sin fechas: las marca y no envía nada", async () => {
+    const { unmount } = await mountDialog()
+    choose(pickers()[0]!, "2026-10-05")
+    choose(pickers()[1]!, "2027-02-26")
+    await flush()
+    await press("Siguiente")
+    expect(heading()).toEqual(DRAFTING_STEP)
+    expect(document.body.textContent).not.toContain("es obligatorio")
+    expect(buttonNamed("Abrir proceso de sílabos").disabled).toBe(false)
+    await press("Abrir proceso de sílabos")
+
+    expect(document.body.textContent).toContain("El campo fecha de inicio es obligatorio")
+    expect(document.body.textContent).toContain("El campo fecha límite es obligatorio")
+    expect(document.activeElement).toBe(pickers()[0])
+    expect(api.createAcademicRecord).not.toHaveBeenCalled()
+    unmount()
+  })
+
   it("el primer paso aparece quieto al abrir y solo se desliza al cambiar de paso", async () => {
     const { unmount } = await mountDialog()
     const step = (): HTMLElement => document.querySelector<HTMLElement>('[data-slot="field-set"]')!
@@ -196,6 +238,29 @@ describe("ConvocationPeriodDialog", () => {
 
     expect(shownFailure()).toBe(message)
     expect(onSaved).not.toHaveBeenCalled()
+    unmount()
+  })
+
+  it("si las fechas se cruzan con otro periodo, vuelve al primer paso con el mensaje en la fecha de inicio, y se puede corregir", async () => {
+    api.createAcademicRecord
+      .mockRejectedValueOnce(new ApiError("Datos no válidos", 422, { starts_on: ["Las fechas se cruzan con el periodo OCTUBRE-MARZO 2026-2027 (1 oct 2026 – 31 mar 2027)."] }))
+      .mockResolvedValueOnce({ message: "Registro institucional creado.", id: "p1" })
+    api.createProcess.mockResolvedValue({ message: "Periodo académico abierto." })
+    const { unmount, onSaved } = await mountDialog()
+    await fillSteps()
+    await submitForm()
+
+    expect(heading()).toEqual(PERIOD_STEP)
+    expect(document.querySelector('[data-slot="field-error"]')!.textContent).toBe("Las fechas se cruzan con el periodo OCTUBRE-MARZO 2026-2027 (1 oct 2026 – 31 mar 2027)")
+    expect(document.activeElement).toBe(pickers()[0])
+    expect(api.createProcess).not.toHaveBeenCalled()
+
+    choose(pickers()[1]!, "2027-03-05")
+    await flush()
+    await submitForm()
+    expect(heading()).toEqual(DRAFTING_STEP)
+    await submitForm()
+    expect(onSaved.mock.calls).toEqual([["Periodo académico abierto."]])
     unmount()
   })
 

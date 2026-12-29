@@ -80,6 +80,25 @@ describe("pendientes de «Inicio»", () => {
     expect(screen.queryByText("Registrar la malla y sus materias")).toBeNull()
   })
 
+  it.each([
+    ["active", true],
+    ["paused", true],
+    ["overdue", true],
+    ["closed", false],
+  ])("con el proceso en «%s», los sílabos por revisar cuentan como pendientes: %s", async (state, counted) => {
+    vi.mocked(getDeadline).mockResolvedValue(deadline(state))
+    vi.mocked(getReviews).mockResolvedValue({ filters: { search: "", malla: null }, syllabi: page([{ id: "1", revision_id: "r1", subject: "Álgebra", teachers: ["Ana Torres"], submitted_at: "2026-12-20T15:00:00Z" }], 6) } as never)
+    vi.mocked(getDashboard).mockResolvedValue(dashboard([step("documents", "Subir los documentos de la carrera", false)]))
+    signAs("docente")
+    signAs("coordinador")
+    renderWithProviders(<HomePending />)
+
+    expect(await screen.findByText("Subir los documentos de la carrera")).toBeTruthy()
+    expect(screen.queryByText("Álgebra") !== null).toBe(counted)
+    expect(screen.queryByText("Ver los 6 sílabos por revisar") !== null).toBe(counted)
+    expect(screen.queryByText("Sílabos por revisar") !== null).toBe(counted)
+  })
+
   it("a Biblioteca le sale la bibliografía pendiente de verificar", async () => {
     vi.mocked(getLibraryReviews).mockResolvedValue({ filters: {}, reviews: page([{ revision_id: "r1", subject: "Algoritmos", career: "Software" }]) } as never)
     signAs("bibliotecario")

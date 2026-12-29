@@ -280,7 +280,7 @@ export function ParallelBulkActions({ items, parallelIds, shiftOptions, teacherU
               <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={busy || !addShift || !addTeacher}>
+              <Button type="submit" disabled={busy}>
                 {busy ? <Spinner data-icon="inline-start" /> : <Plus data-icon="inline-start" aria-hidden="true" />}
                 Agregar paralelos
               </Button>

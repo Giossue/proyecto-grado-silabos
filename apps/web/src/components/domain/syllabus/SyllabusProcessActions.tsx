@@ -8,8 +8,10 @@ import type { TemplateDraftImpact } from "@/api/template"
 import { TableActionsMenu } from "@/components/domain/TableActionsMenu"
 import { DeadlineExtensionDialog } from "@/components/domain/syllabus/DeadlineExtensionDialog"
 import { ProcessChangesDialog, type ProcessChanges } from "@/components/domain/syllabus/ProcessChangesDialog"
+import { countUnapprovedSyllabi } from "@/components/domain/syllabus/unapprovedSyllabi"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
+import { Spinner } from "@/components/ui/spinner"
 import { afterDialogExit, useShownWhileClosing } from "@/lib/dialogExit"
 import { impactLines } from "@/lib/processImpact"
 import { toast } from "@/lib/toast"
@@ -36,6 +38,14 @@ const QUESTIONS: Record<Asked, { title: string; description: string; label: stri
   },
 }
 
+type Unapproved = number | "contando" | "desconocido"
+
+const unapprovedNotice = (unapproved: Unapproved): string | null => {
+  if (unapproved === "desconocido") return "No se pudo consultar cuántos sílabos quedan sin aprobar"
+  if (unapproved === "contando" || unapproved === 0) return null
+  return unapproved === 1 ? "Queda 1 sílabo sin aprobar" : `Quedan ${unapproved} sílabos sin aprobar`
+}
+
 export type SyllabusProcessActionsHandle = { run: (key: ProcessActionKey) => void }
 
 type SyllabusProcessActionsProps = {
@@ -57,6 +67,15 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
   const [deadlineOpen, setDeadlineOpen] = useState(false)
   const [changes, setChanges] = useState<ProcessChanges | null>(null)
   const [asking, setAsking] = useState<Asked | null>(null)
+
+  const [unapproved, setUnapproved] = useState<Unapproved>("contando")
+
+  const ask = (key: Asked): void => {
+    setAsking(key)
+    if (key !== "cerrar") return
+    setUnapproved("contando")
+    countUnapprovedSyllabi(process.id).then(setUnapproved, () => setUnapproved("desconocido"))
+  }
 
   const begin = async (transition: Transition, confirmed = false): Promise<void> => {
     if (processing) return
@@ -81,7 +100,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
 
   const run = (key: ProcessActionKey): void => {
     if (key === "prorrogar" || key === "reabrir") setDeadlineOpen(true)
-    else if (key === "pausar" || key === "cerrar") setAsking(key)
+    else if (key === "pausar" || key === "cerrar") ask(key)
     else void begin(key)
   }
 
@@ -92,6 +111,8 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
   }
   const shown = useShownWhileClosing(asking)
   const question = shown ? QUESTIONS[shown] : null
+  const notice = shown === "cerrar" ? unapprovedNotice(unapproved) : null
+  const counting = shown === "cerrar" && unapproved === "contando"
   const QuestionIcon = question?.icon ?? Lock
   useImperativeHandle(ref, () => ({ run }))
 
@@ -101,7 +122,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
         <TableActionsMenu label={`Acciones para ${process.name}`}>
           {children}
           {process.state === "en_curso" ? (
-            <DropdownMenuItem disabled={processing} onSelect={() => setAsking("pausar")}>
+            <DropdownMenuItem disabled={processing} onSelect={() => ask("pausar")}>
               <Pause aria-hidden="true" />
               Pausar
             </DropdownMenuItem>
@@ -121,7 +142,7 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
           </DropdownMenuItem>
           {process.state !== "cerrado" ? <DropdownMenuSeparator /> : null}
           {process.state === "en_curso" || process.state === "pausado" ? (
-            <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => setAsking("cerrar")}>
+            <DropdownMenuItem variant="destructive" disabled={processing} onSelect={() => ask("cerrar")}>
               <Lock aria-hidden="true" />
               Finalizar
             </DropdownMenuItem>
@@ -133,12 +154,12 @@ export function SyllabusProcessActions({ process, menu = true, onCompleted, chil
         <AlertDialogContent data-process-ending={asking ?? undefined}>
           <AlertDialogHeader>
             <AlertDialogTitle>{question?.title}</AlertDialogTitle>
-            <AlertDialogDescription>{question?.description}</AlertDialogDescription>
+            <AlertDialogDescription>{notice ? `${notice}. ` : null}{question?.description}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction variant={shown === "pausar" ? "default" : "destructive"} onClick={confirmAsked}>
-              <QuestionIcon data-icon="inline-start" aria-hidden="true" />
+            <AlertDialogAction variant={shown === "pausar" ? "default" : "destructive"} disabled={counting} onClick={confirmAsked}>
+              {counting ? <Spinner data-icon="inline-start" /> : <QuestionIcon data-icon="inline-start" aria-hidden="true" />}
               {question?.label}
             </AlertDialogAction>
           </AlertDialogFooter>

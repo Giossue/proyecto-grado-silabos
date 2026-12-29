@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { type ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { NEW_PARALLELS_INCOMPLETE } from "@silabos/shared/schemas/academic"
 import { ParallelBulkActions } from "@/components/domain/academic/ParallelBulkActions"
 import { buttonWithText } from "@/components/domain/academic/academicTestUtils"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
@@ -138,7 +139,7 @@ describe("ParallelBulkActions", () => {
     expect(failed.mock.calls[0]).toEqual(["1 de 2 cambios aplicados. Física ya tiene los paralelos de la A a la D"])
   })
 
-  it("«Agregar paralelos» queda deshabilitado mientras falte la jornada o el docente", async () => {
+  it("«Agregar paralelos» sigue encendido y, si falta el docente, lo dice en vez de enviar", async () => {
     const actor = userEvent.setup()
     mountBar()
     await openAdd(actor)
@@ -146,7 +147,9 @@ describe("ParallelBulkActions", () => {
     fireEvent.click(add)
     await flush()
 
-    expect(add.disabled).toBe(true)
+    expect(add.disabled).toBe(false)
+    expect(document.body.querySelector('[role="dialog"] [role="alert"]')?.textContent).toContain(NEW_PARALLELS_INCOMPLETE)
+    expect(document.body.querySelector('button[aria-label="Docente de los nuevos paralelos"]')?.getAttribute("aria-invalid")).toBe("true")
     expect(api.createParallels).not.toHaveBeenCalled()
     expect(clear).not.toHaveBeenCalled()
   })

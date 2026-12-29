@@ -45,3 +45,20 @@ describe("governanceWriteTx career deactivation", () => {
     expect(statements.some(({ text }) => text.includes("sesiones_usuario"))).toBe(false)
   })
 })
+
+describe("governanceWriteTx period crossing", () => {
+  it("serializes with a transaction lock and looks for another period sharing any day", async () => {
+    const other = { id: FACULTY, code: "ABRIL-AGOSTO 2027", startsOn: "2027-04-05", endsOn: "2027-08-20" }
+    const { db, statements } = recordingDatabase((text) => (text.includes("from periodos_academicos") ? [other] : []))
+    const tx = governanceWriteTx(db, () => undefined, 0)
+    await tx.lockPeriodCalendar()
+    expect(await tx.crossingPeriod("2027-08-20", "2028-01-10", null)).toEqual(other)
+    await tx.crossingPeriod("2027-08-20", "2028-01-10", FACULTY)
+
+    expect(statements[0].text).toContain("pg_advisory_xact_lock")
+    expect(statements[1].text).toContain("fecha_inicio_periodo <= $1::date")
+    expect(statements[1].text).toContain("fecha_fin_periodo >= $2::date")
+    expect(statements[1].values).toEqual(["2028-01-10", "2027-08-20"])
+    expect(statements[2].values).toEqual(["2028-01-10", "2027-08-20", FACULTY])
+  })
+})

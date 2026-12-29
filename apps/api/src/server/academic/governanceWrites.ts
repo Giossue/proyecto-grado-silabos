@@ -40,6 +40,8 @@ export interface GovernanceWriteTx {
   lockFaculty(id: string): Promise<FacultyRow | null>
   lockCareer(id: string): Promise<CareerRow | null>
   lockPeriod(id: string): Promise<PeriodRow | null>
+  lockPeriodCalendar(): Promise<void>
+  crossingPeriod(startsOn: string, endsOn: string, except: string | null): Promise<PeriodRow | null>
   lockActiveFaculty(id: string): Promise<boolean>
   careersOfFaculty(facultyId: string): Promise<string[]>
   /** Si el periodo tiene su proceso abierto o en pausa. */
@@ -155,6 +157,18 @@ export function periodLabel(startsOn: string, endsOn: string): string {
   return `${MONTHS[startMonth - 1]}-${MONTHS[endMonth - 1]} ${year}`.toUpperCase()
 }
 
+function shortDay(value: string): string {
+  const [year, month, day] = value.split("-").map(Number)
+  return `${day} ${MONTHS[month - 1].slice(0, 3).toLowerCase()} ${year}`
+}
+
+async function assertPeriodIsFree(tx: GovernanceWriteTx, startsOn: string, endsOn: string, except: string | null): Promise<void> {
+  await tx.lockPeriodCalendar()
+  const other = await tx.crossingPeriod(startsOn, endsOn, except)
+  if (other === null) return
+  throw new Rejected(validationError({ starts_on: [`Las fechas se cruzan con el periodo ${other.code} (${shortDay(other.startsOn)} – ${shortDay(other.endsOn)}).`] }))
+}
+
 export function phpIntCast(value: PhpValue | undefined): number {
   if (typeof value === "number") return Math.trunc(value)
   if (typeof value === "boolean") return value ? 1 : 0
@@ -246,6 +260,7 @@ export async function createGovernanceRecord(request: Request, entity: string, d
       }
       const startsOn = input.starts_on as string
       const endsOn = input.ends_on as string
+      await assertPeriodIsFree(tx, startsOn, endsOn, null)
       return tx.createPeriod({ code: periodLabel(startsOn, endsOn), startsOn, endsOn })
     })
     return apiJson({ message: "Registro institucional creado.", id }, 201)
@@ -310,6 +325,7 @@ export async function updateGovernanceRecord(request: Request, entity: string, r
         if (await tx.periodFinalized(period.id)) throw new Rejected(validationError({ record: [FINALIZED_PERIOD] }))
         const startsOn = input.starts_on as string
         const endsOn = input.ends_on as string
+        if (startsOn !== period.startsOn || endsOn !== period.endsOn) await assertPeriodIsFree(tx, startsOn, endsOn, period.id)
         const columns: [string, unknown, unknown][] = [
           ["codigo_periodo_academico", period.code, periodLabel(startsOn, endsOn)],
           ["fecha_inicio_periodo", period.startsOn, startsOn],

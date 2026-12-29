@@ -44,6 +44,11 @@ describe("coordination review queue", () => {
     expect(where).not.toContain("envios_biblioteca")
   })
 
+  it("leaves out the syllabi of a closed process, which nobody can decide any more", () => {
+    const where = reviewConditions({ careerId: null, search: "" }).text.replace(/\s+/g, " ")
+    expect(where).toContain("proceso_abierto.estado_convocatoria_universidad <> 'cerrado'")
+  })
+
   it("searches by the name of the subject, not by its code", () => {
     const where = reviewConditions({ careerId: null, search: "redes" }).text
     expect(where).toContain("'subject'->>'name'")

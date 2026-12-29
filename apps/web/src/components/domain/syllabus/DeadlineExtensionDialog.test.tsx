@@ -164,6 +164,26 @@ describe("DeadlineExtensionDialog", () => {
     unmount()
   })
 
+  it.each([
+    ["el día siguiente al plazo vigente", "2099-11-30", "en_curso", "2099-12-01"],
+    ["también al reabrir uno finalizado", "2099-11-20", "cerrado", "2099-11-21"],
+  ] as const)("el primer día que se puede elegir es %s", async (_, due_at, state, first) => {
+    const { unmount } = mountDialog({ ...process(0, state), due_at, extension_limit_on: "2100-02-26" })
+    await flush()
+    expect(stubs.picker!.minValue).toBe(first)
+    unmount()
+  })
+
+  it("con el plazo ya vencido, el primer día que se puede elegir es hoy", async () => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date())
+    for (const state of ["en_curso", "cerrado"] as const) {
+      const { unmount } = mountDialog({ ...process(0, state), due_at: "2020-03-02" })
+      await flush()
+      expect(stubs.picker!.minValue).toBe(today)
+      unmount()
+    }
+  })
+
   it("en un proceso de sílabos abierto no habla de reabrir", async () => {
     const { unmount } = mountDialog()
     await flush()

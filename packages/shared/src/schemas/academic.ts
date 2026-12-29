@@ -130,18 +130,18 @@ export function subjectSchema(codeAvailable?: Exists) {
     position: nullableField("posición", [is.integer(), is.min(0), is.max(999)]),
     organization_unit: requiredField("unidad de organización curricular", [is.string(), is.oneOf(Object.keys(CURRICULAR_UNITS))]),
     modality: nullableField("modalidad", [is.string(), is.oneOf(STUDY_MODALITIES)]),
-    creditos: hours("creditos"),
-    horas_totales: requiredField("horas totales", [is.integer(), is.min(0), is.max(32767)]),
-    horas_ac: hours("horas ac"),
-    horas_pae: hours("horas pae"),
-    horas_aa: hours("horas aa"),
+    creditos: hours("CRED"),
+    horas_totales: requiredField("TOTAL", [is.integer("La suma de ACD, APE y AA debe ser un número entero."), is.min(0), is.max(32767)]),
+    horas_ac: hours("ACD"),
+    horas_pae: hours("APE"),
+    horas_aa: hours("AA"),
     generates_syllabus: sometimesField("generates syllabus", [is.boolean()]),
   })
 }
 
 export function teacherAssignmentSchema({ userExists, parallelExists }: { userExists?: Exists; parallelExists?: Exists } = {}) {
   return z.object({
-    user_id: requiredField("usuario", [is.uuid(), ...(userExists ? [is.existing(userExists)] : [])]),
+    user_id: requiredField("docente", [is.uuid(), ...(userExists ? [is.existing(userExists)] : [])]),
     parallel_id: requiredField("paralelo", [is.uuid(), ...(parallelExists ? [is.existing(parallelExists)] : [])]),
   })
 }

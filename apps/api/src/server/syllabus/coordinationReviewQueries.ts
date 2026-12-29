@@ -12,11 +12,15 @@ const REVISION_EXISTS = Prisma.sql`exists (select 1 from silabos silabo_revision
   and exists (select 1 from convocatorias_carreras convocatoria_revision where convocatoria_revision.convocatoria_carrera_id = silabo_revision.convocatoria_carrera_id
     and exists (select 1 from convocatorias_universidad proceso_revision where proceso_revision.convocatoria_universidad_id = convocatoria_revision.convocatoria_universidad_id)))`
 
+const PROCESS_NOT_CLOSED = convocationWhere(Prisma.sql`exists (select 1 from convocatorias_universidad proceso_abierto
+  where proceso_abierto.convocatoria_universidad_id = convocatoria_filtro.convocatoria_universidad_id and proceso_abierto.estado_convocatoria_universidad <> 'cerrado')`)
+
 export function reviewConditions(filters: { careerId: string | null; search: string; mallaId?: string | null }): Prisma.Sql {
   const conditions: Prisma.Sql[] = [
     convocationWhere(careerIs(Prisma.raw("convocatoria_filtro.carrera_id"), filters.careerId)),
     Prisma.sql`exists (select 1 from revisiones_silabo where silabos.silabo_id = revisiones_silabo.silabo_id and ${REVISION_EXISTS})`,
     IN_CURRENT_PERIOD,
+    PROCESS_NOT_CLOSED,
     SYLLABUS_EXISTS,
     Prisma.sql`silabos.estado_silabo = 'en_revision'`,
     Prisma.sql`exists (select 1 from revisiones_silabo where silabos.silabo_id = revisiones_silabo.silabo_id

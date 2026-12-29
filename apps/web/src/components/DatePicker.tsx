@@ -64,6 +64,7 @@ export function DatePicker({
   const today = useInstitutionCalendarDate()
   const start = minimum ?? today.cycle("year", -5)
   const end = maximum ?? today.cycle("year", 10)
+  const firstMonth = minimum && minimum.compare(today) > 0 ? minimum : maximum && maximum.compare(today) < 0 ? maximum : today
   const label = selected === undefined ? placeholder : formatter.format(toDate(selected))
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export function DatePicker({
             mode="single"
             selected={selected ? toDate(selected) : undefined}
             onSelect={select}
-            defaultMonth={toDate(selected ?? today)}
+            defaultMonth={toDate(selected ?? firstMonth)}
             captionLayout="dropdown"
             startMonth={toDate(start.set({ month: 1, day: 1 }))}
             endMonth={toDate(end.set({ month: 12, day: 31 }))}

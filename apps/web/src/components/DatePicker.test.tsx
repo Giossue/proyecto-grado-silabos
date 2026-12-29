@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react"
+import { fireEvent, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import { DatePicker } from "@/components/DatePicker"
 import { Button } from "@/components/ui/button"
@@ -35,5 +35,17 @@ describe("DatePicker obligatorio", () => {
     await flush()
 
     expect(document.getElementById("d")?.textContent).toContain("1 dic 2026")
+  })
+})
+
+describe("DatePicker con un primer día permitido", () => {
+  it("se abre en ese mes aunque todavía falte para llegar", async () => {
+    const year = new Date().getFullYear() + 2
+    renderWithProviders(<DatePicker id="d" minValue={`${year}-03-10`} />)
+    await flush()
+    fireEvent.click(document.getElementById("d")!)
+    await flush()
+
+    expect(screen.getByRole("grid").getAttribute("aria-label")).toBe(`marzo ${year}`)
   })
 })

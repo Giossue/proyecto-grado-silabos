@@ -268,12 +268,12 @@ describe("DELETE /api/v1/coordination/academic/curriculum/{curriculum}/subjects/
   it("refuses a subject with parallels or syllabi and says what it has", async () => {
     expect((await removeSubject(ALGORITHMS)).json?.errors).toEqual({
       subject: [
-        "No se puede eliminar «Algoritmos»: tiene 1 paralelo y 1 sílabo. Estos son registros de otros procesos, no las relaciones de la malla. Archívela para conservar el historial.",
+        "No se puede eliminar «Algoritmos»: tiene 1 paralelo y 1 sílabo. Para que no genere más sílabos, edítela y desactive «Puede generar sílabos».",
       ],
     })
     subjects[2].parallels = 3
     expect((await removeSubject(OOP)).json?.errors).toEqual({
-      subject: ["No se puede eliminar «Programación»: tiene 3 paralelos. Estos son registros de otros procesos, no las relaciones de la malla. Archívela para conservar el historial."],
+      subject: ["No se puede eliminar «Programación»: tiene 3 paralelos. Elimine antes sus paralelos en «Materias y asignaciones»."],
     })
     expect(await removeSubject("01a2cccc-0000-7000-8000-000000000001")).toMatchObject({ status: 404, text: '{"message":"No se encontró el registro."}' })
   })

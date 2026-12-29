@@ -11,7 +11,7 @@ import { FinalizedChangeNotice } from "../syllabus/finalizedChangeNotice"
 import { InProgressWork } from "../syllabus/inProgressWork"
 import { keepWorkOnLeaving } from "../syllabus/syllabusVersionStore"
 import { CAREERS_TABLE, FACULTIES_TABLE, PERIODS_TABLE, updateColumns, type TableColumns } from "./columnSql"
-import type { GovernanceWriteDeps, GovernanceWriteTx } from "./governanceWrites"
+import type { GovernanceWriteDeps, GovernanceWriteTx, PeriodRow } from "./governanceWrites"
 import { insertStoredObject } from "./supportDocumentWriteStore"
 
 const TABLES: Record<"facultad" | "carrera" | "periodo", [TableColumns, Prisma.Sql]> = {
@@ -19,6 +19,9 @@ const TABLES: Record<"facultad" | "carrera" | "periodo", [TableColumns, Prisma.S
   carrera: [CAREERS_TABLE, Prisma.raw('"carreras"."carrera_id"')],
   periodo: [PERIODS_TABLE, Prisma.raw('"periodos_academicos"."periodo_academico_id"')],
 }
+
+const PERIOD_COLUMNS = Prisma.sql`periodos_academicos.periodo_academico_id::text as id, periodos_academicos.codigo_periodo_academico as code,
+  to_char(periodos_academicos.fecha_inicio_periodo, 'YYYY-MM-DD') as "startsOn", to_char(periodos_academicos.fecha_fin_periodo, 'YYYY-MM-DD') as "endsOn"`
 
 function processWhere(...conditions: Prisma.Sql[]): Prisma.Sql {
   return Prisma.sql`exists (select proceso.convocatoria_universidad_id from convocatorias_universidad proceso
@@ -88,11 +91,21 @@ export function governanceWriteTx(db: Db, afterCommit: AfterCommit, now: number,
             carreras.nombre_carrera as name
           from carreras where carreras.carrera_id = ${id}::uuid limit 1 for update`,
       ),
-    async lockPeriod(id) {
-      return first<{ id: string; code: string; startsOn: string; endsOn: string }>(
+    async lockPeriodCalendar() {
+      await db.$executeRaw`select pg_advisory_xact_lock(hashtextextended(${"periodos_academicos:fechas"}, 0))`
+    },
+    crossingPeriod: (startsOn, endsOn, except) =>
+      first<PeriodRow>(
         db,
-        Prisma.sql`select periodos_academicos.periodo_academico_id::text as id, periodos_academicos.codigo_periodo_academico as code,
-            to_char(periodos_academicos.fecha_inicio_periodo, 'YYYY-MM-DD') as "startsOn", to_char(periodos_academicos.fecha_fin_periodo, 'YYYY-MM-DD') as "endsOn"
+        Prisma.sql`select ${PERIOD_COLUMNS} from periodos_academicos
+          where periodos_academicos.fecha_inicio_periodo <= ${endsOn}::date and periodos_academicos.fecha_fin_periodo >= ${startsOn}::date
+            ${except === null ? Prisma.empty : Prisma.sql`and periodos_academicos.periodo_academico_id <> ${except}::uuid`}
+          order by periodos_academicos.fecha_inicio_periodo asc limit 1`,
+      ),
+    async lockPeriod(id) {
+      return first<PeriodRow>(
+        db,
+        Prisma.sql`select ${PERIOD_COLUMNS}
           from periodos_academicos where periodos_academicos.periodo_academico_id = ${id}::uuid limit 1 for update`,
       )
     },

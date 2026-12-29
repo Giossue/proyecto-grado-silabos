@@ -55,9 +55,10 @@ describe("academic schemas", () => {
   })
 
   it("validate subjects, requirements and parallels", async () => {
-    expect(await schemaErrors(subjectSchema(), { code: "A1", nombre: "Mate", cycle: 1, organization_unit: "basica", creditos: "x", horas_totales: 1, horas_ac: -1, horas_pae: 1, horas_aa: 1 })).toEqual({
-      creditos: ["El campo creditos debe ser un número."],
-      horas_ac: ["El campo horas ac debe ser al menos 0."],
+    expect(await schemaErrors(subjectSchema(), { code: "A1", nombre: "Mate", cycle: 1, organization_unit: "basica", creditos: "x", horas_totales: 1.5, horas_ac: -1, horas_pae: 1, horas_aa: 1 })).toEqual({
+      creditos: ["El campo CRED debe ser un número."],
+      horas_totales: ["La suma de ACD, APE y AA debe ser un número entero."],
+      horas_ac: ["El campo ACD debe ser al menos 0."],
     })
     expect(await schemaErrors(requirementSchema({ subjectId: UUID, hasSubject: true }), { subject_id: UUID, requirement_id: UUID, type: "correquisito" })).toEqual({
       requirement_id: ["Los campos materia requisito y materia deben ser diferentes."],

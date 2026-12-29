@@ -20,9 +20,9 @@ vi.mock("@/api/academic", async (importOriginal) => ({ ...(await importOriginal<
 
 const pickers = vi.hoisted(() => ({ props: {} as Record<string, { value?: string; minValue?: string; onValueChange?: (value: string) => void }> }))
 vi.mock("@/components/DatePicker", () => ({
-  DatePicker: (props: { id: string; value?: string; minValue?: string; onValueChange?: (value: string) => void }) => {
+  DatePicker: (props: { id: string; value?: string; minValue?: string; ariaInvalid?: boolean; onValueChange?: (value: string) => void }) => {
     pickers.props[props.id] = props
-    return null
+    return <input readOnly id={props.id} aria-invalid={props.ariaInvalid} />
   },
 }))
 
@@ -205,21 +205,70 @@ describe("salida del formulario de creación", () => {
 })
 
 describe("botón de crear y errores de campo", () => {
-  it("«Crear carrera» sigue deshabilitado mientras falte la facultad, sin pedir modalidad", async () => {
+  it("«Crear carrera» está siempre encendido: sin facultad la marca, lleva el foco allí y al elegirla se quita el error", async () => {
+    vi.mocked(createAcademicRecord).mockReset()
     const actor = userEvent.setup()
     renderWithProviders(<Harness entity="carrera" />)
     await flush()
     fireEvent.change(document.body.querySelector("#catalog-career-name")!, { target: { value: "Software" } })
     fireEvent.change(document.body.querySelector("#catalog-code")!, { target: { value: "SW" } })
-        await flush()
-    const create = (): HTMLButtonElement => buttonWithText("Crear carrera")!
+    await flush()
 
-    expect(create().disabled).toBe(true)
-    await actor.click(screen.getByRole("combobox", { name: /Facultad/ }))
+    expect(buttonWithText("Crear carrera")!.disabled).toBe(false)
+    fireEvent.click(buttonWithText("Crear carrera")!)
+    await flush()
+    const faculty = screen.getByRole("combobox", { name: /Facultad/ })
+    expect(createAcademicRecord).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain("El campo facultad es obligatorio")
+    expect(document.activeElement).toBe(faculty)
+
+    await actor.click(faculty)
     await actor.click(await screen.findByRole("option", { name: "Ciencias" }))
     await flush()
-    expect(create().disabled).toBe(false)
+    expect(document.body.textContent).not.toContain("El campo facultad es obligatorio")
     expect(screen.queryByRole("combobox", { name: /Modalidad/ })).toBeNull()
+  })
+
+  it("el periodo sin fechas marca las dos y lleva el foco a la primera, cada vez que se pulsa", async () => {
+    vi.mocked(createAcademicRecord).mockReset()
+    renderWithProviders(<Harness entity="periodo" />)
+    await flush()
+
+    for (let turn = 0; turn < 2; turn += 1) {
+      const create = buttonWithText("Crear periodo")!
+      expect(create.disabled).toBe(false)
+      create.focus()
+      fireEvent.click(create)
+      await flush()
+      expect(document.body.textContent).toContain("El campo fecha de inicio es obligatorio")
+      expect(document.body.textContent).toContain("El campo fecha de fin es obligatorio")
+      expect(document.activeElement?.id).toBe("catalog-starts-on")
+    }
+    expect(createAcademicRecord).not.toHaveBeenCalled()
+  })
+
+  it("un periodo que se cruza con otro muestra el mensaje en la fecha de inicio", async () => {
+    vi.mocked(createAcademicRecord).mockReset().mockRejectedValue(new ApiError("Datos no válidos", 422, { starts_on: ["Las fechas se cruzan con el periodo ABRIL-AGOSTO 2027 (5 abr 2027 – 20 ago 2027)."] }))
+    renderWithProviders(<Harness entity="periodo" />)
+    await flush()
+    act(() => pickers.props["catalog-starts-on"]!.onValueChange!("2027-08-01"))
+    act(() => pickers.props["catalog-ends-on"]!.onValueChange!("2027-12-18"))
+    fireEvent.click(buttonWithText("Crear periodo")!)
+    await flush()
+
+    expect(document.querySelector('[data-slot="field-error"]')!.textContent).toBe("Las fechas se cruzan con el periodo ABRIL-AGOSTO 2027 (5 abr 2027 – 20 ago 2027)")
+    expect(document.activeElement?.id).toBe("catalog-starts-on")
+  })
+
+  it("el botón solo se apaga mientras se envía", async () => {
+    vi.mocked(createAcademicRecord).mockReset().mockReturnValue(new Promise(() => undefined))
+    renderWithProviders(<Harness entity="carrera" />)
+    await flush()
+    await fillCareer()
+    fireEvent.click(buttonWithText("Crear carrera")!)
+    await flush()
+
+    expect(buttonWithText("Crear carrera")!.disabled).toBe(true)
   })
 
   it("la carrera nueva no pide ciclos ni los envía: la malla se crea después", async () => {

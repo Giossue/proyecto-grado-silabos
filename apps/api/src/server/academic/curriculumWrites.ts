@@ -157,10 +157,8 @@ export function deleteCurriculumSubject(request: Request, curriculumId: string, 
       const blockers: string[] = []
       if (parallels > 0) blockers.push(parallels === 1 ? "1 paralelo" : `${parallels} paralelos`)
       if (syllabi > 0) blockers.push(syllabi === 1 ? "1 sílabo" : `${syllabi} sílabos`)
-      throw invalid(
-        "subject",
-        `No se puede eliminar «${subject.name}»: tiene ${blockers.join(" y ")}. Estos son registros de otros procesos, no las relaciones de la malla. Archívela para conservar el historial.`,
-      )
+      const option = syllabi > 0 ? "Para que no genere más sílabos, edítela y desactive «Puede generar sílabos»." : "Elimine antes sus paralelos en «Materias y asignaciones»."
+      throw invalid("subject", `No se puede eliminar «${subject.name}»: tiene ${blockers.join(" y ")}. ${option}`)
     }
     await tx.deleteSubject(subject.id)
     await confirmedSync(tx, context, input)

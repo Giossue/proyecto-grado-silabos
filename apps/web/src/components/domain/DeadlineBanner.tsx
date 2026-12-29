@@ -70,10 +70,12 @@ export function DeadlineBanner({ deadline, audience, ...props }: { deadline: Das
 
 export function NoticeStrip({ notice, overdue = false, flashing = false, ...props }: { notice: Notice; overdue?: boolean; flashing?: boolean; ref?: Ref<HTMLDivElement>; "data-tour"?: string }) {
   return (
-    <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-sm sm:px-6", flashing && "notice-flash", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
-      <CalendarClock className={cn("size-4 shrink-0", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
-      <span className="font-medium">{notice.headline}</span>
-      {notice.detail ? <span className={overdue ? "" : "text-notice-foreground/80"}>{notice.detail}</span> : null}
+    <div {...props} role="status" className={cn("flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b px-4 py-2.5 text-center text-sm sm:px-6", flashing && "notice-flash", overdue ? "border-destructive/30 bg-destructive/10 text-destructive-text" : "border-notice-border bg-notice text-notice-foreground")}>
+      <span className="font-medium text-balance">
+        <CalendarClock className={cn("mr-3 inline size-4 align-text-bottom", overdue ? "text-destructive-text" : "text-warning-soft-foreground")} aria-hidden="true" />
+        {notice.headline}
+      </span>
+      {notice.detail ? <span className={cn("text-balance", !overdue && "text-notice-foreground/80")}>{notice.detail}</span> : null}
     </div>
   )
 }

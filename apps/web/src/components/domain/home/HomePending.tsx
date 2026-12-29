@@ -126,7 +126,8 @@ function TeacherPending() {
 function CoordinationPending() {
   const query = useQuery(coordinationQueueQuery(1, ""))
   const setup = useSetupGroup("coordinador", "Configuración de la carrera")
-  const queue = query.data?.syllabi
+  const { deadline, pending } = useDeadline()
+  const queue = deadline?.state === "closed" ? undefined : query.data?.syllabi
   const items = (queue?.data ?? []).slice(0, SHOWN).map((review) => ({
     key: review.revision_id,
     title: review.subject,
@@ -138,7 +139,7 @@ function CoordinationPending() {
   return (
     <PendingCard
       groups={[{ label: "Sílabos por revisar", items, more }, setup.group]}
-      loading={query.isPending || !setup.settled}
+      loading={query.isPending || pending || !setup.settled}
       error={queryErrorMessage(query, "No se pudieron cargar sus pendientes")}
       onRetry={() => void query.refetch()}
     />

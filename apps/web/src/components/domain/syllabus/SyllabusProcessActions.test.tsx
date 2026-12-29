@@ -3,6 +3,7 @@ import { createRef, type ReactNode } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
 import { transitionProcess, type SyllabusProcess } from "@/api/processes"
+import { countUnapprovedSyllabi } from "@/components/domain/syllabus/unapprovedSyllabi"
 import { SyllabusProcessActions, type SyllabusProcessActionsHandle } from "@/components/domain/syllabus/SyllabusProcessActions"
 import { DIALOG_EXIT_MS } from "@/lib/dialogExit"
 import { toast } from "@/lib/toast"
@@ -17,6 +18,8 @@ const stubs = vi.hoisted(() => ({
 vi.mock("@/api/processes", () => ({
   transitionProcess: vi.fn(),
 }))
+
+vi.mock("@/components/domain/syllabus/unapprovedSyllabi", () => ({ countUnapprovedSyllabi: vi.fn() }))
 
 vi.mock("@/lib/toast", () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }))
 
@@ -84,6 +87,7 @@ describe("SyllabusProcessActions", () => {
 
   beforeEach(() => {
     vi.mocked(transitionProcess).mockReset()
+    vi.mocked(countUnapprovedSyllabi).mockReset().mockResolvedValue(0)
   })
 
   it.each(["menú", "botón de la tarjeta"])("pausar desde el %s pide confirmación y solo pausa al confirmar", async (from) => {
@@ -145,6 +149,44 @@ describe("SyllabusProcessActions", () => {
     await flush()
     expect(transitionProcess).toHaveBeenCalledWith("process-1", "cerrar")
     expect(view.onCompleted.mock.calls).toEqual([["Periodo académico cerrado."]])
+  })
+
+  const askToFinish = async (view: Mounted): Promise<string> => {
+    fireEvent.click(menuItem(view, "Finalizar")!)
+    await flush()
+    return document.body.querySelector('[role="alertdialog"]')!.textContent!
+  }
+
+  it.each([
+    [12, "Quedan 12 sílabos sin aprobar"],
+    [1, "Queda 1 sílabo sin aprobar"],
+  ])("al finalizar con %i sin aprobar, la confirmación lo dice", async (total, expected) => {
+    vi.mocked(countUnapprovedSyllabi).mockResolvedValue(total)
+    expect(await askToFinish(mountActions(openProcess()))).toContain(expected)
+    expect(countUnapprovedSyllabi).toHaveBeenCalledExactlyOnceWith("process-1")
+  })
+
+  it("al finalizar con todos aprobados no habla de sílabos sin aprobar", async () => {
+    expect(await askToFinish(mountActions(openProcess()))).not.toContain("sin aprobar")
+  })
+
+  it("mientras cuenta no deja finalizar; si no se puede contar lo dice y deja seguir", async () => {
+    let fail: (reason: Error) => void = () => undefined
+    vi.mocked(countUnapprovedSyllabi).mockReturnValue(new Promise((_, reject) => (fail = reject)))
+    await askToFinish(mountActions(openProcess()))
+    expect(confirmButton("Finalizar")!.disabled).toBe(true)
+
+    await act(async () => fail(new TypeError("Failed to fetch")))
+    await flush()
+    expect(document.body.querySelector('[role="alertdialog"]')!.textContent).toContain("No se pudo consultar cuántos sílabos quedan sin aprobar")
+    expect(confirmButton("Finalizar")!.disabled).toBe(false)
+  })
+
+  it("pausar no consulta los sílabos sin aprobar", async () => {
+    fireEvent.click(menuItem(mountActions(openProcess()), "Pausar")!)
+    await flush()
+    expect(countUnapprovedSyllabi).not.toHaveBeenCalled()
+    expect(confirmButton("Pausar")!.disabled).toBe(false)
   })
 
   it("un periodo académico pausado también ofrece finalizar", () => {
