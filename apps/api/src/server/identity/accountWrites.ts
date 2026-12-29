@@ -129,7 +129,7 @@ export function careerExists(deps: IdentityWriteDeps): ExistsCheck {
 }
 
 export function uniqueEmail(deps: IdentityWriteDeps, ignore: string | null): UniqueCheck {
-  return async (value) => !(await deps.accounts.emailTaken(stringOf(value), ignore))
+  return async (value) => !(await deps.accounts.emailTaken(stringOf(value).toLowerCase(), ignore))
 }
 
 export function uniqueIdNumber(deps: IdentityWriteDeps, ignore: string | null): UniqueCheck {

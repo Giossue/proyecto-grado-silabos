@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react"
 import { Controller } from "react-hook-form"
 import { removeManagedUserRole, updateManagedUser, type ManagedUser } from "@/api/admin-users"
 import { ApiError } from "@/api/client"
+import { EmailInput } from "@/components/domain/EmailInput"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { CoordinatorReplacementConfirm } from "@/components/domain/identity/CoordinatorReplacementConfirm"
@@ -154,7 +155,7 @@ export function ManagedUserEditForm({ user, roles, careers, onSaved, onCancel, o
                 <FieldLabel htmlFor={`managed-edit-email-${user.id}`} required>
                   Correo institucional
                 </FieldLabel>
-                <Input {...field} id={`managed-edit-email-${user.id}`} type="email" aria-required="true" disabled={!user.pending_activation} />
+                <EmailInput {...field} id={`managed-edit-email-${user.id}`} aria-required="true" disabled={!user.pending_activation} />
                 <FieldError errors={errorMessages(fieldState.error)} />
               </Field>
             )}

@@ -6,10 +6,10 @@ import { useState } from "react"
 import { Controller } from "react-hook-form"
 import { requestPasswordRecovery } from "@/api/session"
 import { InputError } from "@/components/InputError"
+import { EmailInput } from "@/components/domain/EmailInput"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { Button } from "@/components/ui/button"
 import { Field } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Spinner } from "@/components/ui/spinner"
 import { AuthSplitLayout } from "@/layouts/auth/AuthSplitLayout"
@@ -48,7 +48,7 @@ export default function PasswordRecoveryPage() {
                 name="email"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <Input {...field} id="recovery-email" type="email" autoComplete="username" spellCheck={false} maxLength={254} aria-required="true" placeholder="Ej. nombre@ueb.edu.ec" aria-invalid={fieldState.invalid} />
+                  <EmailInput {...field} id="recovery-email" autoComplete="username" maxLength={254} aria-required="true" placeholder="Ej. nombre@ueb.edu.ec" aria-invalid={fieldState.invalid} />
                 )}
               />
               <InputError message={fieldMessage(errors, "email")} />

@@ -7,10 +7,10 @@ import { Controller } from "react-hook-form"
 import { getAuthProviders, login } from "@/api/session"
 import { PasswordInput } from "@/components/PasswordInput"
 import { TextLink } from "@/components/TextLink"
+import { EmailInput } from "@/components/domain/EmailInput"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { AuthSplitLayout } from "@/layouts/auth/AuthSplitLayout"
 import { consumeIntendedRoute } from "@/lib/intended-route"
@@ -79,7 +79,7 @@ export default function LoginPage() {
             render={({ field, fieldState }) => (
               <Field data-invalid={fieldState.invalid}>
                 <FieldLabel htmlFor="email" required>Correo institucional</FieldLabel>
-                <Input {...field} id="email" type="email" aria-required="true" autoComplete="username" spellCheck={false} placeholder="Ej. nombre@ueb.edu.ec" aria-invalid={fieldState.invalid} />
+                <EmailInput {...field} id="email" aria-required="true" autoComplete="username" placeholder="Ej. nombre@ueb.edu.ec" aria-invalid={fieldState.invalid} />
                 <FieldError errors={errorMessages(fieldState.error)} />
               </Field>
             )}

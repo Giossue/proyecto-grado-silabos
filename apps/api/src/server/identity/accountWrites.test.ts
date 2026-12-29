@@ -118,6 +118,14 @@ describe("POST /api/v1/admin/users", () => {
     expect(test.identity.accounts).toHaveLength(4)
   })
 
+  it("un correo que ya existe se reconoce aunque se escriba en mayúsculas, al crear y al editar", async () => {
+    const test = seeded()
+    const created = await create(test, { nombres: "Ana", apellidos: "Paz", correo_electronico: "DOCENTE@Silabos.TEST", cedula: "0102030400", role_code: "bibliotecario" })
+    expect([created.status, (await created.json()).errors]).toEqual([422, { correo_electronico: ["Ya existe una cuenta con este correo."] }])
+    const edited = await update(test, PENDING, { nombre: "Pendiente Demo", correo_electronico: "DOCENTE@Silabos.TEST" })
+    expect([edited.status, (await edited.json()).errors]).toEqual([422, { correo_electronico: ["Ya existe otra cuenta con este correo."] }])
+  })
+
   it("reports the name columns, the repeated email and the forbidden fields like Laravel", async () => {
     const test = seeded()
     const response = await create(test, { nombres: "Ana2", apellidos: "", correo_electronico: "docente@silabos.test", cedula: "0102030400", role_code: "rector", nombre: "X", faculty_id: "f" })

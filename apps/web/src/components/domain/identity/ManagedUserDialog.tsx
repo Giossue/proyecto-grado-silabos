@@ -6,6 +6,7 @@ import { Controller } from "react-hook-form"
 import { createManagedUser } from "@/api/admin-users"
 import { createCareerTeacher } from "@/api/career-academics"
 import { ApiError } from "@/api/client"
+import { EmailInput } from "@/components/domain/EmailInput"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FormDialogActions } from "@/components/domain/FormDialogActions"
 import { FormModal } from "@/components/domain/FormModal"
@@ -131,7 +132,7 @@ export function ManagedUserDialog({ roles = [], careers = [], teacherCareer = nu
                     <FieldLabel htmlFor="managed-user-email" required>
                       Correo institucional
                     </FieldLabel>
-                    <Input {...field} id="managed-user-email" type="email" placeholder="Ej. ana.perez@ueb.edu.ec" aria-required="true" />
+                    <EmailInput {...field} id="managed-user-email" placeholder="Ej. ana.perez@ueb.edu.ec" aria-required="true" />
                     <FieldError errors={errorMessages(fieldState.error)} />
                   </Field>
                 )}
