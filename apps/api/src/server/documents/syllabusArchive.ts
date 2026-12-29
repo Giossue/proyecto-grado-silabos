@@ -4,6 +4,7 @@ import type { AppSession } from "../auth/types"
 import { requestInput } from "../http/input"
 import { forbidden, jsonError, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
+import { institutionTimezone } from "../shared/clock"
 import { mayView, type SyllabusFacts } from "../syllabus/policy"
 
 export type ArchivedSyllabus = SyllabusFacts & { subject: string; parallel: string; career: string; period: string; path: string | null }
@@ -39,6 +40,11 @@ export function archiveNames(syllabi: Pick<ArchivedSyllabus, "subject" | "parall
   })
 }
 
+function institutionClock(now: Date): Date {
+  const wall = new Intl.DateTimeFormat("sv-SE", { timeZone: institutionTimezone(), dateStyle: "short", timeStyle: "medium" }).format(now)
+  return new Date(`${wall.replace(" ", "T")}Z`)
+}
+
 async function storedPdfs(syllabi: ArchivedSyllabus[], read: SyllabusArchiveDeps["read"]): Promise<{ syllabus: ArchivedSyllabus; pdf: Buffer }[]> {
   const found: { syllabus: ArchivedSyllabus; pdf: Buffer }[] = []
   for (let start = 0; start < syllabi.length; start += READS_AT_ONCE) {
@@ -69,7 +75,8 @@ export async function syllabusArchiveFor(request: Request, session: AppSession, 
   if (ready.length === 0) return jsonError(409, NOT_READY)
   const names = archiveNames(ready.map(({ syllabus }) => syllabus))
   const zip = new JSZip()
-  ready.forEach(({ pdf }, index) => zip.file(names[index], pdf, { createFolders: false }))
+  const date = institutionClock(new Date())
+  ready.forEach(({ pdf }, index) => zip.file(names[index], pdf, { createFolders: false, date }))
   const bytes = await zip.generateAsync({ type: "uint8array", compression: "STORE" })
   return new Response(new Uint8Array(bytes), {
     status: 200,

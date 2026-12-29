@@ -62,6 +62,7 @@ const SUBJECT_ORDER = Prisma.raw(`COALESCE((silabos.datos_academicos_silabo->'su
 type ProcessFacts = TeacherSyllabusRow["process"]
 
 async function processFacts(executor: Db, ids: string[]): Promise<Map<string, ProcessFacts>> {
+  if (ids.length === 0) return new Map()
   const rows = await rowsOf<ProcessFacts & { id: string }>(
     executor,
     Prisma.sql`select silabos.silabo_id::text as id, convocatoria.estado_convocatoria_carrera as "convocationState",

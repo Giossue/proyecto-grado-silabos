@@ -107,6 +107,20 @@ describe("TeacherSyllabiPage", () => {
     expect(list(container)).toHaveClass("lg:grid-cols-3", "xl:grid-cols-4")
   })
 
+  it("con una página que no existe vuelve a la última", async () => {
+    navigation.reset("/docente/mis-silabos?page=99")
+    vi.mocked(getTeacherSyllabi).mockImplementation(async ({ page = 1 } = {}) => ({
+      ...syllabi,
+      syllabi: { ...syllabi.syllabi, data: page > 2 ? [] : syllabi.syllabi.data, current_page: page, last_page: 2, total: 16 },
+    }))
+    const { container } = await mountPage()
+    await flush()
+
+    expect(vi.mocked(getTeacherSyllabi).mock.calls.map(([asked]) => asked?.page)).toEqual([99, 2])
+    expect(list(container).textContent).toContain("Álgebra Lineal")
+    expect(container.textContent).not.toContain("Ningún sílabo coincide")
+  })
+
   it("muestra la paginación cuando hay más de una página", async () => {
     vi.mocked(getTeacherSyllabi).mockResolvedValue({ ...syllabi, syllabi: { ...syllabi.syllabi, last_page: 2, total: 30, from: 1, to: 15 } })
     const { container } = await mountPage()

@@ -7,6 +7,7 @@ import { isRecord } from "../configuration/phpValues"
 import { fieldResponseNormalize } from "../configuration/fieldResponses"
 import { assertAnswerLimits, TemplateValidationError, type TemplateDefinition } from "../configuration/templateRuntime"
 import { HttpFailure, modelNotFoundResponse } from "../http/failures"
+import { cleanJson } from "../http/input"
 import { MODELS } from "../http/models"
 import { apiJson, forbidden, validationError } from "../http/responses"
 import { validateSchema } from "../http/schemaValidation"
@@ -23,7 +24,7 @@ type SavedAnswer = { valor: unknown; state: string; version: number; savedAt: nu
 
 async function jsonInput(request: Request): Promise<Record<string, unknown>> {
   try {
-    const decoded: unknown = JSON.parse(await request.text())
+    const decoded = cleanJson(JSON.parse(await request.text()))
     return isRecord(decoded) ? decoded : {}
   } catch {
     return {}

@@ -1,5 +1,5 @@
 import { apiJson } from "../http/responses"
-import { requestInput, phpQuery, type PhpArray } from "../http/input"
+import { requestInput, phpQuery, storableText, type PhpArray } from "../http/input"
 
 export type UploadedFile = { originalName: string; clientMimeType: string; bytes: Buffer }
 
@@ -63,7 +63,7 @@ export async function multipartInput(request: Request): Promise<MultipartInput> 
       continue
     }
     if (name.includes("[")) continue
-    files[name] = value.name === "" ? null : { originalName: clientBasename(value.name), clientMimeType: value.type, bytes: Buffer.from(await value.arrayBuffer()) }
+    files[name] = value.name === "" ? null : { originalName: storableText(clientBasename(value.name)), clientMimeType: value.type, bytes: Buffer.from(await value.arrayBuffer()) }
   }
   const query = phpQuery(new URL(request.url))
   const body = phpQuery(new URL(`http://localhost/?${text.toString()}`))

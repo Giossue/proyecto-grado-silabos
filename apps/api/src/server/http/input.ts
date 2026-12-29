@@ -1,4 +1,7 @@
 import { trimInput } from "./request"
+import { storableText } from "./storableText"
+
+export { storableText }
 
 export type PhpArray = { [key: string]: PhpValue }
 export type PhpValue = string | number | boolean | null | PhpArray
@@ -40,7 +43,17 @@ function matchesPattern([first, ...rest]: string[], key: string): boolean {
 
 const VERBATIM = /^(block_code|variables|presets|contenidos_predefinidos)(\.|$)/u
 
-function cleanString(value: string, key: string): string | null {
+const AS_SENT = /^(current_password|password|password_confirmation|token|signature)(\.|$)/u
+
+export function cleanJson(value: unknown): unknown {
+  if (typeof value === "string") return storableText(value)
+  if (Array.isArray(value)) return value.map(cleanJson)
+  if (typeof value !== "object" || value === null) return value
+  return Object.fromEntries(Object.entries(value).map(([name, item]) => [storableText(name), cleanJson(item)]))
+}
+
+function cleanString(raw: string, key: string): string | null {
+  const value = AS_SENT.test(key) ? raw : storableText(raw)
   if (VERBATIM.test(key)) return value
   const trimmed = UNTRIMMED.some((pattern) => matchesPattern(pattern, key)) ? value : trimInput(value)
   return trimmed === "" ? null : trimmed
@@ -51,7 +64,7 @@ function toPhp(value: unknown, key: string): PhpValue {
   if (typeof value === "string") return cleanString(value, key)
   if (typeof value === "number" || typeof value === "boolean" || value === null) return value
   if (Array.isArray(value)) return Object.fromEntries(value.map((item, index) => [String(index), toPhp(item, child(String(index)))]))
-  if (typeof value === "object") return Object.fromEntries(Object.entries(value).filter(([name]) => name !== "__proto__").map(([name, item]) => [name, toPhp(item, child(name))]))
+  if (typeof value === "object") return Object.fromEntries(Object.entries(value).map(([name, item]) => [storableText(name), item] as const).filter(([name]) => name !== "__proto__").map(([name, item]) => [name, toPhp(item, child(name))]))
   return null
 }
 
@@ -93,8 +106,9 @@ const LONGEST_NAME = 1000
 export function phpQuery(url: URL): PhpArray {
   const result: PhpArray = {}
   const indexes = new NextIndexes()
-  for (const [rawName, rawValue] of url.searchParams) {
-    if (rawName.length > LONGEST_NAME) continue
+  for (const [sentName, rawValue] of url.searchParams) {
+    if (sentName.length > LONGEST_NAME) continue
+    const rawName = storableText(sentName)
     const value = cleanString(rawValue, rawName.replace(/\[([^\]]*)\]/g, ".$1"))
     const open = rawName.indexOf("[")
     const segments: string[] = []

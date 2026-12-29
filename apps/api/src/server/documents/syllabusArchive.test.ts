@@ -1,6 +1,6 @@
 // @vitest-environment node
 import JSZip from "jszip"
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { AppSession } from "../auth/types"
 import { archiveNames, OMITTED_HEADER, syllabusArchiveFor, type ArchivedSyllabus, type SyllabusArchiveDeps } from "./syllabusArchive"
 
@@ -47,12 +47,20 @@ describe("POST exports/syllabi", () => {
     broken = []
   })
 
+  afterEach(() => void vi.useRealTimers())
+
   it("gives a zip with the stored PDF of each chosen syllabus, named by subject and section", async () => {
     const response = await ask([id(1), id(2)])
     expect(response.status).toBe(200)
     expect(response.headers.get("content-type")).toBe("application/zip")
     expect(response.headers.get(OMITTED_HEADER)).toBe("0")
     expect(await contents(response)).toEqual({ "Bases de Datos - Paralelo A.pdf": "%PDF silabos/1.pdf", "Cálculo - Paralelo B.pdf": "%PDF silabos/2.pdf" })
+  })
+
+  it("dates the files with the clock of the institution", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-30T02:15:30Z"), toFake: ["Date"] })
+    const zip = await JSZip.loadAsync(await (await ask([id(1)])).arrayBuffer())
+    expect(Object.values(zip.files)[0]!.date.toISOString()).toBe("2026-12-29T21:15:30.000Z")
   })
 
   it("leaves out and counts the ones not approved, without PDF or whose file cannot be read", async () => {

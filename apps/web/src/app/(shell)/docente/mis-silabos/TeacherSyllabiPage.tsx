@@ -55,7 +55,10 @@ export default function TeacherSyllabiPage() {
   const [filters, setFilters] = useState<Filters>(initial.filters)
   const [applied, setApplied] = useState(initial)
   const query = useQuery({ ...teacherSyllabiQuery(applied.page, applied.filters), placeholderData: keepPreviousData })
-  const result = query.data ?? null
+  const lastPage = query.data?.syllabi.last_page ?? 1
+  const emptyPage = query.data?.syllabi.data.length === 0 && query.data.syllabi.total > 0
+  const beyond = emptyPage && !query.isPlaceholderData && applied.page > lastPage
+  const result = beyond || (emptyPage && query.isPlaceholderData) ? null : (query.data ?? null)
   const selection = useSelection()
   const approved = result?.approved ?? NO_APPROVED
   const [period, setPeriod] = useState<string | null>(null)
@@ -68,6 +71,7 @@ export default function TeacherSyllabiPage() {
   const periods = [...new Set((result?.syllabi.data ?? []).map((syllabus) => syllabus.period))]
   const singlePeriod = periods.length === 1 ? periods[0]! : null
 
+  if (beyond) setApplied({ ...applied, page: lastPage })
   if (singlePeriod !== null && singlePeriod !== period) setPeriod(singlePeriod)
 
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { storableText } from "./storableText"
+
 const TRIMMED = /^[\s﻿​‎]+|(?<![\s﻿​‎])[\s﻿​‎]+$/gu
 
 export function trimInput(value: string): string {
@@ -9,8 +11,8 @@ export type QueryParams = Map<string, string | null>
 export function queryParams(url: URL): QueryParams {
   const query: QueryParams = new Map()
   for (const [name, raw] of url.searchParams) {
-    const value = raw.replace(TRIMMED, "")
-    query.set(name, value === "" ? null : value)
+    const value = storableText(raw).replace(TRIMMED, "")
+    query.set(storableText(name), value === "" ? null : value)
   }
   return query
 }

@@ -1,10 +1,41 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { bodyInput, inputValue, requestInput } from "./input"
+import { bodyInput, cleanJson, inputValue, phpQuery, requestInput } from "./input"
 
 function post(body: unknown, query = ""): Request {
   return new Request(`http://localhost:3000/api/v1/x${query}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
 }
+
+describe("text that PostgreSQL cannot store", () => {
+  const NUL = "\u0000"
+  const HALF = "\ud83d"
+
+  it("drops U+0000 and lone surrogates from values and keys, and keeps whole emoji", async () => {
+    const body = { title: `Ho${NUL}la ${HALF}`, content: { text: ` a${HALF} 😀 ` }, [`no${NUL}ta`]: [`x\udc00`], variables: { [`se${HALF}de`]: NUL }, empty: NUL }
+    expect(await requestInput(post(body))).toEqual({ title: "Hola", content: { text: " a 😀 " }, nota: { "0": "x" }, variables: { sede: "" }, empty: null })
+  })
+
+  it("cleans the address and the text fields of a form the same way", async () => {
+    expect(phpQuery(new URL("http://localhost/?q=a%00b&li%00st[k%00]=%00c"))).toEqual({ q: "ab", list: { k: "c" } })
+    const form = new FormData()
+    form.set("nombre", `Gu${NUL}ía 😀`)
+    expect(await requestInput(new Request("http://localhost/x", { method: "POST", body: form }))).toEqual({ nombre: "Guía 😀" })
+  })
+
+  it("does not let a hidden character bring back a reserved name", async () => {
+    expect(Object.keys(phpQuery(new URL("http://localhost/?__pro%00to__[x]=1&ok=1")))).toEqual(["ok"])
+    expect(Object.keys(await requestInput(post({ [`__pro${NUL}to__`]: { x: 1 }, ok: 1 })))).toEqual(["ok"])
+  })
+
+  it("leaves passwords, tokens and signatures exactly as sent", async () => {
+    const body = { password: `a${NUL}b`, password_confirmation: `a${NUL}b`, token: `t${NUL}`, signature: { statement: `s${NUL}`, cms: "x" } }
+    expect(await requestInput(post(body))).toEqual(body)
+  })
+
+  it("cleans a decoded JSON without changing its lists, numbers or spaces", () => {
+    expect(cleanJson({ valor: [` a${NUL} `, 1, null, true, { [`k${HALF}`]: `${HALF}😀` }] })).toEqual({ valor: [" a ", 1, null, true, { k: "😀" }] })
+  })
+})
 
 describe("bodyInput", () => {
   it("trims every string and turns empty ones into null, like TrimStrings and ConvertEmptyStringsToNull", async () => {

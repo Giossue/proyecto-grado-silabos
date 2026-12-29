@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { requestFullUrl } from "./request"
+import { queryParams, requestFullUrl } from "./request"
 
 const golden: Record<string, string> = {
   "/logos/institucion": "http://localhost:3000/logos/institucion",
@@ -17,6 +17,12 @@ const golden: Record<string, string> = {
   "/x?a=%zz": "http://localhost:3000/x?a=%25zz",
   "/x?a=!'()*": "http://localhost:3000/x?a=%21%27%28%29%2A",
 }
+
+describe("queryParams", () => {
+  it("drops what PostgreSQL cannot store from names and values", () => {
+    expect([...queryParams(new URL("http://localhost/x?q=%00a%00b%20&s%00tate=%00&e=%F0%9F%98%80"))]).toEqual([["q", "ab"], ["state", null], ["e", "😀"]])
+  })
+})
 
 describe("requestFullUrl", () => {
   it.each(Object.entries(golden))("writes %s like Request::fullUrl()", (path, expected) => {

@@ -37,6 +37,18 @@ describe("teacher syllabus queries", () => {
     expect(list.values).not.toContain("en_coordinacion")
   })
 
+  it("answers an empty page beyond the last one without asking for the facts of no syllabus", async () => {
+    const queries: Prisma.Sql[] = []
+    const db = {
+      $queryRaw: async (query: Prisma.Sql) => {
+        queries.push(query)
+        return queries.length === 1 ? [{ total: 3n }] : []
+      },
+    }
+    expect(await createTeacherSyllabusRepository(db as unknown as Db).page({ userId: TEACHER, careerId: CAREER, search: null, state: null }, 99, 20)).toEqual({ total: 3, items: [] })
+    expect(queries).toHaveLength(2)
+  })
+
   it("lists in the history only the past syllabi the teacher wrote or sent, with the same authorship rule as copying", async () => {
     const { db, queries } = recordingDb()
     await createTeacherSyllabusRepository(db).past(TEACHER)
