@@ -115,7 +115,7 @@ export async function readWithDeepseek(config: AiConfig, request: ReadRequest, s
         }),
       }),
     )
-    spent(DEEPSEEK_READER, deepseekUsage(envelope))
+    spent(DEEPSEEK_READER, deepseekUsage(envelope), true)
     const [choice] = items(envelope.choices)
     const received = receivedPages(isRecord(choice?.message) ? textOf(choice.message.content) : "")
     if (received.size === 0) throw new DocumentReaderUnavailable(INVALID_ANSWER)

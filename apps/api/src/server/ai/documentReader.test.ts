@@ -163,7 +163,7 @@ describe("leer con DeepSeek", () => {
     expect(asked).toEqual([undefined, { only: [8, 9, 12, 34] }])
     const check = calls.find(({ body }) => !(body instanceof FormData))!
     expect(check.body).toMatchObject({ thinking: { type: "disabled" }, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "file", file_id: "pdf-2" }, { type: "text", text: expect.stringContaining("recibidas") }] }] })
-    expect(spent).toHaveBeenCalledWith("deepseek-flash", { prompt: 31000, completion: 20, cached: 0 })
+    expect(spent.mock.calls).toEqual([["deepseek-flash", { prompt: 31000, completion: 20, cached: 0 }, true], ["deepseek-flash", expect.anything()]])
     const pages = [3, 8, 9, 12, 34]
     expect(stored.get(KEY)).toBe(remembered("pdf-2", ...pages.map((page) => ({ page, images: [`i-${page}`] }))))
     for (const page of pages) expect(JSON.stringify(contentOf(calls.at(-1)!))).toContain(`Página ${page} del documento 2:`)

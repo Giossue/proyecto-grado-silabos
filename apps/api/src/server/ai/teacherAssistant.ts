@@ -160,6 +160,7 @@ export async function runTeacherAssistant(
   const reader = deps.reader ?? null
   const deadline = now() + deps.config.maxSeconds * 1000
   const expense: Expense = { usage: NO_USAGE, usd: 0, reading: { times: 0, model: "", usage: NO_USAGE, usd: 0 }, web: { times: 0, usd: 0 }, gatewayVersion: "" }
+  let readings = 0
   const session: TeacherToolSession = {
     snapshot,
     read: new Set(),
@@ -168,8 +169,9 @@ export async function runTeacherAssistant(
     secondsLeft: () => (deadline - now()) / 1000,
     sources: [],
     notes: [],
-    spent: (model, usage) => {
-      expense.reading = { times: expense.reading.times + 1, model, usage: addedUsage(expense.reading.usage, usage), usd: expense.reading.usd + costOf(model, usage, now()) }
+    spent: (model, usage, onlyCheck) => {
+      if (!onlyCheck) readings++
+      expense.reading = { times: Math.max(1, readings), model, usage: addedUsage(expense.reading.usage, usage), usd: expense.reading.usd + costOf(model, usage, now()) }
     },
     paidWeb: (requests) => {
       expense.web = { times: expense.web.times + requests, usd: expense.web.usd + requests * WEB_REQUEST_USD }

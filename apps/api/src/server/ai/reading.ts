@@ -4,7 +4,7 @@ import type { AiUsage } from "./gateway"
 
 export type WholeDocument = { number: number; title: string; fileId: string; pdf: Buffer }
 export type ReadRequest = { instructions: string; question: string; documents: WholeDocument[]; seconds: number; json?: boolean; output?: number }
-export type Spent = (model: string, usage: AiUsage) => void
+export type Spent = (model: string, usage: AiUsage, onlyCheck?: boolean) => void
 export type DocumentReader = { read(request: ReadRequest, spent?: Spent): Promise<string> }
 export type UploadedFiles = { get(key: string): Promise<string | null>; set(key: string, value: string, seconds: number): Promise<unknown>; forget(key: string): Promise<unknown> }
 export type Send = (url: string, init: { headers: Record<string, string>; body: BodyInit }) => Promise<Response>

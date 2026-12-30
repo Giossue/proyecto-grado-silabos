@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { DEFAULT_INSTRUCTIONS } from "@silabos/shared/lib/assistantInstructions"
 import { describe, expect, it, vi } from "vitest"
-import { DocumentReaderCut, DocumentReaderUnavailable, type ReadRequest } from "../ai/documentReader"
+import { DocumentReaderCut, DocumentReaderUnavailable, type DocumentReader, type ReadRequest } from "../ai/documentReader"
 import type { Consumption } from "../ai/consumption"
 import type { AiUsage } from "../ai/gateway"
 import { buildSupportDocumentOutline, OUTLINE_OUTPUT, passesOf, queueMissingOutlines, type DocumentOutline, type MissingOutline, type OutlineSource, type SupportDocumentOutlineDeps } from "./supportDocumentOutline"
@@ -339,6 +339,20 @@ describe("building the card of a support document", () => {
 
     await expect(build(deps)).rejects.toThrow("caído")
     expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it("tries the whole card again later when the reading fails after only checking the pages, and notes what the check cost", async () => {
+    const { deps, saved, consumed } = world()
+    const read = vi.fn<DocumentReader["read"]>(async (_request, spent) => {
+      spent?.("deepseek-flash", { prompt: 1000, completion: 10, cached: 0 }, true)
+      throw new DocumentReaderUnavailable("caído")
+    })
+    deps.reader = async () => ({ read })
+
+    await expect(build(deps)).rejects.toThrow("caído")
+    expect(read).toHaveBeenCalledTimes(1)
+    expect(saved).toEqual([])
+    expect(consumed).toEqual([expect.objectContaining({ use: "documento", usage: { prompt: 1000, completion: 10, cached: 0 } })])
   })
 
   it("does nothing without a reader, or when the document is gone, has another file, has its index or has no PDF yet", async () => {

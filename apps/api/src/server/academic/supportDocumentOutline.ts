@@ -230,9 +230,9 @@ export async function buildSupportDocumentOutline(documentId: string, originalId
   const bill: { spent: Consumption | null } = { spent: null }
   const reader: DocumentReader = {
     read: (request, paid) =>
-      chosen.read(request, (model, usage) => {
+      chosen.read(request, (model, usage, onlyCheck) => {
         bill.spent = { use: "documento", model, times: 1, usage: addedUsage(bill.spent?.usage ?? NO_USAGE, usage), usd: (bill.spent?.usd ?? 0) + costOf(model, usage, deps.now()) }
-        paid?.(model, usage)
+        paid?.(model, usage, onlyCheck)
       }),
   }
   try {
@@ -260,8 +260,8 @@ async function readCard(documentId: string, originalId: string, source: OutlineS
   const ask = async (range: Pages, whole: boolean): Promise<DocumentOutline | "cortada" | null> => {
     let paid = false
     try {
-      const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, range, share, whole, instructions), documents, seconds: OUTLINE_SECONDS, json: true, output: OUTLINE_OUTPUT }, () => {
-        paid = true
+      const answer = await reader.read({ instructions: READER_INSTRUCTIONS, question: question(pages, range, share, whole, instructions), documents, seconds: OUTLINE_SECONDS, json: true, output: OUTLINE_OUTPUT }, (_model, _usage, onlyCheck) => {
+        if (!onlyCheck) paid = true
       })
       return outlineFrom(answer, pages, range, share, dropped)
     } catch (error) {

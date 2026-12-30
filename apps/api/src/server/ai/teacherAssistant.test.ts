@@ -301,6 +301,22 @@ describe("reading the support documents", () => {
     expect(everythingSent()).not.toContain("Empatía")
   })
 
+  it("counts one reading when the pages were checked first, and keeps what the check cost if the reading failed", async () => {
+    const page = { prompt: 1000, completion: 100, cached: 0 }
+    for (const fails of [false, true]) {
+      world.documents = documents()
+      script([readingOf([1]), answer("Listo.")])
+      const read: DocumentReader["read"] = async (_request, spent) => {
+        spent?.("deepseek-flash", page, true)
+        if (fails) throw new DocumentReaderUnavailable("caído")
+        spent?.("deepseek-flash", page)
+        return "El 70 %."
+      }
+      const { reading: paid } = await run("Hola", [], { reader: { read } })
+      expect(paid).toMatchObject({ times: 1, model: "deepseek-flash", usage: { prompt: fails ? 1000 : 2000 } })
+    }
+  })
+
   it("keeps apart what the chat and the documents cost, and what it read for the next questions", async () => {
     world.documents = documents()
     script([readingOf([1]), answer("Listo.")])
