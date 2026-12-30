@@ -51,6 +51,7 @@ describe("the instructions of the teacher assistant", () => {
 
   it("tell the assistant that a card is a summary: it opens the document before saying that something is not there", () => {
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La ficha es un resumen")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toMatch(/Si calculas algo con una regla de un documento.+redondeo.+el valor más bajo que llega ya redondeado/u)
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("antes de decir que un documento no trae algo, ábrelo con leer_documentos")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("aunque no vaya en el sílabo")
   })

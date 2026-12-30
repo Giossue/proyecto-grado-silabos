@@ -80,6 +80,7 @@ const SUBJECT_EXAMPLE = ', {"dato": "Habilidades blandas: Adaptabilidad.", "pagi
 const BY_SUBJECT =
   "Si un dato vale solo para algunas asignaturas, agrega «asignaturas» con sus nombres como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura."
 const WITHOUT_SUBJECTS = "Deja fuera los datos que valen solo para algunas asignaturas y las tablas por asignatura o por ciclo."
+const RULES_OF_RANGES = "Si una escala o una tabla de rangos tiene aparte una regla que decide dónde cae un valor, como un redondeo o una excepción, ponla también en «datos» y di a qué calificación se aplica."
 const TABLE_EXAMPLE = '"tablas": [{"titulo": "Rúbrica de exposición oral", "desde": 8, "hasta": 9, "columnas": ["Criterio", "Básico", "Alto"], "filas": [["Claridad", "Se entiende con dificultad", "Se entiende sin esfuerzo"]]}], '
 const withTables = (chosen: string, most: number): string =>
   [
@@ -110,6 +111,7 @@ function question(pages: number, { from, to }: Pages, share: Share, whole: boole
     "Responde solo con un objeto JSON, sin texto antes ni después, con esta forma:",
     `{"resumen": "de qué trata y para qué sirve, en una línea", "datos": [{"dato": "Nota mínima para aprobar: 7 sobre 10.", "pagina": 12}${whole ? SUBJECT_EXAMPLE : ""}], ${tables ? TABLE_EXAMPLE : ""}"secciones": [{"titulo": "título tal como aparece", "desde": 1, "hasta": 2, "resumen": "una línea"}]}`,
     `${following("En «datos» pon", ficha_datos)} Cada dato es corto, se entiende solo y lleva sus cifras y condiciones exactas; «pagina» es la página del archivo donde está. Los que valen para todas las asignaturas son como mucho ${share.facts}.`.trimStart(),
+    RULES_OF_RANGES,
     ...(whole ? [BY_SUBJECT] : [WITHOUT_SUBJECTS]),
     ...(tables ? [withTables(ficha_tablas, share.tables)] : []),
     ...(outside === "" ? [] : [outside]),

@@ -79,6 +79,7 @@ describe("building the card of a support document", () => {
     expect(asked).toContain("\nDeja fuera la portada.\n")
     expect(asked).toContain("En ninguna parte pongas datos personales.")
     expect(asked).toContain("Responde solo con un objeto JSON")
+    expect(asked).toMatch(/escala o una tabla de rangos.+redondeo.+ponla también en «datos»/u)
     expect(asked).not.toContain("matrículas")
   })
 

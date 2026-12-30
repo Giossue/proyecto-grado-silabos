@@ -220,6 +220,8 @@ const withTables = (session: TeacherToolSession): boolean => {
   return documents !== null && withDocuments(session) && documents.list.some((_, index) => documents.card(index + 1).tables.length > 0)
 }
 
+const TABLE_NOTE = "Aquí va solo la tabla, sin las reglas que la acompañan. Si un valor queda entre dos tramos, el documento puede traer la regla que lo decide, como un redondeo o una excepción: búsquela en su ficha o con leer_documentos antes de decir que no hay respuesta."
+
 const documentTables: TeacherTool = {
   spec: {
     name: "ver_tablas",
@@ -241,6 +243,7 @@ const documentTables: TeacherTool = {
     return toolOk({
       documento: safe(document.title),
       tablas: asked.map(({ title, from, to, columns, rows }) => ({ titulo: safe(title), paginas: pagesOf(from, to), columnas: columns.map(safe), filas: rows.map((row) => row.map(safe)) })),
+      nota: TABLE_NOTE,
     }, asked.map(({ title }) => safe(title)))
   },
 }

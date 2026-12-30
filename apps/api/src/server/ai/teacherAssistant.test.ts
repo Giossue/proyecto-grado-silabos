@@ -344,7 +344,7 @@ describe("reading the support documents", () => {
 
     expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("ver_tablas")
     expect((resultOf(1).fichas as PhpRecord[])[0].tablas).toEqual(["1. Rúbrica oral (páginas 16 a 19): Criterio | Nivel 1 | Nivel 5", "2. Escala (página 20): Nivel | Nota"])
-    expect(resultOf(2)).toEqual({ documento: "Reglamento de evaluación", tablas: [{ titulo: "Rúbrica oral", paginas: "páginas 16 a 19", columnas: rubric.columns, filas: rubric.rows }] })
+    expect(resultOf(2)).toEqual({ documento: "Reglamento de evaluación", tablas: [{ titulo: "Rúbrica oral", paginas: "páginas 16 a 19", columnas: rubric.columns, filas: rubric.rows }], nota: expect.stringContaining("queda entre dos tramos") })
 
     for (const [documento, tablas, error] of [[3, [1], "«documento» debe ser"], [1, [], "«tablas» debe ser"], [1, [1, 3], "«tablas» debe ser"], [2, [1], "«tablas» debe ser"], [1, "1", "«tablas» debe ser"]] as const) {
       script([tablesOf(documento, tablas), answer("Listo.")])

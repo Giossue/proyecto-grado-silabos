@@ -3,7 +3,7 @@ import { assistantChoiceFrom } from "@silabos/shared/lib/assistantProviders"
 import { describe, expect, it, vi } from "vitest"
 import { aiConfig } from "./config"
 import { PICTURES_PER_READING, type PageTotal, type Pictures } from "./deepseekReader"
-import { DocumentReaderCut, documentReaderFor, DocumentReaderUnavailable, UPLOAD_SECONDS, type ReadRequest } from "./documentReader"
+import { DocumentReaderCut, documentReaderFor, DocumentReaderUnavailable, READER_INSTRUCTIONS, UPLOAD_SECONDS, type ReadRequest } from "./documentReader"
 
 const ENV = { AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }
 const PDF = Buffer.from("%PDF-prueba")
@@ -46,6 +46,10 @@ const KEY = "lector:deepseek:paginas:v-2"
 const remembered = (pdf: string | null, ...pages: { page: number; images: string[] }[]) => JSON.stringify({ pdf, pages })
 
 describe("el lector de documentos", () => {
+  it("busca la regla que decide dónde cae un valor antes de decir que una escala no lo cubre", () => {
+    expect(READER_INSTRUCTIONS).toMatch(/no cae en ningún tramo de una escala.+redondeo.+para qué calificación/u)
+  })
+
   it("es la IA elegida, y no hay lector si le falta la clave o con el simulador", () => {
     expect(documentReaderFor(aiConfig({ ...ENV, GEMINI_API_KEY: "" }, assistantChoiceFrom({ provider: "gemini" })), cache().files)).toBeNull()
     expect(documentReaderFor(aiConfig({ GEMINI_API_KEY: "clave-g" }), cache().files)).toBeNull()
