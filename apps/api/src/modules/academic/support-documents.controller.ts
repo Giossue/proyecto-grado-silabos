@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, Inject, Param, Post, Put, Req } from "@nestjs/common"
+import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put, Req } from "@nestjs/common"
 import { ApiBody, ApiConflictResponse, ApiConsumes, ApiOperation, ApiParam, ApiQuery, ApiTags, ApiTooManyRequestsResponse, ApiUnprocessableEntityResponse } from "@nestjs/swagger"
 import { SUPPORT_TYPE_HINT_MAX, SUPPORT_TYPE_NAME_MAX } from "@silabos/shared/schemas/academic"
 import { MessageDto, ValidationErrorDto } from "../../common/dtos/api-responses.dto"
@@ -6,7 +6,7 @@ import type { ApiRequest } from "../../common/http/web-request"
 import type { WebReply } from "../../common/http/web-reply"
 import { coordinationSupportDocuments, supportDocumentTypes } from "../../server/academic/supportDocuments"
 import { destroySupportDocumentType, storeSupportDocumentType, updateSupportDocumentType } from "../../server/academic/supportDocumentTypes"
-import { destroyCareerDocument, destroyInstitutionalDocument, downloadSupportDocument, uploadCareerDocument, uploadInstitutionalDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
+import { destroyCareerDocument, destroyInstitutionalDocument, downloadSupportDocument, processSupportDocument, uploadCareerDocument, uploadInstitutionalDocument, viewSupportDocument } from "../../server/academic/supportDocumentWrites"
 import { handled, SessionInHandler } from "./academic-handler"
 import { AcademicDeps } from "./academic-deps"
 
@@ -137,6 +137,14 @@ export class SupportDocumentsController {
   @ApiParam(TYPE)
   removeInstitutional(@Req() request: ApiRequest, @Param("type") type: string): Promise<WebReply> {
     return handled(request, (web) => destroyInstitutionalDocument(web, type, this.deps.supportDocumentWrites()))
+  }
+
+  @Post("support-documents/:document/process")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Vuelve a poner en cola un documento que la IA no pudo procesar. Lo pide quien lo sube." })
+  @ApiParam(DOCUMENT)
+  process(@Req() request: ApiRequest, @Param("document") document: string): Promise<WebReply> {
+    return handled(request, (web) => processSupportDocument(web, document, this.deps.supportDocumentWrites()))
   }
 
   @Get("support-documents/:document/view")

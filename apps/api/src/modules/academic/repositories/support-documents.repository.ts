@@ -125,10 +125,12 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
   }
 
   async readable(id: string): Promise<ReadableDocument | null> {
+    const [state] = await this.prisma.$queryRaw<{ indexed: boolean }[]>`select ${INDEXED} as indexed from documentos_apoyo documento where documento.documento_apoyo_id = ${id}::uuid`
     const row = await this.prisma.documentos_apoyo.findFirst({
       where: { documento_apoyo_id: id },
       select: {
         documento_apoyo_id: true,
+        archivo_id: true,
         carrera_id: true,
         tipos_documento_apoyo: { select: { nombre_tipo: true } },
         archivos: { select: { disco: true, ruta_archivo: true, nombre_archivo: true, tipo_archivo: true } },
@@ -136,7 +138,7 @@ export class SupportDocumentsPrismaRepository implements SupportDocumentReposito
     })
     if (!row) return null
     const { disco: disk, ruta_archivo: path, nombre_archivo: name, tipo_archivo: mime } = row.archivos
-    return { id: row.documento_apoyo_id, careerId: row.carrera_id, title: row.tipos_documento_apoyo.nombre_tipo, file: { disk, path, name, mime } }
+    return { id: row.documento_apoyo_id, careerId: row.carrera_id, title: row.tipos_documento_apoyo.nombre_tipo, originalId: row.archivo_id, indexed: state?.indexed ?? false, file: { disk, path, name, mime } }
   }
 
   transaction<T>(work: (tx: SupportDocumentTx, afterCommit: (callback: () => unknown) => void) => Promise<T>): Promise<T> {

@@ -12,7 +12,7 @@ const STAGES: Record<SupportDocumentStage, StageDisplay> = {
   listo: { label: "Listo", tone: "success" },
 }
 
-const READ_AGAIN = "Para procesarlo de nuevo, reemplace el archivo con «Actualizar»."
+const READ_AGAIN = "Para intentarlo otra vez, use «Volver a procesar»."
 
 export const stageDisplay = ({ stage }: StoredSupportDocument, editable: boolean): StageDisplay =>
   stage === "sin_lectura" && editable ? { ...STAGES[stage], hint: `${STAGES[stage].hint} ${READ_AGAIN}` } : STAGES[stage]

@@ -1,9 +1,9 @@
 "use client"
 
-import { Download, Eye, FileText, Pencil, RefreshCw, Trash2, X } from "lucide-react"
+import { Download, Eye, FileText, Pencil, RefreshCw, RotateCw, Trash2, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ApiError } from "@/api/client"
-import { deleteSupportDocument, uploadSupportDocument, type StoredSupportDocument, type SupportDocumentEntry } from "@/api/support-documents"
+import { deleteSupportDocument, processSupportDocument, uploadSupportDocument, type StoredSupportDocument, type SupportDocumentEntry } from "@/api/support-documents"
 import { openSupportDocument, saveSupportDocument, supportDocumentSize } from "@/components/domain/academic/supportDocumentViewer"
 import { FeedbackAlert } from "@/components/domain/FeedbackAlert"
 import { FileDropzone } from "@/components/domain/FileDropzone"
@@ -111,6 +111,17 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
     }
   }
 
+  const processAgain = (): Promise<void> =>
+    fetchFile(async (current) => {
+      try {
+        const { message, stage } = await processSupportDocument(current.id)
+        await onChange({ ...current, stage })
+        toast.success(withoutFinalPeriod(message))
+      } catch (reason) {
+        toast.error(supportFileFailure(reason, "No se pudo procesar el documento"))
+      }
+    })
+
   const dialog = (
     <Dialog open={asking} onOpenChange={setAsking}>
       <DialogContent
@@ -158,6 +169,12 @@ export function SupportDocumentFile({ entry, filePath, inputId, onChange, onEdit
             <DropdownMenuItem onSelect={() => toggleReplacing(true)}>
               <RefreshCw aria-hidden="true" />
               Actualizar
+            </DropdownMenuItem>
+          ) : null}
+          {filePath !== null && document?.stage === "sin_lectura" ? (
+            <DropdownMenuItem onSelect={() => void processAgain()}>
+              <RotateCw aria-hidden="true" />
+              Volver a procesar
             </DropdownMenuItem>
           ) : null}
         </>

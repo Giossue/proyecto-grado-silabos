@@ -20,7 +20,7 @@ export function fakeSupportStore(world: FakeSupportDocuments): SupportDocumentWr
       const document = world.documents.get(id)
       if (!document) return null
       const { disk, path, name, mime } = world.objects.get(document.objectId)!
-      return { id, careerId: document.careerId, title: world.types.get(document.typeId)!.name, file: { disk, path, name, mime } }
+      return { id, careerId: document.careerId, title: world.types.get(document.typeId)!.name, originalId: document.objectId, indexed: false, file: { disk, path, name, mime } }
     },
     async transaction(work) {
       const after: (() => unknown)[] = []

@@ -13,6 +13,7 @@ import {
   destroyCareerDocument,
   destroyInstitutionalDocument,
   downloadSupportDocument,
+  processSupportDocument,
   uploadCareerDocument,
   uploadInstitutionalDocument,
   viewSupportDocument,
@@ -409,5 +410,59 @@ describe("reading a document", () => {
     await upload()
     await storage.delete("private", stored(FIRST).path)
     expect(await read(await download(FIRST))).toEqual({ status: 404, text: '{"message":"No se encontró el archivo."}' })
+  })
+})
+
+describe("processing again a document the AI could not read", () => {
+  const unread: SupportDocumentWriteDeps["stages"] = async (documents) => documents.map(({ originalId }) => (outlined.filter(([, objectId]) => objectId === originalId).length > 1 ? "en_cola" : "sin_lectura"))
+  const again = (id: string, over: Partial<SupportDocumentWriteDeps> = {}) => processSupportDocument(request("POST", `/api/v1/support-documents/${id}/process`), id, deps({ stages: unread, ...over }))
+
+  it("queues it for whoever uploads it: the coordinator of its career, or Administration", async () => {
+    asRole("coordinador")
+    await upload()
+    const object = data.documents.get(FIRST)!.objectId
+    expect(await read(await again(FIRST))).toEqual({ status: 200, text: '{"message":"El documento se está procesando de nuevo.","stage":"en_cola"}' })
+    expect(outlined).toEqual([[FIRST, object], [FIRST, object]])
+
+    asRole("administrador", null)
+    outlined.pop()
+    expect((await again(FIRST)).status).toBe(200)
+    await uploadToAll()
+    const [common] = [...data.documents.values()].filter(({ careerId }) => careerId === null)
+    expect((await again(common!.id)).status).toBe(200)
+    expect(outlined).toHaveLength(4)
+  })
+
+  it("does not queue it twice while it waits, nor when it is ready", async () => {
+    asRole("coordinador")
+    await upload()
+    for (const stage of ["en_cola", "leyendo", "listo"] as const) {
+      expect(await read(await again(FIRST, { stages: async () => [stage] }))).toEqual({ status: 200, text: `{"message":"El documento ya se procesó o está en espera.","stage":"${stage}"}` })
+    }
+    expect(outlined).toHaveLength(1)
+  })
+
+  it("is refused to teachers, to another career, for an institutional one to Coordination, and for one that does not exist", async () => {
+    asRole("administrador", null)
+    await uploadToAll()
+    const [common] = [...data.documents.values()]
+    asRole("coordinador")
+    await upload()
+    const [own] = [...data.documents.values()].filter(({ careerId }) => careerId === CAREER)
+    expect((await again(common!.id)).status).toBe(403)
+    expect((await again(UNKNOWN)).status).toBe(404)
+    asRole("docente")
+    expect((await again(own!.id)).status).toBe(403)
+    asRole("coordinador", OTHER_CAREER)
+    expect((await again(own!.id)).status).toBe(404)
+    expect(outlined).toHaveLength(2)
+  })
+
+  it("says so when the queue does not take it", async () => {
+    asRole("coordinador")
+    await upload()
+    const silent = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    expect(await read(await again(FIRST, { dispatchOutline: async () => Promise.reject(new Error("sin redis")) }))).toEqual({ status: 503, text: '{"message":"No se pudo procesar el documento. Inténtelo de nuevo."}' })
+    silent.mockRestore()
   })
 })

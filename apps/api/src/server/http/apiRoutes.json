@@ -926,6 +926,18 @@
   },
   {
     "methods": [
+      "POST"
+    ],
+    "uri": "api/v1/support-documents/{document}/process",
+    "wheres": {
+      "document": "[\\da-fA-F]{8}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{4}-[\\da-fA-F]{12}"
+    },
+    "bindings": {
+      "document": "App\\Modules\\Academic\\Infrastructure\\Persistence\\Models\\SupportDocument"
+    }
+  },
+  {
+    "methods": [
       "GET",
       "HEAD"
     ],

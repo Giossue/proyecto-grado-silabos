@@ -65,7 +65,7 @@
     },
     "/admin/facultades-y-carreras/carreras/:career/documentos-apoyo": {
         "title": "Documentos de la carrera",
-        "content": "Documentos de apoyo de la carrera.\n\n• Administración puede subirlos en lugar de Coordinación; el menú de tres puntos permite actualizarlos o eliminarlos.\n• Los documentos requeridos y los institucionales se definen en «Documentos de apoyo», en el menú principal.\n• El estado indica si la IA ya procesó el archivo."
+        "content": "Documentos de apoyo de la carrera.\n\n• Administración puede subirlos en lugar de Coordinación; el menú de tres puntos permite actualizarlos o eliminarlos.\n• Los documentos requeridos y los institucionales se definen en «Documentos de apoyo», en el menú principal.\n• El estado indica si la IA ya procesó el archivo. Si no pudo, «Volver a procesar» lo intenta otra vez."
     },
     "/admin/notificaciones": {
         "title": "Notificaciones",

@@ -5,6 +5,7 @@ import {
   deleteSupportDocument,
   downloadSupportDocument,
   getCoordinationSupportDocuments,
+  processSupportDocument,
   uploadSupportDocument,
   viewSupportDocument,
   type CareerSupportDocuments,
@@ -20,6 +21,7 @@ vi.mock("@/api/support-documents", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/support-documents")>()),
   getCoordinationSupportDocuments: vi.fn(),
   uploadSupportDocument: vi.fn(),
+  processSupportDocument: vi.fn(),
   deleteSupportDocument: vi.fn(),
   viewSupportDocument: vi.fn(),
   downloadSupportDocument: vi.fn(),
@@ -246,11 +248,30 @@ describe("Documentos de apoyo de la carrera", () => {
 
     const [own, institutional] = screen.getAllByRole("button", { name: "Sin procesar por la IA" })
     fireEvent.focus(own!)
-    expect((await screen.findByRole("tooltip")).textContent).toContain("reemplace el archivo con «Actualizar»")
+    expect((await screen.findByRole("tooltip")).textContent).toContain("use «Volver a procesar»")
     fireEvent.blur(own!)
     fireEvent.focus(institutional!)
     expect((await screen.findByRole("tooltip")).textContent).toContain("consultará el PDF directamente")
-    expect(screen.getByRole("tooltip").textContent).not.toContain("Actualizar")
+    expect(screen.getByRole("tooltip").textContent).not.toContain("Volver a procesar")
+  })
+
+  it("vuelve a procesar solo el documento propio que la IA no pudo leer, y muestra su nuevo estado", async () => {
+    list.mockResolvedValue(career([{ ...PROJECT, document: stored("d1", "Proyecto de carrera", "sin_lectura") }, { ...RULES, document: stored("d4", "Reglamento de evaluación", "sin_lectura") }]))
+    vi.mocked(processSupportDocument).mockRejectedValueOnce(new ApiError("No se pudo procesar el documento. Inténtelo de nuevo.", 503)).mockResolvedValue({ message: "El documento se está procesando de nuevo.", stage: "en_cola" })
+    await mount()
+    expect(await openMenu("Reglamento de evaluación")).not.toContain("Volver a procesar")
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })
+    await flush()
+
+    await choose("Proyecto de carrera", "Volver a procesar")
+    expect(toast.error).toHaveBeenCalledWith("No se pudo procesar el documento. Inténtelo de nuevo")
+    expect(chips("Proyecto de carrera")).toEqual(["Sin procesar por la IA"])
+
+    await choose("Proyecto de carrera", "Volver a procesar")
+    expect(processSupportDocument).toHaveBeenLastCalledWith("d1")
+    expect(toast.success).toHaveBeenCalledWith("El documento se está procesando de nuevo")
+    expect(chips("Proyecto de carrera")).toEqual(["En cola"])
+    expect(await openMenu("Proyecto de carrera")).not.toContain("Volver a procesar")
   })
 
   it("con el teclado, el foco sigue en la entrada al actualizar, al subir y al fallar, y el botón dice de qué documento es", async () => {

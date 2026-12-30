@@ -41,6 +41,9 @@ export const uploadSupportDocument = (filePath: string, file: File) => {
 
 export const deleteSupportDocument = (filePath: string) => api<{ message: string }>(filePath, { method: 'DELETE' });
 
+export const processSupportDocument = (id: string) =>
+  api<{ message: string; stage: SupportDocumentStage }>(`/support-documents/${id}/process`, { method: 'POST' });
+
 export const getSupportDocumentTypes = () => api<SupportDocumentTypes>(TYPES);
 
 export const createSupportDocumentType = (input: SupportDocumentTypeInput) =>

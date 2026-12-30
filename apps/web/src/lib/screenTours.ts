@@ -150,7 +150,7 @@ export const screenTours: Record<string, TourStep[]> = {
     step('[data-tour="option-bank"]', 'Banco de opciones', 'Cada tarjeta es un grupo. El lápiz modifica su nombre, sus opciones y los campos donde aparecen, o lo elimina. El docente las inserta en su sílabo y puede modificarlas', 'top'),
   ],
   '/coordinacion/proyecto-carrera/documentos-apoyo': [
-    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF en cada entrada; todos son obligatorios. Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo. Los institucionales corresponden a Administración. El estado indica si la IA ya procesó el documento', 'top'),
+    step('[data-tour="support-documents"]', 'Documentos de apoyo', 'Suba el PDF en cada entrada; todos son obligatorios. Pulse un archivo para abrirlo; el menú de tres puntos permite descargarlo, actualizarlo o eliminarlo. Los institucionales corresponden a Administración. El estado indica si la IA ya procesó el documento; si no pudo, «Volver a procesar» lo intenta otra vez', 'top'),
   ],
   '/coordinacion/revision/seguimiento': [
     step(FILTERS, 'Buscar', 'Seleccione una malla en la parte superior; busque una materia o filtre por estado', 'bottom'),

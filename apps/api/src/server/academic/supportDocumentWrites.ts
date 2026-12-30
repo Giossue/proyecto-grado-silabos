@@ -34,6 +34,9 @@ const MESSAGES = {
   institutional: "La carga de este documento corresponde a Administración.",
   career: "La carga de este documento corresponde a cada carrera.",
   otherCareer: "La carrera activa cambió en otra pestaña. Recargue la página.",
+  processing: "El documento se está procesando de nuevo.",
+  processed: "El documento ya se procesó o está en espera.",
+  notProcessed: "No se pudo procesar el documento. Inténtelo de nuevo.",
 }
 
 export type StoredObjectInput = {
@@ -54,7 +57,7 @@ export type StoredFile = { disk: string; path: string }
 export type SupportDocumentUpload = { objectId: string; uploadedBy: string; uploadedAt: number }
 export type SupportDocumentInput = SupportDocumentUpload & { id: string; typeId: string; careerId: string | null }
 
-export type ReadableDocument = { id: string; careerId: string | null; title: string; file: StoredFile & { name: string; mime: string } }
+export type ReadableDocument = { id: string; careerId: string | null; title: string; originalId: string; indexed: boolean; file: StoredFile & { name: string; mime: string } }
 
 type LockedDocument = { id: string; objectId: string }
 
@@ -113,11 +116,13 @@ export function defaultSupportDocumentWriteDeps(store: SupportDocumentWriteStore
 
 const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-async function queueOutline(deps: SupportDocumentWriteDeps, documentId: string, originalId: string): Promise<void> {
+async function queueOutline(deps: SupportDocumentWriteDeps, documentId: string, originalId: string): Promise<boolean> {
   try {
     await deps.dispatchOutline(documentId, originalId)
+    return true
   } catch (error) {
     console.warn("No se pudo encolar el índice del documento de apoyo.", { documento_apoyo_id: documentId, error: reasonOf(error) })
+    return false
   }
 }
 
@@ -282,6 +287,27 @@ export function destroyCareerDocument(request: Request, typeId: string, deps: Su
 
 export function destroyInstitutionalDocument(request: Request, typeId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
   return destroy(request, typeId, deps, institutionOwner)
+}
+
+export async function processSupportDocument(request: Request, documentId: string, deps: SupportDocumentWriteDeps): Promise<Response> {
+  if (!routeAllows(request)) return unmatchedRoute(request)
+  const session = await requireSession(request, { verified: true, activeRole: "required" }, deps.bridge)
+  if (session instanceof Response) return session
+  const document = await deps.store.readable(documentId)
+  if (document === null) return modelNotFound(MODELS.supportDocument, documentId)
+  const refused = (await refusedReader(session, deps, document.careerId)) ?? refusedUploader(session, document.careerId)
+  if (refused !== null) return refused
+  const stageNow = async () => (await deps.stages([document]))[0]
+  const stage = await stageNow()
+  if (stage !== "sin_lectura") return apiJson({ message: MESSAGES.processed, stage })
+  if (!(await queueOutline(deps, document.id, document.originalId))) return jsonError(503, MESSAGES.notProcessed)
+  return apiJson({ message: MESSAGES.processing, stage: await stageNow() })
+}
+
+function refusedUploader({ activeRole: role }: AppSession, careerId: string | null): Response | null {
+  if (role?.role === ROLE_ADMINISTRATOR) return null
+  if (role?.role !== ROLE_COORDINATOR) return jsonError(403, "")
+  return careerId === null ? jsonError(403, MESSAGES.institutional) : null
 }
 
 const VIEW_HEADERS: Record<string, string> = {
