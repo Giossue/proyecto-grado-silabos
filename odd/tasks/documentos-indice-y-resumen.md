@@ -16,12 +16,15 @@ Al subir un PDF, la IA guarda un índice completo y un resumen enfocado de cada 
 
 ## Tasks
 
-- [ ] T1 (S2–S4, S8) — índice y resumen al subir, en línea.
-- [ ] T2 (S5, S6, S9) — herramientas e instrucciones, en línea.
-- [ ] T3 (S7) — «Volver a procesar», API y pantalla, en línea.
-- [ ] T4 — medir en una copia con las mismas preguntas, documentación y commits.
+- [x] T1 (S2–S4, S8) — índice y resumen al subir: `1bacfb08`.
+- [x] T2 (S5, S6, S9) — herramientas e instrucciones: `1bacfb08`.
+- [x] T3 (S7) — «Volver a procesar», API y pantalla: `f6e20440`.
+- [ ] T4 — comprobar con IA real el prompt nuevo, repetir las preguntas en una copia y hacer el commit de los cuatro archivos del prompt e instrucciones.
 
 ## Log
 
 - L1 (2026-12-30) — Pedido en S1. Cambia la decisión del 2026-12-22 de no guardar texto de los PDF (`lectura-completa-documentos.md`, L5): entonces era texto suelto de `pdftotext` y OCR; ahora lo escribe la IA, por secciones.
 - L2 (2026-12-30) — Correcciones, textuales: «no es que se guarde totalmente el documento, pero si un resumen muy enfocado», «no hay como llamarlo extracto, eso suena raro», «mejor llamalo resumen».
+- L3 (2026-12-30) — Mediciones facilitadas: 25 de 25 preguntas difíciles, 12 de 12 de documentos y 17 de 17 de redondeo correctas; mediana de 8 s en generales y 10 s en el resto, costo por pregunta casi igual y 0 respuestas dañadas.
+- L4 (2026-12-30) — La suite web pasó con 2319 pruebas en dos trozos y `--maxWorkers=2`; los 84 fallos anteriores se debieron a la carga del equipo. `pnpm test:cambios` falla en `packages/ui-core` porque no tiene Vitest instalado; no está relacionado con esta tarea.
+- L5 (2026-12-30) — El prompt nuevo pide ejemplos numéricos de redondeo y señalar contradicciones; las instrucciones amplían lo que aplica el docente, como recalificación y actas. Los cuatro archivos pasan sus pruebas, pero no se han comprobado con IA real: uno de los tres PDF no terminó de procesarse en una prueba. Quedan sin commit hasta que el usuario decida comprobarlos.
