@@ -308,7 +308,7 @@ describe("reading the support documents", () => {
 
     expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
     expect(outcome.reading).toMatchObject({ times: 1, model: "deepseek-flash", usage: { prompt: 1000, completion: 100, cached: 0 } })
-    expect(outcome.usd).toBeCloseTo((40 * 0.66 + 160 * 0.022 + 20 * 1.98) / 1e6, 12)
+    expect(outcome.usd).toBeCloseTo((40 * 0.15 + 160 * 0.003 + 20 * 0.6) / 1e6, 12)
     expect(outcome.reading.usd).toBeCloseTo((1000 * 0.15 + 100 * 0.6) / 1e6, 12)
     expect(outcome.web).toEqual({ times: 0, usd: 0 })
     expect(outcome.notes).toEqual([{ documentos: [{ titulo: "Reglamento de evaluación", archivo: "v-1" }], respuesta: "El 70 % (documento 1, página 2)." }])

@@ -24,8 +24,8 @@ describe("la IA que usa el asistente", () => {
   })
 
   it("toma el modelo y el razonamiento de lo que eligió Administración, y razonando tiene más margen", () => {
-    expect(aiConfig(KEYS)).toMatchObject({ driver: "deepseek", model: "deepseek-v4-pro", reasoning: "high", maxOutputTokens: 32768, maxSeconds: 240 })
-    expect(aiConfig(KEYS, { provider: "deepseek", model: "deepseek-flash", reasoning: "none" })).toMatchObject({ model: "deepseek-flash", reasoning: "none", maxOutputTokens: 8192, maxSeconds: 120 })
+    expect(aiConfig(KEYS)).toMatchObject({ driver: "deepseek", model: "deepseek-flash", reasoning: "low", maxOutputTokens: 32768, maxSeconds: 240 })
+    expect(aiConfig(KEYS, { provider: "deepseek", model: "deepseek-v4-pro", reasoning: "none" })).toMatchObject({ model: "deepseek-v4-pro", reasoning: "none", maxOutputTokens: 8192, maxSeconds: 120 })
     expect(aiConfig(KEYS, GEMINI)).toMatchObject({ driver: "gemini", model: "gemini-helium", reasoning: "low", maxOutputTokens: 32768, maxSeconds: 240 })
   })
 

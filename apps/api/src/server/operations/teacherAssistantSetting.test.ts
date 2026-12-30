@@ -55,8 +55,8 @@ describe("assistantChoiceOn", () => {
   it("is the AI, the model and the reasoning Administration chose, or the tested ones until it chooses", async () => {
     expect(await assistantChoiceOn(dbWith([["teacher_assistant.provider", "gemini"], ["teacher_assistant.model", "gemini-4-neon"], ["teacher_assistant.reasoning", "high"]]).db)).toEqual({ provider: "gemini", model: "gemini-4-neon", reasoning: "high" })
     expect(await assistantChoiceOn(dbWith([["teacher_assistant.provider", "gemini"]]).db)).toEqual({ provider: "gemini", model: "gemini-helium", reasoning: "low" })
-    expect(await assistantChoiceOn(dbWith([]).db)).toEqual({ provider: "deepseek", model: "deepseek-v4-pro", reasoning: "high" })
-    expect(await assistantChoiceOn({ $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db)).toEqual({ provider: "deepseek", model: "deepseek-v4-pro", reasoning: "high" })
+    expect(await assistantChoiceOn(dbWith([]).db)).toEqual({ provider: "deepseek", model: "deepseek-flash", reasoning: "low" })
+    expect(await assistantChoiceOn({ $queryRaw: async () => Promise.reject(new Error("sin base")) } as unknown as Db)).toEqual({ provider: "deepseek", model: "deepseek-flash", reasoning: "low" })
   })
 })
 

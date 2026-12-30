@@ -114,7 +114,7 @@ describe("the job that answers the teacher", () => {
 
   it("stores what the answer consumed outside its text, and keeps it when the job breaks halfway", async () => {
     const id = await ask("Mejore la descripción", read("descripcion"), reply("Listo."))
-    expect(world.consumption.get(id)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 200, completion: 20, cached: 160 }, usd: expect.closeTo(0.000139, 6) }])
+    expect(world.consumption.get(id)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 200, completion: 20, cached: 160 }, usd: expect.closeTo(0.00003696, 9) }])
     for (const key of ["uso", "uso_documentos", "costo_usd", "version_pasarela"]) expect(answerOf(id).content).not.toHaveProperty(key)
 
     const broken = asks("Otra vez")
@@ -122,7 +122,7 @@ describe("the job that answers the teacher", () => {
     await expect(answerTeacherAssistant(broken, deps())).rejects.toThrow("se cayó")
     await failTeacherAssistant(broken, deps())
     expect(answerOf(broken)).toMatchObject({ state: "fallido", content: { texto: "" } })
-    expect(world.consumption.get(broken)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 100, completion: 10, cached: 80 }, usd: expect.closeTo(0.00007, 6) }])
+    expect(world.consumption.get(broken)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 100, completion: 10, cached: 80 }, usd: expect.closeTo(0.00001848, 9) }])
     expect(answerOf(broken).content).not.toHaveProperty("progreso")
   })
 
@@ -330,7 +330,7 @@ describe("the job that answers the teacher", () => {
     await answerTeacherAssistant(id, deps())
 
     expect(answerOf(id).content.texto).toBe("Listo.")
-    expect(world.consumption.get(id)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 200, completion: 20, cached: 160 }, usd: expect.closeTo(0.000139, 6) }])
+    expect(world.consumption.get(id)).toEqual([{ use: "chat", model: "guion", times: 1, usage: { prompt: 200, completion: 20, cached: 160 }, usd: expect.closeTo(0.00003696, 9) }])
   })
 
   it("does not lose the answer when what it cost cannot be noted", async () => {

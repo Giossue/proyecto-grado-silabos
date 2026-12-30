@@ -8,7 +8,8 @@ describe("the AI of the teacher assistant", () => {
   })
 
   it("starts with the model and the reasoning it was tested with", () => {
-    expect(assistantChoiceFrom()).toEqual({ provider: "deepseek", model: "deepseek-v4-pro", reasoning: "high" })
+    expect(assistantChoiceFrom()).toEqual({ provider: "deepseek", model: "deepseek-flash", reasoning: "low" })
+    expect(assistantChoiceFrom({ model: "deepseek-v4-pro" })).toEqual({ provider: "deepseek", model: "deepseek-v4-pro", reasoning: "high" })
     expect(assistantChoiceFrom({ provider: "gemini" })).toEqual({ provider: "gemini", model: "gemini-helium", reasoning: "low" })
   })
 
@@ -16,7 +17,7 @@ describe("the AI of the teacher assistant", () => {
     expect(assistantChoiceFrom({ provider: "gemini", model: "gemini-4-neon", reasoning: "xhigh" })).toEqual({ provider: "gemini", model: "gemini-4-neon", reasoning: "xhigh" })
     expect(assistantChoiceFrom({ provider: "gemini", model: "deepseek-flash", reasoning: "none" })).toEqual({ provider: "gemini", model: "gemini-helium", reasoning: "low" })
     expect(assistantChoiceFrom({ provider: "gemini", model: "gemini-4-neon", reasoning: "minimal" }).reasoning).toBe("low")
-    expect(assistantChoiceFrom({ model: "modelo-retirado", reasoning: "max" })).toEqual({ provider: "deepseek", model: "deepseek-v4-pro", reasoning: "max" })
+    expect(assistantChoiceFrom({ model: "modelo-retirado", reasoning: "max" })).toEqual({ provider: "deepseek", model: "deepseek-flash", reasoning: "max" })
   })
 
   it("offers the models of one AI and the levels of one model, or all of them while there is none", () => {

@@ -20,8 +20,8 @@ const DEEPSEEK_REASONING = ["none", "low", "high", "max"] as const
 
 export const ASSISTANT_MODELS: Record<AssistantProvider, readonly [AssistantModel, ...AssistantModel[]]> = {
   deepseek: [
+    { id: "deepseek-flash", name: "Flash", reasoning: DEEPSEEK_REASONING, usualReasoning: "low", price: { input: 0.15, cached: 0.003, output: 0.6, peak: 2 } },
     { id: "deepseek-v4-pro", name: "V4 Pro", reasoning: DEEPSEEK_REASONING, usualReasoning: "high", price: { input: 0.66, cached: 0.022, output: 1.98, peak: 2 } },
-    { id: "deepseek-flash", name: "Flash", reasoning: DEEPSEEK_REASONING, usualReasoning: "high", price: { input: 0.15, cached: 0.003, output: 0.6, peak: 2 } },
   ],
   gemini: [
     { id: "gemini-helium", name: "Helium", reasoning: ["minimal", "low", "medium", "high", "xhigh"], usualReasoning: "low", price: { input: 1.5, cached: 0.075, output: 7.5, peak: 1 } },
