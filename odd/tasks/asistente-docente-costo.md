@@ -21,7 +21,7 @@ Objetivo: que el asistente del docente gaste menos sin perder calidad, y que se 
 - [x] T3 (S5) — memoria del chat. Commit `551432c5`.
 - [x] T4 (S3, S6) — API y pantallas de Administración. Commits `a4399954`, `b4a9c327`, `326d0223` y `35cefc08`.
 - [x] T5 (S2–S6) — prueba real con Gemini y los PDF de Software, documentación (`temp/sistema.md`) y revisión independiente.
-- [ ] T6 (S8) — comparación de modelos, aplazada.
+- [x] T6 (S8) — comparación de modelos, hecha el 2026-12-30 en `asistente-docente-flash.md`: Flash en bajo alcanza.
 - [x] T7 (S7) — conservar los chats con su estado: migración `20261224070000_conserva_chats_del_asistente`, los seis caminos que borran sílabos, API y pantallas. Commits `7856e8f0` y `9c5b70c2`.
 - [x] T8 (S9) — tablas en la ficha, `ver_tablas` y costo fuera del JSON, con revisión independiente. Commit `0141cb99` y el siguiente.
 
