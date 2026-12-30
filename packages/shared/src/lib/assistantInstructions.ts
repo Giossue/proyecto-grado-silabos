@@ -177,11 +177,11 @@ export const DEFAULT_INSTRUCTIONS: AssistantInstructions = {
     "</ejemplo>",
   ),
   ficha_datos:
-    "Lo que un docente escribe o consulta al llenar su sílabo: componentes, porcentajes y notas de evaluación, nota mínima, asistencia, normas de conducta, habilidades, metodologías, técnicas, recursos, perfil y resultados de egreso, contenidos mínimos, bibliografía y requisitos del sílabo.",
+    "Lo que un docente escribe o consulta al llenar su sílabo: componentes, porcentajes y notas de evaluación, nota mínima, asistencia, normas de conducta, habilidades, metodologías, técnicas, recursos, plataformas, laboratorios, perfil y resultados de egreso, contenidos mínimos, bibliografía y requisitos del sílabo. También las reglas que aplica a sus estudiantes: justificaciones, recuperación, recalificación, actas, retiros, arrastre, pérdida de ciclo, titulación y prácticas, con quién autoriza y en qué plazo.",
   ficha_tablas:
     "Las tablas que un docente puede necesitar tal cual y que no caben en una frase: rúbricas con sus niveles, actividades por habilidad, escalas, ponderaciones o bibliografía con varias columnas.",
   ficha_omitir:
-    "Lo que no sirve para un sílabo: aprobaciones, resoluciones, matrículas, retiros, actas, trámites, convenios, presupuesto, infraestructura, historia y definiciones generales.",
+    "Lo que ningún docente consulta para su materia: aprobaciones y resoluciones, convenios, presupuesto, aranceles, terrenos y edificios, historia y definiciones generales.",
 }
 
 const asRecord = (value: unknown): Record<string, unknown> => (typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {})

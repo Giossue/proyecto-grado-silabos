@@ -86,6 +86,14 @@ describe("the instructions of the teacher assistant", () => {
     for (const value of [null, "texto", [], { rol: 5 }]) expect(assistantInstructionsFrom(value), JSON.stringify(value)).toEqual(DEFAULT_INSTRUCTIONS)
   })
 
+  it("summarize the rules a teacher applies to the students and the platforms, and leave out only what no teacher asks", () => {
+    for (const asked of ["recalificación", "actas", "retiros", "arrastre", "plataformas", "laboratorios"]) {
+      expect(DEFAULT_INSTRUCTIONS.ficha_datos).toContain(asked)
+      expect(DEFAULT_INSTRUCTIONS.ficha_omitir).not.toContain(asked)
+    }
+    expect(DEFAULT_INSTRUCTIONS.ficha_omitir).toContain("presupuesto")
+  })
+
   it("name the tools as they are called today, also in what Administration saved before", () => {
     expect(assistantInstructionsFrom({ trabajo: "Mira el índice con ver_indice_documento y elige." }).trabajo).toBe("Mira el índice con ver_indice_documentos y elige.")
     const earlier = "Mira ver_fichas y ver_tablas, abre con leer_documentos, busca con buscar_en_internet, lee con leer_pagina y termina con responder: ya."

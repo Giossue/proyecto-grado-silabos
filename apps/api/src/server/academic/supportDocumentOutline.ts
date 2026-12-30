@@ -82,7 +82,8 @@ const SUBJECT_EXAMPLE = '{"dato": "Habilidades blandas: Adaptabilidad.", "pagina
 const BY_SUBJECT = (most: number): string =>
   `En «datos» pon solo lo que vale para algunas asignaturas y no para todas, con sus nombres en «asignaturas» como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura. Cada dato se entiende solo y lleva sus cifras exactas; «pagina» es la página del archivo donde está. Si alguno vale para todas y no cabe en un resumen, va sin «asignaturas»; de esos son como mucho ${most}.`
 const WITHOUT_SUBJECTS = "Deja «datos» vacío. En los resúmenes deja fuera lo que vale solo para algunas asignaturas y las tablas por asignatura o por ciclo."
-const RULES_OF_RANGES = "Si una escala o una tabla de rangos tiene aparte una regla que decide dónde cae un valor, como un redondeo o una excepción, ponla en el «resumen» de esa sección y di a qué calificación se aplica."
+const RULES_OF_RANGES = "Si una escala o una tabla de rangos tiene aparte una regla que decide dónde cae un valor, como un redondeo o una excepción, ponla en el «resumen» de esa sección, también junto a cada fórmula que la use: di a qué calificación se aplica y da un ejemplo con números que muestre a qué valor llega, como «6,5 sube a 7 y 6,4 se queda en 6,4»."
+const CONTRADICTIONS = "Si dos partes del documento dan un dato distinto sobre lo mismo, dilo en «trata» en las dos secciones, con las dos cifras y sus páginas, aunque su «resumen» vaya vacío."
 const SECTION_EXAMPLE = '{"titulo": "título tal como aparece", "desde": 8, "hasta": 9, "trata": "de qué habla, en una línea", "resumen": "- La nota mínima para aprobar es **7 sobre 10** (página 8).\\n- Quien obtiene menos va a recuperación, salvo si perdió por faltas (página 9)."}'
 const summaries = (chosen: string): string =>
   [
@@ -125,6 +126,7 @@ function question(pages: number, { from, to }: Pages, share: Share, whole: boole
     summaries(ficha_datos),
     ...(outside === "" ? [] : [outside]),
     RULES_OF_RANGES,
+    CONTRADICTIONS,
     whole ? BY_SUBJECT(share.facts) : WITHOUT_SUBJECTS,
     ...(tables ? [withTables(ficha_tablas, share.tables)] : []),
     "En ninguna parte pongas datos personales.",

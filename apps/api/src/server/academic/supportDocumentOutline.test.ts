@@ -81,7 +81,8 @@ describe("building the card of a support document", () => {
     expect(asked).toContain("también las que no sirven para un sílabo: entre todas nombran cada página")
     expect(asked).toContain("En ninguna parte pongas datos personales.")
     expect(asked).toContain("Responde solo con un objeto JSON")
-    expect(asked).toMatch(/escala o una tabla de rangos.+redondeo.+ponla en el «resumen»/u)
+    expect(asked).toMatch(/escala o una tabla de rangos.+redondeo.+ponla en el «resumen».+un ejemplo con números/u)
+    expect(asked).toMatch(/dos partes del documento dan un dato distinto.+en las dos secciones/u)
     expect(asked).not.toContain("matrículas")
   })
 

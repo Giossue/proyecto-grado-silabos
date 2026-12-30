@@ -19,7 +19,7 @@ Al subir un PDF, la IA guarda un índice completo y un resumen enfocado de cada 
 - [x] T1 (S2–S4, S8) — índice y resumen al subir: `1bacfb08`.
 - [x] T2 (S5, S6, S9) — herramientas e instrucciones: `1bacfb08`.
 - [x] T3 (S7) — «Volver a procesar», API y pantalla: `f6e20440`.
-- [ ] T4 — comprobar con IA real el prompt nuevo, repetir las preguntas en una copia y hacer el commit de los cuatro archivos del prompt e instrucciones.
+- [x] T4 (S1–S9) — medido en una copia con IA real, documentación y commits: `6bf1e904` y el del prompt del índice.
 
 ## Log
 
@@ -28,3 +28,4 @@ Al subir un PDF, la IA guarda un índice completo y un resumen enfocado de cada 
 - L3 (2026-12-30) — Mediciones facilitadas: 25 de 25 preguntas difíciles, 12 de 12 de documentos y 17 de 17 de redondeo correctas; mediana de 8 s en generales y 10 s en el resto, costo por pregunta casi igual y 0 respuestas dañadas.
 - L4 (2026-12-30) — La suite web pasó con 2319 pruebas en dos trozos y `--maxWorkers=2`; los 84 fallos anteriores se debieron a la carga del equipo. `pnpm test:cambios` falla en `packages/ui-core` porque no tiene Vitest instalado; no está relacionado con esta tarea.
 - L5 (2026-12-30) — El prompt nuevo pide ejemplos numéricos de redondeo y señalar contradicciones; las instrucciones amplían lo que aplica el docente, como recalificación y actas. Los cuatro archivos pasan sus pruebas, pero no se han comprobado con IA real: uno de los tres PDF no terminó de procesarse en una prueba. Quedan sin commit hasta que el usuario decida comprobarlos.
+- L6 (2026-12-30) — Comprobado el prompt del índice con IA real, en una copia: los tres PDF se procesaron en unos 2 minutos por 0,05 USD, sin atascos. El índice señala la contradicción de los convenios (17 en la sección 2.5 y «veinte» en la 5) y deja marcadas las páginas que el modelo no nombró (Reglamento: 2-3, 14-15 y 17). 9 preguntas en el navegador, todas bien: 8,7 da A con la página 11, convenios 17 y 20, rectificación del acta (Vicerrectorado, ocho días, página 16), 6,77 en la recuperación, «Enviar» rechazado por ACD 40 de 48, prerrequisito, Google Meet y Zoom, examen complexivo y un saludo. Costo de la prueba: unos 0,07 USD.
