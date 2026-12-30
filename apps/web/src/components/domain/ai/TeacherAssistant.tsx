@@ -85,6 +85,7 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
   const refresh = (): Promise<void> => queryClient.invalidateQueries({ queryKey: teacherAssistantKeys.chat(syllabusId) })
   const sending = useMutation({
     mutationKey: teacherAssistantKeys.send(syllabusId),
+    networkMode: "always",
     mutationFn: async ({ text }: Request) => {
       if ((await onBeforeSend()) === false) throw new UnsavedChanges()
       return sendTeacherAssistantMessage(syllabusId, text, crypto.randomUUID())
@@ -112,6 +113,7 @@ export function TeacherAssistant({ syllabusId, chat, returned, open, onOpenChang
 
   const restarting = useMutation({
     mutationFn: () => startNewTeacherAssistantChat(syllabusId),
+    networkMode: "always",
     onMutate: () => setSendProblem(null),
     onSuccess: refresh,
     onError: async (reason) => {

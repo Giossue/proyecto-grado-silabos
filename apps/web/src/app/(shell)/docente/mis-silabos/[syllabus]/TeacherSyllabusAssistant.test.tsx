@@ -1,3 +1,4 @@
+import { onlineManager } from "@tanstack/react-query"
 import { act, fireEvent, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { ApiError } from "@/api/client"
@@ -487,6 +488,23 @@ describe("«Asistente IA»: el panel y los pedidos", () => {
     expect(panel()!.textContent).toContain("No se pudo guardar tu último cambio, así que leería una versión anterior. Revisa tu conexión e inténtalo de nuevo")
     expect(composer().value).toBe("Deme ideas")
     page.unmount()
+  })
+
+  it("sin conexión lo dice enseguida y conserva lo escrito, en vez de quedarse esperando", async () => {
+    const page = await open()
+    await openPanel(page)
+    vi.mocked(sendTeacherAssistantMessage).mockRejectedValue(new TypeError("Failed to fetch"))
+    onlineManager.setOnline(false)
+    try {
+      compose("Deme ideas")
+      await submitMessage()
+
+      expect(panel()!.textContent).toContain("No se pudo enviar el pedido. Revisa tu conexión e inténtalo de nuevo")
+      expect(composer().value).toBe("Deme ideas")
+    } finally {
+      onlineManager.setOnline(true)
+      page.unmount()
+    }
   })
 
   it("mientras prepara la respuesta muestra lo que ya consultó y cuántos segundos lleva; al llegar, queda plegado en una línea", async () => {
