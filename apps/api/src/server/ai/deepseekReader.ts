@@ -3,10 +3,11 @@ import { isRecord } from "../configuration/phpValues"
 import { inBatches } from "../shared/batches"
 import type { AiConfig } from "./config"
 import { DEEPSEEK_API, deepseekUsage } from "./gateway"
-import { picturesOf, type PagePictures } from "./pdfPictures"
+import { pageTotal, picturesOf, type PagePictures } from "./pdfPictures"
 import { DocumentReaderCut, DocumentReaderUnavailable, envelopeOf, heading, INVALID_ANSWER, items, JSON_HEADERS, OUTPUT_TOKENS, textOf, type ReadRequest, type Send, type Spent, type UploadedFiles, type WholeDocument } from "./reading"
 
-export type Pictures = (pdf: Buffer, options?: { every?: boolean }) => Promise<PagePictures[]>
+export type Pictures = (pdf: Buffer, options?: { every?: boolean; only?: number[] }) => Promise<PagePictures[]>
+export type PageTotal = (pdf: Buffer) => Promise<number>
 type UploadedPage = { page: number; images: string[] }
 type Uploaded = { pdf: string | null; pages: UploadedPage[] }
 
@@ -17,11 +18,25 @@ const THINKING = { thinking: { type: "enabled" }, reasoning_effort: "low" }
 const CACHE_MARGIN_SECONDS = 3600
 const RETRY_SECONDS = 3600
 const UPLOADS_AT_ONCE = 6
+const MOST_PAGES = 1000
 const FILE_GONE = [400, 404]
 const UNREADABLE = [400, 413]
 const PASSING = [408, 500, 504]
-const PICTURES_NOTE = "Estas páginas van además como imagen. Si el texto y la imagen de una página no coinciden, vale la imagen, y no hace falta decirlo."
+const PICTURES_NOTE = "Estas páginas van como imagen. Si una va también como texto y no coinciden, vale la imagen, y no hace falta decirlo."
 const ONLY_PICTURES = "No se pudo sacar su texto: solo van, como imagen, las páginas que siguen. Si lo que buscas no está en ellas, di que no pudiste ver el documento completo."
+
+const PAGES_QUESTION = 'Di qué páginas del documento te llegaron, según el número de página con que viene cada parte. Responde solo un JSON con los tramos seguidos, sin incluir las que no te llegaron, por ejemplo {"recibidas":[[1,7],[10,11]]}.'
+const PAGES_OUTPUT = 1000
+
+function receivedPages(answer: string): Set<number> {
+  try {
+    const parsed: unknown = JSON.parse(answer)
+    const stretches = isRecord(parsed) && Array.isArray(parsed.recibidas) ? parsed.recibidas : []
+    return new Set(stretches.flatMap((stretch) => (Array.isArray(stretch) && stretch.every((page) => Number.isInteger(page)) && stretch.length === 2 ? Array.from({ length: Math.min(Math.max(stretch[1] - stretch[0] + 1, 0), MOST_PAGES) }, (_, index) => Number(stretch[0]) + index) : [])))
+  } catch {
+    return new Set()
+  }
+}
 
 function pictureLabel(document: WholeDocument, { page, images }: UploadedPage): string {
   const parts = images.length - 1
@@ -53,9 +68,9 @@ function rememberedOf(stored: string | null): Uploaded | null {
   }
 }
 
-export async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, signal: AbortSignal, files: UploadedFiles, spent: Spent, pictures: Pictures = picturesOf): Promise<string> {
+export async function readWithDeepseek(config: AiConfig, request: ReadRequest, send: Send, signal: AbortSignal, files: UploadedFiles, spent: Spent, pictures: Pictures = picturesOf, total: PageTotal = pageTotal): Promise<string> {
   const authorization = { Authorization: `Bearer ${config.apiKey.trim()}` }
-  const keyOf = (document: WholeDocument): string => `lector:deepseek:partes:${document.fileId}`
+  const keyOf = (document: WholeDocument): string => `lector:deepseek:paginas:${document.fileId}`
 
   const post = (bytes: Buffer, purpose: string, type: string, name: string): Promise<Response> => {
     const form = new FormData()
@@ -85,15 +100,49 @@ export async function readWithDeepseek(config: AiConfig, request: ReadRequest, s
       return null
     })
 
+  async function lostPages(pdf: string, document: WholeDocument): Promise<number[]> {
+    const pages = await total(document.pdf)
+    if (pages === 0) return []
+    const envelope = await envelopeOf(
+      await send(`${DEEPSEEK_API}/chat/completions`, {
+        headers: { ...JSON_HEADERS, ...authorization },
+        body: JSON.stringify({
+          model: DEEPSEEK_READER,
+          messages: [{ role: "user", content: [{ type: "file", file_id: pdf }, { type: "text", text: PAGES_QUESTION }] }],
+          max_tokens: PAGES_OUTPUT,
+          thinking: { type: "disabled" },
+          response_format: { type: "json_object" },
+        }),
+      }),
+    )
+    spent(DEEPSEEK_READER, deepseekUsage(envelope))
+    const [choice] = items(envelope.choices)
+    const received = receivedPages(isRecord(choice?.message) ? textOf(choice.message.content) : "")
+    if (received.size === 0) throw new DocumentReaderUnavailable(INVALID_ANSWER)
+    return Array.from({ length: pages }, (_, index) => index + 1).filter((page) => !received.has(page))
+  }
+
+  async function remember(document: WholeDocument, uploaded: Uploaded, complete: boolean): Promise<Uploaded> {
+    await files.set(keyOf(document), JSON.stringify(uploaded), complete ? UPLOAD_SECONDS - CACHE_MARGIN_SECONDS : RETRY_SECONDS)
+    return uploaded
+  }
+
+  async function onlyPictures(document: WholeDocument, response: Response): Promise<Uploaded> {
+    const seen = await orNull(pictures(document.pdf, { every: true }))
+    const pages = seen === null ? null : await orNull(uploadPictures(seen))
+    const pdf = pages !== null && pages.length > 0 ? null : await idOf(response)
+    return remember(document, { pdf, pages: pages ?? [] }, pages !== null && !PASSING.includes(response.status))
+  }
+
   async function upload(document: WholeDocument): Promise<Uploaded> {
     const [response, found] = await Promise.all([post(document.pdf, "rich_layout_recognition", "application/pdf", "documento.pdf"), orNull(pictures(document.pdf))])
-    const passing = PASSING.includes(response.status)
-    const unreadable = passing || UNREADABLE.includes(response.status)
-    const seen = unreadable ? await orNull(pictures(document.pdf, { every: true })) : found
-    const pages = seen === null ? null : await orNull(uploadPictures(seen))
-    const uploaded: Uploaded = { pdf: unreadable && pages !== null && pages.length > 0 ? null : await idOf(response), pages: pages ?? [] }
-    await files.set(keyOf(document), JSON.stringify(uploaded), pages === null || passing ? RETRY_SECONDS : UPLOAD_SECONDS - CACHE_MARGIN_SECONDS)
-    return uploaded
+    if (PASSING.includes(response.status) || UNREADABLE.includes(response.status)) return onlyPictures(document, response)
+    const pdf = await idOf(response)
+    const lost = await orNull(lostPages(pdf, document))
+    const missing = (lost ?? []).filter((page) => !found?.some((shown) => shown.page === page))
+    const recovered = missing.length === 0 ? [] : await orNull(pictures(document.pdf, { only: missing }))
+    const pages = await orNull(uploadPictures([...(found ?? []), ...(recovered ?? [])].sort((one, other) => one.page - other.page)))
+    return remember(document, { pdf, pages: pages ?? [] }, [found, lost, recovered, pages].every((part) => part !== null))
   }
 
   const ask = (uploads: Uploaded[]): Promise<Response> => {

@@ -109,17 +109,26 @@ export function cropsOf({ size, tiles, ppi }: Pick<PageView, "size" | "tiles" | 
   return [overview, ...boxes.map(([x, y, boxWidth, boxHeight]) => ["-r", String(dpi), "-x", String(x), "-y", String(y), "-W", String(boxWidth), "-H", String(boxHeight)])]
 }
 
-export async function picturesOf(pdf: Buffer, { every = false }: { every?: boolean } = {}, run: Tool = tool): Promise<PagePictures[]> {
+async function withFile<T>(pdf: Buffer, work: (file: string) => Promise<T>): Promise<T> {
   const folder = await mkdtemp(join(tmpdir(), "documento-"))
   try {
     const file = join(folder, "documento.pdf")
     await writeFile(file, pdf, { mode: 0o600 })
-    const [info, text, list] = await Promise.all([run("pdfinfo", ["-f", "1", "-l", "-1", file]), run("pdftotext", ["-enc", "UTF-8", file, "-"]), run("pdfimages", ["-list", file])])
-    const views = viewsWithin(visualPages(pageFacts(info.toString("utf8"), text.toString("utf8"), list.toString("utf8")), every))
-    const crops = views.flatMap((view) => cropsOf(view).map((crop) => ({ page: view.page, crop })))
-    const images = await inBatches(crops, AT_ONCE, ({ page, crop }) => run("pdftoppm", [...JPEG, ...crop, "-f", String(page), "-l", String(page), "-singlefile", file]))
-    return views.map(({ page }) => ({ page, images: images.filter((_, index) => crops[index].page === page) }))
+    return await work(file)
   } finally {
     await rm(folder, { recursive: true, force: true })
   }
+}
+
+export const pageTotal = (pdf: Buffer, run: Tool = tool): Promise<number> => withFile(pdf, async (file) => pageSizes((await run("pdfinfo", ["-f", "1", "-l", "-1", file])).toString("utf8")).length)
+
+export function picturesOf(pdf: Buffer, { every = false, only }: { every?: boolean; only?: number[] } = {}, run: Tool = tool): Promise<PagePictures[]> {
+  return withFile(pdf, async (file) => {
+    const [info, text, list] = await Promise.all([run("pdfinfo", ["-f", "1", "-l", "-1", file]), run("pdftotext", ["-enc", "UTF-8", file, "-"]), run("pdfimages", ["-list", file])])
+    const wanted = visualPages(pageFacts(info.toString("utf8"), text.toString("utf8"), list.toString("utf8")), every || only !== undefined)
+    const views = viewsWithin(only === undefined ? wanted : wanted.filter(({ page }) => only.includes(page)))
+    const crops = views.flatMap((view) => cropsOf(view).map((crop) => ({ page: view.page, crop })))
+    const images = await inBatches(crops, AT_ONCE, ({ page, crop }) => run("pdftoppm", [...JPEG, ...crop, "-f", String(page), "-l", String(page), "-singlefile", file]))
+    return views.map(({ page }) => ({ page, images: images.filter((_, index) => crops[index].page === page) }))
+  })
 }

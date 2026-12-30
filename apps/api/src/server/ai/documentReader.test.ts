@@ -2,7 +2,7 @@
 import { assistantChoiceFrom } from "@silabos/shared/lib/assistantProviders"
 import { describe, expect, it, vi } from "vitest"
 import { aiConfig } from "./config"
-import { PICTURES_PER_READING, type Pictures } from "./deepseekReader"
+import { PICTURES_PER_READING, type PageTotal, type Pictures } from "./deepseekReader"
 import { DocumentReaderCut, documentReaderFor, DocumentReaderUnavailable, UPLOAD_SECONDS, type ReadRequest } from "./documentReader"
 
 const ENV = { AI_API_KEY: "clave-ds", GEMINI_API_KEY: "clave-g" }
@@ -41,8 +41,8 @@ const uploaded = (id: string) => Response.json({ id })
 const deepseekAnswer = (content: string, finish_reason = "stop") => Response.json({ choices: [{ finish_reason, message: { content } }] })
 const geminiAnswer = (text: string, status = "completed") => Response.json({ status, steps: [{ type: "thought", signature: "x" }, { type: "model_output", content: [{ type: "text", text }] }] })
 const NONE: Pictures = async () => []
-const reader = (name: "deepseek" | "gemini", deps: ReturnType<typeof http>["deps"], files = cache().files, model?: string, pictures = NONE) => documentReaderFor(aiConfig(ENV, assistantChoiceFrom({ provider: name, model })), files, deps, pictures)!
-const KEY = "lector:deepseek:partes:v-2"
+const reader = (name: "deepseek" | "gemini", deps: ReturnType<typeof http>["deps"], files = cache().files, model?: string, pictures = NONE, total: PageTotal = async () => 0) => documentReaderFor(aiConfig(ENV, assistantChoiceFrom({ provider: name, model })), files, deps, pictures, total)!
+const KEY = "lector:deepseek:paginas:v-2"
 const remembered = (pdf: string | null, ...pages: { page: number; images: string[] }[]) => JSON.stringify({ pdf, pages })
 
 describe("el lector de documentos", () => {
@@ -142,6 +142,46 @@ describe("leer con DeepSeek", () => {
     }
   })
 
+  it("pregunta qué páginas le llegaron a DeepSeek y agrega como imagen las que perdió al convertir el PDF", async () => {
+    const asked: ({ every?: boolean; only?: number[] } | undefined)[] = []
+    const pictures: Pictures = async (_pdf, options) => {
+      asked.push(options)
+      return (options?.only ?? [3]).map((page) => ({ page, images: [Buffer.from(`p${page}`)] }))
+    }
+    const usage = { prompt_tokens: 31000, completion_tokens: 20, prompt_cache_hit_tokens: 0 }
+    const received = Response.json({ usage, choices: [{ finish_reason: "stop", message: { content: '{"recibidas":[[1,7],[10,11],[13,33]]}' } }] })
+    const { calls, deps } = http(uploaded("pdf-2"), received, uploaded("i-3"), uploaded("i-8"), uploaded("i-9"), uploaded("i-12"), uploaded("i-34"), deepseekAnswer("Sí."))
+    const { files, stored } = cache()
+    const spent = vi.fn()
+
+    expect(await reader("deepseek", deps, files, undefined, pictures, async () => 34).read(request(), spent)).toBe("Sí.")
+
+    expect(asked).toEqual([undefined, { only: [8, 9, 12, 34] }])
+    const check = calls.find(({ body }) => !(body instanceof FormData))!
+    expect(check.body).toMatchObject({ thinking: { type: "disabled" }, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "file", file_id: "pdf-2" }, { type: "text", text: expect.stringContaining("recibidas") }] }] })
+    expect(spent).toHaveBeenCalledWith("deepseek-flash", { prompt: 31000, completion: 20, cached: 0 })
+    const pages = [3, 8, 9, 12, 34]
+    expect(stored.get(KEY)).toBe(remembered("pdf-2", ...pages.map((page) => ({ page, images: [`i-${page}`] }))))
+    for (const page of pages) expect(JSON.stringify(contentOf(calls.at(-1)!))).toContain(`Página ${page} del documento 2:`)
+  })
+
+  it("no agrega nada si llegaron todas, y si no pudo saberlo lee igual y lo vuelve a comprobar pronto", async () => {
+    const silent = vi.spyOn(console, "warn").mockImplementation(() => undefined)
+    for (const [answer, kept] of [
+      ['{"recibidas":[[1,34]]}', true],
+      ["No lo sé", false],
+      ['{"recibidas":[]}', false],
+    ] as const) {
+      const { calls, deps } = http(uploaded("pdf-2"), deepseekAnswer(answer), deepseekAnswer("Sí."))
+      const { files, stored, seconds } = cache()
+      expect(await reader("deepseek", deps, files, undefined, NONE, async () => 34).read(request())).toBe("Sí.")
+      expect(calls).toHaveLength(3)
+      expect(stored.get(KEY)).toBe(remembered("pdf-2"))
+      expect(seconds[0] > 3600, answer).toBe(kept)
+    }
+    silent.mockRestore()
+  })
+
   it("lee como antes si no puede sacar o subir las imágenes, y lo vuelve a intentar pronto", async () => {
     const silent = vi.spyOn(console, "warn").mockImplementation(() => undefined)
     const missing = Object.assign(new Error("spawn pdfinfo ENOENT"), { code: "ENOENT" })
@@ -204,7 +244,7 @@ describe("leer con DeepSeek", () => {
     const pages = (from: number, images: number) => Array.from({ length: from === 400 ? 10 : 30 }, (_, index) => ({ page: from + index, images: Array.from({ length: images }, (_unused, part) => `p${from + index}-${part}`) }))
     const { calls, deps } = http(deepseekAnswer("Sí."))
     const documents = [2, 3, 4, 5].map((number) => ({ number, title: `D${number}`, fileId: `v-${number}`, pdf: PDF }))
-    const { files } = cache(Object.fromEntries(documents.map(({ number }) => [`lector:deepseek:partes:v-${number}`, remembered(number === 5 ? null : `pdf-${number}`, ...pages(number * 100, 3))])))
+    const { files } = cache(Object.fromEntries(documents.map(({ number }) => [`lector:deepseek:paginas:v-${number}`, remembered(number === 5 ? null : `pdf-${number}`, ...pages(number * 100, 3))])))
 
     await reader("deepseek", deps, files).read(request({ documents }))
 

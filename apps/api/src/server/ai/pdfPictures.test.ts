@@ -4,7 +4,7 @@ import { existsSync } from "node:fs"
 import { dirname } from "node:path"
 import { PDFDocument, StandardFonts } from "pdf-lib"
 import { describe, expect, it } from "vitest"
-import { cropsOf, pageFacts, picturesOf, viewsWithin, visualPages, type VisualPage } from "./pdfPictures"
+import { cropsOf, pageFacts, pageTotal, picturesOf, viewsWithin, visualPages, type VisualPage } from "./pdfPictures"
 
 const HEAD = "page   num  type   width height color comp bpc  enc interp  object ID x-ppi y-ppi size ratio\n----\n"
 const raster = (page: number, width: number, height: number, ppi: number, size: string, type = "image") => `   ${page}     0 ${type}    ${width}  ${height}  rgb     3   8  jpeg   no         ${page + 3}  0   ${ppi}   ${ppi}  ${size} 4.3%`
@@ -117,6 +117,17 @@ describe("getting the pictures of a PDF", () => {
 
     expect(pages.map(({ page, images }) => [page, images.length])).toEqual([[2, 1]])
     expect(pages[0].images[0].subarray(0, 3).toString("hex")).toBe("ffd8ff")
+  })
+
+  it.skipIf(!installed)("counts the pages and draws just the ones it is asked for, even if they are only text", async () => {
+    const pdf = await PDFDocument.create()
+    const font = await pdf.embedFont(StandardFonts.Helvetica)
+    for (let page = 0; page < 4; page++) pdf.addPage([595, 842]).drawText(TEXT.normalize("NFC"), { x: 40, y: 700, size: 12, font })
+    const file = Buffer.from(await pdf.save())
+
+    expect(await pageTotal(file)).toBe(4)
+    expect(await picturesOf(file)).toEqual([])
+    expect((await picturesOf(file, { only: [2, 4, 9] })).map(({ page, images }) => [page, images.length])).toEqual([[2, 1], [4, 1]])
   })
 
   it.skipIf(!installed)("shows a cropped page as it is seen, not the whole sheet behind it", async () => {
