@@ -121,6 +121,12 @@ export const columnName = (table: DocumentNode, id: string): string => {
   return own ? textAbove(cells, own) : ""
 }
 
+export const numberedColumns = (table: DocumentNode): string[] => {
+  const rows = table.content ?? []
+  const cells = placedCells(table)
+  return cells.filter(({ cell, row }) => rows[row] !== undefined && repeatOf(rows[row]) !== null && nodesOfType(cell, AUTO_NODE).some((auto) => auto.attrs?.kind === "numero")).map((own) => textAbove(cells, own))
+}
+
 const sumValue = (cells: PlacedCell[], own: PlacedCell, copy: TableCopy, line: TableLine, seen: PlacedCell[] = []): number | null => {
   const numbers = sumCells(cells, own).flatMap((target) => {
     const lines = target.row === own.row ? [line] : copy.lines.filter(({ position }) => position === target.row)

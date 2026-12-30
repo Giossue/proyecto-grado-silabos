@@ -97,7 +97,7 @@ function violations(document: unknown): string[] {
   return [...new Set(messages.filter((message): message is string => message !== undefined))]
 }
 
-function missedHours(document: unknown, variables: Record<string, string>): string[] {
+export function missedHours(document: unknown, variables: Record<string, string>): string[] {
   return foundResponses(document).flatMap((attrs) => {
     const { kind, table, value } = record(attrs)
     if (kind !== TABLE_KIND || !isTable(table) || !responseAnswered(attrs)) return []

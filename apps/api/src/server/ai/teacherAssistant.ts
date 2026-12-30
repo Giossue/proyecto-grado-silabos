@@ -109,6 +109,7 @@ function notesOf(item: ReadableField): string {
   const notes = [
     ...(item.empty ? ["falta llenarlo"] : []),
     ...(item.locked ? ["su sección aún está cerrada"] : []),
+    ...(item.missed.length > 0 ? [`totales sin cumplir, «Enviar» lo rechaza: ${item.missed.join(", ")}`] : []),
     ...(item.options.length > 0 ? ["tiene opciones de Coordinación"] : []),
     ...(item.corrections.length > 0 ? [`tiene ${counted(item.corrections.length, "corrección pedida", "correcciones pedidas")}`] : []),
     ...(item.help === null ? [] : [`ayuda: ${inline(item.help)}`]),
@@ -135,7 +136,7 @@ function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | 
       : `Campos del sílabo que puede leer con leer_campos (clave | sección | nombre, y debajo las notas del campo):\n${fields.join("\n")}`
   const order =
     snapshot.firstIncomplete === null
-      ? "Todos los campos obligatorios tienen texto."
+      ? `Todos los campos obligatorios tienen texto${snapshot.fields.some(({ missed }) => missed.length > 0) ? ", pero hay totales sin cumplir y «Enviar» rechaza el sílabo" : ""}.`
       : `El formulario se llena en orden: están abiertas todas las secciones hasta «${inline(snapshot.firstIncomplete)}», la primera incompleta. Solo las que vienen después están cerradas hasta completarla.`
   const definition = snapshot.template.definition
   const documents =

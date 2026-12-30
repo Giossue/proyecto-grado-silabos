@@ -126,7 +126,7 @@ const TOO_MANY = `Pida hasta ${READER_DOCUMENTS} documentos por vez.`
 const readDocuments: TeacherTool = {
   spec: {
     name: "leer_documentos",
-    description: "Lee completos uno o varios documentos de apoyo y contesta una pregunta sobre ellos, con la página de cada dato. Ve todo: el texto, las tablas, los gráficos y las imágenes. Es lento y costoso: úselo solo si la ficha del documento no trae lo que necesita.",
+    description: "Lee completos uno o varios documentos de apoyo y contesta una pregunta sobre ellos, con la página de cada dato. Ve todo: el texto, las tablas, los gráficos y las imágenes. Tarda más que la ficha: úselo cuando ella no traiga lo que necesita, y siempre antes de decir que un documento no trae algo.",
     parameters: object({
       documentos: documentNumbers,
       pregunta: { type: "string", description: "Lo que necesita saber, en una pregunta completa y sin datos de personas." },
@@ -157,6 +157,7 @@ const readDocuments: TeacherTool = {
   },
 }
 
+const CARD_NOTE = "Una ficha es un resumen: no trae todo lo que dice el documento. Antes de decirle al docente que un documento no trae algo, ábralo con leer_documentos."
 const OTHER_SUBJECTS = "También trae datos de otras asignaturas, que aquí no se muestran."
 const NOT_THIS_SUBJECT = "Trae datos por asignatura, pero ninguno con el nombre de esta. Si hacen falta, búsquelos con leer_documentos."
 
@@ -181,7 +182,7 @@ const pagesOf = (from: number, to: number): string => (from === to ? `página ${
 const documentCards: TeacherTool = {
   spec: {
     name: "ver_fichas",
-    description: "Muestra la ficha de uno o varios documentos de apoyo: de qué tratan, los datos que más se usan en un sílabo con su página, la lista de sus tablas y sus secciones. Es rápida: mírela antes de abrir un documento con leer_documentos.",
+    description: "Muestra la ficha de uno o varios documentos de apoyo: de qué tratan, los datos que más se usan en un sílabo con su página, la lista de sus tablas y sus secciones. Es rápida: mírela primero. Es un resumen, así que no basta para decir que un documento no trae algo.",
     parameters: object({ documentos: documentNumbers }),
   },
   available: withDocuments,
@@ -208,6 +209,7 @@ const documentCards: TeacherTool = {
           ...(notice === null ? {} : { aviso: notice }),
         }
       }),
+      nota: CARD_NOTE,
     }, asked.map(({ title }) => safe(title)))
   },
 }

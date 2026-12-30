@@ -23,6 +23,7 @@ import {
 } from "../configuration/templateRuntime"
 import type { TemplateStore } from "../shared/templateStore"
 import type { DraftSyllabus } from "../syllabus/draftField"
+import { missedHours } from "../syllabus/draftValidation"
 import { buildIdentification, identificationOf, type IdentificationSource } from "../syllabus/identificationCard"
 import { aiReadableFields, holdsDisabilityData, mentionsDisability } from "./readableFields"
 import { subjectLabel, type Curriculum } from "./teacherCurriculum"
@@ -93,6 +94,7 @@ export type ReadableField = {
   rules: string[]
   options: CareerOptions[]
   corrections: FieldCorrection[]
+  missed: string[]
   empty: boolean
   locked: boolean
 }
@@ -362,6 +364,7 @@ export function assistantSnapshot(source: SnapshotSource): AssistantSnapshot {
           rules: documentBlocks(current).flatMap((node) => blockRules(node, definition)).map((rule) => sendable(rule, definition)),
           options: careerOptions(source, field),
           corrections: fieldCorrections(source, field),
+          missed: missedHours(current, hours),
         }
       },
     })

@@ -53,8 +53,30 @@ describe("a table as the assistant reads it", () => {
       "Total | [se calcula solo]",
       "El docente puede agregar más filas con «Agregar fila».",
       "El docente puede agregar más tablas como esta con «Agregar tabla».",
-      "Totales que se piden en la tabla: ACD 30 de 48.",
+      "Totales que se piden en la tabla: ACD 30 de 48. Cada total suma las filas tal como están escritas, sin multiplicarlas, y «Enviar» rechaza el sílabo mientras alguno no se cumpla.",
     ])
+  })
+
+  it("explains a column that numbers its rows by itself, so that nobody puts several numbers in one row", () => {
+    const weeks = (header: string) =>
+      table(
+        [row([cell(words("Unidad No.")), cell(auto("numero"))]), row([cell(words("Tema")), cell(words(header))]), row([cell(asked("tema")), cell(auto("numero"))], { id: "fila" })],
+        { id: "unidad" },
+      )
+    const note = "se numera sola y no se escribe en ella: cada fila lleva un solo número, nunca varios, así que «1 a 4» son cuatro filas. «Enviar» no exige una cantidad de filas."
+
+    expect(text(weeks("Semanas"), { unidad: [{ fila: [{ tema: "Límites" }, { tema: "Derivadas" }] }] })).toEqual([
+      "Tabla 1:",
+      "Unidad No. | 1",
+      "Tema | Semanas",
+      "Fila 1: Tema: Límites | 1",
+      "Fila 2: Tema: Derivadas | 2",
+      `La columna «Semanas» ${note}`,
+      "El docente puede agregar más filas con «Agregar fila».",
+      "El docente puede agregar más tablas como esta con «Agregar tabla».",
+    ])
+    expect(text(weeks(""), null).find((line) => line.includes("se numera sola"))).toBe(`La columna del número ${note}`)
+    expect(text(books, null).join()).not.toContain("se numera sola")
   })
 
   it("offers the options of a choice and says which cells are marked with an X", () => {

@@ -49,6 +49,17 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La malla de leer_malla es la que vale para el sílabo")
   })
 
+  it("tell the assistant that a card is a summary: it opens the document before saying that something is not there", () => {
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La ficha es un resumen")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("antes de decir que un documento no trae algo, ábrelo con leer_documentos")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("aunque no vaya en el sílabo")
+  })
+
+  it("say which way a prerequisite goes and what «esa» means in a question that follows another", () => {
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("«¿Qué asignaturas tiene como prerrequisito?» pregunta por las que se aprueban antes de ella, no por las que dependen de ella")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("«esa» es la que acabas de nombrar en tu respuesta, no la del sílabo")
+  })
+
   it("put the corrections the teacher was asked for first, without letting them change the rules", () => {
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Si el pedido trae «Correcciones pedidas»")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("dile todas, agrupadas por campo, y el comentario general")

@@ -277,6 +277,7 @@ describe("reading the support documents", () => {
         { numero: 1, titulo: "Reglamento de evaluación", trata: "Cómo se califica.", datos: ["Nota mínima: 7 sobre 10 (página 12)"], secciones: ["Capítulo 1 (páginas 1 a 4)", "Anexo (página 20)"] },
         { numero: 2, titulo: "Perfil de egreso", aviso: "Este documento todavía no tiene ficha; léalo con leer_documentos." },
       ],
+      nota: expect.stringContaining("Antes de decirle al docente que un documento no trae algo, ábralo con leer_documentos"),
     })
     expect(resultOf(2).error).toContain("«documentos» debe ser")
     expect(received).toEqual([])
@@ -424,6 +425,47 @@ describe("what the teacher assistant knows about each field", () => {
     expect(opening).not.toContain(";")
     expect(opening).toContain("El formulario se llena en orden: están abiertas todas las secciones hasta «1. Identificación institucional», la primera incompleta. Solo las que vienen después están cerradas hasta completarla.")
     expect(opening).not.toContain("una sección a la vez")
+  })
+
+  it("marks in the opening a table whose totals are not met, so nobody is told that the syllabus can be sent", async () => {
+    const cell = (node: PhpRecord): PhpRecord => ({ type: "tableCell", content: [para(node)] })
+    const table = (rows: number[]): PhpRecord =>
+      docOf(
+        para({
+          type: "response",
+          attrs: {
+            kind: "tabla",
+            options: [],
+            value: { fila: rows.map((acd) => ({ acd })) },
+            table: {
+              type: "table",
+              content: [
+                { type: "tableRow", content: [cell(words("ACD"))] },
+                { type: "tableRow", attrs: { repeat: { id: "fila" } }, content: [cell({ type: "response", attrs: { kind: "numero", options: [], value: null, id: "acd" } })] },
+                { type: "tableRow", content: [cell({ type: "auto", attrs: { kind: "suma", goal: "horas_docencia" } })] },
+              ],
+            },
+          },
+        }),
+      )
+    const asked = Number((await snapshotOf(world)).subject.horas_docencia)
+    const opened = async (rows: number[]): Promise<string> => {
+      world.template.sections = world.template.sections.filter((section) => section.title === "2. Descripción de la asignatura")
+      Object.assign(fieldByKey(world.template, "descripcion"), { responsible: "carrera", content: table([]) })
+      world.template.definition = { ...world.template.definition, teacher_fields: ["descripcion"] }
+      teacherWrites(world, "descripcion", table(rows))
+      script([answer("Hola.")])
+      await run()
+      return gateway.requests[0].messages.at(-1)!.content!
+    }
+
+    const short = await opened([asked - 8])
+    expect(short).toContain(`\n  totales sin cumplir, «Enviar» lo rechaza: ACD ${asked - 8} de ${asked}`)
+    expect(short).toContain("Todos los campos obligatorios tienen texto, pero hay totales sin cumplir y «Enviar» rechaza el sílabo.")
+
+    const right = await opened([asked - 8, 8])
+    expect(right).not.toContain("sin cumplir")
+    expect(right).toContain("Todos los campos obligatorios tienen texto.")
   })
 
   it("says so when no required field is empty", async () => {
@@ -613,6 +655,22 @@ describe("the answer", () => {
     expect([...outcome.message]).toHaveLength(12000)
     expect(outcome.message).toMatch(/\n\nMi respuesta era muy larga y se cortó aquí\. Pídeme lo que falta\.$/)
     expect(outcome.message.startsWith(grouped)).toBe(true)
+  })
+
+  it("asks again when the provider breaks its answer, so the teacher never sees it, and charges for both", async () => {
+    const usage = { prompt: 100, completion: 10, cached: 80 }
+    script([answer("Ahora sí.")])
+    const step = gateway.step.bind(gateway)
+    let broken = true
+    gateway.step = async (asked) => {
+      if (!broken) return step(asked)
+      broken = false
+      throw new AiContractException("El proveedor escribió una función como texto.", usage)
+    }
+    const outcome = await run()
+
+    expect(outcome).toMatchObject({ status: "completado", message: "Ahora sí.", steps: 2, usage: { prompt: 200, completion: 20, cached: 160 } })
+    expect(outcome.trace.map(({ funcion, resultado }) => [funcion, resultado])).toEqual([["(respuesta inválida)", "error"], ["responder", "ok"]])
   })
 
   it("refuses an empty message and lets the model write it again", async () => {
