@@ -14,6 +14,8 @@ Corregir las cinco fallas que salieron al probar el asistente con Flash en el na
 - S8 — Lo de S3 y S4 va junto al dato y no en las instrucciones: Administración puede cambiarlas, y no deben nombrar campos de una plantilla concreta.
 - S9 — Las páginas que DeepSeek pierde al convertir un PDF se detectan al subirlo y se le dan como imagen.
 - S10 — La lista inicial de campos marca las tablas con totales sin cumplir.
+- S11 — Pedido (2026-12-30): «Claro, ponlo el flash»: de fábrica, DeepSeek Flash en bajo. Lo que Administración ya guardó no cambia.
+- S12 — Pedido (2026-12-30): «lo que me preocupa es lo que dices del redondeo, cómo lo resolvemos?». Una escala se lee con las reglas que la acompañan en el documento (redondeo, excepciones), también al calcular una nota.
 
 ## Tasks
 
@@ -21,6 +23,8 @@ Corregir las cinco fallas que salieron al probar el asistente con Flash en el na
 - [x] T2 (S7) — ventana del chat, en línea.
 - [x] T3 (S1) — las mismas preguntas en el navegador, en una copia, con Flash en bajo y en alto.
 - [x] T4 — `temp/sistema.md`, informe y commits.
+- [x] T5 (S11) — modelo de fábrica, en línea.
+- [x] T6 (S12) — lector, ficha, tablas e instrucciones, y prueba en el navegador.
 
 ## Log
 
@@ -31,3 +35,4 @@ Corregir las cinco fallas que salieron al probar el asistente con Flash en el na
 - L5 (2026-12-30) — Medido con todo lo anterior: difíciles 24 de 25 en bajo y 25 en alto; tablas, envío y preguntas seguidas 19 de 19 en los dos; datos fuera de la ficha 12 de 12 en los dos; generales 73 de 74 en bajo. Mediana de 10 s en los dos. Se queda en bajo.
 - L6 (2026-12-30) — De 208 respuestas, 4 llegaron dañadas y S6 las atajó; ninguna se vio.
 - L7 (2026-12-30) — La primera nota de S3 ponía de ejemplo «para llegar al 16 hacen falta 16 filas» y el asistente lo presentaba como requisito del envío. Se quitó el número; al repetir 14 preguntas no volvió a pasar.
+- L8 (2026-12-30) — S12: la regla está en la página 11, debajo de la tabla, y en la 13 para la recuperación. En 11 pruebas anteriores de la pregunta del 8,7 el asistente la mencionó en 6; el cálculo de la recuperación no la aplicó nunca, tampoco con V4 Pro. Con el arreglo, 17 de 17 en el navegador, incluidas las que no deben redondear.
