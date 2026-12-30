@@ -219,6 +219,33 @@ describe("hosted AI gateway", () => {
     }
   })
 
+  it("refuses an answer with the provider's own marks, written as text or inside a call, and keeps what it cost", async () => {
+    const usage = { prompt_tokens: 900, completion_tokens: 40, prompt_cache_hit_tokens: 100 }
+    const written = [
+      '<leer_campos"> <claves" string="false">["unidades"]</｜｜DSML｜｜ parameter> </｜｜DSML｜｜ invoke> </｜｜DSML｜｜ calls>',
+      '<parameter name="mensaje">Según la malla, tiene un solo prerrequisito.</｜｜DSML｜｜ parameter>',
+      "<ver_campo>",
+      'Lo reviso. <ver_campo clave="descripcion">',
+    ]
+    const call = { id: "c1", function: { name: "responder", arguments: JSON.stringify({ mensaje: `Listo.</｜DSML｜parameter>` }) } }
+    fake(BETA, ...written.map((content) => json({ choices: [{ message: { content }, finish_reason: "stop" }], usage })), json({ choices: [{ message: { content: "", tool_calls: [call] }, finish_reason: "tool_calls" }], usage }))
+
+    for (let answer = 0; answer < 5; answer++) {
+      const error = await gatewayFor(config(), http)
+        .step(request())
+        .catch((caught: unknown) => caught)
+      expect(error).toBeInstanceOf(AiContractException)
+      expect((error as AiContractException).usage).toEqual({ prompt: 900, completion: 40, cached: 100 })
+    }
+  })
+
+  it("lets through an answer that talks about code or tags", async () => {
+    const content = "En XML se escribe <parameter name=\"x\">1</parameter> y en la tabla | a | b |."
+    fake(BETA, json({ choices: [{ message: { content }, finish_reason: "stop" }] }))
+
+    expect((await gatewayFor(config(), http).step(request())).content).toBe(content)
+  })
+
   it("counts no capacity as busy", async () => {
     fake(BETA, json({ choices: [{ message: { content: null }, finish_reason: "insufficient_system_resource" }] }))
 

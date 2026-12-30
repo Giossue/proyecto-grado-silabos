@@ -195,7 +195,12 @@ export const deepseekUsage = (envelope: PhpRecord): AiUsage => ({
   cached: phpInt(at(envelope, ["usage", "prompt_cache_hit_tokens"])),
 })
 
-function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
+const WRITTEN_CALL = "El proveedor escribió una función como texto."
+const PROVIDER_MARKS = /｜DSML｜|<\/?｜/u
+
+const writtenCall = (text: string, tools: AiToolSpec[]): boolean => PROVIDER_MARKS.test(text) || tools.some(({ name }) => new RegExp(`</?${name}\\b`, "u").test(text))
+
+function parseStep(version: string, envelope: PhpRecord, tools: AiToolSpec[]): AiAgentStep {
   const usage = deepseekUsage(envelope)
   const invalid = (message: string) => new AiContractException(message, usage)
   const finish = at(envelope, ["choices", "0", "finish_reason"])
@@ -212,11 +217,13 @@ function parseStep(version: string, envelope: PhpRecord): AiAgentStep {
     const raw = at(call, ["function", "arguments"])
     if (typeof name !== "string" || name === "") throw invalid("El proveedor pidió una función sin nombre.")
     const rawArguments = typeof raw === "string" ? raw : ""
+    if (writtenCall(rawArguments, tools)) throw invalid(WRITTEN_CALL)
     const id = at(call, ["id"])
     calls.push({ id: phpStringOf(id === undefined ? "" : id), name, arguments: decodedArguments(rawArguments), rawArguments })
   }
   const text = (message as PhpRecord).content
   const content = typeof text === "string" && phpTrim(text) !== "" ? phpTrim(text) : null
+  if (calls.length === 0 && content !== null && writtenCall(content, tools)) throw invalid(WRITTEN_CALL)
   const thought = (message as PhpRecord).reasoning_content
   const reasoning = typeof thought === "string" ? thought : null
   if (calls.length === 0 && content === null) throw invalid("El proveedor devolvió una respuesta en blanco.")
@@ -280,7 +287,7 @@ function deepseekGateway(config: AiConfig, deps: HttpDeps): AiAgentGateway {
     version,
     async step(request) {
       const envelope = await postJson(config, deps, `${DEEPSEEK_API}/beta/chat/completions`, { Authorization: `Bearer ${apiKeyOf(config)}` }, phpJson(hostedPayload(config, request)))
-      return parseStep(version(), envelope)
+      return parseStep(version(), envelope, request.tools)
     },
   }
 }
