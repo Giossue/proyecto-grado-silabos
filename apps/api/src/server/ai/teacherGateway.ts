@@ -1,4 +1,5 @@
 import type { PhpRecord } from "../configuration/phpValues"
+import { ANSWER } from "./assistantShared"
 import type { AiConfig } from "./config"
 import { gatewayFor, type AiAgentGateway, type AiAgentStep, type HttpDeps } from "./gateway"
 
@@ -23,7 +24,7 @@ export const teacherBaselineGateway: AiAgentGateway = {
     const opening = request.messages.filter((message) => message.role === "user").at(-1)?.content ?? ""
     const key = FIRST_FIELD.exec(opening)?.[1]
     if (results.length === 0 && key !== undefined) return simulated(1, "leer_campos", { claves: [key] })
-    return simulated(results.length + 1, "responder", { mensaje: SIMULATED_ANSWER })
+    return simulated(results.length + 1, ANSWER, { mensaje: SIMULATED_ANSWER })
   },
 }
 

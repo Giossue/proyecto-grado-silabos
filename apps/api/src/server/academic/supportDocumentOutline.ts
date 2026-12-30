@@ -6,8 +6,10 @@ import { isRecord } from "../configuration/phpValues"
 import { inBatches } from "../shared/batches"
 
 export const OUTLINE_MAX_SECTIONS = 80
+export const OUTLINE_LEAST_SECTIONS = 20
 export const OUTLINE_TITLE_CHARACTERS = 150
-export const OUTLINE_SUMMARY_CHARACTERS = 300
+export const OUTLINE_TOPIC_CHARACTERS = 300
+export const OUTLINE_SUMMARY_CHARACTERS = 8000
 export const OUTLINE_MAX_FACTS = 40
 export const OUTLINE_MAX_SUBJECT_FACTS = 200
 export const OUTLINE_FACT_CHARACTERS = 600
@@ -22,10 +24,10 @@ export const OUTLINE_PASSES_AT_ONCE = 3
 export const OUTLINE_OUTPUT = 64_000
 export const OUTLINE_SECONDS = 420
 
-export type OutlineSection = { titulo: string; desde: number; hasta: number; resumen: string }
+export type OutlineSection = { titulo: string; desde: number; hasta: number; trata: string; resumen: string }
 export type OutlineFact = { dato: string; pagina: number; asignaturas?: string[] }
 export type OutlineTable = { titulo: string; desde: number; hasta: number; columnas: string[]; filas: string[][] }
-export type DocumentOutline = { resumen: string; datos: OutlineFact[]; tablas: OutlineTable[]; secciones: OutlineSection[] }
+export type DocumentOutline = { trata: string; datos: OutlineFact[]; tablas: OutlineTable[]; secciones: OutlineSection[] }
 
 export type StoredFile = { fileId: string; disk: string; path: string }
 export type OutlineSource = { originalId: string; title: string; indexed: boolean; stored: boolean; careerId: string | null; uploadedBy: string; pdf: StoredFile }
@@ -76,11 +78,18 @@ function following(start: string, written: string): string {
   return `${start} ${continued}${/[.!?:;]$/u.test(continued) ? "" : "."}`
 }
 
-const SUBJECT_EXAMPLE = ', {"dato": "Habilidades blandas: Adaptabilidad.", "pagina": 3, "asignaturas": ["Cálculo I", "Física"]}'
-const BY_SUBJECT =
-  "Si un dato vale solo para algunas asignaturas, agrega «asignaturas» con sus nombres como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura."
-const WITHOUT_SUBJECTS = "Deja fuera los datos que valen solo para algunas asignaturas y las tablas por asignatura o por ciclo."
-const RULES_OF_RANGES = "Si una escala o una tabla de rangos tiene aparte una regla que decide dónde cae un valor, como un redondeo o una excepción, ponla también en «datos» y di a qué calificación se aplica."
+const SUBJECT_EXAMPLE = '{"dato": "Habilidades blandas: Adaptabilidad.", "pagina": 3, "asignaturas": ["Cálculo I", "Física"]}'
+const BY_SUBJECT = (most: number): string =>
+  `En «datos» pon solo lo que vale para algunas asignaturas y no para todas, con sus nombres en «asignaturas» como aparecen en el documento. Pasa completas las tablas por asignatura o por ciclo: un dato por cada valor distinto, con todas las asignaturas que lo comparten; los contenidos mínimos, un dato por asignatura. Cada dato se entiende solo y lleva sus cifras exactas; «pagina» es la página del archivo donde está. Si alguno vale para todas y no cabe en un resumen, va sin «asignaturas»; de esos son como mucho ${most}.`
+const WITHOUT_SUBJECTS = "Deja «datos» vacío. En los resúmenes deja fuera lo que vale solo para algunas asignaturas y las tablas por asignatura o por ciclo."
+const RULES_OF_RANGES = "Si una escala o una tabla de rangos tiene aparte una regla que decide dónde cae un valor, como un redondeo o una excepción, ponla en el «resumen» de esa sección y di a qué calificación se aplica."
+const SECTION_EXAMPLE = '{"titulo": "título tal como aparece", "desde": 8, "hasta": 9, "trata": "de qué habla, en una línea", "resumen": "- La nota mínima para aprobar es **7 sobre 10** (página 8).\\n- Quien obtiene menos va a recuperación, salvo si perdió por faltas (página 9)."}'
+const summaries = (chosen: string): string =>
+  [
+    "«resumen» es lo útil de esa sección para el docente, en Markdown sencillo: listas con «- » y negritas.",
+    following("Va ahí", chosen),
+    "Escríbelo con el detalle que haga falta para contestar sin abrir el documento: cifras, condiciones, plazos, responsables y excepciones exactas, con la página del archivo de cada dato entre paréntesis. No repitas en «resumen» lo que ya va en «tablas» o en «datos»: solo nómbralo.",
+  ].filter((line) => line !== "").join(" ")
 const TABLE_EXAMPLE = '"tablas": [{"titulo": "Rúbrica de exposición oral", "desde": 8, "hasta": 9, "columnas": ["Criterio", "Básico", "Alto"], "filas": [["Claridad", "Se entiende con dificultad", "Se entiende sin esfuerzo"]]}], '
 const withTables = (chosen: string, most: number): string =>
   [
@@ -90,6 +99,8 @@ const withTables = (chosen: string, most: number): string =>
   ].join(" ")
 
 const MOST_PASSES = 20
+const ONLY_REST = "(Sigue en el PDF)"
+const UNNAMED = "Páginas sin nombrar en el índice"
 
 export function passesOf(total: number): Pages[] {
   const pages = Math.min(total, OUTLINE_PAGES * MOST_PASSES)
@@ -100,25 +111,34 @@ export function passesOf(total: number): Pages[] {
 
 const shareOf = (passes: number): Share => {
   const part = (total: number): number => Math.max(2, Math.floor(total / passes))
-  return { facts: passes === 1 ? OUTLINE_MAX_FACTS : part(OUTLINE_LONG_FACTS), tables: part(OUTLINE_MAX_TABLES), sections: part(OUTLINE_MAX_SECTIONS) }
+  return { facts: passes === 1 ? OUTLINE_MAX_FACTS : part(OUTLINE_LONG_FACTS), tables: part(OUTLINE_MAX_TABLES), sections: Math.max(OUTLINE_LEAST_SECTIONS, part(OUTLINE_MAX_SECTIONS)) }
 }
 
 function question(pages: number, { from, to }: Pages, share: Share, whole: boolean, { ficha_datos, ficha_tablas, ficha_omitir }: CardInstructions): string {
   const tables = whole && ficha_tablas.trim() !== ""
-  const outside = following("Deja fuera", ficha_omitir)
+  const outside = following("Deja «resumen» vacío, sin quitar la sección, si solo trata", ficha_omitir)
   return [
-    `Arma la ficha de este documento de ${pages} páginas para otro asistente, que ayuda a los docentes a llenar el sílabo de su asignatura. Con la ficha debe poder contestar lo más común sin abrir el documento.`,
+    `Arma el índice de este documento de ${pages} páginas, con un resumen de cada sección, para otro asistente que ayuda a los docentes a llenar el sílabo de su asignatura. Con el índice sabe qué hay y en qué página; con el resumen debe poder contestar sin abrir el documento.`,
     "Responde solo con un objeto JSON, sin texto antes ni después, con esta forma:",
-    `{"resumen": "de qué trata y para qué sirve, en una línea", "datos": [{"dato": "Nota mínima para aprobar: 7 sobre 10.", "pagina": 12}${whole ? SUBJECT_EXAMPLE : ""}], ${tables ? TABLE_EXAMPLE : ""}"secciones": [{"titulo": "título tal como aparece", "desde": 1, "hasta": 2, "resumen": "una línea"}]}`,
-    `${following("En «datos» pon", ficha_datos)} Cada dato es corto, se entiende solo y lleva sus cifras y condiciones exactas; «pagina» es la página del archivo donde está. Los que valen para todas las asignaturas son como mucho ${share.facts}.`.trimStart(),
-    RULES_OF_RANGES,
-    ...(whole ? [BY_SUBJECT] : [WITHOUT_SUBJECTS]),
-    ...(tables ? [withTables(ficha_tablas, share.tables)] : []),
+    `{"trata": "de qué trata el documento y para qué sirve, en una línea", "secciones": [${SECTION_EXAMPLE}], ${tables ? TABLE_EXAMPLE : ""}"datos": [${whole ? SUBJECT_EXAMPLE : ""}]}`,
+    `En «secciones» pon todas las del documento en su orden, también las que no sirven para un sílabo: entre todas nombran cada página, y ninguna queda fuera. Son como mucho ${share.sections}: si hay más, junta las cortas que vayan seguidas. «desde» y «hasta» son números de página del archivo, de 1 a ${pages}. Si una parte no tiene título, ponle uno breve con su tema. En «trata» nombra los asuntos concretos que toca, para que se sepa que están ahí.`,
+    summaries(ficha_datos),
     ...(outside === "" ? [] : [outside]),
-    `Pon los capítulos y secciones en su orden, hasta ${share.sections}. «desde» y «hasta» son números de página del archivo, de 1 a ${pages}. Si una parte no tiene título, ponle uno breve con su tema.`,
-    "En los resúmenes no pongas páginas. En ninguna parte pongas datos personales.",
-    ...(from === 1 && to === pages ? [] : [`Esta vez pon solo los datos${tables ? ", las tablas" : ""} y las secciones que están en las páginas ${from} a ${to}; lee las demás para entenderlas, pero no las incluyas.${tables ? " Una tabla que empieza antes o sigue después va completa." : ""} El resumen sí es de todo el documento.`]),
+    RULES_OF_RANGES,
+    whole ? BY_SUBJECT(share.facts) : WITHOUT_SUBJECTS,
+    ...(tables ? [withTables(ficha_tablas, share.tables)] : []),
+    "En ninguna parte pongas datos personales.",
+    ...(from === 1 && to === pages ? [] : [`Esta vez pon solo ${tables ? "las secciones, las tablas y los datos" : "las secciones y los datos"} que están en las páginas ${from} a ${to}; lee las demás para entenderlas, pero no las incluyas.${tables ? " Una tabla que empieza antes o sigue después va completa." : ""} «trata» sí es de todo el documento.`]),
   ].join("\n")
+}
+
+const lineOf = (value: unknown): string => (typeof value === "string" ? cut(oneLine(value), OUTLINE_TOPIC_CHARACTERS) : "")
+
+function summaryOf(value: unknown): string {
+  const text = typeof value === "string" ? value.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : ""
+  if ([...text].length <= OUTLINE_SUMMARY_CHARACTERS) return text
+  const shown = cut(text, OUTLINE_SUMMARY_CHARACTERS)
+  return `${shown.slice(0, Math.max(shown.lastIndexOf("\n"), shown.length / 2)).trimEnd()}\n${ONLY_REST}`
 }
 
 const cellOf = (value: unknown): string | null => (typeof value === "string" ? oneLine(value) : typeof value === "number" ? String(value) : value === null ? "" : null)
@@ -138,7 +158,7 @@ function tableFrom(item: Record<string, unknown>, desde: number, hasta: number):
 
 function onlyInPdf(titulo: unknown, desde: number, hasta: number): OutlineSection {
   const name = typeof titulo === "string" ? cut(oneLine(titulo), OUTLINE_TITLE_CHARACTERS / 2) : ""
-  return { titulo: name === "" ? "Tabla completa solo en el PDF" : `Tabla «${name}», completa solo en el PDF`, desde, hasta, resumen: "" }
+  return { titulo: name === "" ? "Tabla completa solo en el PDF" : `Tabla «${name}», completa solo en el PDF`, desde, hasta, trata: "", resumen: "" }
 }
 
 function outlineFrom(answer: string, pages: number, { from, to }: Pages, share: Share, dropped: (pages: string) => void): DocumentOutline | null {
@@ -151,12 +171,12 @@ function outlineFrom(answer: string, pages: number, { from, to }: Pages, share: 
   if (!isRecord(parsed)) return null
   const isPage = (value: unknown): value is number => isWhole(value) && value >= from && value <= to
   const secciones = (Array.isArray(parsed.secciones) ? parsed.secciones : []).flatMap((item: unknown): OutlineSection[] => {
-    if (!isRecord(item) || typeof item.titulo !== "string" || typeof item.resumen !== "string") return []
+    if (!isRecord(item) || typeof item.titulo !== "string") return []
     const { desde, hasta } = item
     const titulo = oneLine(item.titulo)
     if (titulo === "" || [...titulo].length > OUTLINE_TITLE_CHARACTERS) return []
     if (!isPage(desde) || !isWhole(hasta) || hasta > pages || desde > hasta) return []
-    return [{ titulo, desde, hasta, resumen: cut(oneLine(item.resumen), OUTLINE_SUMMARY_CHARACTERS) }]
+    return [{ titulo, desde, hasta, trata: lineOf(item.trata), resumen: summaryOf(item.resumen) }]
   })
   const datos = (Array.isArray(parsed.datos) ? parsed.datos : []).flatMap((item: unknown): OutlineFact[] => {
     if (!isRecord(item) || typeof item.dato !== "string" || !isPage(item.pagina)) return []
@@ -177,9 +197,9 @@ function outlineFrom(answer: string, pages: number, { from, to }: Pages, share: 
   })
   const general = new Set(datos.filter(({ asignaturas }) => asignaturas === undefined).slice(0, share.facts))
   const bySubject = new Set(datos.filter(({ asignaturas }) => asignaturas !== undefined).slice(0, OUTLINE_MAX_SUBJECT_FACTS))
-  const resumen = typeof parsed.resumen === "string" ? cut(oneLine(parsed.resumen), OUTLINE_SUMMARY_CHARACTERS) : ""
-  if (resumen === "" && secciones.length === 0 && datos.length === 0 && tablas.length === 0) return null
-  return { resumen, datos: datos.filter((fact) => general.has(fact) || bySubject.has(fact)), tablas: tablas.sort((left, right) => left.desde - right.desde), secciones: [...secciones.sort((left, right) => left.desde - right.desde).slice(0, share.sections), ...lost] }
+  const trata = lineOf(parsed.trata)
+  if (trata === "" && secciones.length === 0 && datos.length === 0 && tablas.length === 0) return null
+  return { trata, datos: datos.filter((fact) => general.has(fact) || bySubject.has(fact)), tablas: tablas.sort((left, right) => left.desde - right.desde), secciones: [...secciones.sort((left, right) => left.desde - right.desde).slice(0, share.sections), ...lost] }
 }
 
 function repeatedRows(before: string[][], after: string[][]): number {
@@ -207,19 +227,35 @@ function joinedTables(pieces: DocumentOutline[], lose: (table: OutlineTable) => 
   return tables.sort((left, right) => left.desde - right.desde)
 }
 
-function joined(pieces: DocumentOutline[], dropped: (pages: string) => void): DocumentOutline {
+function unnamedPages(sections: OutlineSection[], pages: number): OutlineSection[] {
+  const named = new Set(sections.flatMap(({ desde, hasta }) => Array.from({ length: hasta - desde + 1 }, (_, index) => desde + index)))
+  const missing: OutlineSection[] = []
+  for (let page = 1; page <= pages; page++) {
+    if (named.has(page)) continue
+    const last = missing.at(-1)
+    if (last?.hasta === page - 1) last.hasta = page
+    else missing.push({ titulo: UNNAMED, desde: page, hasta: page, trata: "", resumen: "" })
+  }
+  return missing
+}
+
+function joined(pieces: DocumentOutline[], pages: number, dropped: (pages: string) => void): DocumentOutline {
   const lost: OutlineSection[] = []
   const tablas = joinedTables(pieces, ({ titulo, desde, hasta }) => {
     dropped(`${desde}-${hasta}`)
     lost.push(onlyInPdf(titulo, desde, hasta))
   })
+  const inOrder = (left: OutlineSection, right: OutlineSection): number => left.desde - right.desde
   const secciones: OutlineSection[] = []
-  for (const section of [...pieces.flatMap((piece) => piece.secciones), ...lost].sort((left, right) => left.desde - right.desde)) {
+  for (const section of [...pieces.flatMap((piece) => piece.secciones), ...lost].sort(inOrder)) {
     const last = secciones.at(-1)
-    if (last !== undefined && last.titulo === section.titulo && section.desde <= last.hasta + 1) last.hasta = Math.max(last.hasta, section.hasta)
-    else secciones.push({ ...section })
+    if (last !== undefined && last.titulo === section.titulo && section.desde <= last.hasta + 1) {
+      last.hasta = Math.max(last.hasta, section.hasta)
+      last.trata ||= section.trata
+      last.resumen = summaryOf([...new Set([last.resumen, section.resumen])].filter((text) => text !== "").join("\n"))
+    } else secciones.push({ ...section })
   }
-  return { resumen: pieces.find(({ resumen }) => resumen !== "")?.resumen ?? "", datos: pieces.flatMap(({ datos }) => datos), tablas, secciones }
+  return { trata: pieces.find(({ trata }) => trata !== "")?.trata ?? "", datos: pieces.flatMap(({ datos }) => datos), tablas, secciones: [...secciones, ...unnamedPages(secciones, pages)].sort(inOrder) }
 }
 
 export async function buildSupportDocumentOutline(documentId: string, originalId: string, deps: SupportDocumentOutlineDeps): Promise<void> {
@@ -303,7 +339,7 @@ async function readCard(documentId: string, originalId: string, source: OutlineS
   if (failures.length > 0) throw failures[0]
   if (pieces.length === 0) throw new DocumentReaderUnavailable("la IA no devolvió una ficha válida.")
   if (source.stored && !complete) throw new DocumentReaderUnavailable("la ficha nueva salió incompleta y se conserva la que ya tenía.")
-  await deps.store.saveOutline(documentId, originalId, joined(pieces, dropped))
+  await deps.store.saveOutline(documentId, originalId, joined(pieces, pages, dropped))
 }
 
 export async function queueMissingOutlines(deps: OutlineBackfillDeps): Promise<OutlineBackfill> {

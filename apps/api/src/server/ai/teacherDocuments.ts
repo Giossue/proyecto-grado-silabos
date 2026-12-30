@@ -2,15 +2,16 @@ import type { Db } from "../../prisma/db"
 import { record } from "../configuration/phpValues"
 import { storageWriter, type StorageWriter } from "../http/storageWriter"
 
-export type ListedDocument = { title: string; summary: string; bytes: number; fileId: string }
+export type ListedDocument = { title: string; topic: string; bytes: number; fileId: string }
 export type DocumentFact = { text: string; page: number; subjects: string[] }
 export type DocumentTable = { title: string; from: number; to: number; columns: string[]; rows: string[][] }
-export type DocumentCard = { facts: DocumentFact[]; tables: DocumentTable[]; sections: { title: string; from: number; to: number }[] }
+export type DocumentSection = { title: string; from: number; to: number; topic: string; summary: string }
+export type DocumentIndex = { facts: DocumentFact[]; tables: DocumentTable[]; sections: DocumentSection[] }
 export type DocumentFile = { fileId: string; pdf: Buffer }
 
 export type SupportDocuments = {
   list: ListedDocument[]
-  card(number: number): DocumentCard
+  index(number: number): DocumentIndex
   file(number: number): Promise<DocumentFile>
 }
 
@@ -20,12 +21,14 @@ const isWhole = (value: unknown): value is number => typeof value === "number" &
 
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [])
 const records = (value: unknown) => (Array.isArray(value) ? value.map(record) : [])
-const NO_CARD: DocumentCard = { facts: [], tables: [], sections: [] }
+const NO_INDEX: DocumentIndex = { facts: [], tables: [], sections: [] }
+const textOf = (value: unknown): string => (typeof value === "string" ? value : "")
 
-function outlineOf(stored: string | null): DocumentCard & { summary: string } {
+function outlineOf(stored: string | null): DocumentIndex & { topic: string } {
   const parsed = record(stored === null ? null : JSON.parse(stored))
+  if (typeof parsed.trata !== "string") return { topic: textOf(parsed.resumen), ...NO_INDEX }
   return {
-    summary: typeof parsed.resumen === "string" ? parsed.resumen : "",
+    topic: parsed.trata,
     facts: records(parsed.datos).flatMap(({ dato, pagina, asignaturas }) =>
       typeof dato === "string" && dato.trim() !== "" && isWhole(pagina)
         ? [{ text: dato, page: pagina, subjects: texts(asignaturas) }]
@@ -34,7 +37,7 @@ function outlineOf(stored: string | null): DocumentCard & { summary: string } {
     tables: records(parsed.tablas).flatMap(({ titulo, desde, hasta, columnas, filas }) =>
       typeof titulo === "string" && isWhole(desde) && isWhole(hasta) && Array.isArray(filas) ? [{ title: titulo, from: desde, to: hasta, columns: texts(columnas), rows: filas.map(texts) }] : [],
     ),
-    sections: records(parsed.secciones).flatMap(({ titulo, desde, hasta }) => (typeof titulo === "string" && isWhole(desde) && isWhole(hasta) ? [{ title: titulo, from: desde, to: hasta }] : [])),
+    sections: records(parsed.secciones).flatMap(({ titulo, desde, hasta, trata, resumen }) => (typeof titulo === "string" && isWhole(desde) && isWhole(hasta) ? [{ title: titulo, from: desde, to: hasta, topic: textOf(trata), summary: textOf(resumen) }] : [])),
   }
 }
 
@@ -53,10 +56,10 @@ export async function supportDocumentsOn(db: Db, syllabusId: string, storage: ()
   if (rows.length === 0) return null
   const outlines = rows.map((row) => outlineOf(row.outline))
   return {
-    list: rows.map((row, index) => ({ title: row.title, summary: outlines[index].summary, bytes: Number(row.bytes), fileId: row.file })),
-    card(number) {
+    list: rows.map((row, index) => ({ title: row.title, topic: outlines[index].topic, bytes: Number(row.bytes), fileId: row.file })),
+    index(number) {
       const found = outlines[number - 1]
-      return found === undefined ? NO_CARD : { facts: found.facts, tables: found.tables, sections: found.sections }
+      return found === undefined ? NO_INDEX : { facts: found.facts, tables: found.tables, sections: found.sections }
     },
     async file(number) {
       const row = rows[number - 1]

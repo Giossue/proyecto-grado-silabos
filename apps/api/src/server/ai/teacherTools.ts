@@ -3,8 +3,8 @@ import { ANSWER, toolError, toolFinish, toolOk, type ToolResult } from "./assist
 import type { AiToolCall, AiToolSpec } from "./gateway"
 import { cleanText, sendable, type AssistantSnapshot, type ReadableField } from "./teacherContext"
 import { curriculumView } from "./teacherCurriculum"
-import { DocumentReaderUnavailable, READER_BYTES, READER_DOCUMENTS, READER_INSTRUCTIONS, type DocumentReader, type Spent } from "./documentReader"
-import type { DocumentCard, DocumentFact, ListedDocument } from "./teacherDocuments"
+import { DocumentReaderUnavailable, READER_BYTES, READER_INSTRUCTIONS, type DocumentReader, type Spent } from "./documentReader"
+import type { DocumentFact, DocumentIndex, DocumentSection, DocumentTable, ListedDocument } from "./teacherDocuments"
 import { WebPageRefused, WebSearchUnavailable, type Paid, type WebSearch, type WebSource } from "./webSearch"
 
 const FIELD_CHARACTERS = 20000
@@ -99,11 +99,11 @@ const readCurriculum: TeacherTool = {
 }
 
 const QUERY_CHARACTERS = 200
-const NO_CARD = "Este documento todavía no tiene ficha; léalo con leer_documentos."
+const NO_INDEX = "Este documento todavía no tiene índice; consúltelo con leer_documento."
 const NOT_LISTED = "«documentos» debe ser una lista con números de documentos de la lista del pedido."
+const NOT_ONE = "«documento» debe ser el número de un documento de la lista del pedido."
 
 const withDocuments = (session: TeacherToolSession): boolean => session.snapshot.documents !== null && (session.reader ?? null) !== null
-const documentNumbers = { type: "array", items: { type: "integer" }, description: "Números de los documentos en la lista del pedido: solo los que puedan tratar el tema." }
 
 type AskedDocument = ListedDocument & { number: number }
 
@@ -114,52 +114,10 @@ function askedDocuments(value: unknown, session: TeacherToolSession): AskedDocum
   return found.length === 0 || found.length < numbers.length ? null : found
 }
 
-const QUESTION_CHARACTERS = 1000
-const ANSWER_CHARACTERS = 12000
-const READ_SECONDS = 90
-const ANSWER_SECONDS = 30
-const MIN_READ_SECONDS = 10
-const NO_TIME = "No queda tiempo para leer los documentos. Responda con lo que ya tiene."
-const TOO_LARGE = "Esos documentos juntos son demasiado grandes. Pida menos documentos por vez."
-const TOO_MANY = `Pida hasta ${READER_DOCUMENTS} documentos por vez.`
-
-const readDocuments: TeacherTool = {
-  spec: {
-    name: "leer_documentos",
-    description: "Lee completos uno o varios documentos de apoyo y contesta una pregunta sobre ellos, con la página de cada dato. Ve todo: el texto, las tablas, los gráficos y las imágenes. Tarda más que la ficha: úselo cuando ella no traiga lo que necesita, y siempre antes de decir que un documento no trae algo.",
-    parameters: object({
-      documentos: documentNumbers,
-      pregunta: { type: "string", description: "Lo que necesita saber, en una pregunta completa y sin datos de personas." },
-    }),
-  },
-  available: withDocuments,
-  async run(args, session) {
-    const asked = askedDocuments(args.documentos, session)
-    if (asked === null) return toolError(NOT_LISTED)
-    const question = typeof args.pregunta === "string" ? cleanText(args.pregunta) : ""
-    if (question === "" || [...question].length > QUESTION_CHARACTERS) return toolError(`Escriba en «pregunta» de 1 a ${QUESTION_CHARACTERS} caracteres.`)
-    if (asked.length > READER_DOCUMENTS) return toolError(TOO_MANY)
-    if (asked.reduce((sum, document) => sum + document.bytes, 0) > READER_BYTES) return toolError(TOO_LARGE)
-    const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
-    if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
-    const refused = overused(session, "leer_documentos")
-    if (refused !== null) return refused
-    const definition = session.snapshot.template.definition
-    const titles = asked.map(({ title }) => sendable(title, definition))
-    try {
-      const documents = await Promise.all(asked.map(async (document, index) => ({ number: document.number, title: titles[index]!, ...(await session.snapshot.documents!.file(document.number)) })))
-      const respuesta = sendable(cut(await session.reader!.read({ instructions: READER_INSTRUCTIONS, question, documents, seconds }, session.spent), ANSWER_CHARACTERS), definition)
-      session.notes.push({ documentos: documents.map(({ title, fileId }) => ({ titulo: title, archivo: fileId })), respuesta })
-      return toolOk({ documentos: documents.map((document) => ({ numero: document.number, titulo: document.title })), respuesta }, titles)
-    } catch (error) {
-      return toolError(`No se pudieron leer los documentos: ${error instanceof DocumentReaderUnavailable ? error.message : "no se pudo abrir el archivo."} Responda con lo que ya tiene y diga que no pudo consultarlos.`, titles)
-    }
-  },
-}
-
-const CARD_NOTE = "Una ficha es un resumen: no trae todo lo que dice el documento. Antes de decirle al docente que un documento no trae algo, ábralo con leer_documentos."
+const ONLY_IN_PDF = "solo en el PDF"
+const INDEX_NOTE = `El índice nombra lo que trae cada documento. Lea las páginas que necesite con leer_documento; lo que dice «${ONLY_IN_PDF}» se lee del archivo.`
 const OTHER_SUBJECTS = "También trae datos de otras asignaturas, que aquí no se muestran."
-const NOT_THIS_SUBJECT = "Trae datos por asignatura, pero ninguno con el nombre de esta. Si hacen falta, búsquelos con leer_documentos."
+const NOT_THIS_SUBJECT = "Trae datos por asignatura, pero ninguno con el nombre de esta. Si hacen falta, búsquelos con leer_documento y abrir_pdf."
 
 const plainName = (name: string): string =>
   name
@@ -169,8 +127,8 @@ const plainName = (name: string): string =>
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim()
 
-function cardNotice({ facts, tables, sections }: DocumentCard, own: DocumentFact[]): string | null {
-  if (facts.length === 0 && tables.length === 0 && sections.length === 0) return NO_CARD
+function indexNotice({ facts, tables, sections }: DocumentIndex, own: DocumentFact[]): string | null {
+  if (facts.length === 0 && tables.length === 0 && sections.length === 0) return NO_INDEX
   const others = facts.some(({ subjects }) => subjects.length > 0)
   if (!others) return null
   if (own.length === 0) return NOT_THIS_SUBJECT
@@ -179,11 +137,24 @@ function cardNotice({ facts, tables, sections }: DocumentCard, own: DocumentFact
 
 const pagesOf = (from: number, to: number): string => (from === to ? `página ${from}` : `páginas ${from} a ${to}`)
 
-const documentCards: TeacherTool = {
+function ownFacts({ facts }: DocumentIndex, subject: string): { own: DocumentFact[]; shown: DocumentFact[] } {
+  const name = plainName(subject)
+  const own = facts.filter(({ subjects }) => subjects.some((given) => plainName(given) === name))
+  return { own, shown: facts.filter((fact) => fact.subjects.length === 0 || own.includes(fact)) }
+}
+
+const factText = (fact: DocumentFact, own: DocumentFact[]): string => `${own.includes(fact) ? "Para esta asignatura: " : ""}${fact.text} (página ${fact.page})`
+
+function sectionLine({ title, from, to, topic, summary }: DocumentSection, tables: DocumentTable[]): string {
+  const kept = summary !== "" || tables.some((table) => table.from <= to && table.to >= from)
+  return `${title} (${pagesOf(from, to)})${topic === "" ? "" : `: ${topic}`}${kept ? "" : ` · ${ONLY_IN_PDF}`}`
+}
+
+const documentIndexes: TeacherTool = {
   spec: {
-    name: "ver_fichas",
-    description: "Muestra la ficha de uno o varios documentos de apoyo: de qué tratan, los datos que más se usan en un sílabo con su página, la lista de sus tablas y sus secciones. Es rápida: mírela primero. Es un resumen, así que no basta para decir que un documento no trae algo.",
-    parameters: object({ documentos: documentNumbers }),
+    name: "ver_indice_documentos",
+    description: "Muestra el índice de uno o varios documentos de apoyo: de qué tratan, todas sus secciones con sus páginas y de qué habla cada una, sus tablas y los datos propios de esta asignatura. Mírelo primero para saber qué páginas leer con leer_documento.",
+    parameters: object({ documentos: { type: "array", items: { type: "integer" }, description: "Números de los documentos en la lista del pedido: solo los que puedan tratar el tema." } }),
   },
   available: withDocuments,
   run(args, session) {
@@ -191,61 +162,107 @@ const documentCards: TeacherTool = {
     if (asked === null) return toolError(NOT_LISTED)
     const { template, subject, documents } = session.snapshot
     const safe = (text: string): string => sendable(text, template.definition)
-    const name = plainName(subject.asignatura)
     return toolOk({
-      fichas: asked.map(({ number, title, summary }) => {
-        const card = documents!.card(number)
-        const { facts, tables, sections } = card
-        const own = facts.filter(({ subjects }) => subjects.some((given) => plainName(given) === name))
-        const shown = facts.filter((fact) => fact.subjects.length === 0 || own.includes(fact))
-        const notice = cardNotice(card, own)
+      indices: asked.map(({ number, title, topic }) => {
+        const index = documents!.index(number)
+        const { own, shown } = ownFacts(index, subject.asignatura)
+        const notice = indexNotice(index, own)
         return {
           numero: number,
           titulo: safe(title),
-          ...(summary === "" ? {} : { trata: safe(summary) }),
-          ...(shown.length === 0 ? {} : { datos: shown.map((fact) => safe(`${own.includes(fact) ? "Para esta asignatura: " : ""}${fact.text} (página ${fact.page})`)) }),
-          ...(tables.length === 0 ? {} : { tablas: tables.map(({ title: table, from, to, columns }, index) => safe(`${index + 1}. ${table} (${pagesOf(from, to)}): ${columns.join(" | ")}`)) }),
-          ...(sections.length === 0 ? {} : { secciones: sections.map(({ title: section, from, to }) => safe(`${section} (${pagesOf(from, to)})`)) }),
+          ...(topic === "" ? {} : { trata: safe(topic) }),
+          ...(index.sections.length === 0 ? {} : { secciones: index.sections.map((section) => safe(sectionLine(section, index.tables))) }),
+          ...(index.tables.length === 0 ? {} : { tablas: index.tables.map(({ title: table, from, to, columns }) => safe(`${table} (${pagesOf(from, to)}): ${columns.join(" | ")}`)) }),
+          ...(shown.length === 0 ? {} : { datos: shown.map((fact) => safe(factText(fact, own))) }),
           ...(notice === null ? {} : { aviso: notice }),
         }
       }),
-      nota: CARD_NOTE,
+      nota: INDEX_NOTE,
     }, asked.map(({ title }) => safe(title)))
   },
 }
 
-const MAX_TABLES = 5
-const withTables = (session: TeacherToolSession): boolean => {
-  const documents = session.snapshot.documents
-  return documents !== null && withDocuments(session) && documents.list.some((_, index) => documents.card(index + 1).tables.length > 0)
-}
+const QUESTION_CHARACTERS = 1000
+const ANSWER_CHARACTERS = 12000
+const SAVED_CHARACTERS = 60000
+const READ_SECONDS = 90
+const ANSWER_SECONDS = 30
+const MIN_READ_SECONDS = 10
+const NO_TIME = "No queda tiempo para abrir el PDF. Responda con lo que ya tiene."
+const TOO_LARGE = "Ese documento es demasiado grande para abrirlo completo. Responda con lo que ya tiene."
+const TOO_MUCH = "Son demasiadas páginas para leerlas de una vez: pida menos."
+const WRONG_PAGES = "«desde» y «hasta» deben ser páginas del documento, de menor a mayor, o 0 y 0 para todo."
+const SAVED_NOTE = "Es el resumen guardado de esas páginas, no todo su texto. Antes de decirle al docente que el documento no trae algo, o si falta un detalle, llame otra vez con abrir_pdf en true. Si un valor queda entre dos tramos de una tabla, busque aquí la regla que lo decide, como un redondeo o una excepción."
 
-const TABLE_NOTE = "Aquí va solo la tabla, sin las reglas que la acompañan. Si un valor queda entre dos tramos, el documento puede traer la regla que lo decide, como un redondeo o una excepción: búsquela en su ficha o con leer_documentos antes de decir que no hay respuesta."
-
-const documentTables: TeacherTool = {
+const readDocument: TeacherTool = {
   spec: {
-    name: "ver_tablas",
-    description: "Muestra completas una o varias tablas de un documento de apoyo, con todas sus columnas y filas: rúbricas, actividades, escalas y similares. Es rápida: úsela cuando la ficha del documento liste una tabla con lo que necesita, antes de abrirlo con leer_documentos.",
+    name: "leer_documento",
+    description: "Lee unas páginas de un documento de apoyo: el resumen guardado de cada sección y sus tablas completas, con la página de cada dato. Es rápido. Si esas páginas no tienen resumen, o con abrir_pdf en true, abre el PDF completo, con sus gráficos e imágenes, y contesta la pregunta: tarda más.",
     parameters: object({
       documento: { type: "integer", description: "Número del documento en la lista del pedido." },
-      tablas: { type: "array", items: { type: "integer" }, description: "Números de las tablas en la ficha de ese documento." },
+      desde: { type: "integer", description: "Primera página, según el índice; 0 para todo el documento." },
+      hasta: { type: "integer", description: "Última página, según el índice; 0 para todo el documento." },
+      pregunta: { type: "string", description: "Lo que necesita saber, en una pregunta completa y sin datos de personas." },
+      abrir_pdf: { type: "boolean", description: "true solo si ya leyó el resumen y no trae lo que necesita." },
     }),
   },
-  available: withTables,
-  run(args, session) {
+  available: withDocuments,
+  async run(args, session) {
     const document = askedDocuments([args.documento], session)?.[0]
-    if (document === undefined) return toolError("«documento» debe ser el número de un documento de la lista del pedido.")
-    const tables = session.snapshot.documents!.card(document.number).tables
-    const numbers = [...new Set(items(args.tablas) ?? [])]
-    const asked = numbers.flatMap((number) => (typeof number === "number" && tables[number - 1] !== undefined ? [tables[number - 1]!] : []))
-    if (asked.length === 0 || asked.length < numbers.length || asked.length > MAX_TABLES) return toolError(`«tablas» debe ser una lista de 1 a ${MAX_TABLES} números de tablas de la ficha de ese documento.`)
+    if (document === undefined) return toolError(NOT_ONE)
+    const question = typeof args.pregunta === "string" ? cleanText(args.pregunta) : ""
+    if (question === "" || [...question].length > QUESTION_CHARACTERS) return toolError(`Escriba en «pregunta» de 1 a ${QUESTION_CHARACTERS} caracteres.`)
+    const pages = askedPages(args.desde, args.hasta)
+    if (pages === null) return toolError(WRONG_PAGES)
     const safe = (text: string): string => sendable(text, session.snapshot.template.definition)
-    return toolOk({
-      documento: safe(document.title),
-      tablas: asked.map(({ title, from, to, columns, rows }) => ({ titulo: safe(title), paginas: pagesOf(from, to), columnas: columns.map(safe), filas: rows.map((row) => row.map(safe)) })),
-      nota: TABLE_NOTE,
-    }, asked.map(({ title }) => safe(title)))
+    const title = safe(document.title)
+    const shown = pages.whole ? title : `${title}, ${pagesOf(pages.from, pages.to)}`
+    const saved = args.abrir_pdf === true ? null : savedPages(session, document.number, pages, safe)
+    if (saved === null) return openPdf(session, document, pages.whole ? question : `${question}\nBusque primero en las ${pagesOf(pages.from, pages.to).replace("página ", "páginas ")} y después en el resto.`, title, shown)
+    return JSON.stringify(saved).length > SAVED_CHARACTERS ? toolError(TOO_MUCH, [shown]) : toolOk({ documento: title, ...saved, nota: SAVED_NOTE }, [shown])
   },
+}
+
+type AskedPages = { from: number; to: number; whole: boolean }
+
+function askedPages(from: unknown, to: unknown): AskedPages | null {
+  if (from === 0 && to === 0) return { from: 1, to: Infinity, whole: true }
+  return typeof from === "number" && typeof to === "number" && Number.isInteger(from) && Number.isInteger(to) && from >= 1 && from <= to ? { from, to, whole: false } : null
+}
+
+function savedPages(session: TeacherToolSession, number: number, { from, to }: AskedPages, safe: (text: string) => string): PhpRecord | null {
+  const index = session.snapshot.documents!.index(number)
+  const within = (part: { from: number; to: number }): boolean => part.from <= to && part.to >= from
+  const sections = index.sections.filter(within)
+  const summaries = sections.filter(({ summary }) => summary !== "")
+  const tables = index.tables.filter(within)
+  const { own, shown } = ownFacts(index, session.snapshot.subject.asignatura)
+  const facts = shown.filter(({ page }) => page >= from && page <= to)
+  if (summaries.length === 0 && tables.length === 0 && facts.length === 0) return null
+  const onlyInPdf = sections.filter((section) => section.summary === "" && !tables.some((table) => table.from <= section.to && table.to >= section.from))
+  return {
+    ...(summaries.length === 0 ? {} : { secciones: summaries.map((section) => ({ titulo: safe(section.title), paginas: pagesOf(section.from, section.to), resumen: safe(section.summary) })) }),
+    ...(tables.length === 0 ? {} : { tablas: tables.map((table) => ({ titulo: safe(table.title), paginas: pagesOf(table.from, table.to), columnas: table.columns.map(safe), filas: table.rows.map((row) => row.map(safe)) })) }),
+    ...(facts.length === 0 ? {} : { datos: facts.map((fact) => safe(factText(fact, own))) }),
+    ...(onlyInPdf.length === 0 ? {} : { solo_en_el_pdf: onlyInPdf.map((section) => safe(`${section.title} (${pagesOf(section.from, section.to)})`)) }),
+  }
+}
+
+async function openPdf(session: TeacherToolSession, document: AskedDocument, question: string, title: string, shown: string): Promise<ToolResult> {
+  if (document.bytes > READER_BYTES) return toolError(TOO_LARGE)
+  const seconds = Math.min(READ_SECONDS, (session.secondsLeft?.() ?? Infinity) - ANSWER_SECONDS)
+  if (seconds < MIN_READ_SECONDS) return toolError(NO_TIME)
+  const refused = overused(session, "leer_documento")
+  if (refused !== null) return refused
+  try {
+    const file = await session.snapshot.documents!.file(document.number)
+    const answer = await session.reader!.read({ instructions: READER_INSTRUCTIONS, question, documents: [{ number: document.number, title, ...file }], seconds }, session.spent)
+    const respuesta = sendable(cut(answer, ANSWER_CHARACTERS), session.snapshot.template.definition)
+    session.notes.push({ documentos: [{ titulo: title, archivo: file.fileId }], respuesta })
+    return toolOk({ documento: title, leido_del_pdf: true, respuesta }, [shown])
+  } catch (error) {
+    return toolError(`No se pudo leer el documento: ${error instanceof DocumentReaderUnavailable ? error.message : "no se pudo abrir el archivo."} Responda con lo que ya tiene y diga que no pudo consultarlo.`, [shown])
+  }
 }
 
 const withWeb = (session: TeacherToolSession): boolean => (session.web ?? null) !== null
@@ -273,7 +290,7 @@ function numbered(session: TeacherToolSession, page: Pick<WebSource, "titulo" | 
 
 const searchWeb: TeacherTool = {
   spec: {
-    name: "buscar_en_internet",
+    name: "buscar_en_sitios_confiables",
     description: "Busca en internet, solo en las páginas confiables que indica el pedido, y devuelve hasta 5 resultados con su número, título, dirección y resumen. Cita una idea de un resultado con su número, por ejemplo [1].",
     parameters: object({ consulta: { type: "string", description: "Palabras clave en español, por ejemplo «temas subtemas redes de computadoras sílabo»." } }),
   },
@@ -281,7 +298,7 @@ const searchWeb: TeacherTool = {
   async run(args, session) {
     const query = typeof args.consulta === "string" ? cleanText(args.consulta) : ""
     if (query === "" || [...query].length > QUERY_CHARACTERS) return toolError(`Escriba en «consulta» de 1 a ${QUERY_CHARACTERS} caracteres.`)
-    const refused = overused(session, "buscar_en_internet")
+    const refused = overused(session, "buscar_en_sitios_confiables")
     if (refused !== null) return refused
     try {
       const hits = await session.web!.search(query, session.paidWeb)
@@ -297,8 +314,8 @@ const searchWeb: TeacherTool = {
 
 const readPage: TeacherTool = {
   spec: {
-    name: "leer_pagina",
-    description: "Lee una página de las páginas confiables (por ejemplo un resultado de buscar_en_internet) y devuelve su número, su título y su texto. Cita una idea de la página con su número, por ejemplo [1].",
+    name: "leer_sitio_web",
+    description: "Lee una página de las páginas confiables (por ejemplo un resultado de buscar_en_sitios_confiables) y devuelve su número, su título y su texto. Cita una idea de la página con su número, por ejemplo [1].",
     parameters: object({ url: { type: "string", description: "Dirección https completa de la página." } }),
   },
   available: withWeb,
@@ -307,7 +324,7 @@ const readPage: TeacherTool = {
     if (url === "" || url.length > PAGE_URL_CHARACTERS) return toolError("Escriba en «url» la dirección https completa de la página.")
     // Una dirección inventada con datos dentro podría sacar información del sílabo.
     if (/[?#]/.test(url) && !session.sources.some((source) => source.url === url)) return toolError("Lea solo páginas que salieron en la búsqueda o direcciones sin parámetros.")
-    const refused = overused(session, "leer_pagina")
+    const refused = overused(session, "leer_sitio_web")
     if (refused !== null) return refused
     try {
       const page = await session.web!.read(url, session.paidWeb)
@@ -343,7 +360,7 @@ const respond: TeacherTool = {
   },
 }
 
-export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, documentCards, documentTables, readDocuments, searchWeb, readPage, respond]
+export const TEACHER_TOOLS: readonly TeacherTool[] = [readFields, readCurriculum, documentIndexes, readDocument, searchWeb, readPage, respond]
 
 /** The tools this session offers the model, in order. */
 export function teacherToolsFor(session: TeacherToolSession): TeacherTool[] {

@@ -8,7 +8,6 @@ export { UPLOAD_SECONDS } from "./deepseekReader"
 export { DocumentReaderCut, DocumentReaderUnavailable, type DocumentReader, type ReadRequest, type Spent, type UploadedFiles, type WholeDocument } from "./reading"
 
 export const READER_BYTES = 40 * 1024 * 1024
-export const READER_DOCUMENTS = 8
 
 const RETRY_MS = 2000
 const RETRYABLE = [429, 500, 502, 503, 504]

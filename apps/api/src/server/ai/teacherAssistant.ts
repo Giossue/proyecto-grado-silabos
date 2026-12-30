@@ -142,8 +142,8 @@ function opening(snapshot: AssistantSnapshot, request: string, web: WebSearch | 
   const documents =
     snapshot.documents === null || reader === null
       ? ""
-      : `Documentos de apoyo de la carrera que puede leer con leer_documentos por su número (número. título: de qué trata):\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, definition))}${document.summary === "" ? "" : `: ${inline(sendable(document.summary, definition))}`}`).join("\n")}\n\n`
-  const pages = web === null ? "" : `Páginas confiables donde puede buscar con buscar_en_internet:\n${web.sites.map((site) => `- ${site}`).join("\n")}\n\n`
+      : `Documentos de apoyo de la carrera (número. título: de qué trata). Vea qué traen con ver_indice_documentos y léalos con leer_documento:\n${snapshot.documents.list.map((document, index) => `${index + 1}. ${inline(sendable(document.title, definition))}${document.topic === "" ? "" : `: ${inline(sendable(document.topic, definition))}`}`).join("\n")}\n\n`
+  const pages = web === null ? "" : `Páginas confiables donde puede buscar con buscar_en_sitios_confiables:\n${web.sites.map((site) => `- ${site}`).join("\n")}\n\n`
   return `Datos de la asignatura:\n${JSON.stringify(snapshot.subject)}\n\n${catalog}\n\n${order}\n\n${correctionLines(snapshot)}${documents}${pages}Pedido del docente:\n${sendable(request.trim(), snapshot.template.definition)}`
 }
 
@@ -179,7 +179,7 @@ export async function runTeacherAssistant(
   }
   const messages: AiMessage[] = [...historyMessages(turns, snapshot), { role: "user", content: opening(snapshot, request, web, reader) }]
   const tools = teacherToolsFor(session).map((tool) => tool.spec)
-  // In the last step only responder is offered, so a long search ends with what was found instead of failing.
+  // In the last step only the answer is offered, so a long search ends with what was found instead of failing.
   const lastTools = tools.filter((tool) => tool.name === ANSWER)
   const trace: TraceStep[] = []
   let errors = 0

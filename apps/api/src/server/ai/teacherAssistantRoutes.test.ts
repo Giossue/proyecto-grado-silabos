@@ -91,7 +91,7 @@ const send = async (message: unknown = "Mejore la descripción", key: unknown = 
 async function answered(mensaje = "Le propongo esto.", keys: string[] = ["descripcion", "objetivo_general"], idempotency = KEY(1)) {
   const sent = await send("Mejore", idempotency)
   expect(sent.status).toBe(202)
-  const gateway = scriptedGateway([call("leer_campos", { claves: keys }), call("responder", { mensaje })])
+  const gateway = scriptedGateway([call("leer_campos", { claves: keys }), call("responder_docente", { mensaje })])
   await answerTeacherAssistant(String(sent.json.assistant_message_id), {
     ...deps(),
     gateway: () => gateway,
@@ -149,10 +149,10 @@ describe("availability and conversation", () => {
         step("leer_campos", "error"),
         step("leer_campos", "ok", ["Descripción", "Unidades"]),
         step("leer_documentos", "ok", ["Perfil"]),
-        step("buscar_en_internet", "error", ["redes"]),
+        step("buscar_en_sitios_confiables", "error", ["redes"]),
         step("herramienta_desconocida"),
         step("(respuesta inválida)", "error"),
-        "leer_pagina",
+        "leer_sitio_web",
         3,
       ],
     }
@@ -164,14 +164,14 @@ describe("availability and conversation", () => {
       { tool: "leer_campos", ok: true, detail: ["Descripción", "Unidades"] },
       { tool: "leer_malla", ok: true, detail: [] },
       { tool: "leer_documentos", ok: true, detail: ["Perfil"] },
-      { tool: "buscar_en_internet", ok: false, detail: ["redes"] },
+      { tool: "buscar_en_sitios_confiables", ok: false, detail: ["redes"] },
     ])
   })
 
   it("keeps the steps with the finished answer, also in one from before they had detail, and drops them when it was abandoned", async () => {
     await answered()
     const stored = world.messages.at(-1)!
-    stored.content.traza = [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }, { paso: 2, funcion: "responder", resultado: "ok" }]
+    stored.content.traza = [{ paso: 1, funcion: "ver_fichas", resultado: "ok" }, { paso: 2, funcion: "responder_docente", resultado: "ok" }]
     expect(messagesOf(await show())[1].steps).toEqual([{ tool: "ver_fichas", ok: true, detail: [] }])
 
     delete stored.content.traza
@@ -430,7 +430,7 @@ describe("starting a new chat", () => {
     const first = await send()
     await answerTeacherAssistant(String(first.json.assistant_message_id), {
       ...deps(),
-      gateway: () => scriptedGateway([call("responder", { mensaje: "Listo." })]),
+      gateway: () => scriptedGateway([call("responder_docente", { mensaje: "Listo." })]),
       appKey: () => "clave",
       teacherSession: async () => ({ user: makeUser(), activeRole: sessions.assignments[0], eligibleRoles: sessions.assignments, session: { id: "", token: "", userId: TEACHER, activeRoleAssignmentId: null, cookies: [] } }),
     })

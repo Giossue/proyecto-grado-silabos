@@ -5,7 +5,7 @@ import { saveDocumentConsumption } from "../ai/consumption"
 import type { SupportDocumentOutlineStore } from "./supportDocumentOutline"
 
 const STORED = Prisma.raw("(documento.indice_archivo_id is not distinct from documento.archivo_id and documento.indice_documento is not null)")
-export const INDEXED = Prisma.sql`(${STORED} and jsonb_exists(documento.indice_documento, 'tablas'))`
+export const INDEXED = Prisma.sql`(${STORED} and jsonb_exists(documento.indice_documento, 'trata'))`
 
 export function createSupportDocumentOutlineStore(prisma: PrismaService): SupportDocumentOutlineStore {
   return {

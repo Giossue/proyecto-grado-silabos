@@ -96,7 +96,8 @@ async function giveUpStaleAnswer(tx: TeacherAssistantTx, auth: TeacherAssistantB
   await tx.updateAnswer(open.id, { state: "fallido", content: failedContent(TEACHER_UNAVAILABLE), sentFields: [], errorCode: "asistente_fallido", completedAt: deps.now() })
 }
 
-const STEP_TOOLS = ["leer_campos", "leer_malla", "ver_fichas", "ver_tablas", "leer_documentos", "buscar_en_internet", "leer_pagina"]
+const STEP_TOOLS = ["leer_campos", "leer_malla", "ver_indice_documentos", "leer_documento", "buscar_en_sitios_confiables", "leer_sitio_web"]
+const EARLIER_TOOLS = ["ver_fichas", "ver_tablas", "leer_documentos", "buscar_en_internet", "leer_pagina"]
 
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((text): text is string => typeof text === "string") : [])
 
@@ -105,7 +106,7 @@ export type AnswerStep = { tool: string; ok: boolean; detail: string[] }
 function stepsOf(message: TeacherMessage): AnswerStep[] {
   const stored = isOpen(message) ? message.content.progreso : message.content.traza
   const entries = (Array.isArray(stored) ? stored : []).map(record)
-  const used = [...new Set(entries.map(({ funcion }) => funcion))].filter((tool): tool is string => typeof tool === "string" && STEP_TOOLS.includes(tool))
+  const used = [...new Set(entries.map(({ funcion }) => funcion))].filter((tool): tool is string => typeof tool === "string" && [...STEP_TOOLS, ...EARLIER_TOOLS].includes(tool))
   return used.map((tool) => {
     const calls = entries.filter(({ funcion }) => funcion === tool)
     const done = calls.filter(({ resultado }) => resultado === "ok")

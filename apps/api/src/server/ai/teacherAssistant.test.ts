@@ -7,10 +7,10 @@ import { STEP_LIMIT, TEACHER_NOT_ALLOWED, TIME_LIMIT, TOO_MANY_ERRORS, userTag }
 import { aiConfig, type AiConfig } from "./config"
 import { AiContractException, AiProviderError, NO_BALANCE, type AiAgentGateway, type AiAgentStep } from "./gateway"
 import { assistantSnapshot, OMITTED } from "./teacherContext"
-import { DocumentReaderUnavailable, READER_BYTES, READER_DOCUMENTS, READER_INSTRUCTIONS, type DocumentReader, type ReadRequest } from "./documentReader"
+import { DocumentReaderUnavailable, READER_BYTES, READER_INSTRUCTIONS, type DocumentReader, type ReadRequest } from "./documentReader"
 import { runTeacherAssistant, teacherHistory, type HistoryTurn, type TeacherAssistantDeps, type TeacherOutcome } from "./teacherAssistant"
 import { teacherBaselineGateway, teacherGatewayFor, SIMULATED_ANSWER } from "./teacherGateway"
-import type { SupportDocuments } from "./teacherDocuments"
+import type { DocumentIndex, SupportDocuments } from "./teacherDocuments"
 import { teacherSystemPrompt } from "./teacherPrompt"
 import { markTeacherChoice } from "../configuration/teacherText"
 import { answerSpace, docOf, fieldByKey, line, para, snapshotOf, teacherWorld, teacherWrites, words, type TeacherWorld } from "./teacherTesting"
@@ -40,7 +40,7 @@ async function run(request = "Mejore la descripción", history: HistoryTurn[] = 
 }
 
 const read = (...claves: string[]) => call("leer_campos", { claves })
-const answer = (mensaje: string) => call("responder", { mensaje })
+const answer = (mensaje: string) => call("responder_docente", { mensaje })
 const resultOf = (index: number) => JSON.parse(gateway.toolResults(index).at(-1)!) as PhpRecord
 const everythingSent = () => JSON.stringify(gateway.requests)
 const traced = ({ trace }: TeacherOutcome) => trace.map(({ funcion, resultado, detalle }) => [funcion, resultado, detalle ?? null])
@@ -55,7 +55,7 @@ describe("what the teacher assistant sends first", () => {
     const [request] = gateway.requests
     expect(request.system).toBe(teacherSystemPrompt())
     expect(request.system).toContain("asistente del docente")
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder_docente"])
     expect(request.tools.at(-1)!.parameters).toMatchObject({ properties: { mensaje: { type: "string" } }, required: ["mensaje"], additionalProperties: false })
     expect(Object.keys(request.tools.at(-1)!.parameters.properties as PhpRecord)).toEqual(["mensaje"])
     expect(request.userTag).toBe("doc-seudonimo")
@@ -157,14 +157,23 @@ describe("reading the curriculum", () => {
 })
 
 describe("reading the support documents", () => {
-  const cardsOf = (documentos: unknown) => call("ver_fichas", { documentos })
-  const readingOf = (documentos: unknown, pregunta: unknown = "¿Cuántas faltas se permiten?") => call("leer_documentos", { documentos, pregunta })
+  const QUESTION = "¿Cuántas faltas se permiten?"
+  const indexesOf = (documentos: unknown) => call("ver_indice_documentos", { documentos })
+  const readingOf = (documento: unknown, desde: unknown = 0, hasta: unknown = desde, abrir_pdf: unknown = false, pregunta: unknown = QUESTION) => call("leer_documento", { documento, desde, hasta, pregunta, abrir_pdf })
+  const part = (title: string, from: number, to: number, topic = "", summary = "") => ({ title, from, to, topic, summary })
+  const rubric = { title: "Rúbrica oral", from: 16, to: 19, columns: ["Criterio", "Nivel 1", "Nivel 5"], rows: [["Claridad", "No se entiende", "Se entiende"]] }
+  const regulation: DocumentIndex = {
+    facts: [],
+    tables: [rubric],
+    sections: [part("Evaluación", 8, 12, "Notas y asistencia", "- Nota mínima: **7** (página 11)."), part("Actas", 12, 13, "Quién autoriza corregir un acta"), part("Rúbricas", 16, 19, "Cómo se califica una exposición")],
+  }
+  const nothing: DocumentIndex = { facts: [], tables: [], sections: [] }
   const documents = (extra: Partial<SupportDocuments> = {}): SupportDocuments => ({
     list: [
-      { title: "Reglamento de evaluación", summary: "Cómo se califica.", bytes: 1000, fileId: "v-1" },
-      { title: "Perfil de egreso", summary: "", bytes: 2000, fileId: "v-2" },
+      { title: "Reglamento de evaluación", topic: "Cómo se califica.", bytes: 1000, fileId: "v-1" },
+      { title: "Perfil de egreso", topic: "", bytes: 2000, fileId: "v-2" },
     ],
-    card: (number) => (number === 1 ? { facts: [{ text: "Nota mínima: 7 sobre 10", page: 12, subjects: [] }], tables: [], sections: [{ title: "Capítulo 1", from: 1, to: 4 }, { title: "Anexo", from: 20, to: 20 }] } : { facts: [], tables: [], sections: [] }),
+    index: (number) => (number === 1 ? regulation : nothing),
     file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from(`PDF ${number}`) }),
     ...extra,
   })
@@ -186,50 +195,66 @@ describe("reading the support documents", () => {
     script([answer("Hola.")])
     await run("¿Cuánto pesa el examen final?", [], { reader: reading().reader })
     expect(gateway.requests[0].messages.at(-1)!.content!).toContain(
-      "Documentos de apoyo de la carrera que puede leer con leer_documentos por su número (número. título: de qué trata):\n1. Reglamento de evaluación: Cómo se califica.\n2. Perfil de egreso\n\nPedido del docente:",
+      "Documentos de apoyo de la carrera (número. título: de qué trata). Vea qué traen con ver_indice_documentos y léalos con leer_documento:\n1. Reglamento de evaluación: Cómo se califica.\n2. Perfil de egreso\n\nPedido del docente:",
     )
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "ver_fichas", "leer_documentos", "responder"])
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "ver_indice_documentos", "leer_documento", "responder_docente"])
 
     for (const [found, reader] of [[documents(), null], [null, reading().reader]] as const) {
       world.documents = found
-      script([calls(["leer_documentos", { documentos: [1], pregunta: "¿?" }], ["ver_fichas", { documentos: [1] }]), answer("Sin documentos.")])
+      script([calls(["leer_documento", { documento: 1, desde: 0, hasta: 0, pregunta: "¿?", abrir_pdf: true }], ["ver_indice_documentos", { documentos: [1] }]), answer("Sin documentos.")])
       await run("Hola", [], { reader })
       expect(gateway.requests[0].messages.at(-1)!.content!).not.toContain("Documentos de apoyo")
-      expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder"])
+      expect(gateway.requests[0].tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "responder_docente"])
       expect(gateway.toolResults(1).map((result) => JSON.parse(result))).toEqual([{ error: "Esa función no existe." }, { error: "Esa función no existe." }])
     }
   })
 
-  it("sends the PDF of the chosen documents once and gives back the answer with their titles", async () => {
+  it("reads what is stored of the pages it asks for, with their tables, and says what is only in the PDF, without opening it", async () => {
     world.documents = documents()
     const { reader, received } = reading()
-    script([readingOf([2, 1, 2]), answer("Listo.")])
-    await run("Hola", [], { reader })
-    expect(received).toEqual([
-      {
-        instructions: READER_INSTRUCTIONS,
-        question: "¿Cuántas faltas se permiten?",
-        documents: [
-          { number: 2, title: "Perfil de egreso", fileId: "v-2", pdf: Buffer.from("PDF 2") },
-          { number: 1, title: "Reglamento de evaluación", fileId: "v-1", pdf: Buffer.from("PDF 1") },
-        ],
-        seconds: 90,
-      },
-    ])
-    expect(resultOf(1)).toEqual({ documentos: [{ numero: 2, titulo: "Perfil de egreso" }, { numero: 1, titulo: "Reglamento de evaluación" }], respuesta: "El 70 % (documento 1, página 2)." })
+    script([readingOf(1, 11, 17), readingOf(1), readingOf(1, 8), answer("Listo.")])
+    const outcome = await run("Hola", [], { reader })
+
+    const evaluation = { titulo: "Evaluación", paginas: "páginas 8 a 12", resumen: "- Nota mínima: **7** (página 11)." }
+    const table = { titulo: "Rúbrica oral", paginas: "páginas 16 a 19", columnas: rubric.columns, filas: rubric.rows }
+    const nota = expect.stringMatching(/Antes de decirle al docente que el documento no trae algo.+abrir_pdf en true.+queda entre dos tramos/u)
+    const whole = { documento: "Reglamento de evaluación", secciones: [evaluation], tablas: [table], solo_en_el_pdf: ["Actas (páginas 12 a 13)"], nota }
+    expect([1, 2, 3].map(resultOf)).toEqual([whole, whole, { documento: "Reglamento de evaluación", secciones: [evaluation], nota }])
+    expect(received).toEqual([])
+    expect(outcome.reading.times).toBe(0)
+    expect(outcome.notes).toEqual([])
+    expect(outcome.trace.map(({ detalle }) => detalle?.[0])).toEqual(["Reglamento de evaluación, páginas 11 a 17", "Reglamento de evaluación", "Reglamento de evaluación, página 8", undefined])
   })
 
-  it("refuses documents outside the list, an empty question and files that are too large together, without calling the reader", async () => {
+  it("opens the PDF when it is asked to, when those pages have nothing stored and when the document has no index yet", async () => {
+    world.documents = documents()
     const { reader, received } = reading()
-    const large = documents({ list: [{ title: "Grande", summary: "", bytes: READER_BYTES, fileId: "v-1" }, { title: "Otro", summary: "", bytes: 1, fileId: "v-2" }] })
-    const many = documents({ list: Array.from({ length: READER_DOCUMENTS + 1 }, (_, index) => ({ title: `D${index}`, summary: "", bytes: 1, fileId: `v-${index}` })) })
+    script([readingOf(1, 8, 12, true), readingOf(1, 13), readingOf(2), answer("Listo.")])
+    await run("Hola", [], { reader })
+
+    const pages = (text: string) => `${QUESTION}\nBusque primero en las páginas ${text} y después en el resto.`
+    expect(received.map(({ question, documents: sent }) => [question, sent])).toEqual([
+      [pages("8 a 12"), [{ number: 1, title: "Reglamento de evaluación", fileId: "v-1", pdf: Buffer.from("PDF 1") }]],
+      [pages("13"), [{ number: 1, title: "Reglamento de evaluación", fileId: "v-1", pdf: Buffer.from("PDF 1") }]],
+      [QUESTION, [{ number: 2, title: "Perfil de egreso", fileId: "v-2", pdf: Buffer.from("PDF 2") }]],
+    ])
+    expect(received[0]).toMatchObject({ instructions: READER_INSTRUCTIONS, seconds: 90 })
+    expect(resultOf(1)).toEqual({ documento: "Reglamento de evaluación", leido_del_pdf: true, respuesta: "El 70 % (documento 1, página 2)." })
+  })
+
+  it("refuses a document outside the list, wrong pages, an empty question, too much at once and a file that is too large, without calling the reader", async () => {
+    const { reader, received } = reading()
+    const large = documents({ list: [{ title: "Grande", topic: "", bytes: READER_BYTES + 1, fileId: "v-1" }] })
+    const long = documents({ index: () => ({ ...nothing, sections: Array.from({ length: 10 }, (_, page) => part(`S${page}`, page + 1, page + 1, "", "x".repeat(8000))) }) })
     for (const [asked, error, found] of [
-      [readingOf([]), "«documentos» debe ser", documents()],
-      [readingOf([1, 3]), "«documentos» debe ser", documents()],
-      [readingOf("1"), "«documentos» debe ser", documents()],
-      [readingOf([1], " "), "Escriba en «pregunta»", documents()],
-      [readingOf([1, 2]), "demasiado grandes", large],
-      [readingOf(many.list.map((_, index) => index + 1)), `hasta ${READER_DOCUMENTS} documentos`, many],
+      [readingOf(3), "«documento» debe ser", documents()],
+      [readingOf("1"), "«documento» debe ser", documents()],
+      [readingOf(1, 5, 2), "«desde» y «hasta»", documents()],
+      [readingOf(1, 0, 4), "«desde» y «hasta»", documents()],
+      [readingOf(1, "1", 4), "«desde» y «hasta»", documents()],
+      [readingOf(1, 1, 4, false, " "), "Escriba en «pregunta»", documents()],
+      [readingOf(1), "pida menos", long],
+      [readingOf(1, 0, 0, true), "demasiado grande", large],
     ] as const) {
       world.documents = found
       script([asked, answer("Listo.")])
@@ -242,12 +267,12 @@ describe("reading the support documents", () => {
   it("gives the reader only the time that leaves room for an answer, and does not call it when there is none", async () => {
     world.documents = documents()
     const short = reading()
-    script([readingOf([1]), answer("Listo.")])
+    script([readingOf(1, 0, 0, true), answer("Listo.")])
     await run("Hola", [], { reader: short.reader, config: { ...config, maxSeconds: 75 } })
     expect(short.received[0].seconds).toBe(45)
 
     const none = reading()
-    script([readingOf([1]), answer("Con lo que tengo.")])
+    script([readingOf(1, 0, 0, true), answer("Con lo que tengo.")])
     const outcome = await run("Hola", [], { reader: none.reader, config: { ...config, maxSeconds: 35 } })
     expect(none.received).toEqual([])
     expect(resultOf(1).error).toContain("No queda tiempo")
@@ -260,24 +285,30 @@ describe("reading the support documents", () => {
       ["Sí.", async () => Promise.reject(new Error("s3://secreto")), "no se pudo abrir el archivo."],
     ] as const) {
       world.documents = documents(file === undefined ? {} : { file })
-      script([readingOf([1]), answer("No pude consultarlos.")])
+      script([readingOf(1, 0, 0, true), answer("No pude consultarlos.")])
       const outcome = await run("Hola", [], { reader: reading(reply).reader })
-      expect(resultOf(1).error).toBe(`No se pudieron leer los documentos: ${detail} Responda con lo que ya tiene y diga que no pudo consultarlos.`)
+      expect(resultOf(1).error).toBe(`No se pudo leer el documento: ${detail} Responda con lo que ya tiene y diga que no pudo consultarlo.`)
       expect(outcome).toMatchObject({ status: "completado", message: "No pude consultarlos." })
     }
   })
 
-  it("shows the cards of one or several documents without opening them, says when one has none and refuses a number outside the list", async () => {
+  it("shows the index of one or several documents without opening them, says when one has none and refuses a number outside the list", async () => {
     world.documents = documents()
     const { reader, received } = reading()
-    script([cardsOf([1, 2]), cardsOf([3]), answer("Listo.")])
+    script([indexesOf([1, 2]), indexesOf([3]), answer("Listo.")])
     await run("Hola", [], { reader })
     expect(resultOf(1)).toEqual({
-      fichas: [
-        { numero: 1, titulo: "Reglamento de evaluación", trata: "Cómo se califica.", datos: ["Nota mínima: 7 sobre 10 (página 12)"], secciones: ["Capítulo 1 (páginas 1 a 4)", "Anexo (página 20)"] },
-        { numero: 2, titulo: "Perfil de egreso", aviso: "Este documento todavía no tiene ficha; léalo con leer_documentos." },
+      indices: [
+        {
+          numero: 1,
+          titulo: "Reglamento de evaluación",
+          trata: "Cómo se califica.",
+          secciones: ["Evaluación (páginas 8 a 12): Notas y asistencia", "Actas (páginas 12 a 13): Quién autoriza corregir un acta · solo en el PDF", "Rúbricas (páginas 16 a 19): Cómo se califica una exposición"],
+          tablas: ["Rúbrica oral (páginas 16 a 19): Criterio | Nivel 1 | Nivel 5"],
+        },
+        { numero: 2, titulo: "Perfil de egreso", aviso: "Este documento todavía no tiene índice; consúltelo con leer_documento." },
       ],
-      nota: expect.stringContaining("Antes de decirle al docente que un documento no trae algo, ábralo con leer_documentos"),
+      nota: expect.stringContaining("«solo en el PDF»"),
     })
     expect(resultOf(2).error).toContain("«documentos» debe ser")
     expect(received).toEqual([])
@@ -289,15 +320,16 @@ describe("reading the support documents", () => {
       { text: "Habilidad: Liderazgo", page: 3, subjects: ["Cálculo I", "REDES DE COMPUTADORAS."] },
       { text: "Habilidad: Empatía", page: 3, subjects: ["Ética"] },
     ]
-    world.documents = documents({ card: (number) => ({ facts: number === 1 ? facts : facts.slice(2), tables: [], sections: [] }) })
-    script([cardsOf([1, 2]), answer("Listo.")])
+    world.documents = documents({ index: (number) => ({ ...nothing, facts: number === 1 ? facts : facts.slice(2) }) })
+    script([indexesOf([1, 2]), readingOf(1, 3), answer("Listo.")])
     await run("Hola", [], { reader: reading().reader })
 
-    const [first, second] = resultOf(1).fichas as PhpRecord[]
+    const [first, second] = resultOf(1).indices as PhpRecord[]
     expect(first.datos).toEqual(["Nota mínima: 7 sobre 10 (página 12)", "Para esta asignatura: Habilidad: Liderazgo (página 3)"])
     expect(first.aviso).toBe("También trae datos de otras asignaturas, que aquí no se muestran.")
     expect(second).not.toHaveProperty("datos")
-    expect(second.aviso).toBe("Trae datos por asignatura, pero ninguno con el nombre de esta. Si hacen falta, búsquelos con leer_documentos.")
+    expect(second.aviso).toBe("Trae datos por asignatura, pero ninguno con el nombre de esta. Si hacen falta, búsquelos con leer_documento y abrir_pdf.")
+    expect(resultOf(2).datos).toEqual(["Para esta asignatura: Habilidad: Liderazgo (página 3)"])
     expect(everythingSent()).not.toContain("Empatía")
   })
 
@@ -305,7 +337,7 @@ describe("reading the support documents", () => {
     const page = { prompt: 1000, completion: 100, cached: 0 }
     for (const fails of [false, true]) {
       world.documents = documents()
-      script([readingOf([1]), answer("Listo.")])
+      script([readingOf(1, 0, 0, true), answer("Listo.")])
       const read: DocumentReader["read"] = async (_request, spent) => {
         spent?.("deepseek-flash", page, true)
         if (fails) throw new DocumentReaderUnavailable("caído")
@@ -319,7 +351,7 @@ describe("reading the support documents", () => {
 
   it("keeps apart what the chat and the documents cost, and what it read for the next questions", async () => {
     world.documents = documents()
-    script([readingOf([1]), answer("Listo.")])
+    script([readingOf(1, 0, 0, true), answer("Listo.")])
     const outcome = await run("Hola", [], { reader: reading().reader })
 
     expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
@@ -332,7 +364,7 @@ describe("reading the support documents", () => {
 
   it("counts a reading that failed after spending tokens, and keeps no note of it", async () => {
     world.documents = documents()
-    script([readingOf([1]), answer("No pude.")])
+    script([readingOf(1, 0, 0, true), answer("No pude.")])
     const outcome = await run("Hola", [], { reader: reading(new DocumentReaderUnavailable("vacía")).reader })
 
     expect(outcome.reading).toMatchObject({ times: 1, usage: { prompt: 1000 } })
@@ -350,32 +382,13 @@ describe("reading the support documents", () => {
     expect(everythingSent()).not.toContain("RETIRADO")
   })
 
-  it("lists the tables of a document in its card and opens the chosen ones whole, only when some document has tables", async () => {
-    const rubric = { title: "Rúbrica oral", from: 16, to: 19, columns: ["Criterio", "Nivel 1", "Nivel 5"], rows: [["Claridad", "No se entiende", "Se entiende"]] }
-    const scale = { title: "Escala", from: 20, to: 20, columns: ["Nivel", "Nota"], rows: [["1", "2"]] }
-    const tablesOf = (documento: unknown, tablas: unknown) => call("ver_tablas", { documento, tablas })
-    world.documents = documents({ card: (number) => ({ facts: [], tables: number === 1 ? [rubric, scale] : [], sections: [] }) })
-    script([cardsOf([1]), tablesOf(1, [1, 1]), answer("Listo.")])
-    await run("Dame la rúbrica", [], { reader: reading().reader })
-
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("ver_tablas")
-    expect((resultOf(1).fichas as PhpRecord[])[0].tablas).toEqual(["1. Rúbrica oral (páginas 16 a 19): Criterio | Nivel 1 | Nivel 5", "2. Escala (página 20): Nivel | Nota"])
-    expect(resultOf(2)).toEqual({ documento: "Reglamento de evaluación", tablas: [{ titulo: "Rúbrica oral", paginas: "páginas 16 a 19", columnas: rubric.columns, filas: rubric.rows }], nota: expect.stringContaining("queda entre dos tramos") })
-
-    for (const [documento, tablas, error] of [[3, [1], "«documento» debe ser"], [1, [], "«tablas» debe ser"], [1, [1, 3], "«tablas» debe ser"], [2, [1], "«tablas» debe ser"], [1, "1", "«tablas» debe ser"]] as const) {
-      script([tablesOf(documento, tablas), answer("Listo.")])
-      await run("Hola", [], { reader: reading().reader })
-      expect(resultOf(1).error).toContain(error)
-    }
-  })
-
   it("never sends the model document text that carries disability data", async () => {
     const secret = '<div data-block="identificacion">SECRETO</div>'
-    world.documents = documents({ list: [{ title: secret, summary: secret, bytes: 1, fileId: "v-1" }], card: () => ({ facts: [{ text: secret, page: 1, subjects: [] }], tables: [{ title: secret, from: 1, to: 1, columns: [secret, "B"], rows: [[secret, "b"]] }], sections: [{ title: secret, from: 1, to: 1 }] }) })
-    script([readingOf([1]), cardsOf([1]), call("ver_tablas", { documento: 1, tablas: [1] }), answer("Listo.")])
+    world.documents = documents({ list: [{ title: secret, topic: secret, bytes: 1, fileId: "v-1" }], index: () => ({ facts: [{ text: secret, page: 1, subjects: [] }], tables: [{ title: secret, from: 1, to: 1, columns: [secret, "B"], rows: [[secret, "b"]] }], sections: [part(secret, 1, 1, secret, secret), part(secret, 2, 2, secret)] }) })
+    script([readingOf(1, 1, 1, true), indexesOf([1]), readingOf(1), answer("Listo.")])
     await run("Hola", [], { reader: reading(secret).reader })
     expect(everythingSent()).not.toContain("SECRETO")
-    expect(resultOf(1)).toEqual({ documentos: [{ numero: 1, titulo: OMITTED }], respuesta: OMITTED })
+    expect(resultOf(1)).toEqual({ documento: OMITTED, leido_del_pdf: true, respuesta: OMITTED })
   })
 })
 
@@ -611,17 +624,17 @@ describe("the answer", () => {
     expect(outcome.usage).toEqual({ prompt: 200, completion: 20, cached: 160 })
     expect(outcome.trace).toEqual([
       { paso: 1, funcion: "leer_campos", resultado: "ok", detalle: ["Descripción", "Objetivo general"] },
-      { paso: 2, funcion: "responder", resultado: "ok" },
+      { paso: 2, funcion: "responder_docente", resultado: "ok" },
     ])
   })
 
   it("leaves in its trace what each step looked at, cut when it is long", async () => {
     world.documents = {
       list: [
-        { title: "Reglamento", summary: "", bytes: 1, fileId: "v-1" },
-        { title: "Guía ".repeat(60).trim(), summary: "", bytes: 1, fileId: "v-2" },
+        { title: "Reglamento", topic: "", bytes: 1, fileId: "v-1" },
+        { title: "Guía ".repeat(60).trim(), topic: "", bytes: 1, fileId: "v-2" },
       ],
-      card: () => ({ facts: [], tables: [], sections: [] }),
+      index: () => ({ facts: [], tables: [], sections: [] }),
       file: async (number) => ({ fileId: `v-${number}`, pdf: Buffer.from("PDF") }),
     }
     const page = { titulo: "Redes", url: "https://www.scielo.org/redes", contenido: "Modelo OSI." }
@@ -634,8 +647,8 @@ describe("the answer", () => {
       },
     }
     script([
-      calls(["leer_campos", { claves: ["descripcion", "no_existe"] }], ["leer_malla", { ciclo: 0 }], ["leer_malla", { ciclo: 6 }], ["ver_fichas", { documentos: [1, 2] }]),
-      calls(["leer_documentos", { documentos: [1], pregunta: "¿Cuántas faltas?" }], ["buscar_en_internet", { consulta: "  modelo   OSI " }], ["leer_pagina", { url: page.url }], ["leer_pagina", { url: "https://www.otra.com/x" }], ["leer_campos", { claves: ["no_existe"] }]),
+      calls(["leer_campos", { claves: ["descripcion", "no_existe"] }], ["leer_malla", { ciclo: 0 }], ["leer_malla", { ciclo: 6 }], ["ver_indice_documentos", { documentos: [1, 2] }]),
+      calls(["leer_documento", { documento: 1, desde: 3, hasta: 4, pregunta: "¿Cuántas faltas?", abrir_pdf: false }], ["buscar_en_sitios_confiables", { consulta: "  modelo   OSI " }], ["leer_sitio_web", { url: page.url }], ["leer_sitio_web", { url: "https://www.otra.com/x" }], ["leer_campos", { claves: ["no_existe"] }]),
       answer("Listo."),
     ])
     const outcome = await run("Hola", [], { web, reader: { read: async () => { throw new DocumentReaderUnavailable("tardó demasiado.") } } })
@@ -644,13 +657,13 @@ describe("the answer", () => {
       ["leer_campos", "ok", ["Descripción"]],
       ["leer_malla", "ok", null],
       ["leer_malla", "ok", ["Ciclo 6"]],
-      ["ver_fichas", "ok", ["Reglamento", expect.stringMatching(/^(Guía )+.{0,8}$/)]],
-      ["leer_documentos", "error", ["Reglamento"]],
-      ["buscar_en_internet", "ok", [expect.stringMatching(/^modelo +OSI$/)]],
-      ["leer_pagina", "ok", ["Redes"]],
-      ["leer_pagina", "error", ["otra.com"]],
+      ["ver_indice_documentos", "ok", ["Reglamento", expect.stringMatching(/^(Guía )+.{0,8}$/)]],
+      ["leer_documento", "error", ["Reglamento, páginas 3 a 4"]],
+      ["buscar_en_sitios_confiables", "ok", [expect.stringMatching(/^modelo +OSI$/)]],
+      ["leer_sitio_web", "ok", ["Redes"]],
+      ["leer_sitio_web", "error", ["otra.com"]],
       ["leer_campos", "error", null],
-      ["responder", "ok", null],
+      ["responder_docente", "ok", null],
     ])
     expect([...outcome.trace[3]!.detalle![1]!].length).toBeLessThanOrEqual(153)
   })
@@ -686,7 +699,7 @@ describe("the answer", () => {
     const outcome = await run()
 
     expect(outcome).toMatchObject({ status: "completado", message: "Ahora sí.", steps: 2, usage: { prompt: 200, completion: 20, cached: 160 } })
-    expect(outcome.trace.map(({ funcion, resultado }) => [funcion, resultado])).toEqual([["(respuesta inválida)", "error"], ["responder", "ok"]])
+    expect(outcome.trace.map(({ funcion, resultado }) => [funcion, resultado])).toEqual([["(respuesta inválida)", "error"], ["responder_docente", "ok"]])
   })
 
   it("refuses an empty message and lets the model write it again", async () => {
@@ -798,7 +811,7 @@ describe("failures of the loop", () => {
     const outcome = await run()
 
     expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("leer_campos")
-    expect(gateway.requests[1].tools.map((tool) => tool.name)).toEqual(["responder"])
+    expect(gateway.requests[1].tools.map((tool) => tool.name)).toEqual(["responder_docente"])
     expect(outcome).toMatchObject({ status: "completado", message: "Con lo que tengo: **Descripción**" })
   })
 
@@ -914,7 +927,7 @@ describe("the simulated driver of the teacher assistant", () => {
     const outcome = await simulate()
 
     expect(outcome).toMatchObject({ status: "completado", message: SIMULATED_ANSWER, steps: 2, gatewayVersion: "teacher-simulator-v1" })
-    expect(outcome.trace.map((step) => [step.funcion, step.resultado])).toEqual([["leer_campos", "ok"], ["responder", "ok"]])
+    expect(outcome.trace.map((step) => [step.funcion, step.resultado])).toEqual([["leer_campos", "ok"], ["responder_docente", "ok"]])
     expect(outcome.sentFields).toEqual([await idOf("descripcion")])
     expect(await simulate()).toEqual(outcome)
   })
@@ -953,23 +966,23 @@ describe("searching the trusted pages on the internet", () => {
     }
   }
 
-  it("offers buscar_en_internet and leer_pagina and names the trusted pages only when there is a list", async () => {
+  it("offers buscar_en_sitios_confiables and leer_sitio_web and names the trusted pages only when there is a list", async () => {
     script([answer("Hola.")])
     await run("Deme temas", [], { web: fakeWeb() })
 
     const [request] = gateway.requests
-    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_internet", "leer_pagina", "responder"])
-    expect(request.messages.at(-1)!.content).toContain("Páginas confiables donde puede buscar con buscar_en_internet:\n- scielo.org\n- redalyc.org")
+    expect(request.tools.map((tool) => tool.name)).toEqual(["leer_campos", "leer_malla", "buscar_en_sitios_confiables", "leer_sitio_web", "responder_docente"])
+    expect(request.messages.at(-1)!.content).toContain("Páginas confiables donde puede buscar con buscar_en_sitios_confiables:\n- scielo.org\n- redalyc.org")
 
     script([answer("Hola.")])
     await run("Deme temas", [], { web: null })
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("buscar_en_internet")
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("buscar_en_sitios_confiables")
     expect(gateway.requests[0].messages.at(-1)!.content).not.toContain("Páginas confiables")
   })
 
   it("returns the results and the page read to the model, each with its number", async () => {
     const web = fakeWeb()
-    script([call("buscar_en_internet", { consulta: "temas de redes de computadoras" }), call("leer_pagina", { url: hit.url }), answer("**Unidades**\n\n- Modelo OSI [1]")])
+    script([call("buscar_en_sitios_confiables", { consulta: "temas de redes de computadoras" }), call("leer_sitio_web", { url: hit.url }), answer("**Unidades**\n\n- Modelo OSI [1]")])
 
     const outcome = await run("Deme temas para las unidades", [], { web })
 
@@ -989,10 +1002,10 @@ describe("searching the trusted pages on the internet", () => {
       read: async (url) => ({ titulo: url === second.url ? "Otro título" : "Capa de red", url, contenido: page }),
     })
     script([
-      call("buscar_en_internet", { consulta: "redes" }),
-      call("buscar_en_internet", { consulta: "enlace" }),
-      call("leer_pagina", { url: second.url }),
-      call("leer_pagina", { url: "https://revistas.scielo.org/red" }),
+      call("buscar_en_sitios_confiables", { consulta: "redes" }),
+      call("buscar_en_sitios_confiables", { consulta: "enlace" }),
+      call("leer_sitio_web", { url: second.url }),
+      call("leer_sitio_web", { url: "https://revistas.scielo.org/red" }),
       answer("- Modelo OSI [1]\n- Tramas [2]\n- Enrutamiento [3]"),
     ])
 
@@ -1018,7 +1031,7 @@ describe("searching the trusted pages on the internet", () => {
         throw new WebSearchUnavailable("La búsqueda en internet no respondió.")
       },
     })
-    script([call("buscar_en_internet", { consulta: "redes" }), answer("Sin resultados.")])
+    script([call("buscar_en_sitios_confiables", { consulta: "redes" }), answer("Sin resultados.")])
     expect((await run("Deme temas", [], { web: failing })).sources).toEqual([])
   })
 
@@ -1031,7 +1044,7 @@ describe("searching the trusted pages on the internet", () => {
         throw new WebPageRefused("Solo se pueden leer direcciones https de las páginas confiables.")
       },
     })
-    script([call("buscar_en_internet", { consulta: "redes" }), call("leer_pagina", { url: "https://otra.com" }), call("buscar_en_internet", { consulta: "" }), answer("Sin resultados.")])
+    script([call("buscar_en_sitios_confiables", { consulta: "redes" }), call("leer_sitio_web", { url: "https://otra.com" }), call("buscar_en_sitios_confiables", { consulta: "" }), answer("Sin resultados.")])
 
     const outcome = await run("Deme temas", [], { web })
 
@@ -1042,7 +1055,7 @@ describe("searching the trusted pages on the internet", () => {
   })
 
   it("does not run the internet tools when there is no list", async () => {
-    script([call("buscar_en_internet", { consulta: "redes" }), answer("Listo.")])
+    script([call("buscar_en_sitios_confiables", { consulta: "redes" }), answer("Listo.")])
 
     await run("Deme temas", [], { web: null })
 
@@ -1051,8 +1064,8 @@ describe("searching the trusted pages on the internet", () => {
 
   it("tells the model to search only the trusted pages, name each page and treat their text as data", () => {
     const prompt = teacherSystemPrompt()
-    expect(prompt).toContain("buscar_en_internet")
-    expect(prompt).toContain("leer_pagina")
+    expect(prompt).toContain("buscar_en_sitios_confiables")
+    expect(prompt).toContain("leer_sitio_web")
     expect(prompt).toContain("Si el pedido no trae páginas confiables, no tienes internet.")
     expect(prompt).not.toContain("No tienes internet ni catálogo de biblioteca.")
   })

@@ -90,7 +90,7 @@ function script(...steps: (AiAgentStep | Error)[]): ScriptedGateway {
 }
 
 const read = (...claves: string[]) => call("leer_campos", { claves })
-const reply = (mensaje: string) => call("responder", { mensaje })
+const reply = (mensaje: string) => call("responder_docente", { mensaje })
 const answerOf = (id: string): TeacherMessage => world.messages.find((message) => message.id === id)!
 const sent = () => JSON.stringify(gateway.requests)
 const idOf = (key: string) => fieldByKey(world.template, key).id
@@ -127,7 +127,7 @@ describe("the job that answers the teacher", () => {
   })
 
   it("notes apart the searches on the internet that the provider charged", async () => {
-    script(call("buscar_en_internet", { consulta: "redes" }), call("leer_pagina", { url: "https://scielo.org/a" }), reply("Listo."))
+    script(call("buscar_en_sitios_confiables", { consulta: "redes" }), call("leer_sitio_web", { url: "https://scielo.org/a" }), reply("Listo."))
     const id = asks("Busque")
     const web = {
       sites: ["scielo.org", "redalyc.org"],
@@ -155,7 +155,7 @@ describe("the job that answers the teacher", () => {
     const steps = [["leer_campos", "Descripción"], ["leer_malla", "Ciclo 1"], ["leer_campos", "Objetivo general"]]
     expect(seen).toEqual([[], steps.slice(0, 1), steps.slice(0, 2), steps])
     expect(answerOf(id).content).not.toHaveProperty("progreso")
-    expect((answerOf(id).content.traza as TraceStep[]).map(({ funcion }) => funcion)).toEqual(["leer_campos", "leer_malla", "leer_campos", "responder"])
+    expect((answerOf(id).content.traza as TraceStep[]).map(({ funcion }) => funcion)).toEqual(["leer_campos", "leer_malla", "leer_campos", "responder_docente"])
   })
 
   it("offers the internet search with the trusted pages it is given, built with the config of the job", async () => {
@@ -172,18 +172,18 @@ describe("the job that answers the teacher", () => {
     })
 
     expect(built).toEqual([config])
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("buscar_en_internet")
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).toContain("buscar_en_sitios_confiables")
     expect(gateway.requests[0].messages.at(-1)!.content).toContain("- scielo.org")
 
     script(reply("Listo."))
     await answerTeacherAssistant(asks("Deme temas"), deps())
-    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("buscar_en_internet")
+    expect(gateway.requests[0].tools.map((tool) => tool.name)).not.toContain("buscar_en_sitios_confiables")
   })
 
   it("stores the pages it found or read with the answer, numbered, and no sources when it used none", async () => {
     const found = { titulo: "Redes", url: "https://scielo.org/redes", resumen: "Capa física." }
     const web = { sites: ["scielo.org"], search: async () => [found], read: async (url: string) => ({ titulo: "", url, contenido: "" }) }
-    script(call("buscar_en_internet", { consulta: "redes" }), reply("- Modelo OSI [1]"))
+    script(call("buscar_en_sitios_confiables", { consulta: "redes" }), reply("- Modelo OSI [1]"))
     const id = asks("Deme temas")
 
     await answerTeacherAssistant(id, { ...deps(), web: async () => web })
@@ -196,7 +196,7 @@ describe("the job that answers the teacher", () => {
   it("sends an earlier answer again with the addresses of its numbered pages", async () => {
     const found = { titulo: "Redes", url: "https://scielo.org/redes", resumen: "Capa física." }
     const web = { sites: ["scielo.org"], search: async () => [found], read: async (url: string) => ({ titulo: "", url, contenido: "" }) }
-    script(call("buscar_en_internet", { consulta: "redes" }), reply("- Modelo OSI [1]"))
+    script(call("buscar_en_sitios_confiables", { consulta: "redes" }), reply("- Modelo OSI [1]"))
     await answerTeacherAssistant(asks("Deme temas"), { ...deps(), web: async () => web })
 
     await ask("Más corto", reply("Listo."))

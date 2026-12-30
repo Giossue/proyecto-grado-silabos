@@ -5,7 +5,7 @@ import { phpJson } from "./php"
 export const STEP_LIMIT = "limite_pasos"
 export const TIME_LIMIT = "limite_tiempo"
 export const TOO_MANY_ERRORS = "demasiados_errores"
-export const ANSWER = "responder"
+export const ANSWER = "responder_docente"
 export const NOT_ALLOWED = "no_permitido"
 export const TEACHER_NOT_ALLOWED = "El pedido no se atendió: el asistente se desactivó o el sílabo ya no se puede editar."
 

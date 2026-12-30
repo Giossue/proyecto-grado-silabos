@@ -32,14 +32,14 @@ describe("the instructions of the teacher assistant", () => {
     expect(instructionFailures({ ficha_datos: "x".repeat(INSTRUCTION_MAX + 1) })).toEqual([`«Datos por extraer» admite hasta ${INSTRUCTION_MAX} caracteres.`])
   })
 
-  it("tell the assistant to choose the documents by title and summary, look at their cards first and open them only for what is missing", () => {
+  it("tell the assistant to choose the documents by title and topic, look at their index first and read only the pages it needs", () => {
     const documentStep = DEFAULT_INSTRUCTIONS.trabajo.split("\n").find((line) => line.startsWith("3. "))!
-    expect(documentStep).toContain("Elige por su título y su resumen solo los que traten el tema")
-    expect(documentStep).toContain("leer_documentos")
-    expect(documentStep).toContain("mira primero su ficha con ver_fichas")
-    expect(documentStep).toContain("mírala con ver_tablas")
+    expect(documentStep).toContain("Elige por su título y de qué trata cada uno")
+    expect(documentStep).toContain("mira primero su índice con ver_indice_documentos")
+    expect(documentStep).toContain("lee con leer_documento solo las páginas que necesites")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Si en esta conversación ya leíste el dato")
-    for (const tool of ["buscar_en_documentos", "leer_paginas_documento", "ver_indice_documento"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toContain(tool)
+    for (const tool of ["buscar_en_documentos", "leer_paginas_documento", "ver_indice_documento", "ver_fichas", "ver_tablas", "leer_documentos", "buscar_en_internet", "leer_pagina"]) expect(JSON.stringify(DEFAULT_INSTRUCTIONS)).not.toMatch(new RegExp(`\\b${tool}\\b`))
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Termina siempre con responder_docente:")
   })
 
   it("tell the assistant to use the documents before suggesting what they regulate, not to repeat a useless reading and to give both sides of a contradiction", () => {
@@ -49,10 +49,10 @@ describe("the instructions of the teacher assistant", () => {
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La malla de leer_malla es la que vale para el sílabo")
   })
 
-  it("tell the assistant that a card is a summary: it opens the document before saying that something is not there", () => {
-    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("La ficha es un resumen")
+  it("tell the assistant that a summary is not the whole text: it opens the document before saying that something is not there", () => {
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("El resumen no es todo el texto")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toMatch(/Si calculas algo con una regla de un documento.+redondeo.+el valor más bajo que llega ya redondeado/u)
-    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("antes de decir que un documento no trae algo, ábrelo con leer_documentos")
+    expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("Nunca digas que un documento no trae algo sin haberlo abierto así")
     expect(DEFAULT_INSTRUCTIONS.trabajo).toContain("aunque no vaya en el sílabo")
   })
 
@@ -87,7 +87,11 @@ describe("the instructions of the teacher assistant", () => {
   })
 
   it("name the tools as they are called today, also in what Administration saved before", () => {
-    expect(assistantInstructionsFrom({ trabajo: "Mira el índice con ver_indice_documento y elige." }).trabajo).toBe("Mira el índice con ver_fichas y elige.")
+    expect(assistantInstructionsFrom({ trabajo: "Mira el índice con ver_indice_documento y elige." }).trabajo).toBe("Mira el índice con ver_indice_documentos y elige.")
+    const earlier = "Mira ver_fichas y ver_tablas, abre con leer_documentos, busca con buscar_en_internet, lee con leer_pagina y termina con responder: ya."
+    const today = "Mira ver_indice_documentos y leer_documento, abre con leer_documento, busca con buscar_en_sitios_confiables, lee con leer_sitio_web y termina con responder_docente: ya."
+    expect(assistantInstructionsFrom({ trabajo: earlier }).trabajo).toBe(today)
+    expect(assistantInstructionsFrom({ trabajo: today }).trabajo).toBe(today)
   })
 
   it("allow short tables, now that the panel draws them, also in what Administration saved when it could not", () => {
