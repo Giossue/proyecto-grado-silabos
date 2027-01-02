@@ -13,7 +13,8 @@ import { ECUADOR_AUTHORITIES, signatureSettings } from "./cmsVerifier"
 
 const OFFICIAL_ARCHIVE = "https://minka.gob.ec/api/v4/projects/400/repository/archive.zip?sha=master"
 const STORED = "signature.authorities_check"
-const TIMEOUT_MS = 30_000
+// La fuente arma el archivo en cada pedido: se midieron de 8 a 33 s (2027-01-01).
+const TIMEOUT_MS = 120_000
 const MAX_BYTES = 20 * 1024 * 1024
 const EVERY_SECONDS = 7 * 86_400
 const RETRY_SECONDS = 86_400
